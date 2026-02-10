@@ -214,7 +214,10 @@ const CopyButton = ({ text, className }: { text: string; className?: string }) =
 };
 
 const buildAssistantCopyText = (message: Message): string | null => {
-  if (message.isUser) return null;
+  // User messages should be copyable - return their text directly
+  if (message.isUser) {
+    return message.text?.trim() && message.text.length > 0 ? message.text.trim() : null;
+  }
 
   const fileText = message.text?.trim() ?? "";
   const viviText = message.viviAgentResponse?.trim() ?? "";
@@ -226,7 +229,13 @@ const buildAssistantCopyText = (message: Message): string | null => {
     return fileText;
   }
 
-  if (!hasFileAnswer && !hasViviAnswer) {
+  // Show copy button if there's meaningful content, regardless of answer_found flags
+  // This handles cases where APIs return content but don't set answer_found properly
+  const hasContent = fileText.length > 0 || viviText.length > 0;
+  const isDefaultMessage = fileText === "I'm sorry, I couldn't find an answer to that." || 
+                           fileText === "Search service is temporarily unavailable.";
+
+  if (!hasContent || isDefaultMessage) {
     return null;
   }
 
@@ -234,11 +243,11 @@ const buildAssistantCopyText = (message: Message): string | null => {
     return [`From your files:`, fileText, "", "From your CRM:", viviText].filter(Boolean).join("\n");
   }
 
-  if (hasFileAnswer) {
+  if (fileText.length > 0) {
     return fileText;
   }
 
-  if (hasViviAnswer) {
+  if (viviText.length > 0) {
     return viviText;
   }
 
@@ -1887,7 +1896,7 @@ export function AskVivi() {
                             <p className="text-xs text-muted-foreground">
                               {formatTimestamp(message.timestamp)}
                             </p>
-                            {!message.isUser && copyableText && <CopyButton text={copyableText} />}
+                            {copyableText && <CopyButton text={copyableText} />}
                           </div>
                         </div>
                       </div>
