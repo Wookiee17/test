@@ -28,6 +28,13 @@ export const useVersionCheck = (routeKey?: string) => {
         }
 
         const currentVersion = appVersion.version;
+        
+        // NEW: Check if versions are exactly the same first (including environment suffix)
+        if (currentVersion === liveVersion) {
+          sessionStorage.removeItem(PROMPT_FLAG_KEY);
+          return;
+        }
+        
         const normalizeVersion = (version: string | null | undefined) =>
           (version ?? '').split('-')[0]?.trim();
         const currentVersionNumber = normalizeVersion(currentVersion);
