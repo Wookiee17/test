@@ -804,6 +804,10 @@ export function AskVivi() {
         const shouldRefreshF4012DB6 = shouldForceRefresh("/F4012DB6");
         fetchAllPagesForAPI("/F4012DB6", shouldRefreshF4012DB6, authToken);
 
+        // Call /7B1D8B3E endpoint (Deals) silently with daily refresh logic and pagination
+        const shouldRefresh7B1D8B3E = shouldForceRefresh("/7B1D8B3E");
+        fetchAllPagesForAPI("/7B1D8B3E", shouldRefresh7B1D8B3E, authToken);
+
         try {
           trackEventObj({
             page: "Contact api for cache",
