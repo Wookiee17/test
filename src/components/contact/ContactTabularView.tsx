@@ -711,6 +711,8 @@ export default function ContactTabularView({
       setWaitForEnrichmentApi(false); // Reset waiting state when enrichment starts
       setApisHaveFailed(false); // Reset failed state when enrichment starts
 
+      let enrichmentCompleted = false;
+
       // Determine client environment
       const clientEnv = typeof window !== 'undefined'
         ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
@@ -767,22 +769,58 @@ export default function ContactTabularView({
         linkedinPostsPromise
       ]);
 
-      // Log the results
+      // Process the responses and update data
       const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C) - COMMENTED OUT'];
-      responses.forEach((result, index) => {
+      
+      for (let i = 0; i < responses.length; i++) {
+        const result = responses[i];
         if (result.status === 'fulfilled') {
-          console.log(`${apiNames[index]} API call succeeded with status: ${result.value.status}`);
+          console.log(`${apiNames[i]} API call succeeded with status: ${result.value.status}`);
+          
+          // Process the response data
+          if (result.value.ok) {
+            try {
+              const data = await result.value.json();
+              console.log(`${apiNames[i]} response data:`, data);
+              
+              // Store the data appropriately based on the API
+              if (i === 0) { // LinkedIn Profile (74683A13)
+                // This data should update the contact data
+                // Trigger parent refresh to get the updated data
+                if (onRefreshContact) {
+                  onRefreshContact();
+                }
+                
+                // Also hide skeletons immediately since API was successful
+                // The parent will update the data shortly
+                enrichmentCompleted = true;
+                setTimeout(() => {
+                  setIsEnrichmentLoading(false);
+                  setWaitForEnrichmentApi(false);
+                }, 500);
+              } else if (i === 1) { // Content Analysis (391ECA2F)
+                // This would be personality insights data
+                // The parent component should handle this
+                console.log('Content analysis data received:', data);
+              }
+            } catch (parseError) {
+              console.error(`Failed to parse ${apiNames[i]} response:`, parseError);
+            }
+          }
         } else {
-          console.error(`${apiNames[index]} API call failed:`, result.reason);
+          console.error(`${apiNames[i]} API call failed:`, result.reason);
         }
-      });
+      }
 
     } catch (error) {
       console.error('Error calling enrichment APIs:', error);
     } finally {
       // Reset loading state after API calls complete
-      setIsEnrichmentLoading(false);
-      setWaitForEnrichmentApi(false); // Reset waiting state when enrichment completes
+      // Only reset if enrichment wasn't already completed (to prevent double state reset)
+      if (!enrichmentCompleted) {
+        setIsEnrichmentLoading(false);
+        setWaitForEnrichmentApi(false);
+      }
       // Keep personality loading state true - it will be cleared when parent refreshes the data
     }
   };
