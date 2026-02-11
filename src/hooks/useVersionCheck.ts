@@ -40,6 +40,12 @@ export const useVersionCheck = (routeKey?: string) => {
         const currentVersionNumber = normalizeVersion(currentVersion);
         const liveVersionNumber = normalizeVersion(liveVersion);
 
+        // Check if normalized versions are the same (handles case where live version doesn't include environment)
+        if (currentVersionNumber === liveVersionNumber) {
+          sessionStorage.removeItem(PROMPT_FLAG_KEY);
+          return;
+        }
+
         const storedClientVersion = localStorage.getItem(VERSION_KEY);
         if (storedClientVersion !== currentVersion) {
           localStorage.setItem(VERSION_KEY, currentVersion);

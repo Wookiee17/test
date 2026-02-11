@@ -65,7 +65,7 @@ export default function CompanyForm({ onSubmit, onCancel }: CompanyFormProps) {
           {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Website</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Website *</label>
           <input
             type="text"
             name="website"
