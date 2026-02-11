@@ -87,10 +87,10 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
 
       const tempParts: string[] = [];
       if (typeof tempC === "number") {
-        tempParts.push(`${tempC.toFixed(1)}Â°C`);
+        tempParts.push(`${tempC.toFixed(1)}°C`);
       }
       if (typeof tempF === "number") {
-        tempParts.push(`${tempF.toFixed(1)}Â°F`);
+        tempParts.push(`${tempF.toFixed(1)}°F`);
       }
 
       const tempLabel = tempParts.join(" / ");
