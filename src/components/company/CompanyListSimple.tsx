@@ -702,12 +702,14 @@ export default function CompanyListSimple({
       if (!response.ok) {
         const fallbackId = extractCompanyId(parsedBody);
         if (fallbackId) {
-          showFallbackNavigationToast(fallbackId, response.status);
-          setError(
-            "Save failed, but we recovered a company ID. Use the Open company button to continue."
-          );
-          setShowAddModal(false);
-          trackValidationFailure("add", {}); // no-op for analytics parity
+          // Show toast notification
+          toast({
+            title: "Company already present",
+            description: "Opening existing company...",
+          });
+          
+          // Navigate directly to the company
+          handleFallbackNavigation(fallbackId, response.status);
           return;
         }
         throw new Error("Failed to create company");
@@ -1069,6 +1071,7 @@ export default function CompanyListSimple({
               // Reset industry selection for Add Company modal
               setSelectedIndustryForAdd(null);
               setIndustrySearchAdd("");
+              setError(null);
 
               setShowAddModal(true);
             }}
@@ -1425,7 +1428,7 @@ export default function CompanyListSimple({
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Company Name
+                      Company Name *
                     </label>
                     <input
                       type="text"
@@ -1440,7 +1443,7 @@ export default function CompanyListSimple({
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Website
+                      Website *
                     </label>
                     <input
                       type="text"
@@ -1768,7 +1771,7 @@ export default function CompanyListSimple({
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Company Name
+                      Company Name *
                     </label>
                     <input
                       type="text"
@@ -1786,7 +1789,7 @@ export default function CompanyListSimple({
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Website
+                      Website *
                     </label>
                     <input
                       type="text"
@@ -1824,7 +1827,7 @@ export default function CompanyListSimple({
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Other Domains
+                      Other Domains (Optional)
                     </label>
                     <input
                       type="text"

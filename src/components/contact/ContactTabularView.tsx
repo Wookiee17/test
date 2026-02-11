@@ -59,6 +59,7 @@ import {
   EditContact,
   GoLang_API_BASE_URL,
   GoLang_Company_Url,
+  Person_enrichment_GoLang_API_BASE_URL,
   cn,
 } from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
@@ -213,7 +214,7 @@ export default function ContactTabularView({
   const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
   // Track if enrichment APIs are actively loading
   const [isEnrichmentLoading, setIsEnrichmentLoading] = useState(false);
-  // Track if we're waiting for 74683A13 response after B49DF23F failure
+  // Track if we're waiting for 74683A13 response after B49DF23F failure (B49DF23F is now commented out)
   const [waitForEnrichmentApi, setWaitForEnrichmentApi] = useState(false);
   // Track if APIs have failed (to stop showing skeletons)
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
@@ -722,7 +723,7 @@ export default function ContactTabularView({
       // Call LinkedIn profile API (74683A13) with GET request
       console.log('Calling LinkedIn profile enrichment API...');
       const linkedinProfilePromise = fetch(
-        `${API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(linkedinUrl)}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(linkedinUrl)}`,
         {
           method: 'GET',
           headers: {
@@ -743,18 +744,21 @@ export default function ContactTabularView({
           }
         }) : Promise.resolve(new Response(null, { status: 400 }));
 
-      // Call LinkedIn Posts API (CACDC50C) with GET request
-      console.log('Calling LinkedIn Posts API...');
-      const linkedinPostsPromise = fetch(
-        `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`,
-        {
-          method: 'GET',
-          headers: {
-            accept: 'application/json',
-            authToken
-          }
-        }
-      );
+      // Call LinkedIn Posts API (CACDC50C) with GET request - COMMENTED OUT
+      // console.log('Calling LinkedIn Posts API...');
+      // const linkedinPostsPromise = fetch(
+      //   `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`,
+      //   {
+      //     method: 'GET',
+      //     headers: {
+      //       accept: 'application/json',
+      //       authToken
+      //     }
+      //   }
+      // );
+      
+      // Use resolved promise instead of LinkedIn Posts API
+      const linkedinPostsPromise = Promise.resolve(new Response(null, { status: 200 }));
 
       // Execute all API calls in parallel
       const responses = await Promise.allSettled([
@@ -764,7 +768,7 @@ export default function ContactTabularView({
       ]);
 
       // Log the results
-      const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C)'];
+      const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C) - COMMENTED OUT'];
       responses.forEach((result, index) => {
         if (result.status === 'fulfilled') {
           console.log(`${apiNames[index]} API call succeeded with status: ${result.value.status}`);
