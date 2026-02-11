@@ -72,12 +72,12 @@ export const useVersionCheck = (routeKey?: string) => {
 
         sessionStorage.setItem(PROMPT_FLAG_KEY, liveVersion);
 
-        toast({
-          variant: 'destructive',
-          duration: Number.POSITIVE_INFINITY,
-          title: 'New version available',
-          description: `Current: ${currentVersion} • Live: ${liveVersion}. Refresh your browser once you finish any in-progress work.`,
-        });
+        // toast({
+        //   variant: 'destructive',
+        //   duration: Number.POSITIVE_INFINITY,
+        //   title: 'New version available',
+        //   description: `Current: ${currentVersion} • Live: ${liveVersion}. Refresh your browser once you finish any in-progress work.`,
+        // });
       } catch (error) {
         if ((error as Error).name === 'AbortError') {
           return;
