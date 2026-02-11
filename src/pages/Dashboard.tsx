@@ -3225,11 +3225,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const linkedinUrl = contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "";
         console.log("fetchContactData - resolved linkedinUrl:", linkedinUrl);
 
+        // Skip API call if no LinkedIn URL is available
+        if (!linkedinUrl) {
+          console.log("fetchContactData: skipping 74683A13 API call - no LinkedIn URL available");
+          // Set loading to false since we're not making the call
+          setLoading(false);
+          return;
+        }
+
         if (linkedinUrl) {
           contactApiUrl += `linkedin_url=${encodeURIComponent(linkedinUrl)}&`;
         }
+        // Determine client environment dynamically
+        const clientEnv = typeof window !== 'undefined'
+          ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+            ? 'saleslife-dev'
+            : window.location.hostname.includes('staging.')
+              ? 'saleslife-staging'
+              : 'saleslife')
+          : 'saleslife';
+        
         contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
-          }&x-client=saleslife&ln=en`;
+          }&x-client=${clientEnv}&ln=en`;
 
         // Start background API calls
         const fetchFreshData = async () => {
@@ -3427,7 +3444,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 //   newLinkedInPostsData = [];
                 // }
               } catch (error) {
-                console.warn('Error fetching LinkedIn posts:', error);
+                console.warn('Error fetching LinkedIn posts (API commented out):', error);
                 newLinkedInPostsData = [];
               }
             }
