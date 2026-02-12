@@ -1,5 +1,8 @@
-const VERSION_ENDPOINT = "/A9F1C2D3";
+import { API_BASE_URL, GetMenuItems } from "@/lib/utils";
+
+const VERSION_ENDPOINT = GetMenuItems;
 const VERSION_BASE_URL =
+  API_BASE_URL?.trim() ||
   import.meta.env.VITE_VERSION_CHECK_BASE_URL?.trim() ||
   "https://saleslifedevelop.azurewebsites.net";
 
@@ -27,7 +30,7 @@ export const fetchLiveVersion = async (
 
   const authToken = localStorage.getItem("authToken") || "";
 
-  const response = await fetch(`${baseUrl}${VERSION_ENDPOINT}`, {
+  const response = await fetch(`${baseUrl}/${VERSION_ENDPOINT}`, {
     method: "GET",
     headers: {
       accept: "application/json",
