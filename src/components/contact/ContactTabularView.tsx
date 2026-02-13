@@ -1311,8 +1311,10 @@ export default function ContactTabularView({
 
               if (matchingAttendee?.linkedinurl) {
                 console.log("Found LinkedIn URL from meeting attendee:", matchingAttendee.linkedinurl);
-                // Store for use by enrichment APIs
-                localStorage.setItem("lastMeetingAttendeeLinkedinUrl", matchingAttendee.linkedinurl);
+                const meetingLinkedinOverrideKey = `contactLinkedinOverride:${selectedContactId}`;
+                if (meetingLinkedinOverrideKey) {
+                  localStorage.setItem(meetingLinkedinOverrideKey, matchingAttendee.linkedinurl.trim());
+                }
               } else {
                 console.log("No matching attendee found with email:", email);
               }
