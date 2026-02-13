@@ -695,7 +695,11 @@ export default function ContactTabularView({
 
   // Function to handle enrichment API calls
   const callEnrichmentAPIs = async (contactId: string, linkedinUrl: string, personId: string, emailParam?: string) => {
-    if (!contactId || !linkedinUrl) {
+    const linkedinOverrideKey = contactId ? `contactLinkedinOverride:${contactId}` : null;
+    const storedLinkedinOverride = linkedinOverrideKey ? localStorage.getItem(linkedinOverrideKey) : null;
+    const effectiveLinkedinUrl = (linkedinUrl || storedLinkedinOverride || "").trim();
+
+    if (!contactId || !effectiveLinkedinUrl) {
       console.log('Cannot call enrichment APIs without contactId and LinkedIn URL');
       return;
     }
@@ -721,9 +725,9 @@ export default function ContactTabularView({
         : 'saleslife';
 
       // Call LinkedIn profile API (74683A13) with GET request
-      console.log('Calling LinkedIn profile enrichment API...');
+      console.log('Calling LinkedIn profile enrichment API...', { effectiveLinkedinUrl });
       const linkedinProfilePromise = fetch(
-        `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(linkedinUrl)}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(effectiveLinkedinUrl)}`,
         {
           method: 'GET',
           headers: {
@@ -1099,8 +1103,8 @@ export default function ContactTabularView({
     const lastName = (form.elements.namedItem("lastName") as HTMLInputElement)
       .value;
     const email = (form.elements.namedItem("email") as HTMLInputElement).value;
-    const linkedin = (form.elements.namedItem("linkedin") as HTMLInputElement)
-      .value;
+    const linkedin = ((form.elements.namedItem("linkedin") as HTMLInputElement)
+      .value || "").trim();
     const designation = (
       form.elements.namedItem("designation") as HTMLInputElement
     ).value;
@@ -1120,6 +1124,13 @@ export default function ContactTabularView({
         variant: "destructive",
       });
       return;
+    }
+
+    const linkedinOverrideKey = `contactLinkedinOverride:${selectedContactId}`;
+    if (linkedin) {
+      localStorage.setItem(linkedinOverrideKey, linkedin);
+    } else {
+      localStorage.removeItem(linkedinOverrideKey);
     }
 
     // Set loading states
