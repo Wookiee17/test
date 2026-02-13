@@ -316,6 +316,8 @@ export default function Sidebar({
                             navigate("/prompts");
                           } else if (normalized === "battle-cards") {
                             navigate("/battlecards");
+                          } else if (normalized === "manage-battle-cards") {
+                            navigate("/managebattlecards");
                           }
                       }}
                     />
