@@ -1662,6 +1662,14 @@ export function MeetingDetail({
               companies: data.companies || [],
             };
 
+            // Persist LinkedIn URLs for contacts referenced in this meeting
+            meeting.attendees.forEach((attendee) => {
+              if (attendee.contactId && attendee.linkedinUrl) {
+                const key = `contactLinkedinOverride:${attendee.contactId}`;
+                localStorage.setItem(key, attendee.linkedinUrl.trim());
+              }
+            });
+
             console.log("MeetingDetail - Created meeting object:", meeting);
             setMeetingData(meeting);
             setCompanies(data.companies || []);
