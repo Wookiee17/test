@@ -1,5 +1,22 @@
 ﻿import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, Upload, Download, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import {
+    Search,
+    Upload,
+    Download,
+    Loader2,
+    CheckCircle,
+    AlertCircle,
+    RefreshCcw,
+    Trash2,
+    ChevronLeft,
+    ChevronRight,
+    RotateCcw,
+    Eye,
+    Maximize2,
+    Minimize2,
+    FileText,
+} from "lucide-react";
 import {
     DocumentPdfRegular,
     DocumentTextRegular,
@@ -41,6 +58,8 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { parseFilesDeepLink, FilesDeepLinkQuery } from "@/utils/filesNavigation";
 
 // File type for internal UI state
 interface FileItem {
@@ -112,10 +131,17 @@ const formatDate = (dateString: string): string => {
 export default function FilesPageView({ mode }: FilesPageViewProps) {
     const { toast } = useToast();
     const { download, state: downloadState } = useDownload();
+    const location = useLocation();
     const [files, setFiles] = useState<FileItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [retryingFileId, setRetryingFileId] = useState<string | null>(null);
     const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+    const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
+    const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
+    const [highlightedFileId, setHighlightedFileId] = useState<string | null>(null);
+    const highlightTimerRef = useRef<number | null>(null);
+    const fileRowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
+    const [deepLinkContext, setDeepLinkContext] = useState<FilesDeepLinkQuery | null>(null);
 
     // Search and Filter State
     const [searchValue, setSearchValue] = useState("");
@@ -363,6 +389,88 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         }
     }, [download, toast]);
 
+    const handlePreview = useCallback((file: FileItem) => {
+        if (!file.downloadUrl) {
+            toast({
+                title: "Preview unavailable",
+                description: "File preview is still processing. Try again later.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        const ext = file.name.split(".").pop()?.toLowerCase() || "";
+        setPreviewFile({
+            url: file.downloadUrl,
+            name: file.name,
+            type: ext,
+        });
+        setIsPreviewFullscreen(false);
+    }, [toast]);
+
+    const scrollToFile = useCallback((fileId: string, shouldHighlight = true) => {
+        if (shouldHighlight) {
+            setHighlightedFileId(fileId);
+            if (highlightTimerRef.current) {
+                window.clearTimeout(highlightTimerRef.current);
+            }
+            highlightTimerRef.current = window.setTimeout(() => setHighlightedFileId(null), 6000);
+        }
+
+        const row = fileRowRefs.current[fileId];
+        if (row) {
+            row.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (highlightTimerRef.current) {
+                window.clearTimeout(highlightTimerRef.current);
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!location.search) {
+            setDeepLinkContext(null);
+            return;
+        }
+
+        const parsed = parseFilesDeepLink(location.search);
+        if (!parsed.fileId && !parsed.search && !parsed.status) {
+            setDeepLinkContext(null);
+            return;
+        }
+
+        setDeepLinkContext(parsed);
+
+        if (parsed.search !== undefined) {
+            setSearchValue(parsed.search);
+        }
+
+        if (parsed.status !== undefined) {
+            setStatusFilter(parsed.status || "All");
+        }
+    }, [location.search]);
+
+    useEffect(() => {
+        if (!deepLinkContext?.fileId) return;
+
+        const target = files.find((f) => f.id === deepLinkContext.fileId);
+        if (target) {
+            scrollToFile(target.id, deepLinkContext.highlight);
+            setDeepLinkContext(null);
+        } else if (!isLoading) {
+            toast({
+                title: "File not found",
+                description: "We couldn't locate the referenced file in this view.",
+                variant: "destructive",
+            });
+            setDeepLinkContext(null);
+        }
+    }, [deepLinkContext, files, isLoading, scrollToFile, toast]);
+
     const initiateDelete = (file: FileItem) => {
         setFileToDelete(file);
     };
@@ -543,7 +651,18 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                     files.map((file) => (
                                         <TableRow
                                             key={file.id}
-                                            className="border-teams-divider hover:bg-teams-hover/50"
+                                            ref={(el) => {
+                                                if (!el) {
+                                                    delete fileRowRefs.current[file.id];
+                                                } else {
+                                                    fileRowRefs.current[file.id] = el;
+                                                }
+                                            }}
+                                            className={cn(
+                                                "border-teams-divider hover:bg-teams-hover/50",
+                                                highlightedFileId === file.id &&
+                                                "ring-2 ring-offset-2 ring-teams-primary/60 bg-teams-primary/5"
+                                            )}
                                         >
                                             <TableCell className="font-medium min-w-[200px]">
                                                 <div className="flex items-center gap-2 overflow-hidden">
@@ -612,6 +731,13 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                             )}
                                                         </button>
                                                     )}
+                                                    <button
+                                                        onClick={() => handlePreview(file)}
+                                                        className="p-1.5 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
+                                                        title="Preview"
+                                                    >
+                                                        <Eye className="h-4 w-4" />
+                                                    </button>
                                                     <button
                                                         onClick={() => handleDownload(file)}
                                                         className="p-1.5 text-muted-foreground hover:text-teams-foreground hover:bg-teams-hover rounded transition-colors"
@@ -718,7 +844,70 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         </div>
                     )
                 }
-            </div >
+            </div>
+        </div>
+
+        <Dialog
+                open={!!previewFile}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPreviewFile(null);
+                        setIsPreviewFullscreen(false);
+                    }
+                }}
+            >
+                <DialogContent
+                    className={cn(
+                        "flex flex-col p-0 gap-0 bg-background transition-all duration-200",
+                        isPreviewFullscreen
+                            ? "w-screen h-screen max-w-none rounded-none border-0"
+                            : "max-w-5xl w-[90vw] h-[85vh]"
+                    )}
+                >
+                    <DialogHeader className="px-4 py-3 border-b flex-shrink-0 flex-row items-center justify-between space-y-0">
+                        <DialogTitle className="truncate pr-4 text-base font-semibold flex-1">{previewFile?.name}</DialogTitle>
+                        <button
+                            onClick={() => setIsPreviewFullscreen((prev) => !prev)}
+                            className="p-1 rounded-md hover:bg-muted transition-colors mr-6"
+                            title={isPreviewFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                        >
+                            {isPreviewFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                        </button>
+                    </DialogHeader>
+                    <div className="flex-1 w-full h-full bg-muted/10 relative overflow-hidden">
+                        {previewFile && (() => {
+                            const { type, url } = previewFile;
+                            const cleanType = type.toLowerCase();
+
+                            if (["pdf", "txt"].includes(cleanType)) {
+                                return <iframe src={url} className="w-full h-full border-none" title="Preview" />;
+                            }
+                            if (["jpg", "jpeg", "png", "gif", "svg", "webp"].includes(cleanType)) {
+                                return <img src={url} alt="Preview" className="w-full h-full object-contain" />;
+                            }
+                            if (["doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(cleanType)) {
+                                const viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+                                return <iframe src={viewerUrl} className="w-full h-full border-none" title="Preview" />;
+                            }
+
+                            return (
+                                <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4">
+                                    <FileText className="w-16 h-16 mb-4 opacity-20" />
+                                    <p className="mb-2">Preview not available for this file type.</p>
+                                    <a
+                                        href={url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                                    >
+                                        Download File
+                                    </a>
+                                </div>
+                            );
+                        })()}
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div >
     );
 }
