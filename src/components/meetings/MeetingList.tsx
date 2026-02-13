@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { getEventsApiUrl } from "@/lib/eventCache";
 import { MeetingModel, PlaybookModel, SampleTemplateModel, MeetingSummaryData } from "@/types";
 import { MeetingDetail } from "./MeetingDetail";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -334,7 +334,7 @@ export function MeetingList({
         // After successfully fetching meeting details, fetch the meeting summary
         try {
           console.log('Fetching meeting summary after meeting details');
-          const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
+          const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`, {
             method: 'POST',
             headers: {
               'accept': 'application/json',
@@ -642,7 +642,7 @@ export function MeetingList({
                 <AccordionItem value="upcoming" className="border-0">
                   <div className="px-4 py-2 bg-teams-hover/30">
                     <AccordionTrigger className="py-0 hover:no-underline">
-                      <h2 className="text-[20px] font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
+                      <h2 className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
                     </AccordionTrigger>
                   </div>
                   <AccordionContent className="pb-0">
@@ -659,7 +659,7 @@ export function MeetingList({
                 <AccordionItem value="past" className="border-0">
                   <div className="px-4 py-2 bg-teams-hover/30">
                     <AccordionTrigger className="py-0 hover:no-underline">
-                      <h2 className="text-[20px] font-semibold text-muted-foreground uppercase tracking-wider">Past Meetings</h2>
+                      <h2 className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Past Meetings</h2>
                     </AccordionTrigger>
                   </div>
                   <AccordionContent className="pb-0">

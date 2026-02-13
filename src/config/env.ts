@@ -15,6 +15,7 @@ interface EnvConfig {
   VITE_ROLEPLAY_API_BASE_URL: string;
   VITE_FILE_SEARCH_API_URL: string;
   VITE_VIVI_AGENT_API_BASE_URL: string;
+  VITE_MEETINGS_DATA_API_BASE_URL: string;
 
   // API Endpoints (IDs)
   VITE_API_ENDPOINT_GET_MENU_ITEMS: string;
@@ -134,6 +135,7 @@ export const config = {
     roleplay: env.VITE_ROLEPLAY_API_BASE_URL,
     fileSearch: env.VITE_FILE_SEARCH_API_URL,
     viviAgent: env.VITE_VIVI_AGENT_API_BASE_URL,
+    meetingsData: env.VITE_MEETINGS_DATA_API_BASE_URL,
   },
 
   // PostHog

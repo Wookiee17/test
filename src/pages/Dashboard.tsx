@@ -3225,11 +3225,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const linkedinUrl = contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "";
         console.log("fetchContactData - resolved linkedinUrl:", linkedinUrl);
 
+        // Skip API call if no LinkedIn URL is available
+        if (!linkedinUrl) {
+          console.log("fetchContactData: skipping 74683A13 API call - no LinkedIn URL available");
+          // Set loading to false since we're not making the call
+          setLoading(false);
+          return;
+        }
+
         if (linkedinUrl) {
           contactApiUrl += `linkedin_url=${encodeURIComponent(linkedinUrl)}&`;
         }
+        // Determine client environment dynamically
+        const clientEnv = typeof window !== 'undefined'
+          ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+            ? 'saleslife-dev'
+            : window.location.hostname.includes('staging.')
+              ? 'saleslife-staging'
+              : 'saleslife')
+          : 'saleslife';
+        
         contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
-          }&x-client=saleslife&ln=en`;
+          }&x-client=${clientEnv}&ln=en`;
 
         // Start background API calls
         const fetchFreshData = async () => {
@@ -3391,43 +3408,43 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }
             }
 
-            // Fetch LinkedIn posts
+            // Fetch LinkedIn posts - COMMENTED OUT
             if (newContactApiData?.data?.linkedin_url) {
               try {
-                console.log('Fetching LinkedIn posts...');
-                const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
+                console.log('LinkedIn posts API (CACDC50C) is commented out - skipping fetch');
+                // const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
 
 
-                const response = await fetch(linkedInUrl, {
-                  method: "GET",
-                  headers: {
-                    accept: "application/json",
-                    authToken: localStorage.getItem("authToken") || "",
-                    "Content-Type": "application/json",
-                  },
-                });
+                // const response = await fetch(linkedInUrl, {
+                //   method: "GET",
+                //   headers: {
+                //     accept: "application/json",
+                //     authToken: localStorage.getItem("authToken") || "",
+                //     "Content-Type": "application/json",
+                //   },
+                // });
 
-                if (currentContactIdRef.current !== fetchingForContactId) {
-                  console.log('Contact changed during LinkedIn API call, aborting without error');
-                  return;
-                }
+                // if (currentContactIdRef.current !== fetchingForContactId) {
+                //   console.log('Contact changed during LinkedIn API call, aborting without error');
+                //   return;
+                // }
 
-                if (response.ok) {
-                  const linkedInResponse = await response.json();
-                  newLinkedInPostsData = Array.isArray(linkedInResponse.data) ? linkedInResponse.data : [];
-                  console.log('Successfully fetched LinkedIn posts from API');
+                // if (response.ok) {
+                //   const linkedInResponse = await response.json();
+                //   newLinkedInPostsData = Array.isArray(linkedInResponse.data) ? linkedInResponse.data : [];
+                //   console.log('Successfully fetched LinkedIn posts from API');
 
 
-                  // Update UI with LinkedIn posts
-                  if (currentContactIdRef.current === fetchingForContactId) {
-                    setLinkedInPostsApiResponse(newLinkedInPostsData);
-                  }
-                } else {
-                  console.warn(`LinkedIn posts API failed with status: ${response.status}`);
-                  newLinkedInPostsData = [];
-                }
+                //   // Update UI with LinkedIn posts
+                //   if (currentContactIdRef.current === fetchingForContactId) {
+                //     setLinkedInPostsApiResponse(newLinkedInPostsData);
+                //   }
+                // } else {
+                //   console.warn(`LinkedIn posts API failed with status: ${response.status}`);
+                //   newLinkedInPostsData = [];
+                // }
               } catch (error) {
-                console.warn('Error fetching LinkedIn posts:', error);
+                console.warn('Error fetching LinkedIn posts (API commented out):', error);
                 newLinkedInPostsData = [];
               }
             }
@@ -5560,14 +5577,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         console.log(`Dashboard - Fetching contact by ID: ${contactId}`);
 
-        // Try to fetch the contact from the API
-        const response = await fetch(`${API_BASE_URL}/B49DF23F/${contactId}`, {
-          method: "GET",
-          headers: {
-            authToken: token || "",
-            "Content-Type": "application/json",
-          },
-        });
+        // Try to fetch the contact from the API - COMMENTED OUT
+        console.log('B49DF23F API is commented out - skipping contact fetch');
+        // const response = await fetch(`${API_BASE_URL}/B49DF23F/${contactId}`, {
+        //   method: "GET",
+        //   headers: {
+        //     authToken: token || "",
+        //     "Content-Type": "application/json",
+        //   },
+        // });
+
+        // Simulate failed response to create temporary contact
+        const response = { ok: false } as Response;
 
         // Check if the contact ID has changed during the fetch
         if (currentContactIdRef.current !== contactId) {

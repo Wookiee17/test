@@ -13,10 +13,15 @@ import { toTitleCase, GoLang_Company_Url, API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
+import { CardLoadingState, CardError } from "@/types/loading";
+import { normalizeApiError } from "@/utils/cardLoadingUtils";
 
 interface ContactWorkCardProps {
   data: ContactData;
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
+  loadingState?: CardLoadingState;
+  onLoadingComplete?: (data: unknown) => void;
+  onLoadingError?: (error: CardError) => void;
 }
 
 export default function ContactWorkCard({ data, onCompanyClick }: ContactWorkCardProps) {

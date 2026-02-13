@@ -42,7 +42,7 @@ import {
   PlaybookResponseModel,
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
-import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,6 +59,7 @@ import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingSummaryCard } from "./MeetingSummaryCard";
+import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
@@ -692,7 +693,7 @@ export function MeetingDetail({
       }
 
       const summaryResponse = await fetch(
-        `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`,
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`,
         {
           method: "POST",
           headers: {
@@ -1239,7 +1240,7 @@ export function MeetingDetail({
           console.log("Using meeting ID for API call:", meetingIdForApi);
 
           const summaryResponse = await fetch(
-            `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingIdForApi}`,
+            `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingIdForApi}`,
             {
               method: "POST",
               headers: {
@@ -1536,7 +1537,7 @@ export function MeetingDetail({
           try {
             console.log("Fetching meeting summary after meeting details");
             const summaryResponse = await fetch(
-              `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingIdForApi}`,
+              `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingIdForApi}`,
               {
                 method: "POST",
                 headers: {
@@ -1704,7 +1705,7 @@ export function MeetingDetail({
   ): Promise<PlaybookAnalysisItem[]> => {
     try {
       const resp = await fetch(
-        "https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/735CBBE5",
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/735CBBE5`,
         {
           method: "POST",
           headers: {
@@ -1739,7 +1740,7 @@ export function MeetingDetail({
       setPlaybookAnalysis(null);
 
       const response = await fetch(
-        "https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/735CBBE5",
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/735CBBE5`,
         {
           method: "POST",
           headers: {
@@ -1987,28 +1988,8 @@ export function MeetingDetail({
 
     if (!isRecording) {
       if (playbookToUse) {
-        // Open protocol URL immediately (no async blocking)
-        const authToken = localStorage.getItem("authToken");
-        const envCode =
-          config.app.env === "production"
-            ? "P"
-            : config.app.env === "staging"
-              ? "S"
-              : "D";
-        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
-          "email"
-        )}&token=${authToken}&env=${envCode}`;
-
-        try {
-          window.open(url, "_blank");
-          const link = document.createElement("a");
-          link.href = url;
-          link.click();
-        } catch (e) {
-          console.error("Error opening Electron app:", e);
-        }
-
-        // Start backend setup in background (do not delay UI/protocol open)
+        // Start backend setup in background FIRST (do not await)
+        // This ensures /36946D9B is triggered immediately on click.
         (async () => {
           try {
             // Reset battle card data in localStorage before starting recording
@@ -2068,6 +2049,27 @@ export function MeetingDetail({
             }
           }
         })();
+
+        // Open protocol URL immediately (no async blocking / no waiting for /36946D9B)
+        const authToken = localStorage.getItem("authToken");
+        const envCode =
+          config.app.env === "production"
+            ? "P"
+            : config.app.env === "staging"
+              ? "S"
+              : "D";
+        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
+          "email"
+        )}&token=${authToken}&env=${envCode}`;
+
+        try {
+          window.open(url, "_blank");
+          const link = document.createElement("a");
+          link.href = url;
+          link.click();
+        } catch (e) {
+          console.error("Error opening Electron app:", e);
+        }
       }
     } else {
       try {
@@ -2090,7 +2092,7 @@ export function MeetingDetail({
           try {
             // Call the Meeting summary API after stopping recording
             const summaryResponse = await fetch(
-              `https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${id}`,
+              `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${id}`,
               {
                 method: "POST",
                 headers: {
@@ -2721,6 +2723,15 @@ export function MeetingDetail({
                   loading={summaryLoading}
                   meetingSubject={selectedMeeting?.subject || meetingData?.subject}
                 />
+
+                {/* Playbook Answers Card */}
+                {selectedPlaybook && (
+                  <PlaybookAnswersCard
+                    selectedPlaybook={selectedPlaybook}
+                    meetingId={selectedMeeting?.id || meetingId}
+                    loading={isPlaybooksLoading || localPlaybooksLoading}
+                  />
+                )}
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
