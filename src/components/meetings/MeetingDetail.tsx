@@ -2226,12 +2226,15 @@ export function MeetingDetail({
       // Use contactId if available, otherwise fallback to attendeeId
       const idToUse = attendee.contactId || attendee.attendeeId;
       if (idToUse) {
-        console.log("handleAttendeeClick - passing linkedinUrl:", attendee.linkedinUrl);
+        const linkedinOverrideKey = `contactLinkedinOverride:${idToUse}`;
+        const linkedinOverride = localStorage.getItem(linkedinOverrideKey) || undefined;
+        const resolvedLinkedin = attendee.linkedinUrl?.trim() || linkedinOverride || undefined;
+        console.log("handleAttendeeClick - passing linkedinUrl:", resolvedLinkedin);
         onContactClick(
           idToUse,
           attendee.attendeeName,
           attendee.attendeeEmail,
-          attendee.linkedinUrl || undefined
+          resolvedLinkedin
         );
         return;
       }
