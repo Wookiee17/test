@@ -1161,14 +1161,32 @@ export default function ContactListSimple({
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">LinkedIn</label>
-                  <input
-                    type="url"
-                    value={newContact.linkedin}
-                    onChange={(e) => setNewContact({ ...newContact, linkedin: e.target.value })}
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                    placeholder="https://linkedin.com/in/username"
-                    disabled={isSubmitting}
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="url"
+                      value={newContact.linkedin}
+                      onChange={(e) => setNewContact({ ...newContact, linkedin: e.target.value })}
+                      className="flex-1 h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      placeholder="https://linkedin.com/in/username"
+                      disabled={isSubmitting}
+                    />
+                    <button
+                      type="button"
+                      title="Search LinkedIn"
+                      onClick={() => {
+                        const fn = newContact.firstName?.includes('@') ? newContact.firstName.split('@')[0] : newContact.firstName;
+                        const ln = newContact.lastName?.includes('@') ? newContact.lastName.split('@')[0] : newContact.lastName;
+                        const domain = newContact.email?.includes('@') ? newContact.email.split('@')[1] : '';
+                        const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                        if (keywords.trim()) {
+                          window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
+                        }
+                      }}
+                      className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md bg-teams-input hover:bg-primary hover:text-white text-foreground teams-transition"
+                    >
+                      <Search className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Industry</label>
@@ -1456,17 +1474,35 @@ export default function ContactListSimple({
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">LinkedIn</label>
-                  <input
-                    type="url"
-                    value={selectedContactForAction.linkedin}
-                    onChange={(e) => setSelectedContactForAction({
-                      ...selectedContactForAction,
-                      linkedin: e.target.value
-                    })}
-                    className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                    placeholder="https://linkedin.com/in/username"
-                    disabled={isSubmitting}
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="url"
+                      value={selectedContactForAction.linkedin}
+                      onChange={(e) => setSelectedContactForAction({
+                        ...selectedContactForAction,
+                        linkedin: e.target.value
+                      })}
+                      className="flex-1 h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
+                      placeholder="https://linkedin.com/in/username"
+                      disabled={isSubmitting}
+                    />
+                    <button
+                      type="button"
+                      title="Search LinkedIn"
+                      onClick={() => {
+                        const fn = selectedContactForAction.firstName?.includes('@') ? selectedContactForAction.firstName.split('@')[0] : selectedContactForAction.firstName;
+                        const ln = selectedContactForAction.lastName?.includes('@') ? selectedContactForAction.lastName.split('@')[0] : selectedContactForAction.lastName;
+                        const domain = selectedContactForAction.email?.includes('@') ? selectedContactForAction.email.split('@')[1] : '';
+                        const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                        if (keywords.trim()) {
+                          window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
+                        }
+                      }}
+                      className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md bg-teams-input hover:bg-primary hover:text-white text-foreground teams-transition"
+                    >
+                      <Search className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Industry</label>

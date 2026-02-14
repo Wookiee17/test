@@ -2,7 +2,7 @@
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
-import { X, User2, ChevronsUpDown, Check } from "lucide-react";
+import { X, User2, ChevronsUpDown, Check, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   getContact,
@@ -2430,17 +2430,38 @@ export default function ContactTabularView({
                   >
                     LinkedIn URL <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    id="linkedin"
-                    name="linkedin"
-                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                    defaultValue={
-                      contactBasicInfoData?.data?.linkedin_url || linkedinFromList || ""
-                    }
-                    required
-                    disabled={isSubmittingEdit}
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      id="linkedin"
+                      name="linkedin"
+                      className="flex-1 p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                      defaultValue={
+                        contactBasicInfoData?.data?.linkedin_url || linkedinFromList || ""
+                      }
+                      required
+                      disabled={isSubmittingEdit}
+                    />
+                    <button
+                      type="button"
+                      title="Search LinkedIn"
+                      onClick={() => {
+                        const fnRaw = (document.getElementById('firstName') as HTMLInputElement)?.value || '';
+                        const lnRaw = (document.getElementById('lastName') as HTMLInputElement)?.value || '';
+                        const em = (document.getElementById('email') as HTMLInputElement)?.value || '';
+                        const fn = fnRaw.includes('@') ? fnRaw.split('@')[0] : fnRaw;
+                        const ln = lnRaw.includes('@') ? lnRaw.split('@')[0] : lnRaw;
+                        const domain = em.includes('@') ? em.split('@')[1] : '';
+                        const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                        if (keywords.trim()) {
+                          window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
+                        }
+                      }}
+                      className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded border border-teams-divider bg-teams-hover hover:bg-teams-icon-hover hover:text-white text-teams-foreground teams-transition"
+                    >
+                      <Search className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">

@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Search } from 'lucide-react';
 import { RoleResponseModel } from '../../types';
 
 interface AddUserFormProps {
@@ -125,14 +125,32 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
 
           <div>
             <label className="block text-sm font-medium mb-1 text-foreground">LinkedIn URL <span className="text-muted-foreground font-normal">(Optional)</span></label>
-            <input
-              type="url"
-              placeholder="https://www.linkedin.com/in/username"
-              value={formData.linkedin}
-              onChange={(e) => setFormData(prev => ({ ...prev, linkedin: e.target.value }))}
-              className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-              disabled={isLoading}
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="url"
+                placeholder="https://www.linkedin.com/in/username"
+                value={formData.linkedin}
+                onChange={(e) => setFormData(prev => ({ ...prev, linkedin: e.target.value }))}
+                className="flex-1 h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+                disabled={isLoading}
+              />
+              <button
+                type="button"
+                title="Search LinkedIn"
+                onClick={() => {
+                  const fn = formData.firstName?.includes('@') ? formData.firstName.split('@')[0] : formData.firstName;
+                  const ln = formData.lastName?.includes('@') ? formData.lastName.split('@')[0] : formData.lastName;
+                  const domain = formData.email?.includes('@') ? formData.email.split('@')[1] : '';
+                  const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                  if (keywords.trim()) {
+                    window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
+                  }
+                }}
+                className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md bg-teams-input hover:bg-primary hover:text-white text-foreground border border-input teams-transition"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div>
