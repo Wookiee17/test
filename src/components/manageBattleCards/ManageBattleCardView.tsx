@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import { BattleCardModel, TemplateContentReturnModel } from "@/types";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -168,59 +168,9 @@ export function ManageBattleCardView({
       <div className="flex-1 overflow-y-auto bg-background p-8">
         <div ref={contentRef}>
           <div className="max-w-3xl mx-auto space-y-8">
-          {/* Header with Actions */}
-          <div className="flex justify-between items-start">
-            <h1 className="text-lg font-medium">Battle Card Details</h1>
-            <div className="flex gap-2">
-              {isEditing ? (
-                <>
-                  <button
-                    onClick={handleSave}
-                    className="px-4 py-2 rounded-md bg-teams-icon-hover teams-transition text-sm text-white flex items-center gap-2"
-                    disabled={isSaving}
-                  >
-                    {isSaving ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      "Save"
-                    )}
-                  </button>
-                  <button
-                    onClick={onEditCancel}
-                    className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition flex items-center gap-2"
-                    disabled={isSaving}
-                  >
-                    <X className="w-4 h-4" />
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setSelectedSecondaryItem("edit")}
-                    className="px-4 py-2 rounded-md text-sm font-medium hover:bg-teams-hover teams-transition flex items-center gap-2"
-                  >
-                    <Pencil className="w-4 h-4" />
-                    Edit
-                  </button>
-                  <button
-                    onClick={handleDelete}
-                    className="px-4 py-2 rounded-md text-sm font-medium text-red-500 hover:bg-red-500/10 teams-transition flex items-center gap-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Delete
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
           {/* Competitor Info */}
           <div className="space-y-4">
-            <h2 className="text-lg font-medium">Competitor Information</h2>
+            <h2 className="text-xs font-medium">Competitor Information</h2>
             <div
               className={cn(
                 "grid grid-cols-3 gap-4",
@@ -228,7 +178,7 @@ export function ManageBattleCardView({
               )}
             >
               <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">Name</label>
+                <label className="text-xs font-medium text-muted-foreground">Name</label>
                 {isEditing ? (
                   <div className="bg-teams rounded-lg">
                     <input
@@ -251,7 +201,7 @@ export function ManageBattleCardView({
                 )}
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">Domain</label>
+                <label className="text-xs font-medium text-muted-foreground">Domain</label>
                 {isEditing ? (
                   <div className="bg-teams rounded-lg">
                     <input
@@ -274,7 +224,7 @@ export function ManageBattleCardView({
                 )}
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">AKA</label>
+                <label className="text-xs font-medium text-muted-foreground">AKA</label>
                 {isEditing ? (
                   <div className="bg-teams rounded-lg">
                     <input
@@ -301,7 +251,7 @@ export function ManageBattleCardView({
 
           {/* Template Content */}
           <div className="space-y-6">
-            <h2 className="text-lg font-medium">Battle Card Content</h2>
+            <h2 className="text-xs font-medium">Battle Card Content</h2>
             {(isEditing ? editedData : selectedBattleCard).templateContentReturnModels
               // Sort templates by name for consistency
               .sort((a, b) => a.templateName.localeCompare(b.templateName))
@@ -319,7 +269,7 @@ export function ManageBattleCardView({
                         : "border-b border-teams-divider last:border-b-0"
                     )}
                   >
-                    <h3 className="text-sm font-medium">
+                    <h3 className="text-xs font-medium">
                       {template.templateName}
                     </h3>
                     {isEditing ? (
@@ -363,3 +313,4 @@ export function ManageBattleCardView({
     </div>
   );
 }
+

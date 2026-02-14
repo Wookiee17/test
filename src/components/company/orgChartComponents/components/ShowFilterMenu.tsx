@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -101,7 +101,7 @@ export function ShowFilterMenu({
         >
           <div className="p-2 grid grid-cols-2 gap-2">
             <div className="flex items-center justify-between gap-2 p-2 rounded hover:bg-muted/50">
-              <label htmlFor="show-alumni" className="text-sm font-medium text-foreground select-none">
+              <label htmlFor="show-alumni" className="text-xs font-medium text-foreground select-none">
                 Alumni
               </label>
               <Switch
@@ -113,7 +113,7 @@ export function ShowFilterMenu({
             </div>
 
             <div className="flex items-center justify-between gap-2 p-2 rounded hover:bg-muted/50">
-              <label htmlFor="show-matched" className="text-sm font-medium text-foreground select-none">
+              <label htmlFor="show-matched" className="text-xs font-medium text-foreground select-none">
                 Matched contacts only
               </label>
               <Switch
@@ -129,3 +129,4 @@ export function ShowFilterMenu({
     </div>
   );
 }
+

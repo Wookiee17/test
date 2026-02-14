@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { History } from "lucide-react";
 import { Timeline } from "@/types";
 import CardActions from "../ui/CardActions";
@@ -29,19 +29,19 @@ export default function HistoryCard({ data }: HistoryCardProps) {
 
   return (
     <div className="bg-teams p-4 rounded-lg shadow-md mb-4 border border-teams-border text-teams-foreground">
-      <h2 className="text-lg font-semibold mb-3 flex items-center">
+      <h2 className="text-xs font-semibold mb-3 flex items-center">
         <History className="w-5 h-5 mr-2 text-teams-accent" />
         History & Timeline
       </h2>
       {data?.history && (
         <div className="mb-4">
-          <h3 className="text-xs text-muted-foreground mb-1">Company History</h3>
-          <p className="text-sm text-teams-foreground">{data?.history}</p>
+          <h3 className="text-sm text-muted-foreground mb-1">Company History</h3>
+          <p className="text-xs text-teams-foreground">{data?.history}</p>
         </div>
       )}
       {formattedTimelines.length > 0 && (
         <div>
-          <h3 className="text-xs text-muted-foreground mb-1">Key Milestones</h3>
+          <h3 className="text-sm text-muted-foreground mb-1">Key Milestones</h3>
           <div className="space-y-3">
             {formattedTimelines.map((timeline, index) => (
               <div key={index} className="flex items-start">
@@ -52,12 +52,12 @@ export default function HistoryCard({ data }: HistoryCardProps) {
                       href={timeline?.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-teams-accent hover:underline"
+                      className="text-xs text-teams-accent hover:underline"
                     >
                       {timeline?.text}
                     </a>
                   ) : (
-                    <span className="text-sm text-teams-foreground">{timeline?.text}</span>
+                    <span className="text-xs text-teams-foreground">{timeline?.text}</span>
                   )}
                 </div>
               </div>
@@ -68,13 +68,13 @@ export default function HistoryCard({ data }: HistoryCardProps) {
       {data?.future_milestones && (
         <div className="mt-4">
           <h3 className="text-xs text-muted-foreground mb-1">Future Milestones</h3>
-          <p className="text-sm text-teams-foreground">{data?.future_milestones}</p>
+          <p className="text-xs text-teams-foreground">{data?.future_milestones}</p>
         </div>
       )}
       {data?.strategic_planning && (
         <div className="mt-4">
           <h3 className="text-xs text-muted-foreground mb-1">Strategic Planning</h3>
-          <p className="text-sm text-teams-foreground">{data?.strategic_planning}</p>
+          <p className="text-xs text-teams-foreground">{data?.strategic_planning}</p>
         </div>
       )}
       <CardActions cardName="History & Timeline" />

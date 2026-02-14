@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -268,8 +268,7 @@ export function Login() {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                authToken: authToken,
-                Authorization: `Bearer ${authToken}`,
+                authToken: authToken
               },
             }
           );
@@ -322,8 +321,8 @@ export function Login() {
       <AuthLayout>
         <div className="flex flex-col space-y-6">
           <div className="flex flex-col space-y-2 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-            {/* <p className="text-sm text-muted-foreground">
+            <h1 className="text-xs font-semibold tracking-tight">Sign in</h1>
+            {/* <p className="text-xs text-muted-foreground">
               Enter your email to receive a verification code
             </p> */}
           </div>
@@ -427,3 +426,4 @@ export function Login() {
     </GoogleOAuthProvider>
   );
 }
+

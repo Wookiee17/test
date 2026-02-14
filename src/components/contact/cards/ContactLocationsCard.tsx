@@ -1,4 +1,4 @@
-import { MapPin } from "lucide-react";
+﻿import { MapPin } from "lucide-react";
 import { ContactData } from "@/types";
 import { Card } from "@/components/ui/card";
 import CardActions from "@/components/ui/CardActions";
@@ -69,7 +69,7 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">Locations</h2>
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">Locations</h2>
       <div className="space-y-2">
         {data.place_list.map((place) => {
           const city = place.city || "";
@@ -78,7 +78,7 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
           const tempF = weatherForCity?.temp_fahrenheit;
 
           return (
-            <div key={place.id} className="text-sm flex items-center justify-between gap-3">
+            <div key={place.id} className="text-xs flex items-center justify-between gap-3">
               <div className="flex items-start gap-2 text-teams-foreground/90">
                 <MapPin className="h-4 w-4 mt-0.5 text-teams-muted" />
                 <span>
@@ -91,9 +91,9 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
                   {getIconFor(weatherForCity.icon)}
                   {(typeof temp === "number" || typeof tempF === "number") && (
                     <span>
-                      {typeof temp === "number" && `${temp.toFixed(1)}°C`}
+                      {typeof temp === "number" && `${temp.toFixed(1)}Â°C`}
                       {typeof temp === "number" && typeof tempF === "number" && " / "}
-                      {typeof tempF === "number" && `${tempF.toFixed(1)}°F`}
+                      {typeof tempF === "number" && `${tempF.toFixed(1)}Â°F`}
                     </span>
                   )}
                 </div>
@@ -106,3 +106,4 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
     </div>
   );
 }
+

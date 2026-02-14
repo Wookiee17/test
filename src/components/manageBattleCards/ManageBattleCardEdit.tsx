@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { BattleCardModel } from "@/types";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ export function ManageBattleCardEdit({
     <div className={cn("fixed inset-0 bg-black/50 flex items-center justify-center z-50", className)}>
       <div className="bg-teams w-full max-w-2xl rounded-lg shadow-lg">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h3 className="text-lg font-semibold">Edit Battle Card</h3>
+          <h3 className="text-xs font-semibold">Edit Battle Card</h3>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -63,7 +63,7 @@ export function ManageBattleCardEdit({
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Basic Information */}
           {/* <div className="space-y-4">
-            <h4 className="text-sm font-medium">Basic Information</h4>
+            <h4 className="text-xs font-medium">Basic Information</h4>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium mb-1">
@@ -112,7 +112,7 @@ export function ManageBattleCardEdit({
 
           {/* Competitor Information */}
           <div className="space-y-4">
-            <h4 className="text-sm font-medium">Competitor Information</h4>
+            <h4 className="text-xs font-medium">Competitor Information</h4>
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <label htmlFor="compititorName" className="block text-sm font-medium mb-1">
@@ -161,7 +161,7 @@ export function ManageBattleCardEdit({
 
           {/* Template Content */}
           <div className="space-y-4">
-            <h4 className="text-sm font-medium">Template Content</h4>
+            <h4 className="text-xs font-medium">Template Content</h4>
             {formData.templateContentReturnModels.map((template, index) => (
               <div key={template.templateId} className="space-y-2">
                 <label className="block text-sm font-medium">

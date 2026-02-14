@@ -1,4 +1,5 @@
 import { config } from "@/config/env";
+import { generateMessageId } from "@/utils/uuidHelper";
 
 export const CHAT_API_BASE_URL = config.apis.fileSearch;
 
@@ -10,6 +11,7 @@ export interface ChatSession {
     id: string; // mapped from session_id
     title: string;
     messages: Message[];
+    file_ids: string[]; // session-level file IDs
     createdAt: Date; // mapped from created_at
     updatedAt: Date; // mapped from updated_at
 }
@@ -20,12 +22,15 @@ export interface Message {
     isUser: boolean;
     timestamp: Date;
     sources?: Source[];
+    viviAgentResponse?: string;
+    fileSearchAnswerFound?: boolean;
+    viviAgentAnswerFound?: boolean;
 }
 
 export interface Source {
     file_id: string;
     filename: string;
-    page_number: number;
+    page_number: number | null;
     excerpt: string;
     similarity_score: number;
     download_url?: string;
@@ -41,6 +46,7 @@ interface ApiSessionItem {
 
 interface ApiSessionDetail {
     session_id: string;
+    file_ids: string[];
     messages: ApiMessage[];
 }
 
@@ -106,6 +112,7 @@ export const chatApi = {
                     id: item.session_id,
                     title: item.title || "Untitled Chat",
                     messages: [], // List endpoint doesn't return messages
+                    file_ids: [], // List endpoint doesn't return file_ids
                     createdAt: new Date(item.created_at),
                     updatedAt: new Date(item.updated_at),
                 })),
@@ -150,6 +157,7 @@ export const chatApi = {
                 id: sessionId,
                 title: "", // Placeholder
                 messages: messages,
+                file_ids: data.file_ids || [],
                 createdAt: new Date(), // Placeholder
                 updatedAt: new Date(), // Placeholder
             };
@@ -181,14 +189,17 @@ export const chatApi = {
     searchFiles: async (
         query: string,
         sessionId: string,
-        fileIds?: string[]
-    ): Promise<{ answer: string; sources?: Source[] }> => {
+        fileIds?: string[],
+        messageId?: string
+    ): Promise<{ answer: string; sources?: Source[]; answer_found?: boolean }> => {
+        const finalMessageId = messageId || generateMessageId();
         const response = await fetch(`${CHAT_API_BASE_URL}/2FFCDDD8?my_files=false`, {
             method: "POST",
             headers: {
                 "accept": "application/json",
                 "authToken": getAuthToken(),
                 "X-Session-Id": sessionId,
+                "X-Message-Id": finalMessageId,
                 "Content-Type": "application/json",
             },
             body: JSON.stringify({

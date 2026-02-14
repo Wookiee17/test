@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Sparkles, GraduationCap, MapPin } from "lucide-react";
 import { ContactData, Education, Place } from "@/types";
 import CardActions from "@/components/ui/CardActions";
@@ -26,7 +26,7 @@ export default function ContactFunFactsCard({ data }: Props) {
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center mb-3">
         <Sparkles className="h-5 w-5 text-teams-primary mr-2" />
-        <h3 className="text-base font-semibold">Fun facts</h3>
+        <h3 className="text-xs font-semibold">Fun facts</h3>
       </div>
 
       <div className="space-y-4">
@@ -42,7 +42,7 @@ export default function ContactFunFactsCard({ data }: Props) {
                   const fact = cityFacts![city!];
                   if (!fact) return null;
                   return (
-                    <li key={`city-${city}`} className="text-sm text-teams-foreground">
+                    <li key={`city-${city}`} className="text-xs text-teams-foreground">
                       <span className="font-medium">{city}: </span>
                       <span>{fact}</span>
                     </li>
@@ -67,7 +67,7 @@ export default function ContactFunFactsCard({ data }: Props) {
                 const fact = collegeFacts![school!];
                 if (!fact) return null;
                 return (
-                  <li key={`college-${school}`} className="text-sm text-teams-foreground">
+                  <li key={`college-${school}`} className="text-xs text-teams-foreground">
                     <span className="font-medium">{school}: </span>
                     <span>{fact}</span>
                   </li>
@@ -82,3 +82,4 @@ export default function ContactFunFactsCard({ data }: Props) {
     </div>
   );
 }
+

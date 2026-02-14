@@ -1,7 +1,7 @@
 interface EnvConfig {
   // Core
   VITE_APP_ENV: 'development' | 'staging' | 'production';
-  
+
   // API Base URLs
   VITE_API_BASE_URL: string;
   VITE_CORE_API_BASE_URL: string;
@@ -14,7 +14,9 @@ interface EnvConfig {
   VITE_NEO4J_API_BASE_URL: string;
   VITE_ROLEPLAY_API_BASE_URL: string;
   VITE_FILE_SEARCH_API_URL: string;
-  
+  VITE_VIVI_AGENT_API_BASE_URL: string;
+  VITE_MEETINGS_DATA_API_BASE_URL: string;
+
   // API Endpoints (IDs)
   VITE_API_ENDPOINT_GET_MENU_ITEMS: string;
   VITE_API_ENDPOINT_GET_USERS: string;
@@ -63,7 +65,7 @@ if (import.meta.env.PROD) {
   const missingVars = requiredEnvVars.filter(
     (key) => !env[key] || env[key] === ''
   );
-  
+
   if (missingVars.length > 0) {
     throw new Error(
       `Missing required environment variables: ${missingVars.join(', ')}`
@@ -79,7 +81,7 @@ export const config = {
     isStaging: env.VITE_APP_ENV === 'staging',
     isProd: env.VITE_APP_ENV === 'production',
   },
-  
+
   // API Configuration
   api: {
     baseUrl: env.VITE_API_BASE_URL,
@@ -118,7 +120,7 @@ export const config = {
       },
     },
   },
-  
+
   // API Base URLs
   apis: {
     main: env.VITE_API_BASE_URL,
@@ -132,8 +134,10 @@ export const config = {
     neo4j: env.VITE_NEO4J_API_BASE_URL,
     roleplay: env.VITE_ROLEPLAY_API_BASE_URL,
     fileSearch: env.VITE_FILE_SEARCH_API_URL,
+    viviAgent: env.VITE_VIVI_AGENT_API_BASE_URL,
+    meetingsData: env.VITE_MEETINGS_DATA_API_BASE_URL,
   },
-  
+
   // PostHog
 } as const;
 

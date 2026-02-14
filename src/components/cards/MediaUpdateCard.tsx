@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import {
   Newspaper,
   ArrowRightSquare,
@@ -132,7 +132,7 @@ export default function MediaUpdateCard({ data }: MediaUpdateCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Media Updates
       </h2>
       <div
@@ -225,3 +225,4 @@ export default function MediaUpdateCard({ data }: MediaUpdateCardProps) {
     </div>
   );
 }
+

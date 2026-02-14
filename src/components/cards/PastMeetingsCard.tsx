@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../modals/MeetingsModal";
@@ -136,12 +136,12 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
   return (
     <div className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-lg font-semibold flex items-center">
+        <h2 className="text-xs font-semibold flex items-center">
           <Calendar className="w-5 h-5 mr-2 text-teams-primary" />
           Past Meetings
         </h2>
         {!loading && !error && totalEvents > 0 && (
-          <span className="text-sm text-teams-foreground-muted">
+          <span className="text-xs text-teams-foreground-muted">
             {totalEvents} {totalEvents === 1 ? "meeting" : "meetings"}
           </span>
         )}
@@ -190,7 +190,7 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
               <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
                 <Calendar className="w-4 h-4 mr-1" />
                 <span>{formatDate(meeting.start)}</span>
-                <span className="mx-2">•</span>
+                <span className="mx-2">-</span>
                 <Clock className="w-4 h-4 mr-1" />
                 <span>{formatTime(meeting.start)}</span>
               </div>
@@ -202,7 +202,7 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
               )}
               {meeting.location && (
                 <div className="mt-1 text-sm text-teams-foreground-muted">
-                  <span className="line-clamp-1">📍 {meeting.location}</span>
+                  <span className="line-clamp-1">ðŸ“ {meeting.location}</span>
                 </div>
               )}
             </div>
@@ -237,3 +237,4 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
@@ -436,7 +436,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             orgChartStartTimeRef.current = null;
           }
         } else {
-          // Resuming visibility – start a new session window
+          // Resuming visibility â€“ start a new session window
           orgChartStartTimeRef.current = Date.now();
         }
       } catch (e) {
@@ -1486,7 +1486,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     return (
       <div className="flex flex-col items-center justify-center p-6 text-center">
         <Users className="w-12 h-12 text-gray-400 mb-3" />
-        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
+        <h3 className="text-xs font-medium text-gray-900 dark:text-gray-100 mb-1">No Organization Data Available</h3>
         <p className="text-gray-500 dark:text-gray-400">
           We couldn't find any organizational data for this company.
         </p>
@@ -1621,13 +1621,13 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
 
               {/* Alumni Switch */}
               <div className="order-4 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-                <label htmlFor="toggle-alumni" className="text-sm text-foreground select-none">Alumni</label>
+                <label htmlFor="toggle-alumni" className="text-xs text-foreground select-none">Alumni</label>
                 <Switch id="toggle-alumni" checked={showAlumni} onCheckedChange={handleAlumniToggle} />
               </div>
 
               {/* Matched contacts only Switch */}
               <div className="order-5 flex items-center gap-2 px-2 py-1 rounded-md bg-card/50">
-                <label htmlFor="toggle-matched" className="text-sm text-foreground select-none">Matched contacts only</label>
+                <label htmlFor="toggle-matched" className="text-xs text-foreground select-none">Matched contacts only</label>
                 <Switch id="toggle-matched" checked={showMatchedOnly} onCheckedChange={handleMatchedToggle} />
               </div>
 
@@ -1760,8 +1760,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         ) : viewMode === 'visual' ? (
           <div className={`space-y-1 flex flex-col flex-grow h-full ${isFullScreen ? 'min-h-0' : ''}`}>
             {/* <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-foreground ">Visual Organization Chart</h2>
-              <div className="text-sm text-muted-foreground">
+              <h2 className="text-xs font-semibold text-foreground ">Visual Organization Chart</h2>
+              <div className="text-xs text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
               </div>
             </div> */}
@@ -1794,10 +1794,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         ) : viewMode === 'hierarchy' ? (
           <div className={`space-y-2 ${isFullScreen ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-foreground">Organizational Hierarchy</h2>
-              <div className="text-sm text-muted-foreground">
+              <h2 className="text-xs font-semibold text-foreground">Organizational Hierarchy</h2>
+              <div className="text-xs text-muted-foreground">
                 {filteredPeople.length} of {allPeople.length} people {activeFilters ? 'match filters' : 'shown'}
-                {activeFilters && ' • Tree shows matching nodes and their organizational paths'}
+                {activeFilters && ' â€¢ Tree shows matching nodes and their organizational paths'}
               </div>
             </div>
             <div className={isFullScreen ? 'min-h-0 overflow-auto pr-2' : ''}>
@@ -1823,10 +1823,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         ) : (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-foreground">Team Grid View</h2>
-              <div className="text-sm text-muted-foreground">
+              <h2 className="text-xs font-semibold text-foreground">Team Grid View</h2>
+              <div className="text-xs text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
-                {searchTerm ? ' • Sorted by relevance' : ' • Sorted alphabetically'}
+                {searchTerm ? ' â€¢ Sorted by relevance' : ' â€¢ Sorted alphabetically'}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

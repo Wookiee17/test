@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pickaxe, GraduationCap, MapPin, MessageSquare, MoreHorizontal } from "lucide-react";
 import { ContactData, Education, Place } from "@/types";
 import CardActions from "@/components/ui/CardActions";
@@ -82,7 +82,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center mb-3">
         <Pickaxe className="h-5 w-5 text-teams-primary mr-2" />
-        <h3 className="text-base font-semibold">Icebreakers</h3>
+        <h3 className="text-xs font-semibold">Icebreakers</h3>
       </div>
 
       {/* Conversation starters - show only when we have items (placed above fun facts) */}
@@ -94,7 +94,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
           </div>
           <ul className="list-disc pl-5 space-y-2">
             {conversationStarters.map((item, idx) => (
-              <li key={idx} className="text-sm text-teams-foreground">
+              <li key={idx} className="text-xs text-teams-foreground">
                 {item}
               </li>
             ))}
@@ -111,7 +111,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                 <MapPin className="h-4 w-4 text-teams-muted" />
                 <span className="font-medium">Fun fact about city</span>
               </div>
-              <div className="text-sm text-teams-foreground">
+              <div className="text-xs text-teams-foreground">
                 <span className="font-medium">{primaryCity}: </span>
                 <span>{cityFacts[primaryCity]}</span>
               </div>
@@ -124,7 +124,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                 <GraduationCap className="h-4 w-4 text-teams-muted" />
                 <span className="font-medium">Fun fact about college</span>
               </div>
-              <div className="text-sm text-teams-foreground">
+              <div className="text-xs text-teams-foreground">
                 <span className="font-medium">{primaryCollege}: </span>
                 <span>{collegeFacts[primaryCollege]}</span>
               </div>
@@ -159,7 +159,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                     </div>
                     <ul className="list-disc pl-5 space-y-2">
                       {conversationStarters.map((item, idx) => (
-                        <li key={`cs-${idx}`} className="text-sm text-teams-foreground">
+                        <li key={`cs-${idx}`} className="text-xs text-teams-foreground">
                           {item}
                         </li>
                       ))}
@@ -177,7 +177,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                         const fact = cityFacts[city!];
                         if (!fact) return null;
                         return (
-                          <li key={`city-${city}-${idx}`} className="text-sm text-teams-foreground">
+                          <li key={`city-${city}-${idx}`} className="text-xs text-teams-foreground">
                             <span className="font-medium">{city}: </span>
                             <span>{fact}</span>
                           </li>
@@ -198,7 +198,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                         const fact = collegeFacts[school!];
                         if (!fact) return null;
                         return (
-                          <li key={`college-${school}-${idx}`} className="text-sm text-teams-foreground">
+                          <li key={`college-${school}-${idx}`} className="text-xs text-teams-foreground">
                             <span className="font-medium">{school}: </span>
                             <span>{fact}</span>
                           </li>
@@ -215,3 +215,4 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
     </div>
   );
 }
+

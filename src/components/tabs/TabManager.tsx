@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, FileText, Calendar } from "lucide-react";
 import TabsContainer from "./TabsContainer";
@@ -52,6 +52,7 @@ interface ContactDataType {
 interface TabManagerProps {
   selectedCompany: Company | null;
   selectedDeal: Deal | null;
+  selectedContact?: Contact | null;
   selectedMeeting?: MeetingModel | null;
   companyData: CompanyDataType | null;
   onDealClick?: (dealId: string) => void;
@@ -64,7 +65,7 @@ interface TabManagerProps {
 /**
  * TabManager component that manages the Chrome-like tab system
  */
-const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
+const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [tabs, setTabs] = useState<Tab[]>([]);
@@ -84,6 +85,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   // Effect to create a tab when a deal is selected
   // Use refs to track previous selections to avoid infinite loops
   const prevDealIdRef = React.useRef<string | null>(null);
+  const prevContactIdRef = React.useRef<string | null>(null);
   const prevCompanyIdRef = React.useRef<string | null>(null);
   const prevMeetingIdRef = React.useRef<string | null>(null);
 
@@ -169,8 +171,52 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
       setActiveTabId(companyTabId);
     }
+
+    // Handle contact deletion - clear tabs when selectedContact becomes null
+    if (!selectedContact && prevContactIdRef.current !== null) {
+      console.log('TabManager - Contact cleared, clearing all tabs');
+      prevContactIdRef.current = null;
+      setTabs([]);
+      setActiveTabId(null);
+      return;
+    }
+
+    // Handle contact selection
+    if (selectedContact && selectedContact.id && prevContactIdRef.current !== selectedContact.id) {
+      prevContactIdRef.current = selectedContact.id;
+      const contactTabId = `contact-${selectedContact.id}`;
+
+      // Create new tab
+      const newTab: Tab = {
+        id: contactTabId,
+        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}` || `Contact ${selectedContact.id}`,
+        type: "contact",
+        data: {
+          contactId: selectedContact.id,
+          contactName: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`,
+          contactEmail: selectedContact.email,
+          linkedinUrl: selectedContact.linkedin
+        },
+        icon: <Building2 size={16} />,
+      };
+
+      // Find if this contact tab already exists
+      const existingTab = tabs.find(tab => tab.id === contactTabId);
+
+      if (!existingTab) {
+        // For the main contact view, we start with just this tab
+        setTabs([newTab]);
+      } else {
+        // Update existing tab data
+        setTabs(prevTabs =>
+          prevTabs.map(tab => tab.id === contactTabId ? newTab : tab)
+        );
+      }
+
+      setActiveTabId(contactTabId);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDeal, selectedCompany, companyData]);
+  }, [selectedDeal, selectedCompany, selectedContact, companyData]);
 
   // Handle meeting selection - create a meeting tab when selectedMeeting changes
   useEffect(() => {
@@ -314,6 +360,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       console.log(`Refreshing contact data for ${contactName} (ID: ${contactId})`);
 
       // Create a Contact object with the available data
+      const linkedinOverrideKey = `contactLinkedinOverride:${contactId}`;
+      const storedLinkedinOverride = localStorage.getItem(linkedinOverrideKey) || '';
+      const effectiveLinkedinUrl = (linkedinUrl || storedLinkedinOverride || '').trim();
+
       const contactObject: Contact = {
         id: contactId,
         firstName: contactName.split(' ')[0] || '',
@@ -321,7 +371,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         displayName: contactName || '',
         email: contactEmail || '',
         designation: '',
-        linkedin: linkedinUrl || '',
+        linkedin: effectiveLinkedinUrl || '',
         isActive: true,
         userId: '',
         orgId: '',
@@ -548,13 +598,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // Check if tab already exists
     const existingTabIndex = tabs.findIndex((tab) => tab.id === contactTabId);
 
+    const linkedinOverrideKey = `contactLinkedinOverride:${contactId}`;
+    const storedLinkedinOverride = localStorage.getItem(linkedinOverrideKey) || '';
+    const effectiveLinkedinUrl = (linkedinUrl || storedLinkedinOverride || '').trim();
+
     if (existingTabIndex === -1) {
       // Create new tab
       const newTab: Tab = {
         id: contactTabId,
         title: contactName || `Contact ${contactId}`,
         type: "contact",
-        data: { contactId, contactName, contactEmail, linkedinUrl },
+        data: { contactId, contactName, contactEmail, linkedinUrl: effectiveLinkedinUrl || undefined },
         icon: <Building2 size={16} />,
       };
       console.log("from tab manager contact tab: " + newTab.type);
@@ -564,6 +618,20 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     } else {
       // Activate existing tab
       setActiveTabId(contactTabId);
+      // Ensure existing tab data picks up latest LinkedIn override
+      setTabs((prevTabs) =>
+        prevTabs.map((tab) =>
+          tab.id === contactTabId
+            ? {
+                ...tab,
+                data: {
+                  ...tab.data,
+                  linkedinUrl: effectiveLinkedinUrl || tab.data?.linkedinUrl,
+                },
+              }
+            : tab
+        )
+      );
     }
 
     // Load contact data if fetchContactData is available
@@ -584,7 +652,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           displayName: contactName,
           email: contactEmail || '',
           designation: '',
-          linkedin: linkedinUrl || '',
+          linkedin: effectiveLinkedinUrl || '',
           isActive: true,
           userId: '',
           orgId: '',
@@ -692,9 +760,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         />
       ) : (
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">
-          <div className="text-6xl mb-4">📑</div>
-          <h3 className="text-xl font-medium mb-2">No tabs open</h3>
-          <p>Select a item from the list to get started</p>
+          <div className="text-6xl mb-4">📋</div>
+          <h3 className="text-sm font-medium mb-2">No tabs open</h3>
+          <p className="text-xs">Select a item from the list to get started</p>
         </div>
       )}
     </div>
@@ -702,3 +770,4 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 };
 
 export default TabManager;
+

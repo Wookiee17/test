@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Search, Filter, Plus, MoreHorizontal, Pencil, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GetCustomerModel } from "@/types";
@@ -72,7 +72,7 @@ export default function CustomerList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xl font-semibold">Customers</h2>
+        <h2 className="text-[20px] font-semibold">Customers</h2>
         <div className="flex gap-2">
           <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
@@ -106,7 +106,7 @@ export default function CustomerList({
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-full">
             <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
-            <p className="text-sm text-muted-foreground">Loading customers...</p>
+            <p className="text-xs text-muted-foreground">Loading customers...</p>
           </div>
         ) : filteredCustomers && filteredCustomers.length > 0 ? (
           filteredCustomers.map((customer) => (
@@ -174,8 +174,8 @@ export default function CustomerList({
       {deleteConfirmation && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-teams p-6 rounded-lg max-w-md w-full">
-            <h3 className="text-lg font-semibold mb-4">Confirm Delete</h3>
-            <p className="text-sm text-muted-foreground mb-6">
+            <h2 className="text-[20px] font-semibold mb-4">Confirm Delete</h2>
+            <p className="text-xs text-muted-foreground mb-6">
               Are you sure you want to delete this customer? This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
@@ -198,3 +198,4 @@ export default function CustomerList({
     </div>
   );
 }
+

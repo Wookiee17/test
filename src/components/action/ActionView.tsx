@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Action } from "@/types";
 import { Loader2, X, Check, Pencil } from "lucide-react";
@@ -561,17 +561,17 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
       <div className="flex-1 p-8 bg-teams text-teams-foreground overflow-y-auto">
         <div className="max-w-3xl mx-auto">
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold">Actions</h1>
+            <h1 className="text-xs font-bold">Actions</h1>
           </div>
 
           <div className="flex items-center justify-center h-[400px] border border-dashed border-teams-border rounded-lg">
             <div className="text-center p-6">
-              <h2 className="text-xl font-semibold mb-2">Welcome to Actions</h2>
+              <h2 className="text-xs font-semibold mb-2">Welcome to Actions</h2>
               <p className="text-muted-foreground mb-4">Create and manage actions for your team</p>
               <div className="flex flex-col gap-2">
-                <p className="text-sm">• Select an action from the list to view details</p>
-                <p className="text-sm">• Click the + button to create a new action</p>
-                <p className="text-sm">• Edit actions to customize their behavior</p>
+                <p className="text-xs">â€¢ Select an action from the list to view details</p>
+                <p className="text-xs">â€¢ Click the + button to create a new action</p>
+                <p className="text-xs">â€¢ Edit actions to customize their behavior</p>
               </div>
             </div>
           </div>
@@ -598,7 +598,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
       <div className="flex-1 p-8 bg-teams text-teams-foreground overflow-y-auto">
         <div className="max-w-3xl mx-auto">
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold">
+            <h1 className="text-xs font-bold">
               {action ? "Edit Action" : "Create Action"}
             </h1>
             <Button
@@ -697,7 +697,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
             </div>
 
             <div>
-              <h3 className="text-lg font-medium mb-4">Choose filters</h3>
+              <h3 className="text-xs font-medium mb-4">Choose filters</h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* What filter */}
@@ -902,7 +902,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
               />
               <label
                 htmlFor="canClone"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
               >
                 Can clone
               </label>
@@ -956,7 +956,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
       {action && (
         <div className="max-w-3xl mx-auto">
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold">{action.name}</h1>
+            <h1 className="text-xs font-bold">{action.name}</h1>
             <Button
               variant="outline"
               className="border-teams-border hover:bg-teams-hover hover:text-foreground"
@@ -972,24 +972,24 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
 
           <div className="space-y-6">
             <div>
-              <h2 className="text-lg font-medium mb-2">Display Text</h2>
+              <h2 className="text-xs font-medium mb-2">Display Text</h2>
               <p className="text-muted-foreground">{action.displayText}</p>
             </div>
 
             <div>
-              <h2 className="text-lg font-medium mb-2">Condition</h2>
+              <h2 className="text-xs font-medium mb-2">Condition</h2>
               <p className="text-muted-foreground">
                 {(action as Action & { condition?: string }).condition || 'No condition specified'}
               </p>
             </div>
 
             <div>
-              <h2 className="text-lg font-medium mb-2">Show Sequence</h2>
+              <h2 className="text-xs font-medium mb-2">Show Sequence</h2>
               <p className="text-muted-foreground">{(action as Action & { showSequence?: number }).showSequence || 0}</p>
             </div>
 
             <div>
-              <h2 className="text-lg font-medium mb-2">Action Group</h2>
+              <h2 className="text-xs font-medium mb-2">Action Group</h2>
               <p className="text-muted-foreground">
                 {(() => {
                   const actionWithGroup = action as Action & { actionGroupId?: number };
@@ -1001,11 +1001,11 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
             </div>
 
             <div>
-              <h2 className="text-lg font-medium mb-4">Filters</h2>
+              <h2 className="text-xs font-medium mb-4">Filters</h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <h3 className="text-sm font-medium mb-2">What</h3>
+                  <h3 className="text-xs font-medium mb-2">What</h3>
                   <div className="flex flex-wrap gap-2">
                     {action.filters.what.map((item) => (
                       <div key={item} className="bg-teams-hover text-foreground px-2 py-1 rounded-md text-xs">
@@ -1016,7 +1016,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-medium mb-2">Where</h3>
+                  <h3 className="text-xs font-medium mb-2">Where</h3>
                   <div className="flex flex-wrap gap-2">
                     {action.filters.where.map((item) => (
                       <div key={item} className="bg-teams-hover text-foreground px-2 py-1 rounded-md text-xs">
@@ -1027,7 +1027,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-medium mb-2">When</h3>
+                  <h3 className="text-xs font-medium mb-2">When</h3>
                   <div className="flex flex-wrap gap-2">
                     {action.filters.when.map((item) => (
                       <div key={item} className="bg-teams-hover text-foreground px-2 py-1 rounded-md text-xs">
@@ -1038,7 +1038,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-medium mb-2">Type</h3>
+                  <h3 className="text-xs font-medium mb-2">Type</h3>
                   <div className="flex flex-wrap gap-2">
                     {action.filters.type.map((item) => (
                       <div key={item} className="bg-teams-hover text-foreground px-2 py-1 rounded-md text-xs">
@@ -1049,7 +1049,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-medium mb-2">Who</h3>
+                  <h3 className="text-xs font-medium mb-2">Who</h3>
                   <div className="flex flex-wrap gap-2">
                     {action.filters.who.map((item) => (
                       <div key={item} className="bg-teams-hover text-foreground px-2 py-1 rounded-md text-xs">
@@ -1062,7 +1062,7 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
             </div>
 
             <div>
-              <h2 className="text-lg font-medium mb-2">Options</h2>
+              <h2 className="text-xs font-medium mb-2">Options</h2>
               <div className="flex items-center">
                 <Checkbox id="viewCanClone" checked={action.canClone} disabled />
                 <label
@@ -1086,3 +1086,4 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
     </div>
   );
 }
+

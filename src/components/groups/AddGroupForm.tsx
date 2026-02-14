@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X } from 'lucide-react';
 
 interface AddGroupFormProps {
@@ -22,7 +22,7 @@ export default function AddGroupForm({ onClose, onSubmit }: AddGroupFormProps) {
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-background w-full max-w-md rounded-lg shadow-lg">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="text-lg font-semibold text-foreground">Add New Group</h2>
+          <h2 className="text-xs font-semibold text-foreground">Add New Group</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -84,3 +84,4 @@ export default function AddGroupForm({ onClose, onSubmit }: AddGroupFormProps) {
     </div>
   );
 }
+

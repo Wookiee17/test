@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useMemo } from 'react';
 import { Target, Users, Users2, X } from 'lucide-react';
@@ -115,7 +115,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify, domain, isMy
           </div>
 
           <div>
-            <Label className="text-base font-medium text-foreground">Select Persona Type</Label>
+            <Label className="text-xs font-medium text-foreground">Select Persona Type</Label>
             <div className="space-y-3 mt-3">
               {PERSONA_TYPES.map((type) => {
                 const Icon = PERSONA_ICONS[type];
@@ -143,7 +143,7 @@ export function PersonaModal({ isOpen, onClose, person, onIdentify, domain, isMy
                             {type}
                           </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground">{getPersonaDescription(type)}</p>
+                        <p className="text-xs text-muted-foreground">{getPersonaDescription(type)}</p>
                       </div>
                     </div>
                   </div>

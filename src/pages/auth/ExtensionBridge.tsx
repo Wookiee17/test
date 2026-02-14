@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 /**
@@ -55,12 +55,12 @@ const ExtensionBridge: React.FC = () => {
     };
 
     if (token) {
-      // Token exists — immediately return to the extension
+      // Token exists â€” immediately return to the extension
       redirectBackToExtension(token);
       return;
     }
 
-    // No token — store intent and go to Login
+    // No token â€” store intent and go to Login
     try {
       localStorage.setItem('ext_redirect_uri', redirectUri);
       if (state) localStorage.setItem('ext_state', state);
@@ -87,12 +87,12 @@ const ExtensionBridge: React.FC = () => {
           {error ? (
             <>
               <div className="font-semibold mb-1">Extension Bridge Error</div>
-              <div className="text-sm text-muted-foreground">{error}</div>
+              <div className="text-xs text-muted-foreground">{error}</div>
             </>
           ) : (
             <>
               <div className="font-semibold mb-1">Connecting to Chrome Extension...</div>
-              <div className="text-sm text-muted-foreground">Please wait while we complete authentication.</div>
+              <div className="text-xs text-muted-foreground">Please wait while we complete authentication.</div>
             </>
           )}
         </div>
@@ -102,3 +102,4 @@ const ExtensionBridge: React.FC = () => {
 };
 
 export default ExtensionBridge;
+

@@ -157,12 +157,13 @@ export function ChatHistorySidebar({
                                         "w-full flex items-center gap-3 px-4 py-2.5 text-left group relative",
                                         "hover:bg-muted transition-colors",
                                         "text-sm",
-                                        currentSessionId === session.id &&
-                                        "bg-muted border-l-2 border-primary"
+                                        currentSessionId === session.id
+                                            ? "bg-[#444791] text-white border-l-2 border-[#6264A7]"
+                                            : "hover:bg-muted border-l-2 border-transparent"
                                     )}
                                 >
-                                    <MessageSquare className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                                    <span className="truncate text-foreground flex-1 pr-6">
+                                    <MessageSquare className={cn("h-4 w-4 flex-shrink-0", currentSessionId === session.id ? "text-white/70" : "text-muted-foreground")} />
+                                    <span className={cn("truncate flex-1 pr-6", currentSessionId === session.id ? "text-white" : "text-foreground")}>
                                         {session.title || "New Chat"}
                                     </span>
                                     {onDeleteSession && (

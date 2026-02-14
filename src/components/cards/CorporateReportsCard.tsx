@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import Field from "./Field";
 import { CorporateReports, Report } from "@/types";
 import { ExternalLinkIcon } from "@radix-ui/react-icons";
@@ -27,7 +27,7 @@ export default function CorporateReportsCard({
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg shadow-md mb-4 border border-teams-border">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         10-Ks
       </h2>
       <div className="space-y-4">
@@ -43,7 +43,7 @@ export default function CorporateReportsCard({
                   href={report.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-teams-foreground hover:text-teams-primary flex items-center gap-1 group"
+                  className="text-xs text-teams-foreground hover:text-teams-primary flex items-center gap-1 group"
                 >
                   <span>
                     {report.text}
@@ -65,7 +65,7 @@ export default function CorporateReportsCard({
                   href={report.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-teams-foreground hover:text-teams-primary flex items-center gap-1 group"
+                  className="text-xs text-teams-foreground hover:text-teams-primary flex items-center gap-1 group"
                 >
                   <span>
                     {report.text}
@@ -82,3 +82,4 @@ export default function CorporateReportsCard({
     </div>
   );
 }
+

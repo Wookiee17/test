@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { type DateRange, fetchNotesPerAccount, type NotesPerAccountResponse } from "@/lib/reportsApi";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -68,7 +68,7 @@ const VoiceNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
         ) : (
           <>
             <div className="mb-3 text-2xl font-bold bg-gradient-to-br from-teams-foreground to-teams-muted bg-clip-text text-transparent">
-              {totalCount} <span className="text-sm font-normal text-teams-muted">total voice notes</span>
+              {totalCount} <span className="text-xs font-normal text-teams-muted">total voice notes</span>
             </div>
             <div className="h-64 overflow-auto" role="img" aria-label="Voice Notes Per Account bar chart">
               <ResponsiveContainer width="100%" height="100%">
@@ -119,3 +119,4 @@ const VoiceNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
 };
 
 export default VoiceNotesPerUserCard;
+

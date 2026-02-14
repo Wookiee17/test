@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+﻿import { useState, useEffect, useMemo } from "react";
 import { Loader2, Mail, Copy, Check } from "lucide-react";
 import {
   Select,
@@ -232,7 +232,7 @@ export default function EmailTemplatesCard({
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Email Templates
       </h2>
 
@@ -240,7 +240,7 @@ export default function EmailTemplatesCard({
 
       <div className="space-y-4">
         <div>
-          <label className="text-sm font-medium mb-1 block text-teams-foreground">
+          <label className="text-xs font-medium mb-1 block text-teams-foreground">
             When
           </label>
           <Select
@@ -269,7 +269,7 @@ export default function EmailTemplatesCard({
           {loadingTypes && (
             <div className="flex items-center mt-2">
               <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />
-              <span className="text-sm text-teams-foreground">
+              <span className="text-xs text-teams-foreground">
                 Loading email types...
               </span>
             </div>
@@ -279,7 +279,7 @@ export default function EmailTemplatesCard({
 
         {selectedEmailType && (
           <div>
-            <label className="text-sm font-medium mb-1 block text-teams-foreground">
+            <label className="text-xs font-medium mb-1 block text-teams-foreground">
               Template
             </label>
             <Select
@@ -307,7 +307,7 @@ export default function EmailTemplatesCard({
             {loadingTemplates && (
               <div className="flex items-center mt-2">
                 <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />
-                <span className="text-sm text-teams-foreground">
+                <span className="text-xs text-teams-foreground">
                   Loading templates...
                 </span>
               </div>
@@ -317,14 +317,14 @@ export default function EmailTemplatesCard({
 
         {selectedTemplate && (
           <div className="border-t border-teams-border pt-4 mt-4">
-            <div className="text-sm text-teams-foreground">
+            <div className="text-xs text-teams-foreground">
               {filteredTemplates.find((t) => t.id === selectedTemplate)?.title}
             </div>
 
             {loadingContent ? (
               <div className="flex items-center mt-4">
                 <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />
-                <span className="text-sm text-teams-foreground">
+                <span className="text-xs text-teams-foreground">
                   Loading email content...
                 </span>
               </div>
@@ -356,7 +356,7 @@ export default function EmailTemplatesCard({
 
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <h4 className="text-sm font-medium flex items-center">
+                    <h4 className="text-xs font-medium flex items-center">
                       <Mail className="w-4 h-4 mr-2" />
                       Email Subject
                     </h4>
@@ -396,7 +396,7 @@ export default function EmailTemplatesCard({
 
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <h4 className="text-sm font-medium">Email Body</h4>
+                    <h4 className="text-xs font-medium">Email Body</h4>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -443,3 +443,4 @@ export default function EmailTemplatesCard({
     </div>
   );
 }
+

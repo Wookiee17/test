@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+﻿import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Loader2, GripVertical, Phone, MessageSquare, Smile, ChevronDown, ChevronRight, Mic, X, RefreshCw, Clock } from 'lucide-react';
 import { API_BASE_URL, GoLang_API_BASE_URL4 } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -1809,7 +1809,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
         >
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-teams-hover">
             <div className="flex items-center">
-              <h3 className="text-sm font-medium">
+              <h3 className="text-xs font-medium">
                 {selectedMood ? (
                   <>
                     Mood: <span className="font-semibold">{getSelectedMoodName()}</span>
@@ -2151,7 +2151,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
         <div className="flex-1 overflow-auto">
           <div className="p-4 border-b border-teams-divider">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg font-semibold">Past Role Plays</h3>
+              <h3 className="text-xs font-semibold">Past Role Plays</h3>
               <Button 
                 variant="ghost" 
                 size="sm" 
@@ -2187,7 +2187,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
                         <span className="font-medium capitalize">{rolePlay.rolePlayType} Session</span>
                       </div>
                       {rolePlay.score && (
-                        <div className="text-sm px-2 py-1 bg-blue-100 text-blue-800 rounded">
+                        <div className="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded">
                           Score: {rolePlay.score}
                         </div>
                       )}
@@ -2212,7 +2212,7 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
                           href={rolePlay.callRecordingUrl} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                          className="text-sm text-blue-500 hover:underline flex items-center"
+                          className="text-xs text-blue-500 hover:underline flex items-center"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -2251,3 +2251,4 @@ const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 };
 
 export default ContactDetailPanel;
+

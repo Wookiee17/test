@@ -1,4 +1,4 @@
-import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission, CustomerUserModel } from "@/types";
+﻿import { GetCustomerModel, Feature, FeaturePermission, FeatureWithPermission, CustomerUserModel } from "@/types";
 import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { format } from "date-fns";
 import { Pencil, Mail, Check, Loader2, Shield, X, Plus, CreditCard, BarChart, Send, Info, MoreHorizontal, Settings, Linkedin } from "lucide-react";
@@ -633,7 +633,7 @@ export default function CustomerDetailView({
       <div className="h-14 border-b border-teams-divider px-4 flex items-center justify-between bg-teams">
         <div className="flex items-center gap-3">
           <div className="teams-avatar w-8 h-8 bg-primary/80 flex items-center justify-center rounded-md">
-            <span className="text-sm font-medium text-white">
+            <span className="text-xs font-medium text-white">
               {customer.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)}
             </span>
           </div>
@@ -683,11 +683,11 @@ export default function CustomerDetailView({
             <div className="space-y-4">
               <div>
                 <div className="mt-2 space-y-2">
-                  <p className="text-sm">
+                  <p className="text-xs">
                     <span className="text-muted-foreground">Email:</span>{" "}
                     <span className="text-foreground">{customer.email}</span>
                   </p>
-                  <p className="text-sm">
+                  <p className="text-xs">
                     <span className="text-muted-foreground">Phone:</span>{" "}
                     <span className="text-foreground">{customer.phone}</span>
                   </p>
@@ -695,11 +695,11 @@ export default function CustomerDetailView({
               </div>
 
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground">
+                <h3 className="text-xs font-medium text-muted-foreground">
                   Account Status
                 </h3>
                 <div className="mt-2 space-y-2">
-                  <p className="text-sm">
+                  <p className="text-xs">
                     <span className="text-muted-foreground">Status:</span>{" "}
                     <span
                       className={cn(
@@ -712,7 +712,7 @@ export default function CustomerDetailView({
                       {customer.isActive ? "Active" : "Inactive"}
                     </span>
                   </p>
-                  <p className="text-sm">
+                  <p className="text-xs">
                     <span className="text-muted-foreground">Subscription:</span>{" "}
                     <span
                       className={cn(
@@ -731,7 +731,7 @@ export default function CustomerDetailView({
 
             {/* User List */}
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground mb-4">
+              <h3 className="text-xs font-medium text-muted-foreground mb-4">
                 Users
               </h3>
               <div className="bg-teams rounded-lg w-full overflow-x-auto max-h-[60vh] overflow-y-auto">
@@ -849,7 +849,7 @@ export default function CustomerDetailView({
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
           <div className="bg-teams rounded-lg shadow-lg w-full max-w-lg overflow-hidden flex flex-col border border-teams-border" style={{ backgroundColor: '#292929' }}>
             <div className="flex items-center justify-between p-4 border-b border-teams-border">
-              <h2 className="text-lg font-medium">Create New Card for {customer.name}</h2>
+              <h2 className="text-xs font-medium">Create New Card for {customer.name}</h2>
               <button
                 onClick={handleCloseCardPopup}
                 className="p-1 rounded-full hover:bg-teams-hover teams-transition"
@@ -923,7 +923,7 @@ export default function CustomerDetailView({
                         onChange={(e) => handleCardInputChange('ShowCounter', e.target.checked)}
                         className="mr-2"
                       />
-                      <label htmlFor="showCounter" className="text-sm">Show Counter</label>
+                      <label htmlFor="showCounter" className="text-xs">Show Counter</label>
                     </div>
 
                     <div className="flex items-center">
@@ -934,7 +934,7 @@ export default function CustomerDetailView({
                         onChange={(e) => handleCardInputChange('ShowMore', e.target.checked)}
                         className="mr-2"
                       />
-                      <label htmlFor="showMore" className="text-sm">Show More</label>
+                      <label htmlFor="showMore" className="text-xs">Show More</label>
                     </div>
 
                     <div className="flex items-center">
@@ -945,7 +945,7 @@ export default function CustomerDetailView({
                         onChange={(e) => handleCardInputChange('HasActions', e.target.checked)}
                         className="mr-2"
                       />
-                      <label htmlFor="hasActions" className="text-sm">Has Actions</label>
+                      <label htmlFor="hasActions" className="text-xs">Has Actions</label>
                     </div>
 
                     <div className="flex items-center">
@@ -956,7 +956,7 @@ export default function CustomerDetailView({
                         onChange={(e) => handleCardInputChange('ShowHeader', e.target.checked)}
                         className="mr-2"
                       />
-                      <label htmlFor="showHeader" className="text-sm">Show Header</label>
+                      <label htmlFor="showHeader" className="text-xs">Show Header</label>
                     </div>
 
                     <div className="flex items-center">
@@ -967,7 +967,7 @@ export default function CustomerDetailView({
                         onChange={(e) => handleCardInputChange('ShowFooter', e.target.checked)}
                         className="mr-2"
                       />
-                      <label htmlFor="showFooter" className="text-sm">Show Footer</label>
+                      <label htmlFor="showFooter" className="text-xs">Show Footer</label>
                     </div>
                   </div>
                 </div>
@@ -1006,7 +1006,7 @@ export default function CustomerDetailView({
         <div className="fixed inset-0 bg-black/40 dark:bg-black/80 flex items-center justify-center z-50">
           <div className="bg-teams text-teams-foreground rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border">
             <div className="flex items-center justify-between p-4 border-b border-teams-border text-teams-foreground">
-              <h2 className="text-lg font-medium">LinkedIn for {selectedUserForActions.name}</h2>
+              <h2 className="text-xs font-medium">LinkedIn for {selectedUserForActions.name}</h2>
               <button
                 onClick={closeLinkedInModal}
                 className="p-1 rounded-full hover:bg-teams-hover teams-transition text-teams-foreground"
@@ -1068,7 +1068,7 @@ export default function CustomerDetailView({
         <div className="fixed inset-0 bg-black/40 dark:bg-black/80 flex items-center justify-center z-50">
           <div className="bg-teams text-teams-foreground rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col border border-teams-border">
             <div className="flex items-center justify-between p-4 border-b border-teams-border text-teams-foreground">
-              <h2 className="text-lg font-medium">Actions for {selectedUserForActions.name}</h2>
+              <h2 className="text-xs font-medium">Actions for {selectedUserForActions.name}</h2>
               <button
                 onClick={closeUserActions}
                 className="p-1 rounded-full hover:bg-teams-hover teams-transition text-teams-foreground"
@@ -1161,7 +1161,7 @@ export default function CustomerDetailView({
         <div className="fixed inset-0 bg-black/40 dark:bg-black/80 flex items-center justify-center z-50">
           <div className="bg-teams text-teams-foreground rounded-lg shadow-lg w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col border border-teams-border">
             <div className="flex items-center justify-between p-4 border-b border-teams-border text-teams-foreground">
-              <h2 className="text-lg font-medium">Permissions for {customer.name}</h2>
+              <h2 className="text-xs font-medium">Permissions for {customer.name}</h2>
               <button
                 onClick={handleClosePermissionsPopup}
                 className="p-1 rounded-full hover:bg-teams-hover teams-transition text-teams-foreground"
@@ -1183,7 +1183,7 @@ export default function CustomerDetailView({
 
                     {/* View Types Section */}
                     <div>
-                      <h3 className="text-lg font-medium mb-3">Feature View Types</h3>
+                      <h3 className="text-xs font-medium mb-3">Feature View Types</h3>
                       <div className="space-y-4">
                         {featuresWithViewTypes.map(({ feature, viewTypes }) => (
                           <div key={feature.id} className="border border-teams-border rounded-md overflow-hidden">
@@ -1286,7 +1286,7 @@ export default function CustomerDetailView({
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">Send Metrics Email</h3>
+              <h3 className="text-xs font-semibold">Send Metrics Email</h3>
               <button
                 onClick={() => {
                   setShowMetricsEmailModal(false);
@@ -1354,3 +1354,4 @@ export default function CustomerDetailView({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-
+﻿
 import { useRef, useEffect } from 'react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -73,7 +73,7 @@ const MessageList = ({ messages }: MessageListProps) => {
                     "teams-message-bubble", 
                     message.isCurrentUser ? "bg-teams-selected text-white" : "bg-teams-message"
                   )}>
-                    <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
+                    <p className="text-xs whitespace-pre-wrap break-words">{message.text}</p>
                   </div>
                 </div>
               </div>
@@ -87,3 +87,4 @@ const MessageList = ({ messages }: MessageListProps) => {
 };
 
 export default MessageList;
+

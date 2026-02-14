@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Search, Filter, Plus, MoreHorizontal, Pencil, Trash2, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
@@ -60,7 +60,7 @@ export default function BattleCardTemplateList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-        <h2 className="text-xl font-semibold">Templates</h2>
+        <h2 className="text-[20px] font-semibold">Templates</h2>
         <div className="flex gap-2">
           <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
@@ -155,10 +155,10 @@ export default function BattleCardTemplateList({
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-background w-full max-w-md rounded-lg shadow-lg overflow-hidden">
             <div className="p-4 border-b border-teams-divider">
-              <h2 className="text-lg font-semibold text-foreground">Confirm Delete</h2>
+              <h2 className="text-xs font-semibold text-foreground">Confirm Delete</h2>
             </div>
             <div className="p-4">
-              <p className="text-sm text-foreground mb-4">
+              <p className="text-xs text-foreground mb-4">
                 Are you sure you want to delete the template <span className="font-semibold">{deleteConfirmation.templateName}</span>? This action cannot be undone.
               </p>
               <div className="flex justify-end gap-3">
@@ -191,3 +191,4 @@ export default function BattleCardTemplateList({
     </div>
   );
 }
+

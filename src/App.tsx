@@ -304,12 +304,23 @@ const App = () => {
 
                     <Route path="/battlecards" element={
                       <AuthWrapper>
-                        <Dashboard initialMenu="battlecards" />
+                        <Dashboard initialMenu="battle-cards" />
                       </AuthWrapper>
                     } />
                     <Route path="/battlecards/:battleCardId" element={
                       <AuthWrapper>
-                        <Dashboard initialMenu="battlecards" />
+                        <Dashboard initialMenu="battle-cards" />
+                      </AuthWrapper>
+                    } />
+
+                    <Route path="/managebattlecards" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="manage-battle-cards" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/managebattlecards/:battleCardId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="manage-battle-cards" />
                       </AuthWrapper>
                     } />
 

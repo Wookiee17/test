@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { RecentOrgChange } from "@/types";
 import CardActions from "../ui/CardActions";
@@ -20,12 +20,12 @@ const extractDomainName = (url: string): string => {
 // Helper function to parse and format source string
 const parseSourceString = (sourceStr: string): { text: string; url: string }[] => {
   if (!sourceStr) return [];
-  
+
   // Extract all URLs/domains from the string
   const urlPattern = /(?:https?:\/\/)?(?:www\.)?([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+)/g;
   const urls: { text: string; url: string }[] = [];
   let match;
-  
+
   while ((match = urlPattern.exec(sourceStr)) !== null) {
     const domain = match[0];
     urls.push({
@@ -33,15 +33,15 @@ const parseSourceString = (sourceStr: string): { text: string; url: string }[] =
       url: domain.startsWith('http') ? domain : `https://${domain}`
     });
   }
-  
+
   // If we found URLs, return them
   if (urls.length > 0) {
     return urls;
   }
-  
+
   // Fallback: split by common separators if no URLs found
   const parts = sourceStr.split(/,|;/).map(s => s.trim()).filter(Boolean);
-  
+
   return parts.map(part => {
     // Check if part is a URL
     if (part.startsWith('http://') || part.startsWith('https://') || part.includes('.com') || part.includes('.org') || part.includes('.net')) {
@@ -80,7 +80,7 @@ const OrgChangesList = ({
         {change?.sales_impact && (
           <p className="mt-2 text-sm font-medium">
             Sales Impact:{" "}
-            <span className="text-sm text-teams-foreground">
+            <span className="text-xs text-teams-foreground">
               {change?.sales_impact}
             </span>
           </p>
@@ -89,12 +89,17 @@ const OrgChangesList = ({
           <div className="mt-2">
             {(() => {
               const sources = parseSourceString(change.source);
-              
+
               if (sources.length === 0) return null;
-              
-              if (sources.length === 1) {
-                const source = sources[0];
-                return source.url ? (
+
+              // Filter out sources without URLs
+              const validSources = sources.filter(s => s.url);
+
+              if (validSources.length === 0) return null;
+
+              if (validSources.length === 1) {
+                const source = validSources[0];
+                return (
                   <a
                     href={source.url}
                     target="_blank"
@@ -103,30 +108,24 @@ const OrgChangesList = ({
                   >
                     Source: {source.text}
                   </a>
-                ) : (
-                  <p className="text-xs text-muted-foreground">Source: {source.text}</p>
                 );
               }
-              
+
               // Multiple sources - display as list
               return (
                 <div className="text-xs">
                   <p className="text-muted-foreground mb-1">Sources:</p>
                   <ul className="list-disc list-inside space-y-1">
-                    {sources.map((source, idx) => (
+                    {validSources.map((source, idx) => (
                       <li key={idx}>
-                        {source.url ? (
-                          <a
-                            href={source.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-teams-link hover:underline"
-                          >
-                            {source.text}
-                          </a>
-                        ) : (
-                          <span className="text-teams-foreground">{source.text}</span>
-                        )}
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teams-link hover:underline"
+                        >
+                          {source.text}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -153,7 +152,7 @@ export const RecentOrgChangesCard = ({
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Recent Organizational Changes
       </h2>
       <OrgChangesList changes={displayedChanges} />
@@ -181,3 +180,4 @@ export const RecentOrgChangesCard = ({
     </div>
   );
 };
+

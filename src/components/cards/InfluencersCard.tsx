@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExternalLink, Loader2 } from "lucide-react";
 import CardActions from "../ui/CardActions";
@@ -26,7 +26,7 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-3 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Key Influencers
       </h2>
       <div className="space-y-4">
@@ -35,8 +35,8 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
             <div key={index} className="border-b last:border-0 pb-3 last:pb-0">
               <div className="flex flex-col space-y-1">
                 <h3 className="font-semibold">{influencer.name}</h3>
-                <p className="text-sm text-teams-foreground">{influencer.role}</p>
-                <p className="text-sm text-teams-foreground">{influencer.influence}</p>
+                <p className="text-xs text-teams-foreground">{influencer.role}</p>
+                <p className="text-xs text-teams-foreground">{influencer.influence}</p>
                 {influencer.citations && influencer.citations.length > 0 && (
                   <div className="text-xs text-gray-500 mt-1">
                     <div>Source:</div>
@@ -65,3 +65,4 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
     </div>
   );
 }
+

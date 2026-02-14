@@ -1,4 +1,4 @@
-import { Linkedin, Globe, Facebook, Edit, Phone, Mail, ChevronDown, ChevronUp } from "lucide-react";
+﻿import { Linkedin, Globe, Facebook, Edit, Phone, Mail, ChevronDown, ChevronUp } from "lucide-react";
 import { ContactData, CurrentWork } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 import { useMemo, useState } from "react";
@@ -56,7 +56,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-semibold text-teams-foreground">Contact Information</h2>
+        <h2 className="text-xs font-semibold text-teams-foreground">Contact Information</h2>
         {isEditable && onEdit && (
           <button
             onClick={(e) => {
@@ -81,7 +81,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                 </svg>
               </div>
               <div className="ml-3">
-                <p className="text-sm text-teams-foreground">
+                <p className="text-xs text-teams-foreground">
                   Add a LinkedIn URL to view complete contact details.
                 </p>
               </div>
@@ -94,7 +94,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
             <a
               href={`mailto:${data.email}`}
               onClick={(e) => e.stopPropagation()}
-              className="text-sm text-teams-foreground hover:text-teams-link hover:underline transition-colors truncate"
+              className="text-xs text-teams-foreground hover:text-teams-link hover:underline transition-colors truncate"
               title="Send Email"
             >
               {data.email}
@@ -115,7 +115,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
         {phone && (
           <div className="flex items-center gap-2">
             <Phone className="w-4 h-4 text-teams-foreground/70" />
-            <span className="text-sm text-teams-foreground">{phone}</span>
+            <span className="text-xs text-teams-foreground">{phone}</span>
           </div>
         )}
 
@@ -123,7 +123,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
         {filteredAdditionalEmails.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-teams-foreground/80">
+              <span className="text-xs font-medium text-teams-foreground/80">
                 Additional emails ({filteredAdditionalEmails.length})
               </span>
               {filteredAdditionalEmails.length > 1 && (
@@ -151,7 +151,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
 
             {!showAdditionalEmails && filteredAdditionalEmails.length > 1 ? (
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm text-teams-foreground/90 truncate max-w-[260px] min-w-0">
+                <span className="text-xs text-teams-foreground/90 truncate max-w-[260px] min-w-0">
                   {filteredAdditionalEmails[0]?.email_address}
                 </span>
                 <a
@@ -170,7 +170,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                 {filteredAdditionalEmails.map((email) => (
                   <div key={email.id} className="min-w-0">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm text-teams-foreground truncate">
+                      <span className="text-xs text-teams-foreground truncate">
                         {email.email_address}
                       </span>
                       <a
@@ -187,7 +187,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
                       <div className="text-xs text-teams-foreground/60">
                         {[email.is_personal && "Personal", !email.is_active && "Inactive"]
                           .filter(Boolean)
-                          .join(" • ")}
+                          .join(" - ")}
                       </div>
                     )}
                   </div>
@@ -253,3 +253,4 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
     </div>
   );
 }
+

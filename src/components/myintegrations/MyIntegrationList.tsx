@@ -1,4 +1,4 @@
-import { Integration, Provider } from "@/types";
+﻿import { Integration, Provider } from "@/types";
 import MyIntegrationCard from "./MyIntegrationCard";
 import MyIntegrationHeader from "./MyIntegrationHeader";
 
@@ -52,9 +52,9 @@ export default function MyIntegrationList({
       <div className="flex-1 p-6 space-y-8 overflow-y-auto">
         {installedIntegrations.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
+            <h2 className="text-[20px] font-semibold text-muted-foreground border-b border-teams-border pb-2">
               Installed Integrations
-            </h3>
+            </h2>
             {filterProviders(
               installedIntegrations
                 .flatMap((integration) => integration.providers)
@@ -86,9 +86,9 @@ export default function MyIntegrationList({
         {/* Only show Available Integrations section if there are integrations to display */}
         {hasAvailable && (
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-muted-foreground border-b border-teams-border pb-2">
+            <h2 className="text-[20px] font-semibold text-muted-foreground border-b border-teams-border pb-2">
               Available Integrations
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filterProviders(
                 allIntegrations
@@ -117,7 +117,7 @@ export default function MyIntegrationList({
         {!hasInstalled && !hasAvailable && (
           <div className="flex items-center justify-center h-[60vh]">
             <div className="text-center text-muted-foreground">
-              <p className="text-sm">No integrations to display.</p>
+              <p className="text-xs">No integrations to display.</p>
               <p className="text-xs mt-1">Choose an integration type from the left to get started.</p>
             </div>
           </div>

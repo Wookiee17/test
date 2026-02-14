@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+﻿import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   Loader2,
   GripVertical,
@@ -2904,7 +2904,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
         >
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-teams-hover">
             <div className="flex items-center">
-              <h3 className="text-sm font-medium">
+              <h3 className="text-xs font-medium">
                 {selectedMood ? (
                   <>
                     Mood:{" "}
@@ -2999,7 +2999,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
             {/* Voice selection dropdown - only shown in call mode */}
             <div className="p-4 mb-2">
               <div className="flex items-center justify-between bg-teams-hover rounded-md p-3">
-                <h3 className="text-sm font-medium">Voice Settings</h3>
+                <h3 className="text-xs font-medium">Voice Settings</h3>
 
                 <div className="relative">
                   <Button
@@ -3346,7 +3346,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
           <div className="p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-semibold">
+              <h3 className="text-xs font-semibold">
                 {selectedSession.rolePlayType === 'call' ? 'Call' : 'Chat'} 
               </h3>
               <button 
@@ -3361,11 +3361,11 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Date & Time</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Date & Time</p>
                   <p className="font-medium">{formatDate(selectedSession.createdDate)}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Type</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Type</p>
                   <div className="flex items-center space-x-2">
                     {selectedSession.rolePlayType === 'call' ? (
                       <Phone className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -3378,12 +3378,12 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Mood</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Mood</p>
                   <p>{moods.find(m => m.id === selectedSession.moodId)?.mood || 'N/A'}</p>
                 </div>
                 {selectedSession.score && (
                   <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Score</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Score</p>
                     <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
                       {selectedSession.score}
                     </div>
@@ -3393,7 +3393,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
               {selectedSession.transcript && (
                 <div>
-                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Transcript</h4>
+                  <h4 className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Transcript</h4>
                   <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
                     <p className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">
                       {selectedSession.transcript}
@@ -3404,7 +3404,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
               {selectedSession.rolePlayType === 'call' && selectedSession.callRecordingUrl && (
                 <div>
-                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Recording</h4>
+                  <h4 className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Recording</h4>
                   <audio 
                     src={selectedSession.callRecordingUrl} 
                     controls 
@@ -3439,7 +3439,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold">
+                <h3 className="text-xs font-semibold">
                   {selectedSession.rolePlayType === "call" ? "Call" : "Chat"}{" "}
                   Details
                 </h3>
@@ -3454,7 +3454,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       Date & Time
                     </p>
                     <p className="font-medium">
@@ -3462,7 +3462,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       Type
                     </p>
                     <div className="flex items-center space-x-2">
@@ -3479,7 +3479,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                     </div>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       Mood
                     </p>
                     <p>
@@ -3489,7 +3489,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                   </div>
                   {selectedSession.score && (
                     <div>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
                         Score
                       </p>
                       <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
@@ -3501,7 +3501,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
                 {selectedSession.transcript && (
                   <div>
-                    <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <h4 className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Transcript
                     </h4>
                     <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
@@ -3562,7 +3562,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
             <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-4 text-center">
               <MessageSquare className="h-10 w-10 mb-2 opacity-30" />
               <p>No past role plays found</p>
-              <p className="text-sm mt-1">
+              <p className="text-xs mt-1">
                 Start a new call or chat to see it here
               </p>
             </div>
@@ -3618,7 +3618,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-teams-divider">
-              <h3 className="text-lg font-medium">
+              <h3 className="text-xs font-medium">
                 {selectedSession.rolePlayType === "call" ? "Call" : "Chat"}{" "}
                 Details
               </h3>
@@ -3635,26 +3635,26 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
             <div className="overflow-y-auto p-4 space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <h4 className="text-sm font-medium text-muted-foreground">
+                  <h4 className="text-xs font-medium text-muted-foreground">
                     Date
                   </h4>
                   <p>{formatDate(selectedSession.createdDate)}</p>
                 </div>
                 <div>
-                  <h4 className="text-sm font-medium text-muted-foreground">
+                  <h4 className="text-xs font-medium text-muted-foreground">
                     Type
                   </h4>
                   <p className="capitalize">{selectedSession.rolePlayType}</p>
                 </div>
                 <div>
-                  <h4 className="text-sm font-medium text-muted-foreground">
+                  <h4 className="text-xs font-medium text-muted-foreground">
                     Mood
                   </h4>
                   <p>{getMoodNameById(selectedSession.moodId)}</p>
                 </div>
                 {selectedSession.score && (
                   <div>
-                    <h4 className="text-sm font-medium text-muted-foreground">
+                    <h4 className="text-xs font-medium text-muted-foreground">
                       Score
                     </h4>
                     <p>{selectedSession.score}</p>
@@ -3666,7 +3666,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
               {isLoadingAnalysis && (
                 <div className="flex flex-col items-center justify-center py-4">
                   <Loader2 className="h-8 w-8 animate-spin text-blue-500 mb-2" />
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Loading session analysis...
                   </p>
                 </div>
@@ -3676,23 +3676,23 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
               {sessionAnalysis && (
                 <div className="space-y-6">
                   <div className="border-t border-teams-divider pt-4">
-                    <h3 className="text-lg font-medium mb-4">
+                    <h3 className="text-xs font-medium mb-4">
                       Session Analysis
                     </h3>
 
                     <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-md mb-4 flex items-center justify-between">
                       <div>
                         <h4 className="font-medium">Overall Score</h4>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Based on {sessionAnalysis.scoring.scorecard.length}{" "}
                           criteria
                         </p>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        <div className="text-xs font-bold text-blue-600 dark:text-blue-400">
                           {sessionAnalysis.scoring.percentage}%
                         </div>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {sessionAnalysis.scoring.total_score} /{" "}
                           {sessionAnalysis.scoring.max_possible_score} points
                         </p>
@@ -3701,10 +3701,10 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
                     {/* Scenario Context */}
                     <div className="mb-4">
-                      <h4 className="text-sm font-medium mb-1">
+                      <h4 className="text-xs font-medium mb-1">
                         Scenario Context
                       </h4>
-                      <p className="text-sm bg-teams-hover rounded-md p-3">
+                      <p className="text-xs bg-teams-hover rounded-md p-3">
                         {sessionAnalysis.summary.scenarioContext}
                       </p>
                     </div>
@@ -3712,13 +3712,13 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                     {/* Strengths and Areas for Improvement */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       <div>
-                        <h4 className="text-sm font-medium mb-2 text-green-600 dark:text-green-400">
+                        <h4 className="text-xs font-medium mb-2 text-green-600 dark:text-green-400">
                           Strengths
                         </h4>
                         <ul className="list-disc pl-5 space-y-1">
                           {sessionAnalysis.summary.strengths.map(
                             (strength, index) => (
-                              <li key={index} className="text-sm">
+                              <li key={index} className="text-xs">
                                 {strength}
                               </li>
                             )
@@ -3726,13 +3726,13 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                         </ul>
                       </div>
                       <div>
-                        <h4 className="text-sm font-medium mb-2 text-amber-600 dark:text-amber-400">
+                        <h4 className="text-xs font-medium mb-2 text-amber-600 dark:text-amber-400">
                           Areas for Improvement
                         </h4>
                         <ul className="list-disc pl-5 space-y-1">
                           {sessionAnalysis.summary.areasForImprovement.map(
                             (area, index) => (
-                              <li key={index} className="text-sm">
+                              <li key={index} className="text-xs">
                                 {area}
                               </li>
                             )
@@ -3743,7 +3743,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
                     {/* Scorecard */}
                     <div className="mb-4">
-                      <h4 className="text-sm font-medium mb-2">
+                      <h4 className="text-xs font-medium mb-2">
                         Detailed Scorecard
                       </h4>
                       <div className="space-y-3">
@@ -3756,7 +3756,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                               <div className="flex justify-between items-center mb-2">
                                 <h5 className="font-medium">{item.category}</h5>
                                 <div className="flex items-center space-x-2">
-                                  <span className="text-sm text-muted-foreground">
+                                  <span className="text-xs text-muted-foreground">
                                     {item.rating}
                                   </span>
                                   <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 rounded-full text-xs font-medium">
@@ -3764,7 +3764,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
                                   </span>
                                 </div>
                               </div>
-                              <p className="text-sm mb-2">{item.comments}</p>
+                              <p className="text-xs mb-2">{item.comments}</p>
                               <div className="bg-amber-50 dark:bg-amber-900/20 p-2 rounded text-sm">
                                 <span className="font-medium">Suggestion:</span>{" "}
                                 {item.suggestions}
@@ -3777,13 +3777,13 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
                     {/* Next Steps */}
                     <div>
-                      <h4 className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-400">
+                      <h4 className="text-xs font-medium mb-2 text-blue-600 dark:text-blue-400">
                         Next Steps
                       </h4>
                       <ul className="list-disc pl-5 space-y-1">
                         {sessionAnalysis.summary.nextSteps.map(
                           (step, index) => (
-                            <li key={index} className="text-sm">
+                            <li key={index} className="text-xs">
                               {step}
                             </li>
                           )
@@ -3796,7 +3796,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
               {/* {selectedSession.transcript && (
                 <div className="border-t border-teams-divider pt-4">
-                  <h4 className="text-sm font-medium text-muted-foreground mb-2">Transcript</h4>
+                  <h4 className="text-xs font-medium text-muted-foreground mb-2">Transcript</h4>
                   <div className="bg-teams-hover rounded-md p-3 text-sm whitespace-pre-wrap">
                     {selectedSession.transcript}
                   </div>
@@ -3805,7 +3805,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
               {/* 
               {selectedSession.callRecordingUrl && (
                 <div className="border-t border-teams-divider pt-4">
-                  <h4 className="text-sm font-medium text-muted-foreground mb-2">Recording</h4>
+                  <h4 className="text-xs font-medium text-muted-foreground mb-2">Recording</h4>
                   <audio
                     src={selectedSession.callRecordingUrl}
                     controls
@@ -3828,3 +3828,4 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 // Export the component as both named and default export
 export { ContactDetailPanel };
 export default ContactDetailPanel;
+

@@ -1,9 +1,19 @@
-import { useState, useRef, useCallback, useEffect } from "react";
-import { Search, Upload, Download, FileText, FileSpreadsheet, FileArchive, FileImage, FileVideo, File as FileIcon, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+﻿import { useState, useRef, useCallback, useEffect } from "react";
+import { Search, Upload, Download, Loader2, CheckCircle, AlertCircle, RefreshCcw, Trash2, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import {
+    DocumentPdfRegular,
+    DocumentTextRegular,
+    DocumentDataRegular,
+    FolderZipRegular,
+    ImageRegular,
+    VideoRegular,
+    DocumentRegular,
+} from "@fluentui/react-icons";
 import { cn } from "@/lib/utils";
 import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
+import { useDownload } from "@/hooks/useDownload";
 import {
     Table,
     TableBody,
@@ -19,6 +29,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
     AlertDialog,
@@ -51,31 +62,31 @@ interface FilesPageViewProps {
 
 const getFileIcon = (filename: string) => {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
-    const iconProps = { size: 24, className: "text-muted-foreground" };
+    const iconProps = { style: { fontSize: 24 }, className: "text-muted-foreground" };
 
     switch (ext) {
         case 'pdf':
-            return <FileText {...iconProps} className="text-red-500" />;
+            return <DocumentPdfRegular {...iconProps} className="text-red-500" />;
         case 'doc':
         case 'docx':
-            return <FileText {...iconProps} className="text-blue-500" />;
+            return <DocumentTextRegular {...iconProps} className="text-blue-500" />;
         case 'xls':
         case 'xlsx':
-            return <FileSpreadsheet {...iconProps} className="text-green-500" />;
+            return <DocumentDataRegular {...iconProps} className="text-green-500" />;
         case 'zip':
         case 'rar':
-            return <FileArchive {...iconProps} className="text-yellow-500" />;
+            return <FolderZipRegular {...iconProps} className="text-yellow-500" />;
         case 'jpg':
         case 'png':
         case 'gif':
         case 'svg':
-            return <FileImage {...iconProps} className="text-purple-500" />;
+            return <ImageRegular {...iconProps} className="text-purple-500" />;
         case 'mp4':
         case 'mov':
         case 'avi':
-            return <FileVideo {...iconProps} className="text-pink-500" />;
+            return <VideoRegular {...iconProps} className="text-pink-500" />;
         default:
-            return <FileIcon {...iconProps} />;
+            return <DocumentRegular {...iconProps} />;
     }
 };
 
@@ -100,9 +111,11 @@ const formatDate = (dateString: string): string => {
 
 export default function FilesPageView({ mode }: FilesPageViewProps) {
     const { toast } = useToast();
+    const { download, state: downloadState } = useDownload();
     const [files, setFiles] = useState<FileItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [retryingFileId, setRetryingFileId] = useState<string | null>(null);
+    const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
 
     // Search and Filter State
     const [searchValue, setSearchValue] = useState("");
@@ -119,12 +132,14 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const [isDragOver, setIsDragOver] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const abortControllerRef = useRef<AbortController | null>(null);
 
-    // Use progress polling hook (30 second interval)
+    // Only enable polling if there are files with "processing" status
+    const hasProcessingFiles = files.some(f => f.status?.toLowerCase() === "processing");
     useFileProgressPolling(
         files,
         setFiles,
-        { pollingInterval: 30000, enabled: true }
+        { pollingInterval: 15000, enabled: hasProcessingFiles }
     );
 
     const title = mode === "my-files" ? "My Files" : "Content Manager";
@@ -135,14 +150,23 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
         : "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400";
 
-    // Fetch available statuses on mount
+    // Fetch available statuses on mount (cached in sessionStorage)
     useEffect(() => {
-        const fetchStatuses = async () => {
-            const statuses = await getFileStatuses();
-            setAvailableStatuses(["All", ...statuses]);
-        };
-        fetchStatuses();
-    }, []);
+        const cacheKey = `fileStatuses_${mode}`;
+        const cached = sessionStorage.getItem(cacheKey);
+
+        if (cached) {
+            setAvailableStatuses(JSON.parse(cached));
+        } else {
+            const fetchStatuses = async () => {
+                const statuses = await getFileStatuses();
+                const statusList = ["All", ...statuses];
+                sessionStorage.setItem(cacheKey, JSON.stringify(statusList));
+                setAvailableStatuses(statusList);
+            };
+            fetchStatuses();
+        }
+    }, [mode]);
 
     // Reset state when mode changes to prevent showing stale data from different mode
     useEffect(() => {
@@ -159,20 +183,28 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         setPage(1);
     }, [searchValue, statusFilter]);
 
-    const fetchFilesData = useCallback(async () => {
+    const fetchFilesData = useCallback(async (searchVal?: string, statusVal?: string, pageNum?: number) => {
         setIsLoading(true);
-        try {
-            // mode === "my-files" -> myFiles=true
-            // mode === "content-manager" -> myFiles=false
-            const isMyFiles = mode === "my-files";
-            const offset = (page - 1) * limit;
 
-            // Get user ID from localStorage
+        // Cancel previous request if still pending
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+        abortControllerRef.current = new AbortController();
+
+        try {
+            const isMyFiles = mode === "my-files";
+            const offset = ((pageNum ?? page) - 1) * limit;
             const userId = localStorage.getItem("userId") || "";
             const companyId = localStorage.getItem("companyId") || null;
 
-            // Pass search, filter, limit, offset
-            const { items: apiFiles, count } = await getFiles(isMyFiles, searchValue, statusFilter, limit, offset);
+            const { items: apiFiles, count } = await getFiles(
+                isMyFiles,
+                searchVal ?? searchValue,
+                statusVal ?? statusFilter,
+                limit,
+                offset
+            );
 
             const mappedFiles: FileItem[] = apiFiles.map(f => ({
                 id: f.id,
@@ -189,24 +221,26 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             setFiles(mappedFiles);
             setTotalCount(count);
         } catch (error) {
-            console.error("Error fetching files:", error);
-            toast({
-                title: "Error",
-                description: "Failed to fetch files.",
-                variant: "destructive",
-            });
+            if (error instanceof Error && error.name !== 'AbortError') {
+                console.error("Error fetching files:", error);
+                toast({
+                    title: "Error",
+                    description: "Failed to fetch files.",
+                    variant: "destructive",
+                });
+            }
         } finally {
             setIsLoading(false);
         }
-    }, [mode, toast, searchValue, statusFilter, page, limit]);
+    }, [mode, page, limit, searchValue, statusFilter, toast]);
 
     useEffect(() => {
-        // Simple debounce
+        // Debounce with shorter interval for better UX
         const timeoutId = setTimeout(() => {
             fetchFilesData();
-        }, 300);
+        }, 150);
         return () => clearTimeout(timeoutId);
-    }, [fetchFilesData]);
+    }, [searchValue, statusFilter, page, mode]);
 
     const handleDragOver = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -301,7 +335,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         }
     }, [toast]);
 
-    const handleDownload = async (file: FileItem) => {
+    const handleDownload = useCallback(async (file: FileItem) => {
         if (!file.downloadUrl) {
             toast({
                 title: "Wait",
@@ -310,27 +344,24 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
             return;
         }
 
+        setDownloadingFileId(file.id);
         try {
-            const response = await fetch(file.downloadUrl);
-            if (!response.ok) throw new Error("Download failed");
-
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', file.name); // Force download with filename
-            document.body.appendChild(link);
-            link.click();
-
-            // Cleanup
-            link.remove();
-            window.URL.revokeObjectURL(url);
+            await download(file.downloadUrl, file.name);
+            toast({
+                title: "Success",
+                description: `File "${file.name}" downloaded successfully.`,
+            });
         } catch (error) {
             console.error("Download failed:", error);
-            // Fallback
-            window.open(file.downloadUrl, '_blank');
+            toast({
+                title: "Download Failed",
+                description: error instanceof Error ? error.message : "Failed to download file. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setDownloadingFileId(null);
         }
-    };
+    }, [download, toast]);
 
     const initiateDelete = (file: FileItem) => {
         setFileToDelete(file);
@@ -372,7 +403,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         <div className="flex flex-col h-full w-full bg-teams">
             {/* Header */}
             <div className="px-6 py-4 flex justify-between items-center border-b border-teams-divider">
-                <h1 className="text-xl font-semibold text-teams-foreground">{title}</h1>
+                <h2 className="text-[20px] font-semibold text-teams-foreground">{title}</h2>
                 <div className="flex items-center gap-3">
                     <span className={cn("px-3 py-1.5 rounded-full text-xs font-semibold", roleBadgeClass)}>
                         {roleBadge}
@@ -405,7 +436,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         onChange={handleFileInputChange}
                     />
                     <Upload className="mx-auto h-8 sm:h-10 w-8 sm:w-10 text-muted-foreground mb-1 sm:mb-2" />
-                    <p className="text-sm sm:text-base font-medium text-teams-foreground mb-0.5 sm:mb-1">{uploadText}</p>
+                    <p className="text-xs sm:text-base font-medium text-teams-foreground mb-0.5 sm:mb-1">{uploadText}</p>
                     <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">{uploadSubtext}</p>
                     <button
                         onClick={(e) => {
@@ -446,7 +477,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                             />
                         </div>
                         <button
-                            onClick={fetchFilesData}
+                            onClick={() => fetchFilesData()}
                             className="p-1 sm:p-1.5 bg-teams-hover border border-teams-divider rounded-md text-muted-foreground hover:text-teams-foreground transition-colors focus:outline-none flex-shrink-0"
                             title="Refresh List"
                         >
@@ -470,18 +501,38 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                             </TableHeader>
                             <TableBody>
                                 {isLoading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={5} className="h-24 text-center">
-                                            <div className="flex justify-center">
-                                                <Loader2 className="h-8 w-8 animate-spin text-teams-brand" />
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
+                                    // Skeleton loading rows - 5 rows to match page size
+                                    Array.from({ length: 5 }).map((_, index) => (
+                                        <TableRow key={`skeleton-${index}`} className="border-teams-divider">
+                                            <TableCell className="min-w-[200px]">
+                                                <div className="flex items-center gap-2">
+                                                    <Skeleton className="h-6 w-6 rounded" />
+                                                    <Skeleton className="h-4 w-32" />
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="hidden sm:table-cell">
+                                                <Skeleton className="h-4 w-16" />
+                                            </TableCell>
+                                            <TableCell className="min-w-[100px]">
+                                                <Skeleton className="h-5 w-20 rounded-full" />
+                                            </TableCell>
+                                            <TableCell className="hidden md:table-cell">
+                                                <Skeleton className="h-4 w-24" />
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <div className="flex justify-end gap-1">
+                                                    <Skeleton className="h-8 w-8 rounded" />
+                                                    <Skeleton className="h-8 w-8 rounded" />
+                                                    <Skeleton className="h-8 w-8 rounded" />
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
                                 ) : files.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={5} className="h-24 text-center">
                                             <div className="py-6 text-center">
-                                                <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
+                                                <DocumentRegular className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" style={{ fontSize: 48 }} />
                                                 <p className="text-muted-foreground">
                                                     {searchValue || statusFilter !== "All" ? "No files find matching your filters" : "No files uploaded yet"}
                                                 </p>
@@ -507,12 +558,13 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                 <div className="flex flex-col gap-1">
                                                     <div className={cn(
                                                         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border w-fit",
-                                                        file.status === "Ready" && "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
+                                                        file.status === "Ready" && "bg-blue-100 text-white border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700",
                                                         file.status === "Failed" && "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
                                                         file.status === "Uploading" && "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
                                                         file.status?.toLowerCase() === "processing" && "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
                                                         !["Ready", "Failed", "Uploading", "Processing"].includes(file.status) && "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
-                                                    )}>
+                                                    )}
+                                                        style={file.status === "Ready" ? { backgroundColor: "#5558b6", borderColor: "#5558b6" } : undefined}>
                                                         {file.status === "Uploading" && <Loader2 className="h-3 w-3 animate-spin" />}
                                                         {file.status === "Ready" && <CheckCircle className="h-3 w-3" />}
                                                         {file.status === "Failed" && <AlertCircle className="h-3 w-3" />}
@@ -628,21 +680,46 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                 <AlertDialog open={!!fileToDelete} onOpenChange={(open) => !open && setFileToDelete(null)}>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure you want to delete this file?</AlertDialogTitle>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the file "{fileToDelete?.name}" from the system.
+                                This action cannot be undone. This will permanently delete the file
+                                <span className="font-medium text-foreground mx-1">
+                                    {fileToDelete?.name}
+                                </span>
+                                and remove it from our servers.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={confirmDelete} className="bg-red-500 hover:bg-red-600 text-white">
+                            <AlertDialogAction
+                                onClick={confirmDelete}
+                                className="bg-red-600 hover:bg-red-700 text-white"
+                            >
                                 Delete
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
 
-            </div>
-        </div>
+                {/* Download Progress Indicator */}
+                {
+                    downloadState.isLoading && (
+                        <div className="fixed bottom-6 right-6 z-50 bg-popover text-popover-foreground border border-border shadow-lg rounded-lg p-4 w-80 animate-in slide-in-from-bottom-5">
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium text-foreground">Downloading file...</span>
+                                <span className="text-xs text-muted-foreground">{Math.round(downloadState.progress)}%</span>
+                            </div>
+                            <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-primary transition-all duration-300 ease-out"
+                                    style={{ width: `${downloadState.progress}%` }}
+                                />
+                            </div>
+                        </div>
+                    )
+                }
+            </div >
+        </div >
     );
 }
+

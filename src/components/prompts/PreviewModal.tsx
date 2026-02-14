@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronsUpDown, Loader2, X } from "lucide-react";
 import type { PromptVariable } from "./PromptsPageView";
 import { getCoreLlmModels, runCorePromptPreview } from "@/api/promptsApi";
@@ -392,7 +392,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                 {/* Header */}
                 <div className="flex items-center justify-between p-5 border-b border-teams-divider bg-gradient-to-r from-teams-hover/30 to-transparent">
                     <div>
-                        <h2 className="text-lg font-bold text-foreground">Preview</h2>
+                        <h2 className="font-bold text-foreground">Preview</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">Run this prompt against an LLM and see the output</p>
                     </div>
                     <button
@@ -421,7 +421,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                                         ) : (
                                             allModelOptions.map((opt) => (
                                                 <option key={`${opt.provider}-${opt.model}`} value={opt.model}>
-                                                    {opt.provider} — {opt.model}
+                                                    {opt.provider} â€” {opt.model}
                                                 </option>
                                             ))
                                         )}
@@ -629,7 +629,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                                 <div className="text-xs font-medium text-muted-foreground">Output</div>
                                 {outputs.map((r, idx) => (
                                     <div key={`${r.name}-${r.model}-${idx}`} className="bg-teams-hover/30 rounded-xl p-4 border border-teams-divider">
-                                        <div className="text-xs text-muted-foreground mb-2">{r.name} — {r.model}</div>
+                                        <div className="text-xs text-muted-foreground mb-2">{r.name} â€” {r.model}</div>
                                         {containsMarkdown(r.output) ? (
                                             <div className="markdown-content text-sm text-foreground leading-relaxed">
                                                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -663,3 +663,4 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
 }
 
 export default PreviewModal;
+
