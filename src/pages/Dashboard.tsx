@@ -3251,7 +3251,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (contactData.email) {
           contactApiUrl += `email=${encodeURIComponent(contactData.email)}&`;
         }
-        const linkedinUrl = contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "";
+        const linkedinOverrideKey = contactData.id
+          ? `contactLinkedinOverride:${contactData.id}`
+          : null;
+        const linkedinOverride = linkedinOverrideKey
+          ? localStorage.getItem(linkedinOverrideKey)
+          : null;
+        const linkedinUrl = (contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || linkedinOverride || "").trim();
         console.log("fetchContactData - resolved linkedinUrl:", linkedinUrl);
 
         // Always include linkedin_url parameter (even if empty) to match ContactTabularView behavior
@@ -8754,7 +8760,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                 firstName: updatedContact.firstName || '',
                                 lastName: updatedContact.lastName || '',
                                 email: updatedContact.email || '',
-                                linkedin: updatedToUse.linkedin || '',
+                                linkedin: updatedContact.linkedin || '',
                                 designation: updatedContact.designation || '',
                               };
                             }
@@ -9758,7 +9764,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                         currentContactIdRef.current = contactIdToFetch;
 
-                        fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, undefined, {
+                        fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, updatedContact?.linkedin || undefined, {
                           skipNavigation: true,
                           refreshData: refreshData ?? false,
                         });
