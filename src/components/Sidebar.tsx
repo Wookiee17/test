@@ -116,15 +116,7 @@ export default function Sidebar({
 }) {
   const navigate = useNavigate();
 
-  // Check if My files and Content manager exist in menuGroups
-  const hasMyFiles = menuGroups.some((group) =>
-    group.items.some((item) => item.name.toLowerCase() === "my files")
-  );
-  const hasContentManager = menuGroups.some((group) =>
-    group.items.some((item) => item.name.toLowerCase() === "content manager")
-  );
-  const shouldShowFilesSection = hasMyFiles || hasContentManager;
-
+  
   const routeForMenu = (menu: string) => {
     switch (menu) {
       case "dashboard":
@@ -331,60 +323,6 @@ export default function Sidebar({
           </div>
         ))}
 
-        {/* Files Section - Only show if My files or Content manager exist in API response */}
-        {shouldShowFilesSection && (
-          <>
-            <hr className="my-3 border-border" />
-            <div className="transform-3d w-full">
-              <ul className="space-y-4">
-                {hasMyFiles && (
-                  <li>
-                    <SidebarItem
-                      icon={
-                        <FileBox
-                          size={18}
-                          className={cn(
-                            "text-gray-500",
-                            selectedMenu === "my-files" && "text-teams-primary"
-                          )}
-                        />
-                      }
-                      label="My Files"
-                      active={selectedMenu === "my-files"}
-                      onClick={() => {
-                        setSelectedMenu("my-files");
-                        trackSidebarClick("My Files");
-                        navigate("/my-files");
-                      }}
-                    />
-                  </li>
-                )}
-                {hasContentManager && (
-                  <li>
-                    <SidebarItem
-                      icon={
-                        <FolderKanban
-                          size={18}
-                          className={cn(
-                            "text-gray-500",
-                            selectedMenu === "content-manager" && "text-teams-primary"
-                          )}
-                        />
-                      }
-                      label="Content Manager"
-                      active={selectedMenu === "content-manager"}
-                      onClick={() => {
-                        setSelectedMenu("content-manager");
-                        trackSidebarClick("Content Manager");
-                        navigate("/content-manager");
-                      }}
-                    />
-                  </li>
-                )}
-              </ul>
-            </div>
-          </>
-        )}
       </div>
     </div>
   );
