@@ -369,12 +369,6 @@ export function MeetingList({
                   localStorage.setItem("currentMeetingId", updatedMeeting.id);
                 }
                 handleMeetingClick(updatedMeeting);
-
-                toast({
-                  title: "Meeting summary loaded",
-                  description: "Meeting summary data has been successfully retrieved.",
-                  duration: 3000
-                });
                 return; // Exit early since we've already handled the meeting update
               }
             }
@@ -399,12 +393,6 @@ export function MeetingList({
             localStorage.setItem("currentMeetingId", updatedMeeting.id);
           }
           handleMeetingClick(updatedMeeting);
-
-          toast({
-            title: "Meeting summary loaded",
-            description: "Meeting summary data has been successfully retrieved.",
-            duration: 3000
-          });
           return; // Exit early since we've already handled the meeting update
         }
 
