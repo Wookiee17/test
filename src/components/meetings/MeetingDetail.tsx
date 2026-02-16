@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback, useMemo } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
   AlertCircle,
@@ -614,12 +614,13 @@ export function MeetingDetail({
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
 
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
-  const effectivePlaybooks: PlaybookModel[] =
-    playbooks && playbooks.length > 0
+  const effectivePlaybooks: PlaybookModel[] = useMemo(() => {
+    return playbooks && playbooks.length > 0
       ? playbooks
       : localPlaybooks && localPlaybooks.length > 0
         ? localPlaybooks
         : [];
+  }, [playbooks, localPlaybooks]);
   // Save edited answers back into state (and optionally send to API)
   const handleSaveEditedAnswers = async () => {
     // Nothing to save
@@ -887,17 +888,20 @@ export function MeetingDetail({
       // Map API response - handle both camelCase and PascalCase
       const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
       const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
-      const dealsRaw: any[] = Array.isArray(raw?.deals)
+      const dealsRaw: unknown[] = Array.isArray(raw?.deals)
         ? raw.deals
         : Array.isArray(raw?.Deals)
           ? raw.Deals
           : [];
 
-      const deals: MeetingDealInfo[] = dealsRaw.map((d) => ({
-        id: d.id || d.Id,
-        name: d.name || d.Name,
-        crmDealId: d.crmDealId || d.CrmDealId,
-      }));
+      const deals: MeetingDealInfo[] = dealsRaw.map((d) => {
+        const deal = d as Record<string, unknown>;
+        return {
+          id: (deal.id as string) || (deal.Id as string),
+          name: (deal.name as string) || (deal.Name as string),
+          crmDealId: (deal.crmDealId as string) || (deal.CrmDealId as string),
+        };
+      });
 
       const association: MeetingDealAssociationResponse = {
         hasDeal,
@@ -1461,19 +1465,43 @@ export function MeetingDetail({
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
-    if (effectivePlaybooks.length > 0 && (selectedMeeting?.id || meetingId)) {
-      const id = selectedMeeting?.id || meetingId;
-      const storedPlaybookId = localStorage.getItem(`playbook_${id}`);
-      if (storedPlaybookId) {
-        const savedPlaybook = effectivePlaybooks.find(
-          (playbook) => playbook.id === storedPlaybookId
-        );
-        if (savedPlaybook) {
-          setSelectedPlaybook(savedPlaybook);
-        }
+    const id = selectedMeeting?.id || meetingId;
+    if (!id) return;
+    if (effectivePlaybooks.length === 0) return;
+
+    const storedPlaybookId = localStorage.getItem(`playbook_${id}`);
+    const savedPlaybook = storedPlaybookId
+      ? effectivePlaybooks.find((playbook) => playbook.id === storedPlaybookId) || null
+      : null;
+
+    // If stored playbook exists, prefer it.
+    if (savedPlaybook) {
+      if (!selectedPlaybook || selectedPlaybook.id !== savedPlaybook.id) {
+        setSelectedPlaybook(savedPlaybook);
       }
+      return;
     }
-  }, [playbooks, localPlaybooks, selectedMeeting?.id, meetingId]);
+
+    // If no stored playbook (or it no longer exists), keep current selection if still valid.
+    if (
+      selectedPlaybook &&
+      effectivePlaybooks.some((p) => p.id === selectedPlaybook.id)
+    ) {
+      return;
+    }
+
+    // Deterministic fallback: auto-select when there's exactly one playbook,
+    // otherwise select the first playbook (so PlaybookAnswersCard doesn't flicker / disappear).
+    const fallbackPlaybook =
+      effectivePlaybooks.length === 1
+        ? effectivePlaybooks[0]
+        : effectivePlaybooks[0];
+
+    if (fallbackPlaybook) {
+      setSelectedPlaybook(fallbackPlaybook);
+      localStorage.setItem(`playbook_${id}`, fallbackPlaybook.id);
+    }
+  }, [effectivePlaybooks, selectedMeeting?.id, meetingId, selectedPlaybook]);
 
   // Update localStorage when selected playbook changes
   useEffect(() => {
