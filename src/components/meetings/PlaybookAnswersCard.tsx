@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { Book, CheckCircle2, ChevronDown, Loader2, Save } from "lucide-react";
+import { Book, CheckCircle2, ChevronDown, HelpCircle, Loader2, Save } from "lucide-react";
 import { PlaybookModel, PlaybookHeadingModel } from "@/types/index";
 import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
@@ -551,7 +551,7 @@ export function PlaybookAnswersCard({
                 {q.answerFound ? (
                   <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
                 ) : (
-                  <div className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <HelpCircle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
                 )}
                 <span
                   className={`text-xs ${
@@ -647,18 +647,12 @@ export function PlaybookAnswersCard({
                   const shouldFadeNonSelected = !(selectedState === 0 && hasAnswer);
                   const fadeClass = shouldFadeNonSelected ? "opacity-40" : "";
 
+                  const goodToGoLabel = selectedState === 2 ? "Good to go" : "Good to go?";
+                  const partialLabel = selectedState === 1 ? "Partial answered" : "Partial answered?";
+                  const notAnsweredLabel = selectedState === 0 ? "Not answered" : "Not answered?";
+
                   return (
                     <>
-                      <button
-                        className={`${common} border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 ${
-                          selectedState === 1 ? "ring-2 ring-amber-400" : ""
-                        } ${selectedState !== 1 ? fadeClass : ""}`}
-                        onClick={() => handleAnswerState(q.questionId, 1)}
-                        disabled={isSavingState}
-                        title="Set as Partially Answered"
-                      >
-                        Partial answered?
-                      </button>
                       <button
                         className={`${common} border border-green-300 bg-green-100 text-green-800 hover:bg-green-200 ${
                           selectedState === 2 ? "ring-2 ring-green-400" : ""
@@ -667,7 +661,17 @@ export function PlaybookAnswersCard({
                         disabled={isSavingState}
                         title="Set as Good to Go"
                       >
-                        Good to go?
+                        {goodToGoLabel}
+                      </button>
+                      <button
+                        className={`${common} border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 ${
+                          selectedState === 1 ? "ring-2 ring-amber-400" : ""
+                        } ${selectedState !== 1 ? fadeClass : ""}`}
+                        onClick={() => handleAnswerState(q.questionId, 1)}
+                        disabled={isSavingState}
+                        title="Set as Partially Answered"
+                      >
+                        {partialLabel}
                       </button>
                       <button
                         className={`${common} border border-red-300 bg-red-100 text-red-800 hover:bg-red-200 ${
@@ -677,7 +681,7 @@ export function PlaybookAnswersCard({
                         disabled={isSavingState}
                         title="Set as Not Answered"
                       >
-                        Not answered
+                        {notAnsweredLabel}
                       </button>
                     </>
                   );
