@@ -3030,24 +3030,28 @@ export function MeetingDetail({
                   )}
 
                 {/* Meeting Summary Card */}
-                {meetingSummaryData && (
-                  <MeetingSummaryCard
-                    data={meetingSummaryData}
-                    loading={summaryLoading}
-                    meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                  />
-                )}
+                {meetingCards &&
+                  meetingCards.some((card) => card.name === "Meeting Summary") &&
+                  meetingSummaryData && (
+                    <MeetingSummaryCard
+                      data={meetingSummaryData}
+                      loading={summaryLoading}
+                      meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                    />
+                  )}
 
                 {/* Playbook Answers Card */}
-                {selectedPlaybook && (
-                  <PlaybookAnswersCard
-                    selectedPlaybook={selectedPlaybook}
-                    meetingId={selectedMeeting?.id || meetingId}
-                    loading={isPlaybooksLoading || localPlaybooksLoading}
-                    onDirtyChange={setPlaybookAnswersDirty}
-                    showErrors={showPlaybookAnswerErrors}
-                  />
-                )}
+                {meetingCards &&
+                  meetingCards.some((card) => card.name === "Playbook Answers") &&
+                  selectedPlaybook && (
+                    <PlaybookAnswersCard
+                      selectedPlaybook={selectedPlaybook}
+                      meetingId={selectedMeeting?.id || meetingId}
+                      loading={isPlaybooksLoading || localPlaybooksLoading}
+                      onDirtyChange={setPlaybookAnswersDirty}
+                      showErrors={showPlaybookAnswerErrors}
+                    />
+                  )}
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
