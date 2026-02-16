@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback, useMemo, useContext } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
   AlertCircle,
@@ -33,8 +33,10 @@ import {
   Users,
   BookOpen,
   Mic,
+  ExternalLink,
+  Video,
 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
   MeetingModel,
   PlaybookModel,
@@ -219,6 +221,37 @@ interface MeetingSummaryResponse {
   data: MeetingSummaryData;
 }
 
+const hasMeaningfulMeetingSummary = (data: MeetingSummaryData | null): boolean => {
+  if (!data) return false;
+
+  const hasNonEmptyString = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  const hasNonEmptyArray = (v: unknown) => Array.isArray(v) && v.length > 0;
+  const hasNonEmptyObject = (v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0;
+
+  return (
+    hasNonEmptyString(data.overview) ||
+    hasNonEmptyString(data.meeting_purpose?.objective) ||
+    hasNonEmptyString(data.meeting_purpose?.type) ||
+    hasNonEmptyArray(data.key_takeaways) ||
+    hasNonEmptyArray(data.topics_discussed) ||
+    hasNonEmptyArray(data.pain_points_and_outcomes?.pain_points) ||
+    hasNonEmptyArray(data.pain_points_and_outcomes?.desired_outcomes) ||
+    hasNonEmptyString(data.timeline_and_urgency?.timeline) ||
+    hasNonEmptyString(data.timeline_and_urgency?.urgency) ||
+    hasNonEmptyArray(data.meeting_demo_highlights) ||
+    hasNonEmptyArray(data.attendee_initial_reaction?.liked_most) ||
+    hasNonEmptyArray(data.attendee_initial_reaction?.concerns) ||
+    hasNonEmptyArray(data.feedback) ||
+    hasNonEmptyObject(data.next_steps) ||
+    hasNonEmptyArray(data.stakeholders) ||
+    hasNonEmptyArray(data.action_item) ||
+    hasNonEmptyArray(data.small_talk) ||
+    hasNonEmptyString(data.sentiment_analysis?.details) ||
+    hasNonEmptyArray(data.unanswered_questions)
+  );
+};
+
 // Extend the MeetingModel type to include companies and meeting summary
 interface ExtendedMeetingModel extends MeetingModel {
   companies?: CompanyModel[];
@@ -352,6 +385,72 @@ const makeLinksClickable = (text: string): JSX.Element[] => {
     // Regular text
     return <span key={index}>{part}</span>;
   });
+};
+
+// Helper to extract a meeting join URL from the description or onlineMeetingLink
+const extractMeetingUrl = (
+  description: string,
+  onlineMeetingLink?: string
+): string | null => {
+  // Prefer the explicit onlineMeetingLink if available
+  if (onlineMeetingLink) return onlineMeetingLink;
+
+  if (!description) return null;
+
+  // Decode HTML entities first
+  const txt = document.createElement("textarea");
+  txt.innerHTML = description;
+  const decoded = txt.value;
+
+  // Also strip HTML tags for plain-text matching
+  const plain = decoded.replace(/<[^>]*>/g, " ");
+
+  // Patterns for common meeting providers (order matters – first match wins)
+  const meetingPatterns = [
+    /https?:\/\/teams\.microsoft\.com\/[^\s"'<>]+/i,
+    /https?:\/\/[^\s"'<>]*\.zoom\.us\/[^\s"'<>]+/i,
+    /https?:\/\/meet\.google\.com\/[^\s"'<>]+/i,
+    /https?:\/\/[^\s"'<>]*webex[^\s"'<>]+/i,
+    /https?:\/\/[^\s"'<>]*gotomeeting[^\s"'<>]+/i,
+    /https?:\/\/[^\s"'<>]*chime\.aws\/[^\s"'<>]+/i,
+  ];
+
+  for (const pattern of meetingPatterns) {
+    const match = plain.match(pattern);
+    if (match) return match[0];
+  }
+
+  return null;
+};
+
+// Identify meeting provider info from a URL for icon & label
+interface MeetingProviderInfo {
+  name: string;
+  providerId: string | null; // provider ID for the blob icon URL
+  color: string;
+}
+
+const getMeetingProviderInfo = (url: string): MeetingProviderInfo => {
+  const lower = url.toLowerCase();
+  if (lower.includes("teams.microsoft.com")) {
+    return { name: "Microsoft Teams", providerId: null, color: "bg-indigo-500" };
+  }
+  if (lower.includes("zoom.us")) {
+    return { name: "Zoom", providerId: null, color: "bg-blue-500" };
+  }
+  if (lower.includes("meet.google.com")) {
+    return { name: "Google Meet", providerId: null, color: "bg-green-500" };
+  }
+  if (lower.includes("webex")) {
+    return { name: "Webex", providerId: null, color: "bg-teal-500" };
+  }
+  if (lower.includes("gotomeeting")) {
+    return { name: "GoTo Meeting", providerId: null, color: "bg-orange-500" };
+  }
+  if (lower.includes("chime.aws")) {
+    return { name: "Amazon Chime", providerId: null, color: "bg-yellow-500" };
+  }
+  return { name: "Online Meeting", providerId: null, color: "bg-gray-500" };
 };
 
 // Function to generate a consistent color based on name
@@ -496,6 +595,10 @@ export function MeetingDetail({
   const { meetingId: routeMeetingId } = useParams();
   const meetingId = meetingIdOverride || routeMeetingId;
 
+  const [playbookAnswersDirty, setPlaybookAnswersDirty] = useState(false);
+  const [showPlaybookAnswerErrors, setShowPlaybookAnswerErrors] = useState(false);
+  const navigationContext = useContext(UNSAFE_NavigationContext);
+
   // Log the available meeting ID sources
   console.log(
     `MeetingDetail - Available ID sources: selectedMeeting.id=${selectedMeeting?.id || "undefined"
@@ -543,14 +646,16 @@ export function MeetingDetail({
   const [isSaving, setIsSaving] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
+  const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
 
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
-  const effectivePlaybooks: PlaybookModel[] =
-    playbooks && playbooks.length > 0
+  const effectivePlaybooks: PlaybookModel[] = useMemo(() => {
+    return playbooks && playbooks.length > 0
       ? playbooks
       : localPlaybooks && localPlaybooks.length > 0
         ? localPlaybooks
         : [];
+  }, [playbooks, localPlaybooks]);
   // Save edited answers back into state (and optionally send to API)
   const handleSaveEditedAnswers = async () => {
     // Nothing to save
@@ -818,17 +923,20 @@ export function MeetingDetail({
       // Map API response - handle both camelCase and PascalCase
       const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
       const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
-      const dealsRaw: any[] = Array.isArray(raw?.deals)
+      const dealsRaw: unknown[] = Array.isArray(raw?.deals)
         ? raw.deals
         : Array.isArray(raw?.Deals)
           ? raw.Deals
           : [];
 
-      const deals: MeetingDealInfo[] = dealsRaw.map((d) => ({
-        id: d.id || d.Id,
-        name: d.name || d.Name,
-        crmDealId: d.crmDealId || d.CrmDealId,
-      }));
+      const deals: MeetingDealInfo[] = dealsRaw.map((d) => {
+        const deal = d as Record<string, unknown>;
+        return {
+          id: (deal.id as string) || (deal.Id as string),
+          name: (deal.name as string) || (deal.Name as string),
+          crmDealId: (deal.crmDealId as string) || (deal.CrmDealId as string),
+        };
+      });
 
       const association: MeetingDealAssociationResponse = {
         hasDeal,
@@ -1212,7 +1320,35 @@ export function MeetingDetail({
 
     // Reset the selected playbook
     setSelectedPlaybook(null);
+
+    setPlaybookAnswersDirty(false);
+    setShowPlaybookAnswerErrors(false);
   }, [selectedMeeting?.id, meetingId]);
+
+  useEffect(() => {
+    if (!playbookAnswersDirty) return;
+
+    const navigatorUnknown: unknown = navigationContext?.navigator;
+    const navigator = navigatorUnknown as { block?: (fn: (tx: unknown) => void) => () => void };
+    if (!navigator?.block) return;
+
+    const unblock = navigator.block((tx: unknown) => {
+      setShowPlaybookAnswerErrors(true);
+
+      const ok = window.confirm(
+        "You have unsaved playbook answer changes. Leave this page without saving?"
+      );
+
+      if (ok) {
+        setShowPlaybookAnswerErrors(false);
+        unblock();
+        const retry = (tx as { retry?: () => void })?.retry;
+        retry?.();
+      }
+    });
+
+    return unblock;
+  }, [playbookAnswersDirty, navigationContext]);
 
   // Fetch meeting summary when meeting data changes
 
@@ -1302,7 +1438,11 @@ export function MeetingDetail({
                 unanswered_questions:
                   summaryData.data.unanswered_questions || [],
               };
-              setMeetingSummaryData(processedData);
+              setMeetingSummaryData(
+                hasMeaningfulMeetingSummary(processedData)
+                  ? processedData
+                  : null
+              );
 
               // Show success toast
               // toast({
@@ -1392,19 +1532,43 @@ export function MeetingDetail({
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
-    if (effectivePlaybooks.length > 0 && (selectedMeeting?.id || meetingId)) {
-      const id = selectedMeeting?.id || meetingId;
-      const storedPlaybookId = localStorage.getItem(`playbook_${id}`);
-      if (storedPlaybookId) {
-        const savedPlaybook = effectivePlaybooks.find(
-          (playbook) => playbook.id === storedPlaybookId
-        );
-        if (savedPlaybook) {
-          setSelectedPlaybook(savedPlaybook);
-        }
+    const id = selectedMeeting?.id || meetingId;
+    if (!id) return;
+    if (effectivePlaybooks.length === 0) return;
+
+    const storedPlaybookId = localStorage.getItem(`playbook_${id}`);
+    const savedPlaybook = storedPlaybookId
+      ? effectivePlaybooks.find((playbook) => playbook.id === storedPlaybookId) || null
+      : null;
+
+    // If stored playbook exists, prefer it.
+    if (savedPlaybook) {
+      if (!selectedPlaybook || selectedPlaybook.id !== savedPlaybook.id) {
+        setSelectedPlaybook(savedPlaybook);
       }
+      return;
     }
-  }, [playbooks, localPlaybooks, selectedMeeting?.id, meetingId]);
+
+    // If no stored playbook (or it no longer exists), keep current selection if still valid.
+    if (
+      selectedPlaybook &&
+      effectivePlaybooks.some((p) => p.id === selectedPlaybook.id)
+    ) {
+      return;
+    }
+
+    // Deterministic fallback: auto-select when there's exactly one playbook,
+    // otherwise select the first playbook (so PlaybookAnswersCard doesn't flicker / disappear).
+    const fallbackPlaybook =
+      effectivePlaybooks.length === 1
+        ? effectivePlaybooks[0]
+        : effectivePlaybooks[0];
+
+    if (fallbackPlaybook) {
+      setSelectedPlaybook(fallbackPlaybook);
+      localStorage.setItem(`playbook_${id}`, fallbackPlaybook.id);
+    }
+  }, [effectivePlaybooks, selectedMeeting?.id, meetingId, selectedPlaybook]);
 
   // Update localStorage when selected playbook changes
   useEffect(() => {
@@ -1661,6 +1825,14 @@ export function MeetingDetail({
               notes: eventData.notes || undefined,
               companies: data.companies || [],
             };
+
+            // Persist LinkedIn URLs for contacts referenced in this meeting
+            meeting.attendees.forEach((attendee) => {
+              if (attendee.contactId && attendee.linkedinUrl) {
+                const key = `contactLinkedinOverride:${attendee.contactId}`;
+                localStorage.setItem(key, attendee.linkedinUrl.trim());
+              }
+            });
 
             console.log("MeetingDetail - Created meeting object:", meeting);
             setMeetingData(meeting);
@@ -2226,12 +2398,15 @@ export function MeetingDetail({
       // Use contactId if available, otherwise fallback to attendeeId
       const idToUse = attendee.contactId || attendee.attendeeId;
       if (idToUse) {
-        console.log("handleAttendeeClick - passing linkedinUrl:", attendee.linkedinUrl);
+        const linkedinOverrideKey = `contactLinkedinOverride:${idToUse}`;
+        const linkedinOverride = localStorage.getItem(linkedinOverrideKey) || undefined;
+        const resolvedLinkedin = attendee.linkedinUrl?.trim() || linkedinOverride || undefined;
+        console.log("handleAttendeeClick - passing linkedinUrl:", resolvedLinkedin);
         onContactClick(
           idToUse,
           attendee.attendeeName,
           attendee.attendeeEmail,
-          attendee.linkedinUrl || undefined
+          resolvedLinkedin
         );
         return;
       }
@@ -2391,6 +2566,143 @@ export function MeetingDetail({
 
   // Use meetingData if selectedMeeting is not available
   const meeting = selectedMeeting || meetingData;
+
+  // Derive the meeting join URL from description / onlineMeetingLink
+  const meetingJoinUrl = extractMeetingUrl(
+    meeting?.description || "",
+    meeting?.onlineMeetingLink
+  );
+  const meetingProviderInfo = meetingJoinUrl ? getMeetingProviderInfo(meetingJoinUrl) : null;
+
+  // "Join Meeting and Start Listening" – opens meeting URL, triggers deep link + backend APIs
+  const handleJoinMeetingAndListen = async (playbookOverride?: PlaybookModel) => {
+    const playbookToUse = playbookOverride || selectedPlaybook || (effectivePlaybooks.length === 1 ? effectivePlaybooks[0] : null);
+
+    // If user has >1 playbook and none selected yet, show picker
+    if (!playbookToUse && effectivePlaybooks.length > 1) {
+      setShowJoinPlaybookPicker(true);
+      return;
+    }
+
+    if (!playbookToUse) {
+      toast({
+        title: "No playbooks available",
+        description: "Please add or load a playbook before starting listening.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Open the meeting URL in a new tab
+    if (meetingJoinUrl) {
+      window.open(meetingJoinUrl, "_blank");
+    }
+
+    // Select the playbook if not already selected
+    if (!selectedPlaybook || selectedPlaybook.id !== playbookToUse.id) {
+      setSelectedPlaybook(playbookToUse);
+      const id = selectedMeeting?.id || meetingId;
+      if (id) localStorage.setItem(`playbook_${id}`, playbookToUse.id);
+    }
+
+    // Now trigger the same flow as handleRecordClick (start listening)
+    if (!isRecording) {
+      setIsRecording(true);
+      const id = selectedMeeting?.id || meetingId;
+      if (id) localStorage.setItem(`recording_${id}`, "true");
+
+      // Open the playbook panel
+      if (!showPlaybookPanel) {
+        setShowPlaybookPanel(true);
+        if (id) localStorage.setItem(`playbook_panel_${id}`, "true");
+      }
+
+      // Track event
+      trackEvent("meeting_join_and_listen", {
+        meeting_id: selectedMeeting?.id || meetingId || "",
+        meeting_name: meeting?.subject || "",
+        playbook_id: playbookToUse.id,
+        playbook_name: playbookToUse.name,
+        has_meeting_url: !!meetingJoinUrl,
+        timestamp: new Date().toISOString(),
+      });
+
+      // Open protocol URL (deep link)
+      const authToken = localStorage.getItem("authToken");
+      const envCode =
+        config.app.env === "production"
+          ? "P"
+          : config.app.env === "staging"
+            ? "S"
+            : "D";
+      const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem(
+        "email"
+      )}&token=${authToken}&env=${envCode}`;
+
+      try {
+        window.open(deepLinkUrl, "_blank");
+        const link = document.createElement("a");
+        link.href = deepLinkUrl;
+        link.click();
+      } catch (e) {
+        console.error("Error opening Electron app:", e);
+      }
+
+      // Start backend setup in background
+      const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
+      (async () => {
+        try {
+          localStorage.removeItem("battleCardData");
+          if (meetingIdForWebSocket) {
+            localStorage.setItem("callId", meetingIdForWebSocket);
+          }
+
+          const response = await fetch(
+            `${API_BASE_URL}/36946D9B?playbookId=${playbookToUse.id}&meetingId=${meetingIdForWebSocket}`,
+            {
+              method: "POST",
+              headers: {
+                authToken: localStorage.getItem("authToken") || "",
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (!response.ok) throw new Error("Failed to start recording");
+
+          const data = await response.json();
+          if (data.message === "Success") {
+            if (data.callId && data.callId !== "00000000-0000-0000-0000-000000000000") {
+              localStorage.setItem("callId", data.callId);
+            } else {
+              localStorage.setItem("callId", meetingIdForWebSocket || "");
+            }
+            await fetchPlaybookData(playbookToUse.id);
+          }
+        } catch (error) {
+          console.error("Error starting recording:", error);
+          setIsRecording(false);
+          if (id) localStorage.setItem(`recording_${id}`, "false");
+        }
+      })();
+    }
+
+    // Close the picker if it was open
+    setShowJoinPlaybookPicker(false);
+  };
+
+  // "Join Meeting" only – opens the meeting URL without deep link or API calls
+  const handleJoinMeetingOnly = () => {
+    if (meetingJoinUrl) {
+      trackEvent("meeting_join_only", {
+        meeting_id: selectedMeeting?.id || meetingId || "",
+        meeting_name: meeting?.subject || "",
+        has_meeting_url: true,
+        timestamp: new Date().toISOString(),
+      });
+      window.open(meetingJoinUrl, "_blank");
+    }
+  };
 
   // Log the resolved meeting data
   console.log(
@@ -2718,20 +3030,28 @@ export function MeetingDetail({
                   )}
 
                 {/* Meeting Summary Card */}
-                <MeetingSummaryCard
-                  data={meetingSummaryData}
-                  loading={summaryLoading}
-                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                />
+                {meetingCards &&
+                  meetingCards.some((card) => card.name === "Meeting Summary") &&
+                  meetingSummaryData && (
+                    <MeetingSummaryCard
+                      data={meetingSummaryData}
+                      loading={summaryLoading}
+                      meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                    />
+                  )}
 
                 {/* Playbook Answers Card */}
-                {selectedPlaybook && (
-                  <PlaybookAnswersCard
-                    selectedPlaybook={selectedPlaybook}
-                    meetingId={selectedMeeting?.id || meetingId}
-                    loading={isPlaybooksLoading || localPlaybooksLoading}
-                  />
-                )}
+                {meetingCards &&
+                  meetingCards.some((card) => card.name === "Playbook Answers") &&
+                  selectedPlaybook && (
+                    <PlaybookAnswersCard
+                      selectedPlaybook={selectedPlaybook}
+                      meetingId={selectedMeeting?.id || meetingId}
+                      loading={isPlaybooksLoading || localPlaybooksLoading}
+                      onDirtyChange={setPlaybookAnswersDirty}
+                      showErrors={showPlaybookAnswerErrors}
+                    />
+                  )}
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
@@ -3294,6 +3614,44 @@ export function MeetingDetail({
               </div>
 
               <div className="space-y-4">
+                {/* Join Meeting Card */}
+                {meetingJoinUrl && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
+                        <Video className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h2 className="text-sm font-semibold">Join Meeting</h2>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {meetingProviderInfo?.name || "Online Meeting"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {/* Primary: Join Meeting and Start Listening */}
+                      <button
+                        onClick={() => handleJoinMeetingAndListen()}
+                        disabled={isRecording}
+                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-teams-icon-hover text-white hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Mic className="w-4 h-4" />
+                        <span className="font-medium text-sm">
+                          {isRecording ? "Listening..." : "Join Meeting and Start Listening"}
+                        </span>
+                      </button>
+                      {/* Secondary: Join Meeting only */}
+                      <button
+                        onClick={handleJoinMeetingOnly}
+                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-muted border border-input text-foreground hover:bg-muted/80 transition-colors"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span className="font-medium text-sm">Join Meeting</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Playbook Card */}
                 {meetingCards &&
                   meetingCards.some(
@@ -4696,6 +5054,42 @@ export function MeetingDetail({
               ) : (
                 "Create Deal"
               )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Playbook Selection Dialog for Join Meeting and Start Listening */}
+      <Dialog open={showJoinPlaybookPicker} onOpenChange={setShowJoinPlaybookPicker}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Select a Playbook</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground mb-4">
+            Choose a playbook to use while listening to this meeting.
+          </p>
+          <div className="space-y-2 max-h-80 overflow-y-auto">
+            {effectivePlaybooks.map((playbook) => (
+              <button
+                key={playbook.id}
+                className="w-full text-left p-3 rounded-lg border border-input hover:border-teams-icon-DEFAULT hover:bg-muted transition-colors"
+                onClick={() => handleJoinMeetingAndListen(playbook)}
+              >
+                <p className="font-medium text-sm">{playbook.name}</p>
+                {playbook.description && (
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                    {playbook.description}
+                  </p>
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-end pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowJoinPlaybookPicker(false)}
+            >
+              Cancel
             </Button>
           </div>
         </DialogContent>

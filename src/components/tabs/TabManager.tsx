@@ -360,6 +360,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       console.log(`Refreshing contact data for ${contactName} (ID: ${contactId})`);
 
       // Create a Contact object with the available data
+      const linkedinOverrideKey = `contactLinkedinOverride:${contactId}`;
+      const storedLinkedinOverride = localStorage.getItem(linkedinOverrideKey) || '';
+      const effectiveLinkedinUrl = (linkedinUrl || storedLinkedinOverride || '').trim();
+
       const contactObject: Contact = {
         id: contactId,
         firstName: contactName.split(' ')[0] || '',
@@ -367,7 +371,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         displayName: contactName || '',
         email: contactEmail || '',
         designation: '',
-        linkedin: linkedinUrl || '',
+        linkedin: effectiveLinkedinUrl || '',
         isActive: true,
         userId: '',
         orgId: '',
@@ -594,13 +598,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     // Check if tab already exists
     const existingTabIndex = tabs.findIndex((tab) => tab.id === contactTabId);
 
+    const linkedinOverrideKey = `contactLinkedinOverride:${contactId}`;
+    const storedLinkedinOverride = localStorage.getItem(linkedinOverrideKey) || '';
+    const effectiveLinkedinUrl = (linkedinUrl || storedLinkedinOverride || '').trim();
+
     if (existingTabIndex === -1) {
       // Create new tab
       const newTab: Tab = {
         id: contactTabId,
         title: contactName || `Contact ${contactId}`,
         type: "contact",
-        data: { contactId, contactName, contactEmail, linkedinUrl },
+        data: { contactId, contactName, contactEmail, linkedinUrl: effectiveLinkedinUrl || undefined },
         icon: <Building2 size={16} />,
       };
       console.log("from tab manager contact tab: " + newTab.type);
@@ -610,6 +618,20 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     } else {
       // Activate existing tab
       setActiveTabId(contactTabId);
+      // Ensure existing tab data picks up latest LinkedIn override
+      setTabs((prevTabs) =>
+        prevTabs.map((tab) =>
+          tab.id === contactTabId
+            ? {
+                ...tab,
+                data: {
+                  ...tab.data,
+                  linkedinUrl: effectiveLinkedinUrl || tab.data?.linkedinUrl,
+                },
+              }
+            : tab
+        )
+      );
     }
 
     // Load contact data if fetchContactData is available
@@ -630,7 +652,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           displayName: contactName,
           email: contactEmail || '',
           designation: '',
-          linkedin: linkedinUrl || '',
+          linkedin: effectiveLinkedinUrl || '',
           isActive: true,
           userId: '',
           orgId: '',

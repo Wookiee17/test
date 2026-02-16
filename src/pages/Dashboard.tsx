@@ -700,6 +700,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isEmailTemplatesRoute = pathLower.startsWith("/emailtemplates") || pathLower.startsWith("/email-templates");
       const isPlaybooksRoute = pathLower.startsWith("/playbooks");
       const isBattleCardsRoute = pathLower.startsWith("/battlecards");
+      const isManageBattleCardsRoute = pathLower.startsWith("/managebattlecards");
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -1219,6 +1220,22 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       } else if (isBattleCardsRoute) {
         setSelectedMenu("battle-cards");
+
+        if (battleCardId) {
+          const existingBattleCard = manageBattleCards.find((b) => b.id === battleCardId) || null;
+          if (existingBattleCard) {
+            setSelectedManageBattleCard(existingBattleCard);
+            setSelectedSecondaryItem("details");
+          } else {
+            setSelectedManageBattleCard(null);
+            setSelectedSecondaryItem("details");
+          }
+        } else {
+          setSelectedManageBattleCard(null);
+          setSelectedSecondaryItem(null);
+        }
+      } else if (isManageBattleCardsRoute) {
+        setSelectedMenu("manage-battle-cards");
 
         if (battleCardId) {
           const existingBattleCard = manageBattleCards.find((b) => b.id === battleCardId) || null;
@@ -2534,7 +2551,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedManageBattleCard(battleCard);
     setSelectedSecondaryItem("details");
 
-    // Keep the URL in sync with the selected battle card
+    const currentPath = location.pathname.toLowerCase();
+    const isManageView =
+      selectedMenu === "manage-battle-cards" || currentPath.startsWith("/managebattlecards");
+
+    if (isManageView) {
+      const targetPath = `/managebattlecards/${battleCard.id}`;
+      if (currentPath !== targetPath.toLowerCase()) {
+        navigate(targetPath, { replace: currentPath.startsWith("/managebattlecards/") });
+      }
+      return;
+    }
+
+    // Keep the URL in sync with the selected battle card for read-only view
     navigate(`/battlecards/${battleCard.id}`);
   };
 
@@ -3222,20 +3251,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         if (contactData.email) {
           contactApiUrl += `email=${encodeURIComponent(contactData.email)}&`;
         }
-        const linkedinUrl = contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "";
+        const linkedinOverrideKey = contactData.id
+          ? `contactLinkedinOverride:${contactData.id}`
+          : null;
+        const linkedinOverride = linkedinOverrideKey
+          ? localStorage.getItem(linkedinOverrideKey)
+          : null;
+        const linkedinUrl = (contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || linkedinOverride || "").trim();
         console.log("fetchContactData - resolved linkedinUrl:", linkedinUrl);
 
-        // Skip API call if no LinkedIn URL is available
-        if (!linkedinUrl) {
-          console.log("fetchContactData: skipping 74683A13 API call - no LinkedIn URL available");
-          // Set loading to false since we're not making the call
-          setLoading(false);
-          return;
-        }
-
-        if (linkedinUrl) {
-          contactApiUrl += `linkedin_url=${encodeURIComponent(linkedinUrl)}&`;
-        }
+        // Always include linkedin_url parameter (even if empty) to match ContactTabularView behavior
+        contactApiUrl += `linkedin_url=${encodeURIComponent(linkedinUrl)}&`;
         // Determine client environment dynamically
         const clientEnv = typeof window !== 'undefined'
           ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
@@ -8734,7 +8760,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                 firstName: updatedContact.firstName || '',
                                 lastName: updatedContact.lastName || '',
                                 email: updatedContact.email || '',
-                                linkedin: updatedToUse.linkedin || '',
+                                linkedin: updatedContact.linkedin || '',
                                 designation: updatedContact.designation || '',
                               };
                             }
@@ -9738,7 +9764,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                         currentContactIdRef.current = contactIdToFetch;
 
-                        fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, undefined, {
+                        fetchContactById(contactIdToFetch, fallbackEmail, fallbackName, updatedContact?.linkedin || undefined, {
                           skipNavigation: true,
                           refreshData: refreshData ?? false,
                         });
