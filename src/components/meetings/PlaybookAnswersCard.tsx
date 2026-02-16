@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { Book, CheckCircle2, Loader2, Save } from "lucide-react";
+import { Book, CheckCircle2, ChevronDown, Loader2, Save } from "lucide-react";
 import { PlaybookModel, PlaybookHeadingModel } from "@/types/index";
 import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
@@ -65,6 +65,8 @@ interface PlaybookAnswersCardProps {
   selectedPlaybook: PlaybookModel | null;
   meetingId: string | undefined;
   loading?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+  showErrors?: boolean;
 }
 
 // --- Utility functions (T005, T006, T007) ---
@@ -145,6 +147,8 @@ export function PlaybookAnswersCard({
   selectedPlaybook,
   meetingId,
   loading,
+  onDirtyChange,
+  showErrors,
 }: PlaybookAnswersCardProps) {
   const [analysisData, setAnalysisData] = useState<PlaybookAnalysisItem[]>([]);
   const [analysisLoading, setAnalysisLoading] = useState(false);
@@ -155,6 +159,7 @@ export function PlaybookAnswersCard({
   const [focusedQuestionId, setFocusedQuestionId] = useState<string | null>(null);
   const [answerStateByQuestionId, setAnswerStateByQuestionId] = useState<Record<string, number>>({});
   const [savingAnswerStateQuestionId, setSavingAnswerStateQuestionId] = useState<string | null>(null);
+  const [showDirtyWarning, setShowDirtyWarning] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // --- T004: Fetch analysis data ---
@@ -249,6 +254,50 @@ export function PlaybookAnswersCard({
     if (!selectedPlaybook?.headings || !selectedStageId) return [];
     return getEnrichedQuestions(selectedStageId, selectedPlaybook.headings, analysisMap);
   }, [selectedStageId, selectedPlaybook, analysisMap]);
+
+  const hasUnsavedEdits = useMemo(() => {
+    if (!selectedPlaybook?.headings) return false;
+    for (const heading of selectedPlaybook.headings) {
+      for (const q of heading.questions || []) {
+        if (editingAnswers[q.id] !== undefined) {
+          const edited = (editingAnswers[q.id] || "").trim();
+          const original = (analysisMap[q.id]?.answer || "").trim();
+          if (edited !== original) return true;
+        }
+      }
+    }
+    return false;
+  }, [editingAnswers, selectedPlaybook, analysisMap]);
+
+  useEffect(() => {
+    if (hasUnsavedEdits) return;
+    setShowDirtyWarning(false);
+  }, [hasUnsavedEdits]);
+
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedEdits);
+  }, [hasUnsavedEdits, onDirtyChange]);
+
+  // Hide the card if there are no answered questions at all (API or edited).
+  // This matches the MeetingDetail requirement to not show the card when nothing is answered.
+  const hasAnyAnswer = useMemo(() => {
+    const hasApiAnswer = analysisData.some((i) => (i?.answer || "").trim().length > 0 || i?.answer_found);
+    if (hasApiAnswer) return true;
+    const hasEditedAnswer = Object.values(editingAnswers).some((v) => (v || "").trim().length > 0);
+    return hasEditedAnswer;
+  }, [analysisData, editingAnswers]);
+
+  useEffect(() => {
+    if (!hasUnsavedEdits) return;
+
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [hasUnsavedEdits]);
 
   const getAuthToken = () => localStorage.getItem("authToken") || "";
 
@@ -439,6 +488,10 @@ export function PlaybookAnswersCard({
     return null;
   }
 
+  if (!analysisLoading && !hasAnyAnswer) {
+    return null;
+  }
+
   // --- Render ---
   return (
     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
@@ -473,14 +526,20 @@ export function PlaybookAnswersCard({
             Loading playbook answers...
           </span>
         </div>
-      ) : enrichedQuestions.length === 0 ? (
-        /* T011: Empty state */
-        <div className="text-xs text-muted-foreground text-center py-4">
-          <p>No playbook answers available for this meeting</p>
-        </div>
       ) : (
         /* T012: Question list */
-        <div className="max-h-[480px] overflow-y-auto pr-2">
+        <div className="relative max-h-[480px] overflow-y-auto pr-2">
+          {hasUnsavedEdits && (
+            <div className="mb-3 text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-md p-2">
+              You have unsaved changes. Please click the save icon to keep your edits.
+            </div>
+          )}
+
+          {analysisError && (
+            <div className="mb-3 text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-md p-2">
+              Unable to load playbook answers right now.
+            </div>
+          )}
           <div className="space-y-3">
             {enrichedQuestions.map((q) => (
               <div
@@ -519,28 +578,43 @@ export function PlaybookAnswersCard({
                   const isFocused = focusedQuestionId === q.questionId;
                   const showSave = isFocused || isDirty;
                   const isSaving = savingQuestionId === q.questionId;
+                  const shouldShowWarnings = !!showErrors || showDirtyWarning;
+                  const showInlineError = shouldShowWarnings && isDirty;
 
                   return (
                     <div className="flex items-start gap-2">
-                      <textarea
-                        className="flex-1 text-xs border rounded-md p-2 focus:ring-2 focus:ring-teams-accent focus:border-transparent bg-background"
-                        value={currentValue}
-                        onFocus={() => setFocusedQuestionId(q.questionId)}
-                        onBlur={() => {
-                          if (!isDirty) {
-                            setFocusedQuestionId((prev) =>
-                              prev === q.questionId ? null : prev
-                            );
+                      <div className="flex-1">
+                        <textarea
+                          className={`w-full text-xs border rounded-md p-2 focus:ring-2 focus:ring-teams-accent focus:border-transparent bg-background ${
+                            showInlineError ? "border-destructive ring-1 ring-destructive/30" : ""
+                          }`}
+                          value={currentValue}
+                          onFocus={() => setFocusedQuestionId(q.questionId)}
+                          onBlur={() => {
+                            if (isDirty) {
+                              setShowDirtyWarning(true);
+                            }
+                            if (!isDirty) {
+                              setFocusedQuestionId((prev) =>
+                                prev === q.questionId ? null : prev
+                              );
+                            }
+                          }}
+                          onChange={(e) =>
+                            setEditingAnswers((prev) => ({
+                              ...prev,
+                              [q.questionId]: e.target.value,
+                            }))
                           }
-                        }}
-                        onChange={(e) =>
-                          setEditingAnswers((prev) => ({
-                            ...prev,
-                            [q.questionId]: e.target.value,
-                          }))
-                        }
-                        placeholder="Type your answer..."
-                      />
+                          placeholder="Type your answer..."
+                        />
+
+                        {showInlineError && (
+                          <div className="mt-1 text-[10px] text-destructive">
+                            Unsaved changes
+                          </div>
+                        )}
+                      </div>
 
                       {showSave && (
                         <button
@@ -611,6 +685,10 @@ export function PlaybookAnswersCard({
               </div>
               </div>
             ))}
+          </div>
+
+          <div className="pointer-events-none sticky bottom-0 left-0 right-0 h-10 flex items-end justify-center bg-gradient-to-t from-card to-transparent">
+            <ChevronDown className="w-4 h-4 text-muted-foreground/70 mb-1" />
           </div>
         </div>
       )}

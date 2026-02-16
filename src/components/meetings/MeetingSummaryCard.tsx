@@ -2,6 +2,7 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   FileText,
   HelpCircle,
@@ -38,7 +39,7 @@ export function MeetingSummaryCard({
         )}
       </div>
 
-      <div className="max-h-[480px] overflow-y-auto pr-2">
+      <div className="relative max-h-[480px] overflow-y-auto pr-2">
         {loading ? (
           <div className="flex justify-center items-center py-8">
             <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
@@ -483,6 +484,12 @@ export function MeetingSummaryCard({
             <p className="text-xs text-muted-foreground/70 mt-1 max-w-md">
               The meeting summary will appear here once it's been generated.
             </p>
+          </div>
+        )}
+
+        {!loading && data && (
+          <div className="pointer-events-none sticky bottom-0 left-0 right-0 h-10 flex items-end justify-center bg-gradient-to-t from-card to-transparent">
+            <ChevronDown className="w-4 h-4 text-muted-foreground/70 mb-1" />
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo } from "react";
+﻿import { useState, useEffect, useCallback, useMemo, useContext } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
   AlertCircle,
@@ -36,7 +36,7 @@ import {
   ExternalLink,
   Video,
 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
   MeetingModel,
   PlaybookModel,
@@ -220,6 +220,37 @@ interface MeetingSummaryResponse {
   message: string;
   data: MeetingSummaryData;
 }
+
+const hasMeaningfulMeetingSummary = (data: MeetingSummaryData | null): boolean => {
+  if (!data) return false;
+
+  const hasNonEmptyString = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  const hasNonEmptyArray = (v: unknown) => Array.isArray(v) && v.length > 0;
+  const hasNonEmptyObject = (v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0;
+
+  return (
+    hasNonEmptyString(data.overview) ||
+    hasNonEmptyString(data.meeting_purpose?.objective) ||
+    hasNonEmptyString(data.meeting_purpose?.type) ||
+    hasNonEmptyArray(data.key_takeaways) ||
+    hasNonEmptyArray(data.topics_discussed) ||
+    hasNonEmptyArray(data.pain_points_and_outcomes?.pain_points) ||
+    hasNonEmptyArray(data.pain_points_and_outcomes?.desired_outcomes) ||
+    hasNonEmptyString(data.timeline_and_urgency?.timeline) ||
+    hasNonEmptyString(data.timeline_and_urgency?.urgency) ||
+    hasNonEmptyArray(data.meeting_demo_highlights) ||
+    hasNonEmptyArray(data.attendee_initial_reaction?.liked_most) ||
+    hasNonEmptyArray(data.attendee_initial_reaction?.concerns) ||
+    hasNonEmptyArray(data.feedback) ||
+    hasNonEmptyObject(data.next_steps) ||
+    hasNonEmptyArray(data.stakeholders) ||
+    hasNonEmptyArray(data.action_item) ||
+    hasNonEmptyArray(data.small_talk) ||
+    hasNonEmptyString(data.sentiment_analysis?.details) ||
+    hasNonEmptyArray(data.unanswered_questions)
+  );
+};
 
 // Extend the MeetingModel type to include companies and meeting summary
 interface ExtendedMeetingModel extends MeetingModel {
@@ -563,6 +594,10 @@ export function MeetingDetail({
   const navigate = useNavigate();
   const { meetingId: routeMeetingId } = useParams();
   const meetingId = meetingIdOverride || routeMeetingId;
+
+  const [playbookAnswersDirty, setPlaybookAnswersDirty] = useState(false);
+  const [showPlaybookAnswerErrors, setShowPlaybookAnswerErrors] = useState(false);
+  const navigationContext = useContext(UNSAFE_NavigationContext);
 
   // Log the available meeting ID sources
   console.log(
@@ -1285,7 +1320,35 @@ export function MeetingDetail({
 
     // Reset the selected playbook
     setSelectedPlaybook(null);
+
+    setPlaybookAnswersDirty(false);
+    setShowPlaybookAnswerErrors(false);
   }, [selectedMeeting?.id, meetingId]);
+
+  useEffect(() => {
+    if (!playbookAnswersDirty) return;
+
+    const navigatorUnknown: unknown = navigationContext?.navigator;
+    const navigator = navigatorUnknown as { block?: (fn: (tx: unknown) => void) => () => void };
+    if (!navigator?.block) return;
+
+    const unblock = navigator.block((tx: unknown) => {
+      setShowPlaybookAnswerErrors(true);
+
+      const ok = window.confirm(
+        "You have unsaved playbook answer changes. Leave this page without saving?"
+      );
+
+      if (ok) {
+        setShowPlaybookAnswerErrors(false);
+        unblock();
+        const retry = (tx as { retry?: () => void })?.retry;
+        retry?.();
+      }
+    });
+
+    return unblock;
+  }, [playbookAnswersDirty, navigationContext]);
 
   // Fetch meeting summary when meeting data changes
 
@@ -1375,7 +1438,11 @@ export function MeetingDetail({
                 unanswered_questions:
                   summaryData.data.unanswered_questions || [],
               };
-              setMeetingSummaryData(processedData);
+              setMeetingSummaryData(
+                hasMeaningfulMeetingSummary(processedData)
+                  ? processedData
+                  : null
+              );
 
               // Show success toast
               // toast({
@@ -2963,11 +3030,13 @@ export function MeetingDetail({
                   )}
 
                 {/* Meeting Summary Card */}
-                <MeetingSummaryCard
-                  data={meetingSummaryData}
-                  loading={summaryLoading}
-                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                />
+                {meetingSummaryData && (
+                  <MeetingSummaryCard
+                    data={meetingSummaryData}
+                    loading={summaryLoading}
+                    meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                  />
+                )}
 
                 {/* Playbook Answers Card */}
                 {selectedPlaybook && (
@@ -2975,6 +3044,8 @@ export function MeetingDetail({
                     selectedPlaybook={selectedPlaybook}
                     meetingId={selectedMeeting?.id || meetingId}
                     loading={isPlaybooksLoading || localPlaybooksLoading}
+                    onDirtyChange={setPlaybookAnswersDirty}
+                    showErrors={showPlaybookAnswerErrors}
                   />
                 )}
 
