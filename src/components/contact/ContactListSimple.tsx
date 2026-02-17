@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin, Mail, Video, MessageSquare, Calendar, MessageCircle } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
-import { format, parseISO, compareDesc } from "date-fns";
+import { format, parseISO, compareDesc, formatDistanceToNow } from "date-fns";
 import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated } from "@/lib/utils";
 import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
@@ -36,6 +36,56 @@ const getOutreachPriorityColor = getColorFromCooldown;
 // Read outreach cooldown date from a contact record (supports both casing variants)
 function getOutreachCooldownFromContact(contact: Partial<Contact> & { OutreachCooldown?: string }): string | undefined {
   return contact?.outreachCooldown || contact?.OutreachCooldown || undefined;
+}
+
+// Helper function to get interaction icon and color
+function getInteractionDetails(type: string): { icon: React.ReactNode; color: string; label: string } {
+  const normalizedType = type.toLowerCase().replace(/\s+/g, '');
+  switch (normalizedType) {
+    case 'email':
+      return { icon: <Mail className="w-3.5 h-3.5" />, color: '#EF4444', label: 'Email' }; // Red
+    case 'video':
+    case 'videonote':
+      return { icon: <Video className="w-3.5 h-3.5" />, color: '#F59E0B', label: 'Video' }; // Yellow/Orange
+    case 'voice':
+    case 'voicemessage':
+    case 'voicenote':
+      return { icon: <MessageSquare className="w-3.5 h-3.5" />, color: '#10B981', label: 'Voice' }; // Green
+    case 'meeting':
+      return { icon: <Calendar className="w-3.5 h-3.5" />, color: '#8B5CF6', label: 'Meeting' }; // Purple
+    case 'dm':
+    case 'directmessage':
+      return { icon: <MessageCircle className="w-3.5 h-3.5" />, color: '#06B6D4', label: 'DM' }; // Cyan
+    case 'call':
+      return { icon: <MessageCircle className="w-3.5 h-3.5" />, color: '#EC4899', label: 'Call' }; // Pink
+    default:
+      return { icon: <MessageSquare className="w-3.5 h-3.5" />, color: '#6B7280', label: type }; // Gray
+  }
+}
+
+// Helper function to extract interactions from lastActivityTime
+function getContactInteractions(contact: Contact): Array<{ type: string; date: string | null; label: string }> {
+  if (!contact.lastActivityTime) return [];
+  
+  const interactions: Array<{ type: string; date: string | null; label: string }> = [];
+  
+  const activityMap: Record<string, string | null> = {
+    email: contact.lastActivityTime.email,
+    dm: contact.lastActivityTime.dm,
+    meeting: contact.lastActivityTime.meeting,
+    call: contact.lastActivityTime.call,
+    videoNote: contact.lastActivityTime.videoNote,
+    voiceNote: contact.lastActivityTime.voiceNote,
+  };
+  
+  for (const [type, date] of Object.entries(activityMap)) {
+    if (date) {
+      const { label } = getInteractionDetails(type);
+      interactions.push({ type, date, label });
+    }
+  }
+  
+  return interactions;
 }
 
 type SecondaryNavProps = {
@@ -958,60 +1008,9 @@ export default function ContactListSimple({
                       <h3 className={cn("text-sm font-medium truncate")}>
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
-                      {(() => {
-                        // If stage filter is active, show the corresponding color for all contacts
-                        let priorityColor: string | null = null;
-                        let statusTitle = '';
-                        
-                        if (selectedStageFilter) {
-                          // Use the stage filter to determine color
-                          if (selectedStageFilter === 'green') {
-                            priorityColor = COLORS.STATUS.SUCCESS;
-                            statusTitle = 'Future';
-                          } else if (selectedStageFilter === 'yellow') {
-                            priorityColor = COLORS.STATUS.WARNING;
-                            statusTitle = 'Due Today';
-                          } else if (selectedStageFilter === 'red') {
-                            priorityColor = COLORS.STATUS.ERROR;
-                            statusTitle = 'Overdue';
-                          }
-                        } else {
-                          // No stage filter active, use contact's outreach cooldown
-                          const cooldown = getOutreachCooldownFromContact(contact);
-                          priorityColor = getOutreachPriorityColor(cooldown);
-                          statusTitle = priorityColor === COLORS.STATUS.ERROR ? 'Overdue' :
-                                       priorityColor === COLORS.STATUS.WARNING ? 'Due Today' :
-                                       'Future';
-                        }
-                        
-                        // Show status indicator if there's a priority color
-                        if (priorityColor) {
-                          return (
-                            <div
-                              className={cn(
-                                "w-2.5 h-2.5 rounded-full flex-shrink-0",
-                                priorityColor === COLORS.STATUS.WARNING ? "animate-pulse" : ""
-                              )}
-                              style={{
-                                backgroundColor: priorityColor,
-                                boxShadow: priorityColor === COLORS.STATUS.WARNING
-                                  ? '0 0 0 1px #ffffff, 0 0 6px 1.5px rgba(245, 158, 11, 0.85)'
-                                  : undefined
-                              }}
-                              title={statusTitle}
-                            />
-                          );
-                        }
-                        
-                        // Show LinkedIn icon separately if available
-                        if (contact.linkedin) {
-                          return (
-                            <Linkedin className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                          );
-                        }
-                        
-                        return null;
-                      })()}
+                      {contact.linkedin && (
+                        <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                      )}
                     </div>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
@@ -1067,6 +1066,63 @@ export default function ContactListSimple({
                       </span>
                     )}
                   </p>
+                  {/* Interaction Indicators */}
+                  <div className="mt-2 flex items-center gap-2">
+                    {(() => {
+                      const interactions = getContactInteractions(contact);
+                      if (interactions.length === 0) return null;
+                      
+                      // Get the latest interaction
+                      const latestInteraction = interactions.sort((a, b) => 
+                        new Date(b.date!).getTime() - new Date(a.date!).getTime()
+                      )[0];
+                      
+                      if (!latestInteraction || !latestInteraction.date) return null;
+                      
+                      const { icon, color, label } = getInteractionDetails(latestInteraction.type);
+                      const daysAgo = formatDistanceToNow(new Date(latestInteraction.date), { addSuffix: true });
+                      
+                      return (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-teams-hover transition-colors cursor-help"
+                              title={`Latest: ${label} ${daysAgo}`}
+                            >
+                              <div
+                                className="w-3 h-3 rounded-full flex-shrink-0"
+                                style={{ backgroundColor: color }}
+                              />
+                              <span className="text-xs text-muted-foreground">{daysAgo}</span>
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-72 p-3" align="start">
+                            <div className="space-y-2">
+                              <h4 className="text-xs font-semibold mb-3">Interaction History</h4>
+                              {interactions
+                                .sort((a, b) => new Date(b.date!).getTime() - new Date(a.date!).getTime())
+                                .map((interaction, idx) => {
+                                  const { icon: intIcon, color: intColor, label: intLabel } = getInteractionDetails(interaction.type);
+                                  const intDaysAgo = formatDistanceToNow(new Date(interaction.date!), { addSuffix: true });
+                                  return (
+                                    <div key={idx} className="flex items-center gap-2 text-xs py-1">
+                                      <div
+                                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                                        style={{ backgroundColor: intColor }}
+                                      />
+                                      <div className="flex items-center gap-2 flex-1">
+                                        <span className="text-muted-foreground font-medium">{intLabel}</span>
+                                        <span className="text-muted-foreground/70">{intDaysAgo}</span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      );
+                    })()}
+                  </div>
                 </div>
               </div>
             )}
