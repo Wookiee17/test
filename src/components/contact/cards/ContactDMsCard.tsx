@@ -1,11 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { CardLoadingState, CardError, CardErrorType } from "@/types/loading";
+import { normalizeApiError } from "@/utils/cardLoadingUtils";
 
 interface ContactDMsCardProps {
   contactId?: string;
   linkedinUrl?: string;
+  loadingState?: CardLoadingState;
+  onLoadingComplete?: (data: unknown) => void;
+  onLoadingError?: (error: CardError) => void;
+  apisHaveFailed?: boolean; // New prop to indicate all APIs failed
 }
 
 export interface LinkedinOutreach {
@@ -57,7 +63,14 @@ function formatTimestamp(iso?: string | null): string {
   });
 }
 
-export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCardProps) {
+export default function ContactDMsCard({ 
+  contactId, 
+  linkedinUrl, 
+  loadingState, 
+  onLoadingComplete, 
+  onLoadingError,
+  apisHaveFailed
+}: ContactDMsCardProps) {
   const [items, setItems] = useState<LinkedinOutreach[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -65,10 +78,36 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
 
   useEffect(() => {
     let abort = false;
+    let timeoutId: ReturnType<typeof setTimeout>;
+    
     async function fetchOutreach() {
       if (!contactId) return;
+      
+      // Don't fetch if we already have data (prevents infinite loop)
+      if (items !== undefined) return;
+      
+      // Don't fetch if APIs have failed globally
+      if (apisHaveFailed) {
+        return;
+      }
+      
       setError(null);
-      setItems(undefined);
+      
+      // Set a timeout to prevent infinite loading
+      timeoutId = setTimeout(() => {
+        if (!abort) {
+          console.warn('DMs API timeout - treating as no data');
+          setItems([]); // Empty array means no data
+          setError('Request timed out');
+          onLoadingError?.({
+            type: 'timeout_error' as any,
+            message: 'Request timed out',
+            retryable: true,
+            timestamp: Date.now()
+          });
+        }
+      }, 10000); // 10 second timeout
+      
       try {
         const res = await fetch(`${API_BASE_URL}/27BBA640?contactId=${encodeURIComponent(contactId)}`, {
           method: "GET",
@@ -77,22 +116,47 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
             authToken: localStorage.getItem("authToken") || "",
           },
         });
-        if (!res.ok) throw new Error(`Failed to load DMs: ${res.status}`);
+        
+        // Clear timeout on successful response
+        clearTimeout(timeoutId);
+        
+        if (!res.ok) {
+          throw new Error(`Failed to load DMs: ${res.status}`);
+        }
+        
         const raw = await res.json();
         if (abort) return;
-        setItems(normalizeOutreachResponse(raw));
+        
+        const normalizedData = normalizeOutreachResponse(raw);
+        setItems(normalizedData);
+        
+        // Notify parent of successful loading
+        onLoadingComplete?.(normalizedData);
+        
       } catch (e) {
+        // Clear timeout on error
+        clearTimeout(timeoutId);
+        
         if (abort) return;
         console.error("Error fetching LinkedIn outreach:", e);
-        setError(e instanceof Error ? e.message : "Failed to load DMs");
+        
+        const error = normalizeApiError(e);
+        const errorMessage = error.message || "Failed to load DMs";
+        
+        setError(errorMessage);
         setItems([]);
+        
+        // Notify parent of loading error
+        onLoadingError?.(error);
       }
     }
+    
     fetchOutreach();
     return () => {
       abort = true;
+      clearTimeout(timeoutId);
     };
-  }, [contactId]);
+  }, [contactId, items, onLoadingComplete, onLoadingError, apisHaveFailed]);
 
   const empty = useMemo(() => items && items.length === 0, [items]);
 
@@ -188,7 +252,7 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
       {/* Header */}
       <div className="flex items-center mb-4">
         <MessageCircle className="w-5 h-5 mr-2 text-teams-primary" />
-        <h2 className="text-lg font-semibold text-teams-foreground">DMs</h2>
+        <h2 className="text-xs font-semibold text-teams-foreground">DMs</h2>
         {lastContactDate && (
           <span className="ml-2 text-xs text-muted-foreground">
             [last contact: {lastContactDate}]
@@ -200,15 +264,15 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
       <div className="space-y-4 mb-4">
         <div ref={listRef} className="max-h-80 overflow-y-auto space-y-4 pr-2">
           {items === undefined && !error && (
-            <div className="text-sm text-muted-foreground text-center py-4">Loading messages…</div>
+            <div className="text-xs text-muted-foreground text-center py-4">Loading messages...</div>
           )}
 
           {error && (
-            <div className="text-sm text-red-500 text-center py-4">{error}</div>
+            <div className="text-xs text-red-500 text-center py-4">{error}</div>
           )}
 
           {empty && !error && (
-            <div className="text-sm text-muted-foreground text-center py-4">
+            <div className="text-xs text-muted-foreground text-center py-4">
               <div>Click below to start sending LinkedIn DM</div>
             </div>
           )}
@@ -223,7 +287,7 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
                     ? "bg-teams-primary text-teams-primary-foreground border-teams-primary"
                     : "bg-teams-surface text-teams-foreground border-teams-divider"
                     }`}>
-                    <div className="text-sm whitespace-pre-wrap leading-relaxed">
+                    <div className="text-xs whitespace-pre-wrap leading-relaxed">
                       {m.selectedTemplateName}
                     </div>
                   </div>
@@ -257,3 +321,4 @@ export default function ContactDMsCard({ contactId, linkedinUrl }: ContactDMsCar
     </div>
   );
 }
+

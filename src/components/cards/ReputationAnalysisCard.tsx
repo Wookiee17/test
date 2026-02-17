@@ -1,4 +1,4 @@
-import { ReputationAnalysis } from "@/types";
+﻿import { ReputationAnalysis } from "@/types";
 import { Star, MessageSquare, Building2, Globe2 } from "lucide-react";
 import CardActions from "../ui/CardActions";
 
@@ -19,11 +19,11 @@ const ReviewSection = ({ title, icon, reviews }: ReviewSectionProps) => {
     <div>
       <div className="flex items-center gap-2 mb-2">
         {icon}
-        <h3 className="text-sm font-medium text-teams-foreground">{title}</h3>
+        <h3 className="text-xs font-medium text-teams-foreground">{title}</h3>
       </div>
       <div className="space-y-2 pl-6">
         {reviews.map((review, index) => (
-          <div key={index} className="text-sm bg-teams-hover p-2 rounded-md">
+          <div key={index} className="text-xs bg-teams-hover p-2 rounded-md">
             <p className="text-teams-foreground mb-1">{review?.review}</p>
             {review?.url && (
               <a
@@ -47,7 +47,7 @@ export const ReputationAnalysisCard = ({
 }: ReputationAnalysisCardProps) => {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <h2 className="text-lg font-semibold mb-4 text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-4 text-teams-foreground">
         Reputation Analysis
       </h2>
       <div className="space-y-6">
@@ -70,18 +70,18 @@ export const ReputationAnalysisCard = ({
           <div>
             <div className="flex items-center gap-2 mb-2">
               <MessageSquare className="w-4 h-4 text-teams-accent" />
-              <h3 className="text-sm font-medium text-teams-foreground">Analyst Ratings</h3>
+              <h3 className="text-xs font-medium text-teams-foreground">Analyst Ratings</h3>
             </div>
-            <p className="text-sm text-teams-foreground pl-6">{data.analyst_ratings}</p>
+            <p className="text-xs text-teams-foreground pl-6">{data.analyst_ratings}</p>
           </div>
         )}
         {data.forecasts && (
           <div>
             <div className="flex items-center gap-2 mb-2">
               <MessageSquare className="w-4 h-4 text-teams-accent" />
-              <h3 className="text-sm font-medium text-teams-foreground">Forecasts</h3>
+              <h3 className="text-xs font-medium text-teams-foreground">Forecasts</h3>
             </div>
-            <p className="text-sm text-teams-foreground pl-6">{data.forecasts}</p>
+            <p className="text-xs text-teams-foreground pl-6">{data.forecasts}</p>
           </div>
         )}
       </div>
@@ -89,3 +89,4 @@ export const ReputationAnalysisCard = ({
     </div>
   );
 };
+

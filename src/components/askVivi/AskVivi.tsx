@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Search,
   Paperclip,
@@ -20,6 +20,7 @@ import {
   Copy,
   Check,
   ArrowDown,
+  Star,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -28,6 +29,7 @@ import {
   cn,
   GoLang_Company_Url,
   GoLang_Person_Url,
+  ViviAgent_API_URL,
 } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import { trackEvent as trackEventObj } from "@/utils/tracking";
@@ -35,6 +37,7 @@ import { getEventsApiUrl, shouldFetchEventsOnline } from "@/lib/eventCache";
 import { shouldForceRefresh } from "@/utils/weeklyRefresh";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import viviLogo from "@/assets/vivi-logo.png";
+import promptIcon from "@/assets/prompt.png";
 import { MeetingModel } from "@/types";
 import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
 import { FilesSidebar } from "./FilesSidebar";
@@ -56,9 +59,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { chatApi, Message, Source } from "@/api/chatApi";
 import { SelectedFilesDisplay } from "./SelectedFilesDisplay";
+import { generateMessageId } from "@/utils/uuidHelper";
 
 // Event API response types
 interface EventReturnModel {
@@ -208,6 +213,47 @@ const CopyButton = ({ text, className }: { text: string; className?: string }) =
   );
 };
 
+const buildAssistantCopyText = (message: Message): string | null => {
+  // User messages should be copyable - return their text directly
+  if (message.isUser) {
+    return message.text?.trim() && message.text.length > 0 ? message.text.trim() : null;
+  }
+
+  const fileText = message.text?.trim() ?? "";
+  const viviText = message.viviAgentResponse?.trim() ?? "";
+  const hasFileAnswer = message.fileSearchAnswerFound === true && fileText.length > 0;
+  const hasViviAnswer = message.viviAgentAnswerFound === true && viviText.length > 0;
+
+  // Legacy responses without viviAgentResponse should still be copyable when we have text
+  if (message.viviAgentResponse === undefined && fileText.length > 0) {
+    return fileText;
+  }
+
+  // Show copy button if there's meaningful content, regardless of answer_found flags
+  // This handles cases where APIs return content but don't set answer_found properly
+  const hasContent = fileText.length > 0 || viviText.length > 0;
+  const isDefaultMessage = fileText === "I'm sorry, I couldn't find an answer to that." || 
+                           fileText === "Search service is temporarily unavailable.";
+
+  if (!hasContent || isDefaultMessage) {
+    return null;
+  }
+
+  if (hasFileAnswer && hasViviAnswer) {
+    return [`From your files:`, fileText, "", "From your CRM:", viviText].filter(Boolean).join("\n");
+  }
+
+  if (fileText.length > 0) {
+    return fileText;
+  }
+
+  if (viviText.length > 0) {
+    return viviText;
+  }
+
+  return null;
+};
+
 export function AskVivi() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -221,6 +267,123 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+
+  // Saved Prompts State
+  type SavedPrompt = {
+    id: string;
+    name: string;
+    promptText: string;
+    isFavourite: boolean;
+  };
+
+  const [savedPrompts, setSavedPrompts] = useState<SavedPrompt[]>([]);
+  const [savedPromptsLoading, setSavedPromptsLoading] = useState(false);
+  const [isSavedPromptsOpen, setIsSavedPromptsOpen] = useState(false);
+  const [isInputSavedPromptsOpen, setIsInputSavedPromptsOpen] = useState(false);
+  const [savedPromptsFavouriteLoadingById, setSavedPromptsFavouriteLoadingById] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const COMPANY_PROMPT_TYPE_ID = "7003143b-9a59-4e44-bf31-75bba8b36992";
+
+    const fetchSavedPrompts = async () => {
+      try {
+        setSavedPromptsLoading(true);
+        const authToken = localStorage.getItem("authToken") || "";
+        if (!authToken) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/6B956087?promptTypeId=${encodeURIComponent(COMPANY_PROMPT_TYPE_ID)}`,
+          {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          setSavedPrompts([]);
+          return;
+        }
+
+        const raw = await response.json();
+        const items = (raw?.prompts ?? raw?.Prompts ?? []) as unknown;
+
+        const mapped = Array.isArray(items)
+          ? items
+            .map((it) => {
+              if (!it || typeof it !== "object") return null;
+              const obj = it as Record<string, unknown>;
+
+              const id = typeof obj.id === "string" ? obj.id : typeof obj.Id === "string" ? obj.Id : "";
+              const name = typeof obj.name === "string" ? obj.name : typeof obj.Name === "string" ? obj.Name : "";
+              const promptText =
+                (typeof obj.promptText === "string" ? obj.promptText : undefined) ??
+                (typeof obj.PromptText === "string" ? obj.PromptText : undefined) ??
+                "";
+              const isFavourite =
+                (typeof obj.isFavourite === "boolean" ? obj.isFavourite : undefined) ??
+                (typeof obj.IsFavourite === "boolean" ? obj.IsFavourite : undefined) ??
+                false;
+
+              if (!id || !promptText) return null;
+              return { id, name: name || promptText, promptText, isFavourite } satisfies SavedPrompt;
+            })
+            .filter((x): x is SavedPrompt => !!x)
+          : [];
+
+        setSavedPrompts(mapped);
+      } catch (e) {
+        console.error("Failed to fetch company sample prompts:", e);
+        setSavedPrompts([]);
+      } finally {
+        setSavedPromptsLoading(false);
+      }
+    };
+
+    fetchSavedPrompts();
+  }, []);
+
+  const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: true }));
+
+    let prevFavourite = false;
+    setSavedPrompts((prev) =>
+      prev.map((p) => {
+        if (p.id !== promptId) return p;
+        prevFavourite = p.isFavourite;
+        return { ...p, isFavourite };
+      })
+    );
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/BA0C4881`, {
+        method: "POST",
+        headers: {
+          accept: "*/*",
+          "Content-Type": "application/json",
+          authToken,
+        },
+        body: JSON.stringify({ promptId, isFavourite }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update favourite: ${response.status}`);
+      }
+    } catch (e) {
+      console.error("Error updating favourite:", e);
+      setSavedPrompts((prev) => prev.map((p) => (p.id === promptId ? { ...p, isFavourite: prevFavourite } : p)));
+    } finally {
+      setSavedPromptsFavouriteLoadingById((prev) => ({ ...prev, [promptId]: false }));
+    }
+  };
 
   // Chat history state
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
@@ -312,21 +475,40 @@ export function AskVivi() {
   useEffect(() => {
     if (sessionId && sessionId !== currentSessionId) {
       // Trying to load a specific session
-      const session = chatSessions.find(s => s.id === sessionId);
-      if (session) {
-        setCurrentSessionId(sessionId);
-        setMessages(session.messages);
-      } else {
-        // Session not found, redirect to new chat
-        navigate('/vivi', { replace: true });
-      }
+      const loadSessionData = async () => {
+        try {
+          const authToken = localStorage.getItem("authToken") || "";
+          const fullSession = await chatApi.getSession(authToken, sessionId);
+
+          if (fullSession) {
+            setCurrentSessionId(sessionId);
+            setMessages(fullSession.messages);
+
+            // Use session-level file_ids only
+            if (fullSession.file_ids && fullSession.file_ids.length > 0) {
+              setSelectedFileIds(fullSession.file_ids);
+            } else {
+              setSelectedFileIds([]);
+            }
+          } else {
+            // Session not found, redirect to new chat
+            navigate('/vivi', { replace: true });
+          }
+        } catch (error) {
+          console.error("Failed to load session:", error);
+          navigate('/vivi', { replace: true });
+        }
+      };
+
+      loadSessionData();
     } else if (!sessionId && currentSessionId) {
       // URL is /vivi but we have a session ID in state -> Clear it (New Chat)
       setCurrentSessionId(null);
       setMessages([]);
       setQuestion("");
+      setSelectedFileIds([]);
     }
-  }, [sessionId, chatSessions, navigate]);
+  }, [sessionId, navigate]);
 
   // File Preview State
   const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
@@ -392,7 +574,9 @@ export function AskVivi() {
     };
   }, [showAttachMenu]);
 
-  // Track expanded sources for each message
+  // Response files dialog state
+  const [showFilesDialog, setShowFilesDialog] = useState(false);
+  const [responseFiles, setResponseFiles] = useState<Source[]>([]);
   const [expandedSources, setExpandedSources] = useState<Set<string>>(new Set());
 
   // File upload state
@@ -628,6 +812,10 @@ export function AskVivi() {
         // Call /F4012DB6 endpoint silently with daily refresh logic and pagination
         const shouldRefreshF4012DB6 = shouldForceRefresh("/F4012DB6");
         fetchAllPagesForAPI("/F4012DB6", shouldRefreshF4012DB6, authToken);
+
+        // Call /7B1D8B3E endpoint (Deals) silently with daily refresh logic and pagination
+        const shouldRefresh7B1D8B3E = shouldForceRefresh("/7B1D8B3E");
+        fetchAllPagesForAPI("/7B1D8B3E", shouldRefresh7B1D8B3E, authToken);
 
         try {
           trackEventObj({
@@ -936,10 +1124,10 @@ export function AskVivi() {
   };
 
   const scrollToBottom = () => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
-    }
+    // Use requestAnimationFrame to ensure DOM has updated before scrolling
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
   };
 
   useEffect(() => {
@@ -985,6 +1173,12 @@ export function AskVivi() {
       const session = await chatApi.getSession(localStorage.getItem("authToken") || "", sessionId);
       if (session) {
         setMessages(session.messages);
+        // Also update selected files from session
+        if (session.file_ids && session.file_ids.length > 0) {
+          setSelectedFileIds(session.file_ids);
+        } else {
+          setSelectedFileIds([]);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch session", error);
@@ -1051,41 +1245,142 @@ export function AskVivi() {
         navigate(`/vivi/${activeSessionId}`, { replace: true });
       }
 
-      const data = await chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds);
+      const authToken = localStorage.getItem("authToken") || "";
 
-      // const data = await response.json(); // Handled by chatApi
+      // Prepare Vivi Agent API URL
+      const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
+      const messageId = generateMessageId();
+      const viviAgentRequestBody = {
+        query: trimmed,
+      };
+
+      console.log("Making parallel API requests:", {
+        fileSearch: { query: trimmed, sessionId: activeSessionId },
+        viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
+      });
+
+      // Call both APIs in parallel with same messageId
+      const [fileSearchResult, viviAgentApiResult] = await Promise.allSettled([
+        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId),
+        fetch(viviAgentApiUrl, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+            "X-Session-Id": activeSessionId,
+            "X-Message-Id": messageId,
+          },
+          body: JSON.stringify(viviAgentRequestBody),
+        }).then(async (res) => {
+          if (!res.ok) {
+            const errorText = await res.text();
+            console.error("Vivi Agent API error response:", errorText);
+            throw new Error(`Failed to get response: ${res.status}`);
+          }
+          return res.json();
+        }),
+      ]);
+
+      // Extract File Search response
+      let responseText = "I'm sorry, I couldn't find an answer to that.";
+      let citations: any[] = [];
+      let fileSearchAnswerFound = false;
+
+      if (fileSearchResult.status === "fulfilled") {
+        const data = fileSearchResult.value;
+        console.log("File Search response:", data);
+        if (data.answer) {
+          responseText = data.answer;
+        }
+        if (data.sources) {
+          citations = data.sources;
+        }
+        // Check answer_found from API response
+        fileSearchAnswerFound = data.answer_found === true;
+      } else {
+        console.error("File Search API failed:", fileSearchResult.reason);
+        responseText = "Search service is temporarily unavailable.";
+      }
+
+      // Extract Vivi Agent API response
+      let viviAgentResponseText: string | undefined = undefined;
+      let viviAgentAnswerFound = false;
+
+      if (viviAgentApiResult.status === "fulfilled") {
+        const viviData = viviAgentApiResult.value;
+        console.log("Vivi Agent API response:", viviData);
+
+        let rawContent: string | undefined;
+
+        if (viviData.ok && viviData.result?.success && viviData.result?.data?.content) {
+          rawContent = viviData.result.data.content;
+        } else if (viviData.result?.data?.content) {
+          rawContent = viviData.result.data.content;
+        } else if (viviData.content) {
+          rawContent = viviData.content;
+        }
+
+        // Check answer_found from API response
+        viviAgentAnswerFound = viviData.result?.data?.answer_found === true;
+
+        if (rawContent) {
+          try {
+            // Check if content is a JSON string containing an error
+            if (rawContent.trim().startsWith('{')) {
+              const parsed = JSON.parse(rawContent);
+              if (parsed.error && parsed.error.message) {
+                viviAgentResponseText = `⚠️ **Error**: ${parsed.error.message}`;
+              } else {
+                viviAgentResponseText = rawContent;
+              }
+            } else {
+              viviAgentResponseText = rawContent;
+            }
+          } catch (e) {
+            // Not JSON or failed to parse, use original content
+            viviAgentResponseText = rawContent;
+          }
+        }
+      } else {
+        console.error("Vivi Agent API failed:", viviAgentApiResult.reason);
+        viviAgentResponseText = "Vivi Agent is temporarily unavailable.";
+      }
+
       const aiMessage: Message = {
         id: Date.now().toString(),
-        text: data.answer || "I'm sorry, I couldn't find an answer to that.",
+        text: responseText,
         isUser: false,
         timestamp: new Date(),
-        sources: data.sources || [],
+        sources: citations,
+        viviAgentResponse: viviAgentResponseText,
+        fileSearchAnswerFound,
+        viviAgentAnswerFound,
       };
 
       setMessages((prev) => [...prev, aiMessage]);
 
+      // Store response files for the files button
+      if (citations && citations.length > 0) {
+        setResponseFiles(citations);
+      }
+
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
-        has_answer: !!data.answer,
+        has_answer: !!responseText,
+        has_vivi_agent: !!viviAgentResponseText,
         response_time_ms:
           Date.now() - new Date(userMessage.timestamp).getTime(),
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
       console.error("Error fetching answer:", error);
-
       const errorMessage: Message = {
         id: Date.now().toString(),
-        text:
-          error instanceof Error &&
-            error.message ===
-            "Unexpected error occurred. Please contact administrator."
-            ? error.message
-            : "Sorry, there was an error processing your request. Please try again.",
+        text: "Sorry, there was an error processing your request. Please try again.",
         isUser: false,
         timestamp: new Date(),
       };
-
       setMessages((prev) => [...prev, errorMessage]);
 
       trackEvent("ask_vivi_error", {
@@ -1164,10 +1459,10 @@ export function AskVivi() {
                   alt="Vivi"
                   className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
                 />
-                <h2 className="text-2xl sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                <h2 className="text-xs sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
                   Hello from Vivi
                 </h2>
-                <p className="text-base sm:text-lg text-center">
+                <p className="text-xs sm:text-lg text-center">
                   Designed by Closers. Powered by AI.
                 </p>
               </div>
@@ -1175,6 +1470,17 @@ export function AskVivi() {
               <form onSubmit={handleSubmit} className="w-full max-w-2xl">
                 {/* Prompt Buttons */}
                 <div className="mb-4 flex flex-wrap justify-center gap-2">
+                  {/* Files Button - Shows when response has files */}
+                  {responseFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFilesDialog(true)}
+                      className="px-4 py-2 rounded-full border border-input bg-[#6264A7]/10 hover:bg-[#6264A7]/20 text-[#6264A7] text-sm flex items-center gap-2"
+                    >
+                      <FileText className="w-4 h-4" />
+                      Files ({responseFiles.length})
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -1208,6 +1514,8 @@ export function AskVivi() {
                   >
                     Investor Network Mapping
                   </button>
+
+
                 </div>
 
                 {/* Selected Files Display */}
@@ -1281,7 +1589,7 @@ export function AskVivi() {
                             </button>
                             <div className="border-t border-border my-1" />
                             <div className="flex items-center justify-between px-3 py-2">
-                              <span className="text-sm text-foreground">Attach Files</span>
+                              <span className="text-xs text-foreground">Attach Files</span>
                               <button
                                 type="button"
                                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
@@ -1323,7 +1631,7 @@ export function AskVivi() {
 
                 {/* Upcoming Meetings */}
                 <div className="mt-8">
-                  <h3 className="text-sm font-semibold mb-2 text-foreground text-center">
+                  <h3 className="text-xs font-semibold mb-2 text-foreground text-center">
                     Upcoming Meetings
                   </h3>
                   {isLoadingEvents ? (
@@ -1407,7 +1715,7 @@ export function AskVivi() {
                 <PanelLeft className="w-5 h-5" />
               </button>
 
-              <h2 className="text-base sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
+              <h2 className="text-xs sm:text-lg font-semibold text-foreground text-center truncate flex-1 min-w-0">
                 {currentSessionId
                   ? chatSessions.find(s => s.id === currentSessionId)?.title || "Chat"
                   : "New Chat"}
@@ -1441,192 +1749,256 @@ export function AskVivi() {
                       alt="Vivi"
                       className="w-20 h-20 mb-4"
                     />
-                    <p className="text-lg font-medium text-muted-foreground mb-6">
+                    <p className="text-xs font-medium text-muted-foreground mb-6">
                       Ask Vivi anything...
                     </p>
-                    
+
                     {/* Prompt Buttons in Chat */}
-                    <div className="w-full max-w-2xl flex flex-wrap justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDealPrompt(
-                            "Territory Buying Signals"
-                          )
-                        }
-                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                      >
-                        Territory Buying Signals
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDealPrompt(
-                            "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
-                          )
-                        }
-                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                      >
-                        Top & Focus Account Validation
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDealPrompt(
-                            "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
-                          )
-                        }
-                        className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
-                      >
-                        Investor Network Mapping
-                      </button>
-                    </div>
+
                   </div>
                 )}
 
-                {messages.map((message) => (
-                  <div key={message.id} className="space-y-2">
-                    <div
-                      className={cn(
-                        "flex gap-3 sm:gap-4 items-start w-full",
-                        message.isUser ? "flex-row-reverse" : "flex-row"
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium",
-                          message.isUser
-                            ? "bg-[#6264A7] text-white"
-                            : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {message.isUser ? (
-                          userInitials
-                        ) : (
-                          <img
-                            src={viviLogo}
-                            alt="Vivi"
-                            className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
-                          />
-                        )}
-                      </div>
-                      <div
-                        className={cn(
-                          "rounded-lg p-3 sm:p-4 min-w-0 bg-muted text-foreground relative group",
-                          message.isUser ? "max-w-[80%]" : "max-w-[80%]"
-                        )}
-                      >
-                        {message.isUser ? (
-                          <p className="text-sm mb-1 break-words">{message.text}</p>
-                        ) : (
-                          <div className="text-sm mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                              {message.text}
-                            </ReactMarkdown>
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between gap-4 mt-1">
-                          <p className="text-xs text-muted-foreground">
-                            {formatTimestamp(message.timestamp)}
-                          </p>
-                          <CopyButton text={message.text} className="-mr-1.5 -mb-1.5" />
-                        </div>
-                      </div>
-                    </div>
+                {messages.map((message) => {
+                  const copyableText = buildAssistantCopyText(message);
 
-                    {/* Sources Section - Only for AI messages with sources */}
-                    {!message.isUser && message.sources && message.sources.length > 0 && (
-                      <div className="ml-11 sm:ml-14">
-                        <button
-                          onClick={() => {
-                            setExpandedSources((prev) => {
-                              const newSet = new Set(prev);
-                              if (newSet.has(message.id)) {
-                                newSet.delete(message.id);
-                              } else {
-                                newSet.add(message.id);
-                              }
-                              return newSet;
-                            });
-                          }}
-                          className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground teams-transition"
-                        >
-                          {expandedSources.has(message.id) ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
+                  return (
+                    <div key={message.id} className="space-y-2">
+                      <div
+                        className={cn(
+                          "flex gap-3 sm:gap-4 items-start w-full",
+                          message.isUser ? "flex-row-reverse" : "flex-row"
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium",
+                            message.isUser ? "bg-[#6264A7] text-white" : "bg-muted text-muted-foreground"
                           )}
-                          <span>
-                            {expandedSources.has(message.id) ? "Hide" : "Show"} Sources ({message.sources.length})
-                          </span>
-                        </button>
+                        >
+                          {message.isUser ? (
+                            userInitials
+                          ) : (
+                            <img
+                              src={viviLogo}
+                              alt="Vivi"
+                              className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+                            />
+                          )}
+                        </div>
+                        <div
+                          className={cn(
+                            "rounded-lg p-3 sm:p-4 min-w-0 bg-teams-card text-foreground relative group",
+                            "max-w-[60%]"
+                          )}
+                        >
+                          {message.isUser ? (
+                            <p className="text-sm mb-1 break-words">{message.text}</p>
+                          ) : message.viviAgentResponse !== undefined ? (
+                            <div className="border rounded-lg p-4 bg-teams-card max-w-full">
+                              <div className="text-sm break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                                {/* Helper function to check if response indicates no data using answer_found flags */}
+                                {(() => {
+                                  const hasFileSearchData = message.fileSearchAnswerFound === true;
+                                  const hasViviAgentData = message.viviAgentAnswerFound === true;
 
-                        {expandedSources.has(message.id) && (
-                          <div className="mt-2 space-y-2">
-                            {message.sources.map((source, idx) => {
-                              // Calculate color based on similarity score (0-100)
-                              // Green for high scores, yellow for medium, red for low
-                              const getScoreColor = (score: number) => {
-                                if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
-                                if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
-                                if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
-                                if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
-                                return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
-                              };
-                              const scoreColors = getScoreColor(source.similarity_score);
+                                  // If both have no data, show single appropriate message
+                                  if (!hasFileSearchData && !hasViviAgentData) {
+                                    return (
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        I couldn't find any information matching your query. Please try rephrasing your question or check your search terms.
+                                      </ReactMarkdown>
+                                    );
+                                  }
 
-                              return (
-                                <div
-                                  key={`${source.file_id}-${idx}`}
-                                  className={cn(
-                                    "rounded-lg border-2 bg-card p-3 relative group",
-                                    scoreColors.border,
-                                    source.download_url && "cursor-pointer hover:shadow-md transition-shadow"
-                                  )}
-                                  onClick={() => {
-                                    if (source.download_url) {
-                                      const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
-                                      setPreviewFile({
-                                        url: source.download_url,
-                                        name: source.filename,
-                                        type: ext
-                                      });
-                                    }
-                                  }}
-                                >
-                                  {source.download_url && (
-                                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                                      <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
-                                        <Eye className="w-3.5 h-3.5 text-primary" />
+                                  // If only one has data, show that one
+                                  if (hasFileSearchData && !hasViviAgentData) {
+                                    return (
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                      </ReactMarkdown>
+                                    );
+                                  }
+
+                                  if (!hasFileSearchData && hasViviAgentData) {
+                                    return (
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                          a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                          )
+                                        }}
+                                      >
+                                        {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                      </ReactMarkdown>
+                                    );
+                                  }
+
+                                  // If both have data, show combined results
+                                  return (
+                                    <div className="space-y-4">
+                                      <div>
+                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm]}
+                                          components={{
+                                            a: ({ node, ...props }) => (
+                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                            )
+                                          }}
+                                        >
+                                          {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                        </ReactMarkdown>
+                                      </div>
+                                      <div className="border-t pt-4">
+                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm]}
+                                          components={{
+                                            a: ({ node, ...props }) => (
+                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                            )
+                                          }}
+                                        >
+                                          {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                        </ReactMarkdown>
                                       </div>
                                     </div>
-                                  )}
-                                  <div className="flex items-start gap-2 mb-2">
-                                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-medium truncate">
-                                        {source.filename}
-                                      </p>
-                                      <p className="text-xs text-muted-foreground">
-                                        Page {source.page_number} •
-                                        <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
-                                          {source.similarity_score.toFixed(1)}% match
-                                        </span>
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground line-clamp-3">
-                                    {source.excerpt}
-                                  </p>
-                                </div>
-                              );
-                            })}
+                                  );
+                                })()}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-xs mb-1 break-words prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-headings:my-2">
+                              <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                components={{
+                                  a: ({ node, ...props }) => (
+                                    <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                  )
+                                }}
+                              >
+                                {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                              </ReactMarkdown>
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between gap-3 mt-1">
+                            <p className="text-xs text-muted-foreground">
+                              {formatTimestamp(message.timestamp)}
+                            </p>
+                            {copyableText && <CopyButton text={copyableText} />}
                           </div>
-                        )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                ))}
+
+                      {/* Sources Section - Only for AI messages with sources */}
+                      {!message.isUser && message.sources && message.sources.length > 0 && (
+                        <div className="ml-11 sm:ml-14">
+                          <button
+                            onClick={() => {
+                              setExpandedSources((prev) => {
+                                const newSet = new Set(prev);
+                                if (newSet.has(message.id)) {
+                                  newSet.delete(message.id);
+                                } else {
+                                  newSet.add(message.id);
+                                }
+                                return newSet;
+                              });
+                            }}
+                            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground teams-transition"
+                          >
+                            {expandedSources.has(message.id) ? (
+                              <ChevronUp className="w-4 h-4" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" />
+                            )}
+                            <span>
+                              {expandedSources.has(message.id) ? "Hide" : "Show"} Sources ({message.sources.length})
+                            </span>
+                          </button>
+
+                          {expandedSources.has(message.id) && (
+                            <div className="mt-2 space-y-2">
+                              {message.sources.map((source, idx) => {
+                                // Calculate color based on similarity score (0-100)
+                                // Green for high scores, yellow for medium, red for low
+                                const getScoreColor = (score: number) => {
+                                  if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
+                                  if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
+                                  if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
+                                  if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
+                                  return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
+                                };
+                                const scoreColors = getScoreColor(source.similarity_score);
+
+                                return (
+                                  <div
+                                    key={`${source.file_id}-${idx}`}
+                                    className={cn(
+                                      "rounded-lg border-2 bg-card p-3 relative group",
+                                      scoreColors.border,
+                                      source.download_url && "cursor-pointer hover:shadow-md transition-shadow"
+                                    )}
+                                    onClick={() => {
+                                      if (source.download_url) {
+                                        const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
+                                        setPreviewFile({
+                                          url: source.download_url,
+                                          name: source.filename,
+                                          type: ext
+                                        });
+                                      }
+                                    }}
+                                  >
+                                    {source.download_url && (
+                                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                                        <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
+                                          <Eye className="w-3.5 h-3.5 text-primary" />
+                                        </div>
+                                      </div>
+                                    )}
+                                    <div className="flex items-start gap-2 mb-2">
+                                      <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-xs font-medium truncate">
+                                          {source.filename}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                          {source.page_number && `Page ${source.page_number} •`}
+                                          <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
+                                            {source.similarity_score.toFixed(1)}% match
+                                          </span>
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground line-clamp-3">
+                                      {source.excerpt}
+                                    </p>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
                 {isLoading && (
                   <div className="flex gap-3 sm:gap-4 items-start w-full">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
@@ -1674,15 +2046,52 @@ export function AskVivi() {
                     }}
                   />
                 )}
-                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
-                  <div className="flex items-center gap-3">
+
+                {/* Saved Prompts Chips Row */}
+                {isInputSavedPromptsOpen && (
+                  <div className="mb-3 flex flex-wrap gap-2 animate-in fade-in slide-in-from-bottom-2">
+                    {savedPromptsLoading ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground px-2">
+                        <Loader2 className="w-3 h-3 animate-spin" /> Loading prompts...
+                      </div>
+                    ) : (
+                      savedPrompts.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setQuestion(p.name);
+                            // Optional: hide after selection
+                            // setIsInputSavedPromptsOpen(false);
+                          }}
+                          className="px-3 py-1.5 rounded-full border border-border bg-card hover:bg-muted text-xs font-medium text-foreground transition-colors flex items-center gap-2"
+                        >
+                          {p.name}
+                        </button>
+                      ))
+                    )}
                     <button
                       type="button"
-                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
-                      title="Search"
+                      onClick={() => {
+                        // Logic to manage prompts could go here, for now just a placeholder icon
+                      }}
+                      title="Manage prompts"
+                      className="w-7 h-7 rounded-full border border-dashed border-muted-foreground/30 flex items-center justify-center hover:bg-muted text-muted-foreground transition-colors"
                     >
-                      <Search className="h-4 w-4" />
+                      <div className="relative w-3 h-3">
+                        <img
+                          src={promptIcon}
+                          alt="Manage"
+                          className="w-full h-full object-contain grayscale opacity-50"
+                        />
+                      </div>
                     </button>
+                  </div>
+                )}
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    {/* Saved Prompts Button */}
+                    {/* Saved Prompts Chips Row - Moved outside input container, but checking logic here for context */}
                     <div className="flex-1">
                       <input
                         ref={inputRef}
@@ -1729,7 +2138,7 @@ export function AskVivi() {
                             </button>
                             <div className="border-t border-border my-1" />
                             <div className="flex items-center justify-between px-3 py-2">
-                              <span className="text-sm text-foreground">Attach Files</span>
+                              <span className="text-xs text-foreground">Attach Files</span>
                               <button
                                 type="button"
                                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
@@ -1749,6 +2158,23 @@ export function AskVivi() {
                           </div>
                         )}
                       </div>
+
+                      {/* Prompt Toggle Button - Moved to Right */}
+                      <button
+                        type="button"
+                        onClick={() => setIsInputSavedPromptsOpen(!isInputSavedPromptsOpen)}
+                        className={cn(
+                          "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                          isInputSavedPromptsOpen ? "bg-muted" : "hover:bg-muted"
+                        )}
+                        title="Show prompts"
+                      >
+                        <img
+                          src={promptIcon}
+                          alt="Prompts"
+                          className="h-4 w-4 object-contain dark:brightness-0 dark:invert"
+                        />
+                      </button>
 
                       <button
                         type="submit"
@@ -1851,6 +2277,77 @@ export function AskVivi() {
         </DialogContent>
       </Dialog>
 
+      {/* Files Dialog - Shows all files from response */}
+      <Dialog open={showFilesDialog} onOpenChange={setShowFilesDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5" />
+              Files ({responseFiles.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-4">
+            {responseFiles.map((source, idx) => {
+              const getScoreColor = (score: number) => {
+                if (score >= 80) return { bg: 'bg-green-100', border: 'border-green-300', text: 'text-green-700' };
+                if (score >= 60) return { bg: 'bg-lime-100', border: 'border-lime-300', text: 'text-lime-700' };
+                if (score >= 40) return { bg: 'bg-yellow-100', border: 'border-yellow-300', text: 'text-yellow-700' };
+                if (score >= 20) return { bg: 'bg-orange-100', border: 'border-orange-300', text: 'text-orange-700' };
+                return { bg: 'bg-red-100', border: 'border-red-300', text: 'text-red-700' };
+              };
+              const scoreColors = getScoreColor(source.similarity_score);
+
+              return (
+                <div
+                  key={`${source.file_id}-${idx}`}
+                  className={cn(
+                    "rounded-lg border-2 bg-card p-3 relative group cursor-pointer hover:shadow-md transition-shadow",
+                    scoreColors.border,
+                    source.download_url && "cursor-pointer"
+                  )}
+                  onClick={() => {
+                    if (source.download_url) {
+                      const ext = source.filename.split('.').pop()?.toLowerCase() || 'unknown';
+                      setPreviewFile({
+                        url: source.download_url,
+                        name: source.filename,
+                        type: ext
+                      });
+                      setShowFilesDialog(false);
+                    }
+                  }}
+                >
+                  {source.download_url && (
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                      <div className="flex items-center justify-center w-6 h-6 bg-background/90 backdrop-blur rounded-full shadow-sm border border-border" title="Preview">
+                        <Eye className="w-3.5 h-3.5 text-primary" />
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-start gap-2 mb-2">
+                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {source.filename}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {source.page_number && `Page ${source.page_number} •`}
+                        <span className={cn("font-medium ml-1 px-1.5 py-0.5 rounded", scoreColors.bg, scoreColors.text)}>
+                          {source.similarity_score.toFixed(1)}% match
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-3">
+                    {source.excerpt}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Delete Confirmation Modal */}
       <AlertDialog open={!!sessionToDelete} onOpenChange={() => setSessionToDelete(null)}>
         <AlertDialogContent>
@@ -1880,3 +2377,4 @@ export function AskVivi() {
     </div>
   );
 }
+

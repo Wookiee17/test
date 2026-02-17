@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { Award } from "lucide-react";
 import CardActions from "@/components/ui/CardActions";
 import { GoLang_Person_Url } from "@/lib/utils";
@@ -91,17 +91,17 @@ export default function ContactCertificationsCard({
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center gap-2 mb-3">
         <Award className="h-4 w-4 text-teams-primary" />
-        <h3 className="text-base font-semibold text-teams-foreground">
+        <h3 className="text-xs font-semibold text-teams-foreground">
           Certifications
         </h3>
       </div>
 
       {loading ? (
-        <div className="text-sm text-teams-foreground/80">Loading...</div>
+        <div className="text-xs text-teams-foreground/80">Loading...</div>
       ) : error ? (
-        <div className="text-sm text-teams-foreground/80">Unavailable</div>
+        <div className="text-xs text-teams-foreground/80">Unavailable</div>
       ) : items.length === 0 ? (
-        <div className="text-sm text-teams-foreground/80">
+        <div className="text-xs text-teams-foreground/80">
           No certifications found.
         </div>
       ) : (
@@ -114,11 +114,11 @@ export default function ContactCertificationsCard({
                   ? it.name.trim()
                   : "";
             const issuer = typeof it.issuer === "string" ? it.issuer.trim() : "";
-            const label = [title, issuer].filter(Boolean).join(" — ");
+            const label = [title, issuer].filter(Boolean).join(" â€” ");
 
             return (
-              <li key={idx} className="text-sm text-teams-foreground break-words">
-                {label || "—"}
+              <li key={idx} className="text-xs text-teams-foreground break-words">
+                {label || "â€”"}
               </li>
             );
           })}
@@ -129,3 +129,4 @@ export default function ContactCertificationsCard({
     </div>
   );
 }
+

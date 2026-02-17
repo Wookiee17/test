@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+﻿import React, { useEffect, useState, useMemo } from "react";
 import {
     Dialog,
     DialogContent,
@@ -333,18 +333,18 @@ export default function CompanyInsightsModal({
                         <Skeleton className="h-64 w-full rounded-lg" />
                     </div>
                 ) : error ? (
-                    <div className="text-sm text-red-500 bg-red-500/10 px-4 py-3 rounded-lg">{error}</div>
+                    <div className="text-xs text-red-500 bg-red-500/10 px-4 py-3 rounded-lg">{error}</div>
                 ) : data ? (
                     <div className="space-y-6">
                         {/* Summary Bar */}
                         <div className="bg-[#e8f4fc] dark:bg-slate-800/50 rounded-lg p-4">
                             <div className="text-xs text-muted-foreground text-center mb-3">
-                                Data as of {latestMonthLabel} • Current date: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                                Data as of {latestMonthLabel} â€¢ Current date: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                             </div>
                             <div className="grid grid-cols-5 gap-4 text-center">
                                 <div>
                                     <div className="text-xs text-muted-foreground mb-1">Current Headcount</div>
-                                    <div className="text-2xl font-bold text-[#2c4a6b]">
+                                    <div className="text-xs font-bold text-[#2c4a6b]">
                                         {data.headcountInsights?.totalEmployees?.toLocaleString() || "N/A"}
                                     </div>
                                 </div>
@@ -368,7 +368,7 @@ export default function CompanyInsightsModal({
                                 </div>
                                 <div>
                                     <div className="text-xs text-muted-foreground mb-1">Median Tenure</div>
-                                    <div className="text-2xl font-bold text-[#2c4a6b]">
+                                    <div className="text-xs font-bold text-[#2c4a6b]">
                                         {data.medianEmployeeTenure ? `${data.medianEmployeeTenure} years` : "N/A"}
                                     </div>
                                 </div>
@@ -397,7 +397,7 @@ export default function CompanyInsightsModal({
                                 {/* Headcount Growth Over Time */}
                                 {headcountTrendData.length > 0 && (
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                        <h3 className="text-sm font-semibold text-[#2c4a6b] mb-4">Headcount Growth Over Time</h3>
+                                        <h3 className="text-xs font-semibold text-[#2c4a6b] mb-4">Headcount Growth Over Time</h3>
                                         <div className="h-72">
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <LineChart data={headcountTrendData} margin={{ top: 10, right: 30, left: 10, bottom: 30 }}>
@@ -434,7 +434,7 @@ export default function CompanyInsightsModal({
                                     {/* Employee Distribution by Function (Donut Chart) */}
                                     {distributionData.length > 0 && (
                                         <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                            <h3 className="text-sm font-semibold text-[#2c4a6b] mb-4">
+                                            <h3 className="text-xs font-semibold text-[#2c4a6b] mb-4">
                                                 Employee Distribution by Function ({latestMonthLabel})
                                             </h3>
                                             <div className="h-72">
@@ -473,7 +473,7 @@ export default function CompanyInsightsModal({
                                     {/* Headcount Growth by Function (6M & 1Y) */}
                                     {headcountGrowthByFunctionData.length > 0 && (
                                         <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                            <h3 className="text-sm font-semibold text-[#2c4a6b] mb-4">Headcount Growth by Function (6M & 1Y)</h3>
+                                            <h3 className="text-xs font-semibold text-[#2c4a6b] mb-4">Headcount Growth by Function (6M & 1Y)</h3>
                                             <div className="h-72 overflow-y-auto">
                                                 <ResponsiveContainer width="100%" height={Math.max(300, headcountGrowthByFunctionData.length * 35)}>
                                                     <BarChart data={headcountGrowthByFunctionData} layout="vertical" margin={{ top: 5, right: 30, left: 120, bottom: 5 }}>
@@ -497,7 +497,7 @@ export default function CompanyInsightsModal({
                                 {/* Monthly Hiring Trends */}
                                 {hiringTrendsData.length > 0 && (
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                        <h3 className="text-sm font-semibold text-[#2c4a6b] mb-4">Monthly Hiring Trends (All vs Senior Hires)</h3>
+                                        <h3 className="text-xs font-semibold text-[#2c4a6b] mb-4">Monthly Hiring Trends (All vs Senior Hires)</h3>
                                         <div className="h-72">
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <BarChart data={hiringTrendsData} margin={{ top: 10, right: 30, left: 10, bottom: 30 }}>
@@ -524,13 +524,13 @@ export default function CompanyInsightsModal({
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
                                         <div className="text-xs text-muted-foreground mb-1">Total Hires (Tracked Period)</div>
-                                        <div className="text-2xl font-bold text-[#2c4a6b]">
+                                        <div className="text-xs font-bold text-[#2c4a6b]">
                                             {data.hiresInsights?.totalHires?.toLocaleString() || "N/A"}
                                         </div>
                                     </div>
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
                                         <div className="text-xs text-muted-foreground mb-1">Total Senior Hires</div>
-                                        <div className="text-2xl font-bold text-[#2c4a6b]">
+                                        <div className="text-xs font-bold text-[#2c4a6b]">
                                             {data.hiresInsights?.totalNumberOfSeniorHires?.toLocaleString() || "N/A"}
                                         </div>
                                     </div>
@@ -543,7 +543,7 @@ export default function CompanyInsightsModal({
                                 <div className="grid grid-cols-3 gap-4">
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
                                         <div className="text-xs text-muted-foreground mb-1">Current Job Openings</div>
-                                        <div className="text-2xl font-bold text-[#2c4a6b]">
+                                        <div className="text-xs font-bold text-[#2c4a6b]">
                                             {data.jobOpeningsInsights?.jobOpeningsByFunction?.[0]?.totalCount?.toLocaleString() || "N/A"}
                                         </div>
                                     </div>
@@ -560,7 +560,7 @@ export default function CompanyInsightsModal({
                                 {/* Job Openings Trend Over Time */}
                                 {jobTrendData.length > 0 && (
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                        <h3 className="text-sm font-semibold text-[#2c4a6b] mb-4">Job Openings Trend Over Time</h3>
+                                        <h3 className="text-xs font-semibold text-[#2c4a6b] mb-4">Job Openings Trend Over Time</h3>
                                         <div className="h-64">
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <AreaChart data={jobTrendData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -592,7 +592,7 @@ export default function CompanyInsightsModal({
                                 {/* Job Openings Growth by Function */}
                                 {jobGrowthData.length > 0 && (
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                        <h3 className="text-sm font-semibold text-[#2c4a6b] mb-4">Job Openings Growth by Function (3M vs 6M)</h3>
+                                        <h3 className="text-xs font-semibold text-[#2c4a6b] mb-4">Job Openings Growth by Function (3M vs 6M)</h3>
                                         <div className="h-72 overflow-y-auto">
                                             <ResponsiveContainer width="100%" height={Math.max(280, jobGrowthData.length * 30)}>
                                                 <BarChart data={jobGrowthData} layout="vertical" margin={{ top: 5, right: 30, left: 100, bottom: 5 }}>
@@ -615,7 +615,7 @@ export default function CompanyInsightsModal({
                                 {/* Recent Senior Hires */}
                                 {data.hiresInsights?.seniorHires && data.hiresInsights.seniorHires.length > 0 && (
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                        <h3 className="text-sm font-semibold text-[#2c4a6b] mb-2 flex items-center gap-2">
+                                        <h3 className="text-xs font-semibold text-[#2c4a6b] mb-2 flex items-center gap-2">
                                             <Briefcase className="w-4 h-4" />
                                             Recent Senior Hires
                                         </h3>
@@ -656,7 +656,7 @@ export default function CompanyInsightsModal({
                                 {/* Notable Alumni & Recent Departures */}
                                 {data.alumniInsights?.alumni && data.alumniInsights.alumni.length > 0 && (
                                     <div className="bg-teams-surface border border-teams-border rounded-lg p-4">
-                                        <h3 className="text-sm font-semibold text-[#2c4a6b] mb-2 flex items-center gap-2">
+                                        <h3 className="text-xs font-semibold text-[#2c4a6b] mb-2 flex items-center gap-2">
                                             <UserMinus className="w-4 h-4" />
                                             Notable Alumni & Recent Departures
                                         </h3>
@@ -706,3 +706,4 @@ export default function CompanyInsightsModal({
         </Dialog>
     );
 }
+

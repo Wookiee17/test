@@ -276,7 +276,7 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
   return (
     <>
       <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
-        <h2 className="text-lg font-semibold mb-2 flex items-center text-teams-foreground">
+        <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
           <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
           ELT (Executive Leadership Team)
         </h2>
@@ -321,3 +321,4 @@ export default function KeyPersonnelCard({ data, onAddContact }: KeyPersonnelCar
     </>
   );
 }
+

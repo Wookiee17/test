@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+﻿import React, { useState, useEffect } from 'react';
+import { X, Search } from 'lucide-react';
 import { RoleResponseModel } from '../../types';
 
 interface AddUserFormProps {
@@ -77,7 +77,7 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-background w-full max-w-md rounded-lg shadow-lg">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="text-lg font-semibold text-foreground">Add New User</h2>
+          <h2 className="font-semibold text-foreground">Add New User</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -125,14 +125,32 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
 
           <div>
             <label className="block text-sm font-medium mb-1 text-foreground">LinkedIn URL <span className="text-muted-foreground font-normal">(Optional)</span></label>
-            <input
-              type="url"
-              placeholder="https://www.linkedin.com/in/username"
-              value={formData.linkedin}
-              onChange={(e) => setFormData(prev => ({ ...prev, linkedin: e.target.value }))}
-              className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-              disabled={isLoading}
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="url"
+                placeholder="https://www.linkedin.com/in/username"
+                value={formData.linkedin}
+                onChange={(e) => setFormData(prev => ({ ...prev, linkedin: e.target.value }))}
+                className="flex-1 h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
+                disabled={isLoading}
+              />
+              <button
+                type="button"
+                title="Search LinkedIn"
+                onClick={() => {
+                  const fn = formData.firstName?.includes('@') ? formData.firstName.split('@')[0] : formData.firstName;
+                  const ln = formData.lastName?.includes('@') ? formData.lastName.split('@')[0] : formData.lastName;
+                  const domain = formData.email?.includes('@') ? formData.email.split('@')[1] : '';
+                  const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                  if (keywords.trim()) {
+                    window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
+                  }
+                }}
+                className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md bg-teams-input hover:bg-primary hover:text-white text-foreground border border-input teams-transition"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div>
@@ -160,9 +178,9 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
           <div>
             <label className="block text-sm font-medium mb-1 text-foreground">Roles</label>
             {loadingRoles ? (
-              <div className="text-sm text-muted-foreground">Loading roles...</div>
+              <div className="text-xs text-muted-foreground">Loading roles...</div>
             ) : error ? (
-              <div className="text-sm text-red-500">{error}</div>
+              <div className="text-xs text-red-500">{error}</div>
             ) : (
               <div className="space-y-2 max-h-48 overflow-y-auto border border-input rounded-md p-2">
                 {roles.map((role) => (
@@ -174,7 +192,7 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
                       className="rounded border-input focus:ring-ring"
                       disabled={isLoading}
                     />
-                    <span className="text-sm text-foreground">{role.name}</span>
+                    <span className="text-xs text-foreground">{role.name}</span>
                   </label>
                 ))}
               </div>
@@ -201,3 +219,4 @@ export default function AddUserForm({ onClose, onSubmit, fetchRoles, isLoading =
     </div>
   );
 }
+

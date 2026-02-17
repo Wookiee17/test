@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+﻿import React, { useState, useEffect, useCallback, useRef } from "react";
 import Masonry from "react-masonry-css";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
@@ -1338,7 +1338,7 @@ const DealView = ({
           {/* Deal Overview */}
           <Card>
             <CardHeader className="p-2 pb-4">
-              <h3 className="text-sm font-medium flex items-center">
+              <h3 className="text-14px font-medium flex items-center">
                 <FileText className="w-4 h-4 mr-2 text-teams-accent" /> Deal
                 Overview
               </h3>
@@ -1348,13 +1348,13 @@ const DealView = ({
                 <h3 className="text-xs text-muted-foreground mb-1">
                   Deal Name
                 </h3>
-                <p className="text-sm text-teams-foreground">{deal.name}</p>
+                <p className="text-xs text-teams-foreground">{deal.name}</p>
               </div>
               <div>
                 <h3 className="text-xs text-muted-foreground mb-1">
                   Deal Size
                 </h3>
-                <p className="text-sm text-teams-foreground">
+                <p className="text-xs text-teams-foreground">
                   {formatCurrency(deal.amount)}
                 </p>
               </div>
@@ -1362,7 +1362,7 @@ const DealView = ({
                 <h3 className="text-xs text-muted-foreground mb-1">
                   Create Date
                 </h3>
-                <p className="text-sm text-teams-foreground">
+                <p className="text-xs text-teams-foreground">
 
                   {deal.createdate
                     ? (() => {
@@ -1460,7 +1460,7 @@ const DealView = ({
                 <h3 className="text-xs text-muted-foreground mb-1">
                   Description
                 </h3>
-                <p className="text-sm text-teams-foreground whitespace-pre-line">
+                <p className="text-xs text-teams-foreground whitespace-pre-line">
                   {deal.description || "No description provided"}
                 </p>
               </div>
@@ -1469,7 +1469,7 @@ const DealView = ({
                   <h3 className="text-xs text-muted-foreground mb-1">
                     Estimated Close Date
                   </h3>
-                  <p className="text-sm text-teams-foreground">
+                  <p className="text-xs text-teams-foreground">
                     {(() => {
                       try {
                         // First check if it's already in the format we want to extract just the date part
@@ -1520,7 +1520,7 @@ const DealView = ({
 
           <Card>
             <CardHeader className="p-2 pb-4">
-              <h3 className="text-sm font-medium flex items-center">
+              <h3 className="text-14px font-medium flex items-center">
                 <CalendarIcon className="w-4 h-4 mr-2 text-teams-accent" />
                 Events
                 {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
@@ -1544,7 +1544,7 @@ const DealView = ({
                 </div>
               ) : dealEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-sm font-medium text-muted-foreground mb-1">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">
                     No meetings found
                   </p>
                   <p className="text-xs text-muted-foreground/70">
@@ -1566,7 +1566,7 @@ const DealView = ({
                             hour: "2-digit",
                             minute: "2-digit",
                           });
-                          subtitle = `${datePart} • ${timePart}`;
+                          subtitle = `${datePart} â€¢ ${timePart}`;
                         }
                       }
 
@@ -1619,7 +1619,7 @@ const DealView = ({
                           className="p-3 bg-muted/40 hover:bg-muted/70 transition-colors rounded-md border border-teams-border cursor-pointer"
                           onClick={handleClick}
                         >
-                          <p className="text-sm font-medium text-teams-foreground line-clamp-1">
+                          <p className="text-xs font-medium text-teams-foreground line-clamp-1">
                             {event.subject || "Meeting"}
                           </p>
                           {subtitle && (
@@ -1677,17 +1677,17 @@ const DealView = ({
 
 
           {/* Company Information */}
-          <Card>
+          <Card className="relative">
+            {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
+              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                {(deal.companies?.length || 0) +
+                  (deal.Companies?.length || 0)}
+              </span>
+            )}
             <CardHeader className="p-2 pb-4">
               <h3 className="text-sm font-medium flex items-center">
                 <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company
                 Information
-                {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
-                  <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                    {(deal.companies?.length || 0) +
-                      (deal.Companies?.length || 0)}
-                  </span>
-                )}
               </h3>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -1880,7 +1880,7 @@ const DealView = ({
               ) : (
                 <div className="text-center py-4">
                   <Building className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     No companies associated with this deal
                   </p>
                 </div>
@@ -1892,16 +1892,15 @@ const DealView = ({
           {dealCards.some(
             (card) => card.name && card.name.toLowerCase() === "people you know"
           ) && (
-              <Card>
+              <Card className="relative">
+                {peopleYouKnow.length > 0 && (
+                  <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                    {peopleYouKnow.length}
+                  </span>
+                )}
                 <CardHeader className="p-2 pb-4">
                   <h3 className="text-sm font-medium flex items-center">
-                    <User className="w-4 h-4 mr-2 text-teams-accent" /> People You
-                    Know
-                    {peopleYouKnow.length > 0 && (
-                      <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                        {peopleYouKnow.length}
-                      </span>
-                    )}
+                    <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Know
                   </h3>
                 </CardHeader>
                 <CardContent>
@@ -1962,7 +1961,7 @@ const DealView = ({
                               );
                             })()}
                             <div className="flex-1 ml-3">
-                              <p className="text-sm font-medium">
+                              <p className="text-xs font-medium">
                                 {person.name}
                               </p>
                               {person.email && (
@@ -2022,7 +2021,7 @@ const DealView = ({
                     ) : (
                       <div className="text-center py-4">
                         <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           No contacts associated with this deal
                         </p>
                       </div>
@@ -2033,9 +2032,14 @@ const DealView = ({
 
           {/* People You Should Know */}
           {dealCards.some((card) => card.name === "ELT" || card.name === "People You Should Know") && (
-            <Card>
+            <Card className="relative">
+              {peopleYouShouldKnow.length > 0 && (
+                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                  {peopleYouShouldKnow.length}
+                </span>
+              )}
               <CardHeader className="p-2 pb-4">
-                <h3 className="text-sm font-medium flex items-center">
+                <h3 className="text-14px font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> ELT
                 </h3>
               </CardHeader>
@@ -2085,7 +2089,7 @@ const DealView = ({
                             })()
                           )}
                           <div className="flex-1">
-                            <p className="text-sm font-medium">
+                            <p className="text-xs font-medium">
                               {person.name || "Unknown"}
                             </p>
                             <p className="text-xs text-muted-foreground">
@@ -2150,7 +2154,7 @@ const DealView = ({
                 ) : (
                   <div className="flex flex-col items-center justify-center p-6 text-center">
                     {/* <User className="w-10 h-10 text-muted-foreground/50 mb-2" /> */}
-                    <p className="text-sm font-medium text-muted-foreground mb-1">No people to show</p>
+                    <p className="text-xs font-medium text-muted-foreground mb-1">No people to show</p>
                     <p className="text-xs text-muted-foreground/70">We couldn't find any people for this deal</p>
                   </div>
                 )}
@@ -2160,9 +2164,14 @@ const DealView = ({
 
           {/* People You Should Know - Suggested from Org */}
           {dealCards.some((card) => card.name === "People You Should Know") && (
-            <Card>
+            <Card className="relative">
+              {suggestedPeopleFromOrg.length > 0 && (
+                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                  {suggestedPeopleFromOrg.length}
+                </span>
+              )}
               <CardHeader className="p-2 pb-4">
-                <h3 className="text-sm font-medium flex items-center">
+                <h3 className="text-14px font-medium flex items-center">
                   <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
                 </h3>
               </CardHeader>
@@ -2216,7 +2225,7 @@ const DealView = ({
                             })()
                           )}
                           <div className="flex-1">
-                            <p className="text-sm font-medium">
+                            <p className="text-xs font-medium">
                               {person.name || "Unknown"}
                             </p>
                             <p className="text-xs text-muted-foreground">
@@ -2293,7 +2302,7 @@ const DealView = ({
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center p-6 text-center">
-                    <p className="text-sm font-medium text-muted-foreground mb-1">
+                    <p className="text-xs font-medium text-muted-foreground mb-1">
                       No suggested people
                     </p>
                     <p className="text-xs text-muted-foreground/70">
@@ -2309,7 +2318,7 @@ const DealView = ({
           {dealCards.some((card) => card.name === "Deal Activities") && (
             <Card className="deal-activity-card w-full">
               <CardHeader className="p-2 pb-4">
-                <h3 className="text-sm font-medium flex items-center">
+                <h3 className="text-14px font-medium flex items-center">
                   <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities
                 </h3>
               </CardHeader>
@@ -2321,10 +2330,10 @@ const DealView = ({
                     <Skeleton className="h-12 w-full" />
                   </div>
                 ) : activitiesError ? (
-                  <p className="text-sm text-destructive">{activitiesError}</p>
+                  <p className="text-xs text-destructive">{activitiesError}</p>
                 ) : activities.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       No activities found for this deal
                     </p>
                   </div>
@@ -2524,14 +2533,14 @@ const DealView = ({
                             )}
                           </span>
                         </div>
-                        <h4 className="text-sm font-medium mb-2">
+                        <h4 className="text-xs font-medium mb-2">
                           {activity.metadata.subject ||
                             (activity.engagement.type === "NOTE"
                               ? "Note"
                               : "Task")}
                         </h4>
                         <div
-                          className="text-sm text-muted-foreground overflow-hidden break-words"
+                          className="text-xs text-muted-foreground overflow-hidden break-words"
                           dangerouslySetInnerHTML={{
                             __html: activity.engagement.bodyPreviewHtml,
                           }}
@@ -2607,7 +2616,7 @@ const DealView = ({
               <DialogHeader className="px-6 pt-6 pb-4 border-b">
                 <div className="flex items-start justify-between">
                   <div>
-                    <DialogTitle className="text-lg font-semibold text-foreground">
+                    <DialogTitle className="text-xs font-semibold text-foreground">
                       {selectedActivity.metadata.subject ||
                         (selectedActivity.engagement.type === "NOTE" ? "Note" : "Task")}
                     </DialogTitle>
@@ -2663,3 +2672,4 @@ const DealView = ({
 };
 
 export default DealView;
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { X, Loader2 } from "lucide-react";
 import { RoleResponseModel, RoleFeatureModel } from "@/types";
 import { cn } from "@/lib/utils";
@@ -268,7 +268,7 @@ export default function EditRoleForm({
     <div className="flex-1 p-6 bg-background">
       <div className="max-w-3xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-semibold text-foreground">Edit Role</h1>
+          <h1 className="font-semibold text-foreground">Edit Role</h1>
           <button
             onClick={onClose}
             disabled={isLoading}
@@ -355,7 +355,7 @@ export default function EditRoleForm({
                       className="rounded border-input"
                       disabled={isLoading}
                     />
-                    <span className="text-sm font-medium text-foreground">Select All Permissions</span>
+                    <span className="text-xs font-medium text-foreground">Select All Permissions</span>
                   </label>
                 </div>
                 <div className="space-y-6">
@@ -365,7 +365,7 @@ export default function EditRoleForm({
                       className="bg-teams-input p-4 rounded-md"
                     >
                       <div className="flex justify-between items-center mb-2">
-                        <h4 className="text-sm font-medium text-foreground">
+                        <h4 className="text-xs font-medium text-foreground">
                           {feature.featureName}
                         </h4>
                         <label className="flex items-center space-x-2 bg-teams-hover px-2 py-1 rounded-md cursor-pointer">
@@ -416,7 +416,7 @@ export default function EditRoleForm({
                                   className="rounded border-input"
                                   disabled={isLoading || isAskViviFeature}
                                 />
-                                <span className="text-sm text-foreground">
+                                <span className="text-xs text-foreground">
                                   {permission.permissionName}
                                   {isAskViviFeature && ' (Required)'}
                                 </span>
@@ -467,3 +467,4 @@ export default function EditRoleForm({
     </div>
   );
 }
+

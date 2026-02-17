@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { GraduationCap } from "lucide-react";
 import CardActions from "@/components/ui/CardActions";
 import { GoLang_Person_Url } from "@/lib/utils";
@@ -85,15 +85,15 @@ export default function ContactCoursesCard({ linkedinUrl, refresh = false }: Pro
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center gap-2 mb-3">
         <GraduationCap className="h-4 w-4 text-teams-primary" />
-        <h3 className="text-base font-semibold text-teams-foreground">Courses</h3>
+        <h3 className="text-xs font-semibold text-teams-foreground">Courses</h3>
       </div>
 
       {loading ? (
-        <div className="text-sm text-teams-foreground/80">Loading...</div>
+        <div className="text-xs text-teams-foreground/80">Loading...</div>
       ) : error ? (
-        <div className="text-sm text-teams-foreground/80">Unavailable</div>
+        <div className="text-xs text-teams-foreground/80">Unavailable</div>
       ) : courses.length === 0 ? (
-        <div className="text-sm text-teams-foreground/80">No courses found.</div>
+        <div className="text-xs text-teams-foreground/80">No courses found.</div>
       ) : (
         <ul className="space-y-2">
           {courses.map((course, idx) => {
@@ -101,8 +101,8 @@ export default function ContactCoursesCard({ linkedinUrl, refresh = false }: Pro
             const number = (course?.number || "").trim();
             const label = [number, name].filter(Boolean).join(" ").trim();
             return (
-              <li key={idx} className="text-sm text-teams-foreground break-words">
-                {label || "—"}
+              <li key={idx} className="text-xs text-teams-foreground break-words">
+                {label || "â€”"}
               </li>
             );
           })}
@@ -113,3 +113,4 @@ export default function ContactCoursesCard({ linkedinUrl, refresh = false }: Pro
     </div>
   );
 }
+

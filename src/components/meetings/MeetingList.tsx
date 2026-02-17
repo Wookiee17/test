@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar, RefreshCw } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { getEventsApiUrl } from "@/lib/eventCache";
 import { MeetingModel, PlaybookModel, SampleTemplateModel, MeetingSummaryData } from "@/types";
 import { MeetingDetail } from "./MeetingDetail";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -301,6 +301,7 @@ export function MeetingList({
         const response = await fetch(`${API_BASE_URL}/B32B822F?id=${meetingId}`, {
           method: 'POST',
           headers: {
+            'accept': 'application/json',
             'authToken': token,
             'Content-Type': 'application/json'
           },
@@ -333,7 +334,7 @@ export function MeetingList({
         // After successfully fetching meeting details, fetch the meeting summary
         try {
           console.log('Fetching meeting summary after meeting details');
-          const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
+          const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`, {
             method: 'POST',
             headers: {
               'accept': 'application/json',
@@ -368,12 +369,6 @@ export function MeetingList({
                   localStorage.setItem("currentMeetingId", updatedMeeting.id);
                 }
                 handleMeetingClick(updatedMeeting);
-
-                toast({
-                  title: "Meeting summary loaded",
-                  description: "Meeting summary data has been successfully retrieved.",
-                  duration: 3000
-                });
                 return; // Exit early since we've already handled the meeting update
               }
             }
@@ -398,12 +393,6 @@ export function MeetingList({
             localStorage.setItem("currentMeetingId", updatedMeeting.id);
           }
           handleMeetingClick(updatedMeeting);
-
-          toast({
-            title: "Meeting summary loaded",
-            description: "Meeting summary data has been successfully retrieved.",
-            duration: 3000
-          });
           return; // Exit early since we've already handled the meeting update
         }
 
@@ -522,7 +511,7 @@ export function MeetingList({
           </div>
           <div className="flex-1 min-w-0">
             <div className="space-y-1.5">
-              <h3 className="text-sm font-medium truncate leading-tight">
+              <h3 className="text-xs font-medium truncate leading-tight">
                 {meeting.subject}
                 {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
                   <span className="inline-block ml-2 animate-pulse">
@@ -532,7 +521,7 @@ export function MeetingList({
                 )}
               </h3>
               <p className="text-xs text-muted-foreground truncate leading-relaxed">
-                {formatDate(meeting.starttime)} • {formatTime(meeting.starttime)}
+                {formatDate(meeting.starttime)} - {formatTime(meeting.starttime)}
               </p>
               <p className="text-xs text-muted-foreground truncate flex items-center leading-relaxed">
                 <span className="inline-flex items-center justify-center bg-blue-100 text-blue-600 rounded-full w-4 h-4 mr-2">
@@ -564,7 +553,7 @@ export function MeetingList({
     <>
       <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
         <div className="p-4 flex justify-between items-center border-b border-teams-divider">
-          <h2 className="text-xl font-semibold">Meetings</h2>
+          <h2 className="text-[20px] font-semibold">Meetings</h2>
           <div className="flex gap-2">
             <button
               onClick={handleRefresh}
@@ -621,7 +610,7 @@ export function MeetingList({
                 size={10}
                 margin={2}
               />
-              <p className="text-sm text-muted-foreground mt-2">Loading meetings...</p>
+              <p className="text-xs text-muted-foreground mt-2">Loading meetings...</p>
             </div>
           ) : error ? (
             <div className="p-4 text-sm text-red-500">
@@ -629,11 +618,11 @@ export function MeetingList({
             </div>
           ) : isSearching && !hasFilteredMeetings ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <p className="text-sm text-muted-foreground">No meetings found matching "{searchValue}"</p>
+              <p className="text-xs text-muted-foreground">No meetings found matching "{searchValue}"</p>
             </div>
           ) : !hasAnyMeetings ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <p className="text-sm text-muted-foreground">No meetings available</p>
+              <p className="text-xs text-muted-foreground">No meetings available</p>
             </div>
           ) : (
             <div className="mb-4">
@@ -641,7 +630,7 @@ export function MeetingList({
                 <AccordionItem value="upcoming" className="border-0">
                   <div className="px-4 py-2 bg-teams-hover/30">
                     <AccordionTrigger className="py-0 hover:no-underline">
-                      <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
+                      <h2 className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Upcoming Meetings</h2>
                     </AccordionTrigger>
                   </div>
                   <AccordionContent className="pb-0">
@@ -658,7 +647,7 @@ export function MeetingList({
                 <AccordionItem value="past" className="border-0">
                   <div className="px-4 py-2 bg-teams-hover/30">
                     <AccordionTrigger className="py-0 hover:no-underline">
-                      <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Past Meetings</h2>
+                      <h2 className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Past Meetings</h2>
                     </AccordionTrigger>
                   </div>
                   <AccordionContent className="pb-0">
@@ -691,3 +680,4 @@ export function MeetingList({
     </>
   );
 }
+

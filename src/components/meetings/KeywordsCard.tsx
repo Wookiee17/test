@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { useTagsContext } from "@/contexts/useTagsContext";
 import { WebSocketTag } from "@/contexts/TagsTypes";
@@ -50,7 +50,7 @@ export function KeywordsCard({ className, onTagSelect }: KeywordsCardProps) {
 
   return (
     <div className={`bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors ${className}`}>
-      <h2 className="text-sm font-semibold mb-4">Keywords in the call</h2>
+      <h2 className="text-xs font-semibold mb-4">Keywords in the call</h2>
       
       {/* Keywords in the call section */}
       <div className="bg-[#1e1e1e] rounded-lg p-4">
@@ -73,10 +73,11 @@ export function KeywordsCard({ className, onTagSelect }: KeywordsCardProps) {
           </div>
         ) : (
           <div className="text-center py-2">
-            <p className="text-sm text-muted-foreground">No keywords detected yet</p>
+            <p className="text-xs text-muted-foreground">No keywords detected yet</p>
           </div>
         )}
       </div>
     </div>
   );
 }
+

@@ -1,0 +1,301 @@
+# API Contracts: Contact Card Skeleton Loading
+
+**Date**: 2025-02-10  
+**Purpose**: Define interfaces and contracts for card loading system
+
+## Card Loading Hook Contract
+
+### useCardLoading Hook
+
+```typescript
+interface UseCardLoadingReturn {
+  cardStates: Record<string, CardLoadingState>;
+  globalStatus: GlobalStatus;
+  startCardLoading: (cardId: string, config: CardConfig) => void;
+  completeCardLoading: (cardId: string, data: unknown) => void;
+  failCardLoading: (cardId: string, error: CardError) => void;
+  retryCardLoading: (cardId: string) => void;
+  resetAllStates: () => void;
+  getMetrics: () => LoadingMetrics[];
+}
+
+interface UseCardLoadingProps {
+  contactId: string;
+  cardConfigs: CardConfig[];
+  onGlobalStatusChange?: (status: GlobalStatus) => void;
+  onError?: (cardId: string, error: CardError) => void;
+}
+```
+
+## Card Component Contract
+
+### Enhanced Card Props
+
+```typescript
+interface EnhancedCardProps {
+  // Existing props
+  [key: string]: unknown;
+  
+  // New loading props
+  loadingState?: CardLoadingState;
+  onLoadingComplete?: (data: unknown) => void;
+  onLoadingError?: (error: CardError) => void;
+  skeletonComponent?: React.ComponentType<SkeletonProps>;
+  fallbackComponent?: React.ComponentType<FallbackProps>;
+}
+
+interface SkeletonProps {
+  width?: string | number;
+  height?: string | number;
+  variant?: 'basic' | 'detailed' | 'custom';
+  animated?: boolean;
+}
+
+interface FallbackProps {
+  error?: CardError;
+  onRetry?: () => void;
+  cardId: string;
+}
+```
+
+## API Wrapper Contract
+
+### Card API Wrapper
+
+```typescript
+interface CardApiResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: CardError;
+  metadata?: {
+    responseTime: number;
+    cached: boolean;
+    timestamp: number;
+  };
+}
+
+interface CardApiWrapperProps<T = unknown> {
+  cardId: string;
+  contactId: string;
+  apiEndpoint: string;
+  requiredFields: string[];
+  timeout?: number;
+  retryCount?: number;
+  onSuccess: (data: T) => void;
+  onError: (error: CardError) => void;
+  onLoadingChange: (loading: boolean) => void;
+}
+```
+
+## Skeleton Component Contract
+
+### Dynamic Skeleton
+
+```typescript
+interface DynamicSkeletonProps {
+  cardType: string;
+  loadingState: CardLoadingState;
+  dimensions?: {
+    width: string | number;
+    height: string | number;
+  };
+  customSkeleton?: React.ComponentType;
+}
+
+interface SkeletonConfig {
+  type: 'basic' | 'detailed' | 'custom';
+  elements: SkeletonElement[];
+  animations: SkeletonAnimation[];
+}
+
+interface SkeletonElement {
+  type: 'text' | 'circle' | 'rect' | 'custom';
+  width: string | number;
+  height: string | number;
+  x?: number;
+  y?: number;
+  radius?: number;
+  className?: string;
+}
+
+interface SkeletonAnimation {
+  type: 'pulse' | 'wave' | 'shimmer';
+  duration: number;
+  delay?: number;
+}
+```
+
+## Loading Manager Contract
+
+### Loading State Manager
+
+```typescript
+interface LoadingManager {
+  // State management
+  getCardState: (cardId: string) => CardLoadingState | undefined;
+  setCardState: (cardId: string, state: CardLoadingState) => void;
+  getAllStates: () => Record<string, CardLoadingState>;
+  
+  // Status calculations
+  getGlobalStatus: () => GlobalStatus;
+  getLoadingCards: () => string[];
+  getFailedCards: () => string[];
+  getCompletedCards: () => string[];
+  
+  // Actions
+  startLoading: (cardId: string) => void;
+  completeLoading: (cardId: string, data: unknown) => void;
+  failLoading: (cardId: string, error: CardError) => void;
+  retryLoading: (cardId: string) => void;
+  resetStates: () => void;
+  
+  // Metrics
+  getMetrics: () => LoadingMetrics[];
+  exportState: () => LoadingStateExport;
+  importState: (state: LoadingStateExport) => void;
+}
+
+interface LoadingStateExport {
+  contactId: string;
+  cardStates: Record<string, CardLoadingState>;
+  timestamp: number;
+  version: string;
+}
+```
+
+## Event System Contract
+
+### Loading Events
+
+```typescript
+interface LoadingEvent {
+  type: LoadingEventType;
+  cardId: string;
+  contactId: string;
+  timestamp: number;
+  data?: unknown;
+  error?: CardError;
+}
+
+enum LoadingEventType {
+  CARD_LOADING_STARTED = 'card_loading_started',
+  CARD_LOADING_COMPLETED = 'card_loading_completed',
+  CARD_LOADING_FAILED = 'card_loading_failed',
+  CARD_LOADING_RETRY = 'card_loading_retry',
+  GLOBAL_STATUS_CHANGED = 'global_status_changed',
+  ALL_CARDS_COMPLETED = 'all_cards_completed',
+  ALL_CARDS_FAILED = 'all_cards_failed'
+}
+
+interface LoadingEventHandler {
+  (event: LoadingEvent): void;
+}
+
+interface LoadingEventEmitter {
+  on: (eventType: LoadingEventType, handler: LoadingEventHandler) => void;
+  off: (eventType: LoadingEventType, handler: LoadingEventHandler) => void;
+  emit: (event: LoadingEvent) => void;
+}
+```
+
+## Performance Monitoring Contract
+
+### Performance Tracker
+
+```typescript
+interface PerformanceTracker {
+  // Timing
+  startTiming: (cardId: string, phase: string) => void;
+  endTiming: (cardId: string, phase: string) => void;
+  getTiming: (cardId: string, phase: string) => number | undefined;
+  
+  // Metrics
+  recordMetric: (metric: LoadingMetrics) => void;
+  getMetrics: (cardId?: string) => LoadingMetrics[];
+  getAverageLoadTime: () => number;
+  getSuccessRate: () => number;
+  
+  // Layout stability
+  recordLayoutShift: (cardId: string, shift: LayoutShift) => void;
+  getTotalLayoutShift: () => number;
+  getLayoutStabilityScore: () => number;
+}
+
+interface LayoutShift {
+  cardId: string;
+  beforeHeight: number;
+  afterHeight: number;
+  shiftAmount: number;
+  timestamp: number;
+}
+```
+
+## Configuration Contract
+
+### Loading Configuration
+
+```typescript
+interface LoadingConfig {
+  // Global settings
+  defaultTimeout: number;
+  maxRetries: number;
+  retryDelay: number;
+  cacheTTL: number;
+  
+  // Performance settings
+  skeletonAppearDelay: number;
+  transitionDuration: number;
+  layoutStabilityThreshold: number;
+  
+  // Error handling
+  errorDisplayMode: 'hide' | 'show-error' | 'show-basic';
+  enableRetry: boolean;
+  retryableErrors: CardErrorType[];
+  
+  // Monitoring
+  enableMetrics: boolean;
+  metricsSampleRate: number;
+  enableDebugLogging: boolean;
+}
+
+interface CardSpecificConfig {
+  cardId: string;
+  timeout?: number;
+  maxRetries?: number;
+  skeletonType: 'basic' | 'detailed' | 'custom';
+  fallbackBehavior: 'hide' | 'show-error' | 'show-basic';
+  requiredFields: string[];
+  priority: 'high' | 'medium' | 'low';
+}
+```
+
+## Testing Contract
+
+### Test Utilities
+
+```typescript
+interface LoadingTestUtils {
+  // Mock states
+  createMockLoadingState: (overrides?: Partial<CardLoadingState>) => CardLoadingState;
+  createMockError: (type: CardErrorType, message?: string) => CardError;
+  createMockApiResponse: <T>(data: T, success?: boolean) => CardApiResponse<T>;
+  
+  // Test helpers
+  waitForCardState: (cardId: string, status: CardLoadingState['status'], timeout?: number) => Promise<void>;
+  waitForGlobalStatus: (status: GlobalStatus, timeout?: number) => Promise<void>;
+  simulateApiCall: (cardId: string, delay?: number, shouldFail?: boolean) => Promise<void>;
+  
+  // Assertions
+  assertCardState: (cardId: string, expectedState: Partial<CardLoadingState>) => void;
+  assertGlobalStatus: (expectedStatus: GlobalStatus) => void;
+  assertLayoutStability: (maxShift: number) => void;
+}
+
+interface LoadingTestScenario {
+  name: string;
+  setup: () => void;
+  actions: () => Promise<void>;
+  assertions: () => void;
+  cleanup: () => void;
+}
+```

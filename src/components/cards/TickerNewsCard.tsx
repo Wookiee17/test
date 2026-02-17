@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+﻿import React, { useEffect, useRef, useState } from "react";
 import { YahooFinanceNewsData } from "@/utils/indexedDB";
 import { Newspaper, MoreHorizontal } from "lucide-react";
 import {
@@ -40,7 +40,7 @@ const TickerNewsContent = ({
           >
             {item.title}
           </h3>
-          <div className="text-sm text-muted-foreground mb-2">
+          <div className="text-xs text-muted-foreground mb-2">
             <p>Published: {new Date(item.pubDate).toLocaleDateString()}</p>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -80,7 +80,7 @@ export const TickerNewsCard = ({ data }: TickerNewsCardProps) => {
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border mb-4">
-      <h2 className="text-lg font-semibold mb-3 flex items-center text-teams-foreground">
+      <h2 className="text-xs font-semibold mb-3 flex items-center text-teams-foreground">
         <Newspaper className="w-5 h-5 mr-2 text-teams-accent" />
         Stock News
       </h2>
@@ -124,3 +124,4 @@ export const TickerNewsCard = ({ data }: TickerNewsCardProps) => {
 };
 
 export default TickerNewsCard;
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -230,8 +230,7 @@ export function OnboardingForm() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "authToken": token,
-          "Authorization": `Bearer ${token}`
+          "authToken": token
         },
         body: JSON.stringify({
           Name: data.name,
@@ -346,7 +345,7 @@ export function OnboardingForm() {
         <div className="w-full max-w-4xl bg-card rounded-xl shadow-lg overflow-hidden">
           <div className="p-6 sm:p-8 md:p-10">
             <div className="mb-8 text-center">
-              <h1 className="text-2xl font-semibold tracking-tight mb-2">
+              <h1 className="text-xs font-semibold tracking-tight mb-2">
                 Complete Your Profile
               </h1>
               <p className="text-muted-foreground">
@@ -360,10 +359,10 @@ export function OnboardingForm() {
                   {/* Left Section */}
                   <div>
                     <div className="mb-6">
-                      <h2 className="text-xl font-medium mb-2">
+                      <h2 className="text-xs font-medium mb-2">
                         Welcome {userData.firstName || ""}
                       </h2>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Please confirm your information and complete your profile setup.
                       </p>
                     </div>
@@ -374,7 +373,7 @@ export function OnboardingForm() {
                         name="name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Name *</FormLabel>
+                            <FormLabel className="text-xs font-medium">Name *</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
@@ -393,7 +392,7 @@ export function OnboardingForm() {
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Work Email *</FormLabel>
+                            <FormLabel className="text-xs font-medium">Work Email *</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
@@ -412,7 +411,7 @@ export function OnboardingForm() {
                         name="linkedinProfile"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">LinkedIn Profile *</FormLabel>
+                            <FormLabel className="text-xs font-medium">LinkedIn Profile *</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
@@ -431,7 +430,7 @@ export function OnboardingForm() {
                         name="xProfile"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">X.com Profile</FormLabel>
+                            <FormLabel className="text-xs font-medium">X.com Profile</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
@@ -454,8 +453,8 @@ export function OnboardingForm() {
                   {/* Right Section */}
                   <div>
                     <div className="mb-6">
-                      <h2 className="text-xl font-medium mb-2">Additional Information</h2>
-                      <p className="text-sm text-muted-foreground">
+                      <h2 className="text-xs font-medium mb-2">Additional Information</h2>
+                      <p className="text-xs text-muted-foreground">
                         Help us personalize your experience. This information helps us tailor saleslife to your specific needs.
                       </p>
                     </div>
@@ -466,7 +465,7 @@ export function OnboardingForm() {
                         name="industry"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">Industry *</FormLabel>
+                            <FormLabel className="text-xs font-medium">Industry *</FormLabel>
                             <Select 
                               onValueChange={field.onChange} 
                               defaultValue={field.value}
@@ -498,7 +497,7 @@ export function OnboardingForm() {
                         name="departments"
                         render={({ field }) => (
                           <FormItem className="flex flex-col">
-                            <FormLabel className="text-sm font-medium">
+                            <FormLabel className="text-xs font-medium">
                               Departments *
                             </FormLabel>
                             <FormControl>
@@ -591,7 +590,7 @@ export function OnboardingForm() {
                         name="keyAccounts"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">
+                            <FormLabel className="text-xs font-medium">
                               20 Key accounts you need research on *
                             </FormLabel>
                             <FormControl>
@@ -615,7 +614,7 @@ export function OnboardingForm() {
                         name="targetRoles"
                         render={({ field }) => (
                           <FormItem className="flex flex-col">
-                            <FormLabel className="text-sm font-medium">
+                            <FormLabel className="text-xs font-medium">
                               Roles you would like to talk to *
                             </FormLabel>
                             <FormControl>
@@ -734,3 +733,4 @@ export function OnboardingForm() {
     </div>
   );
 }
+

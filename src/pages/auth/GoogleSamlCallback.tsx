@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 import { trackEvent } from '@/utils/tracking';
@@ -128,7 +128,7 @@ export function GoogleSamlCallback() {
         description: "Welcome! Redirecting you to the appropriate page...",
       });
       
-      // Original logic (commented out) — navigate based on flags stored in localStorage
+      // Original logic (commented out) â€” navigate based on flags stored in localStorage
       // const isOnboardingDone = localStorage.getItem('isOnboardingDone');
       // const isEnrichmentDone = localStorage.getItem('isEnrichmentDone');
       // if (isOnboardingDone === 'true') {
@@ -144,7 +144,7 @@ export function GoogleSamlCallback() {
       //   window.location.replace('/auth/onboarding');
       // }
 
-      // Current behavior — always Vivi
+      // Current behavior â€” always Vivi
       // Determine where to navigate (always Vivi)
       setTimeout(() => {
         setProcessingComplete(true);
@@ -183,11 +183,11 @@ export function GoogleSamlCallback() {
     <div className="flex flex-col items-center justify-center h-screen bg-background">
       <div className="text-center space-y-4">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto"></div>
-        <p className="text-lg font-medium text-foreground">Processing Google SAML authentication...</p>
+        <p className="text-xs font-medium text-foreground">Processing Google SAML authentication...</p>
         {authError ? (
-          <p className="text-sm text-destructive">Error: {authError}</p>
+          <p className="text-xs text-destructive">Error: {authError}</p>
         ) : (
-          <p className="text-sm text-muted-foreground">Please wait while we set up your account.</p>
+          <p className="text-xs text-muted-foreground">Please wait while we set up your account.</p>
         )}
       </div>
     </div>
@@ -195,3 +195,4 @@ export function GoogleSamlCallback() {
 }
 
 export default GoogleSamlCallback;
+

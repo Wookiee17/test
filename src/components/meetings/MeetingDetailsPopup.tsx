@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { Calendar, Clock, Users, MapPin, Link as LinkIcon, Loader2, FileText, Target, CheckCircle2, MessageSquare, AlertCircle, Clock3, ThumbsUp, ListChecks, Building2, HelpCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 
 interface EventAttendee {
   id: string;
@@ -192,11 +192,11 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
         return;
       }
 
-      const summaryResponse = await fetch(`https://saleslife-meetings-data-811039469089.europe-north1.run.app/api/v1/41CD5091?callID=${meetingId}`, {
+      const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          'authToken': `${token}`,
           'Content-Type': 'application/json'
         }
       });
@@ -259,7 +259,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">
+          <DialogTitle className="text-xs font-semibold">
             {meeting.subject}
           </DialogTitle>
         </DialogHeader>
@@ -269,15 +269,15 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Meeting Info Card */}
             <div className="bg-card rounded-lg p-6 border border-input">
-              <h2 className="text-sm font-semibold mb-4">Meeting Information</h2>
+              <h2 className="text-xs font-semibold mb-4">Meeting Information</h2>
 
               <div className="space-y-4">
                 {/* Date & Time */}
                 <div className="flex items-start gap-3">
                   <Calendar className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                   <div>
-                    <h3 className="text-sm font-medium">Date & Time</h3>
-                    <div className="text-sm text-muted-foreground">
+                    <h3 className="font-medium">Date & Time</h3>
+                    <div className="text-xs text-muted-foreground">
                       {new Date(meeting.start).toLocaleDateString('en-US', {
                         weekday: 'long',
                         month: 'long',
@@ -285,7 +285,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         year: 'numeric'
                       })}
                     </div>
-                    <div className="text-sm text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       {formatTime(meeting.start)}
                       {' - '}
                       {formatTime(meeting.end)}
@@ -298,8 +298,8 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   <div className="flex items-start gap-3">
                     <MapPin className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                     <div>
-                      <h3 className="text-sm font-medium">Location</h3>
-                      <div className="text-sm text-muted-foreground">
+                      <h3 className="font-medium">Location</h3>
+                      <div className="text-xs text-muted-foreground">
                         {meeting.location}
                       </div>
                     </div>
@@ -311,12 +311,12 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   <div className="flex items-start gap-3">
                     <LinkIcon className="w-5 h-5 text-teams-icon-DEFAULT mt-0.5" />
                     <div>
-                      <h3 className="text-sm font-medium">Meeting Link</h3>
+                      <h3 className="font-medium">Meeting Link</h3>
                       <a
                         href={meeting.onlinemeetinglink.startsWith('http') ? meeting.onlinemeetinglink : `https://${meeting.onlinemeetinglink}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-blue-600 hover:underline"
+                        className="text-xs text-blue-600 hover:underline"
                       >
                         {meeting.onlinemeetinglink}
                       </a>
@@ -329,7 +329,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
             {/* Attendees Card */}
             <div className="bg-card rounded-lg p-6 border border-input">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-semibold">Attendees</h2>
+                <h2 className="text-xs font-semibold">Attendees</h2>
                 <span className="text-xs text-muted-foreground">
                   {meeting.eventAttendees.length} attendee{meeting.eventAttendees.length !== 1 ? 's' : ''}
                 </span>
@@ -355,7 +355,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                       </div>
                     )}
                     <div>
-                      <p className="text-sm font-medium">{attendee.name || attendee.email.split('@')[0]}</p>
+                      <p className="text-xs font-medium">{attendee.name || attendee.email.split('@')[0]}</p>
                       <p className="text-xs text-muted-foreground">{attendee.email}</p>
                     </div>
                   </div>
@@ -366,17 +366,17 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
 
           {/* Meeting Description Card */}
           <div className="bg-card rounded-lg p-6 border border-input">
-            <h2 className="text-sm font-semibold mb-4">Meeting Description</h2>
+            <h2 className="text-xs font-semibold mb-4">Meeting Description</h2>
             <div className="prose prose-sm max-w-none text-muted-foreground">
               {meeting.subject && (
                 <div className="mb-4">
-                  <h3 className="text-sm font-medium mb-2">Subject</h3>
-                  <p className="text-sm">{meeting.subject}</p>
+                  <h3 className="font-medium mb-2">Subject</h3>
+                  <p className="text-xs">{meeting.subject}</p>
                 </div>
               )}
 
               {/* If there's no description, show a placeholder */}
-              <div className="text-sm text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {meeting.subject ?
                   `This meeting was scheduled for ${new Date(meeting.start).toLocaleDateString()} with ${meeting.eventAttendees.length} attendees.` :
                   'No additional description available for this meeting.'}
@@ -387,7 +387,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
           {/* Meeting Summary Card */}
           <div className="bg-card rounded-lg p-6 border border-input">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-semibold">Meeting Summary</h2>
+              <h2 className="text-xs font-semibold">Meeting Summary</h2>
               {summaryLoading && (
                 <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
               )}
@@ -405,10 +405,10 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   <div className="mb-6">
                     <div className="flex items-center gap-2 mb-2">
                       <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                      <h3 className="text-sm font-medium">Meeting Overview</h3>
+                      <h3 className="text-xs font-medium">Meeting Overview</h3>
                     </div>
                     <div className="pl-6 bg-muted/50 p-3 rounded-md">
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {meetingSummaryData.overview}
                       </p>
                     </div>
@@ -419,7 +419,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <Target className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <h3 className="text-sm font-medium">Meeting Purpose</h3>
+                    <h3 className="text-xs font-medium">Meeting Purpose</h3>
                   </div>
                   <div className="pl-6 space-y-2">
                     {meetingSummaryData.meeting_purpose?.type && (
@@ -429,7 +429,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         </span>
                       </div>
                     )}
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {meetingSummaryData.meeting_purpose?.objective || `Discussion related to ${meeting.subject}`}
                     </p>
                   </div>
@@ -439,18 +439,18 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <h3 className="text-sm font-medium">Key Takeaways</h3>
+                    <h3 className="text-xs font-medium">Key Takeaways</h3>
                   </div>
                   <ul className="pl-6 space-y-1">
                     {meetingSummaryData.key_takeaways?.length > 0 ? (
                       meetingSummaryData.key_takeaways.map((takeaway, index) => (
-                        <li key={`takeaway-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
-                          <span className="text-teams-icon-DEFAULT">•</span>
+                        <li key={`takeaway-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
+                          <span className="text-teams-icon-DEFAULT">-</span>
                           <span>{takeaway}</span>
                         </li>
                       ))
                     ) : (
-                      <li className="text-sm text-muted-foreground">
+                      <li className="text-xs text-muted-foreground">
                         No key takeaways recorded for this meeting.
                       </li>
                     )}
@@ -461,18 +461,18 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <MessageSquare className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <h3 className="text-sm font-medium">Topics Discussed</h3>
+                    <h3 className="text-xs font-medium">Topics Discussed</h3>
                   </div>
                   <ul className="pl-6 space-y-1">
                     {meetingSummaryData.topics_discussed?.length > 0 ? (
                       meetingSummaryData.topics_discussed.map((topic, index) => (
-                        <li key={`topic-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
-                          <span className="text-teams-icon-DEFAULT">•</span>
+                        <li key={`topic-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
+                          <span className="text-teams-icon-DEFAULT">-</span>
                           <span>{topic}</span>
                         </li>
                       ))
                     ) : (
-                      <li className="text-sm text-muted-foreground">
+                      <li className="text-xs text-muted-foreground">
                         No topics recorded for this meeting.
                       </li>
                     )}
@@ -483,7 +483,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <AlertCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <h3 className="text-sm font-medium">Pain Points & Outcomes</h3>
+                    <h3 className="text-xs font-medium">Pain Points & Outcomes</h3>
                   </div>
                   <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -491,13 +491,13 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                       <ul className="space-y-1">
                         {meetingSummaryData.pain_points_and_outcomes?.pain_points?.length > 0 ? (
                           meetingSummaryData.pain_points_and_outcomes.pain_points.map((point, index) => (
-                            <li key={`pain-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
-                              <span className="text-amber-500">•</span>
+                            <li key={`pain-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
+                              <span className="text-amber-500">-</span>
                               <span>{point}</span>
                             </li>
                           ))
                         ) : (
-                          <li className="text-sm text-muted-foreground">
+                          <li className="text-xs text-muted-foreground">
                             No pain points identified
                           </li>
                         )}
@@ -508,13 +508,13 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                       <ul className="space-y-1">
                         {meetingSummaryData.pain_points_and_outcomes?.desired_outcomes?.length > 0 ? (
                           meetingSummaryData.pain_points_and_outcomes.desired_outcomes.map((outcome, index) => (
-                            <li key={`outcome-${index}`} className="text-sm text-muted-foreground flex items-start gap-2">
-                              <span className="text-green-500">•</span>
+                            <li key={`outcome-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
+                              <span className="text-green-500">-</span>
                               <span>{outcome}</span>
                             </li>
                           ))
                         ) : (
-                          <li className="text-sm text-muted-foreground">
+                          <li className="text-xs text-muted-foreground">
                             No desired outcomes identified
                           </li>
                         )}
@@ -527,17 +527,17 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <h3 className="text-sm font-medium">Next Steps</h3>
+                    <h3 className="text-xs font-medium">Next Steps</h3>
                   </div>
                   <div className="pl-6 space-y-2">
                     {meetingSummaryData.next_steps && Object.keys(meetingSummaryData.next_steps).length > 0 ? (
                       Object.entries(meetingSummaryData.next_steps).map(([key, value], index) => (
-                        <div key={`next-step-${index}`} className="text-sm">
+                        <div key={`next-step-${index}`} className="text-xs">
                           <span className="font-medium">{key}:</span> <span className="text-muted-foreground">{value}</span>
                         </div>
                       ))
                     ) : (
-                      <div className="text-sm text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         No next steps available
                       </div>
                     )}
@@ -548,7 +548,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-2">
                     <CheckCircle2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                    <h3 className="text-sm font-medium">Action Items</h3>
+                    <h3 className="text-xs font-medium">Action Items</h3>
                   </div>
                   <div className="pl-6">
                     {meetingSummaryData?.action_item?.length > 0 ? (
@@ -558,7 +558,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                             key={`action-${index}`}
                             className="bg-muted/50 p-3 rounded-md"
                           >
-                            <p className="text-sm font-medium mb-1">{item.task}</p>
+                            <p className="text-xs font-medium mb-1">{item.task}</p>
                             {item.sentence && (
                               <p className="text-xs text-muted-foreground italic">"{item.sentence}"</p>
                             )}
@@ -566,14 +566,14 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-muted-foreground">No action items identified</p>
+                      <p className="text-xs text-muted-foreground">No action items identified</p>
                     )}
                   </div>
                 </div>
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground text-center py-8">
+                <p className="text-xs text-muted-foreground text-center py-8">
                   No meeting summary available. Meeting summaries are generated for recorded meetings.
                 </p>
               </div>
@@ -584,3 +584,4 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
     </Dialog>
   );
 }
+

@@ -67,6 +67,7 @@ interface TabContentProps {
     isContactListCollapsed: boolean;
     showContactDetailsPanel: boolean;
     isLoading: boolean;
+    showOnlyPersonalIntelligence?: boolean;
   };
 }
 
@@ -169,9 +170,11 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             isContactListCollapsed={contactData.isContactListCollapsed}
             showContactDetailsPanel={contactData.showContactDetailsPanel}
             isLoading={contactData.isLoading}
+            showOnlyPersonalIntelligence={contactData.showOnlyPersonalIntelligence}
             selectedContactId={contactId}
             email={typeof tab.data?.contactEmail === 'string' ? tab.data.contactEmail : ''}
             linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
+            onCompanyClick={onCompanyClick}
           />
         </div>
       );

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { type DateRange, type DateRangePreset } from "@/lib/reportsApi";
 import { API_BASE_URL } from "@/lib/utils";
 import { MessageSquare, BookCheck, Group, Handshake } from "lucide-react";
@@ -225,7 +225,7 @@ const ReportsPage: React.FC = () => {
       <div className="flex-1 overflow-auto">
         <div className="flex items-center justify-between border-b border-teams-border/50 bg-teams-surface/50 backdrop-blur-sm px-6 py-4 shadow-sm">
           <div>
-            <div className="text-xl font-bold bg-gradient-to-r from-teams-accent to-purple-500 bg-clip-text text-transparent">Reports Overview</div>
+            <div className="text-xs font-bold bg-gradient-to-r from-teams-accent to-purple-500 bg-clip-text text-transparent">Reports Overview</div>
             <div className="text-xs text-teams-muted mt-0.5">Analytics and insights for your sales activities</div>
           </div>
           <div className="flex items-center gap-3">
@@ -357,7 +357,7 @@ const ReportsPage: React.FC = () => {
                     <VideoNotesPerUserCard key={id} dateRange={dateRange} />
                   ) : (
                     <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
-                      <div className="text-sm font-semibold">{id}</div>
+                      <div className="text-xs font-semibold">{id}</div>
                       <div className="mt-2 text-xs text-teams-muted">Not configured</div>
                     </div>
                   )
@@ -372,3 +372,4 @@ const ReportsPage: React.FC = () => {
 };
 
 export default ReportsPage;
+

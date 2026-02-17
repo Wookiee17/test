@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   Filter,
   Plus,
-  MoreHorizontal,
   X,
   Loader2,
   Pencil,
@@ -15,7 +15,6 @@ import {
   Check,
   ChevronsUpDown,
 } from "lucide-react";
-import { format, parseISO, compareDesc } from "date-fns";
 import {
   API_BASE_URL,
   GoLang_API_BASE_URL,
@@ -23,10 +22,6 @@ import {
   CreateCompany,
   EditCompany,
   DeleteCompany,
-  GetCompanies,
-  SearchCompanies,
-  GetCompaniesPaginated,
-  SearchCompaniesPaginated,
 } from "@/lib/utils";
 import {
   addCompanyToCache,
@@ -34,6 +29,7 @@ import {
   removeCompanyFromCache,
 } from "@/utils/indexedDB";
 import { toast } from "@/components/ui/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { Company } from "@/types";
 import { SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
@@ -51,25 +47,57 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-// Helper function to generate UUID in browser
-function generateUUID() {
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
+type ValidationErrors = {
+  name?: string;
+  website?: string;
+};
 
-// Helper function to convert text to title case
-function toTitleCase(text: string): string {
-  if (!text) return "";
+const REQUIRED_FIELD_MESSAGES = {
+  name: "Company name is required",
+  website: "Domain is required",
+} as const;
 
-  return text
-    .toLowerCase()
-    .split(" ")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
+const trimValue = (value?: string) => (value ?? "").trim();
+
+const validateCompanyFields = (
+  nameValue: string,
+  websiteValue: string
+): ValidationErrors => {
+  const errors: ValidationErrors = {};
+  if (!nameValue) {
+    errors.name = REQUIRED_FIELD_MESSAGES.name;
+  }
+  if (!websiteValue) {
+    errors.website = REQUIRED_FIELD_MESSAGES.website;
+  }
+  return errors;
+};
+
+const extractCompanyId = (payload: unknown): string | undefined => {
+  if (!payload) return undefined;
+  if (typeof payload === "string" || typeof payload === "number") {
+    return payload.toString();
+  }
+
+  if (typeof payload === "object") {
+    const data = payload as Record<string, unknown>;
+    const candidates = [data.companyId, data.id];
+    for (const candidate of candidates) {
+      if (typeof candidate === "string" && candidate) {
+        return candidate;
+      }
+      if (typeof candidate === "number") {
+        return candidate.toString();
+      }
+    }
+
+    if (typeof data.data === "object" && data.data !== null) {
+      return extractCompanyId(data.data);
+    }
+  }
+
+  return undefined;
+};
 
 type SecondaryNavProps = {
   selectedMenu: string;
@@ -125,6 +153,13 @@ export default function CompanyListSimple({
   sortBy: controlledSortBy,
   sortOrder: controlledSortOrder,
 }: SecondaryNavProps) {
+  const navigate = useNavigate();
+
+  const addNameErrorId = "add-company-name-error";
+  const addWebsiteErrorId = "add-company-website-error";
+  const editNameErrorId = "edit-company-name-error";
+  const editWebsiteErrorId = "edit-company-website-error";
+
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -457,6 +492,8 @@ export default function CompanyListSimple({
       },
     },
   });
+  const [newCompanyErrors, setNewCompanyErrors] = useState<ValidationErrors>({});
+  const [editCompanyErrors, setEditCompanyErrors] = useState<ValidationErrors>({});
 
   // Stable callback for intersection observer
   const handleIntersection = useCallback(
@@ -555,15 +592,86 @@ export default function CompanyListSimple({
     return formattedUrl;
   };
 
+  const trackValidationFailure = useCallback(
+    (form: "add" | "edit", errors: ValidationErrors) => {
+      const invalidFields = Object.entries(errors)
+        .filter(([, message]) => Boolean(message))
+        .map(([field]) => field)
+        .join(",");
+      if (!invalidFields) return;
+
+      void trackEvent({
+        page: "Company",
+        element: "company_form.validation_failed",
+        pageAction: form === "add" ? "AddValidationFailed" : "EditValidationFailed",
+        invalidFields,
+      }).catch(() => {
+        /* non-blocking */
+      });
+    },
+    []
+  );
+
+  const handleFallbackNavigation = useCallback(
+    (companyId: string, statusCode?: number) => {
+      void (async () => {
+        await trackEvent({
+          page: "Company",
+          element: "company_form.navigate_after_error",
+          pageAction: "NavigateAfterError",
+          companyId,
+          statusCode: statusCode?.toString() ?? "unknown",
+        }).catch(() => {
+          /* ignore tracking errors */
+        });
+        setShowAddModal(false);
+        navigate(`/a/${companyId}`);
+      })();
+    },
+    [navigate]
+  );
+
+  const showFallbackNavigationToast = useCallback(
+    (companyId: string, statusCode?: number) => {
+      toast({
+        title: "Company already exists",
+        description:
+          "We detected an existing record for this company. Open it to continue.",
+        action: (
+          <ToastAction
+            altText="Open company"
+            onClick={() => handleFallbackNavigation(companyId, statusCode)}
+          >
+            Open company
+          </ToastAction>
+        ),
+      });
+    },
+    [handleFallbackNavigation]
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const trimmedName = trimValue(newCompany.name);
+    const trimmedWebsite = trimValue(newCompany.website);
+    const validation = validateCompanyFields(trimmedName, trimmedWebsite);
+    if (Object.keys(validation).length) {
+      setNewCompanyErrors(validation);
+      trackValidationFailure("add", validation);
+      return;
+    }
+
     setIsSubmitting(true);
+    setNewCompany((prev) => ({
+      ...prev,
+      name: trimmedName,
+      website: trimmedWebsite,
+    }));
 
     try {
-      // Format the website URL before sending to the server
-      const formattedWebsite = newCompany.website
-        ? formatWebsiteUrl(newCompany.website)
+      const formattedWebsite = trimmedWebsite
+        ? formatWebsiteUrl(trimmedWebsite)
         : "";
 
       const response = await fetch(`${API_BASE_URL}/${CreateCompany}`, {
@@ -573,7 +681,7 @@ export default function CompanyListSimple({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          Name: newCompany.name,
+          Name: trimmedName,
           Website: formattedWebsite,
           linkedin_url: (newCompany.linkedin_url || "").trim() || null,
           OtherDomains: newCompany.otherDomains,
@@ -581,20 +689,37 @@ export default function CompanyListSimple({
         }),
       });
 
+      const responseText = await response.text();
+      let parsedBody: unknown;
+      if (responseText) {
+        try {
+          parsedBody = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error("[CompanyListSimple] Failed to parse response:", parseError);
+        }
+      }
+
       if (!response.ok) {
+        const fallbackId = extractCompanyId(parsedBody);
+        if (fallbackId) {
+          // Show toast notification
+          toast({
+            title: "Company already present",
+            description: "Opening existing company...",
+          });
+          
+          // Navigate directly to the company
+          handleFallbackNavigation(fallbackId, response.status);
+          return;
+        }
         throw new Error("Failed to create company");
       }
-      let cid;
-      try {
-        const data = await response.json();
-        cid = data;
-      } catch (error) {
-        console.error("Failed to parse response:", error);
-      }
+
+      const companyId = extractCompanyId(parsedBody);
 
       // Call LinkedIn domain API if linkedin_url is present
       const linkedinUrl = (newCompany.linkedin_url || "").trim();
-      if (linkedinUrl && cid) {
+      if (linkedinUrl && companyId) {
         try {
           const encodedLinkedin = encodeURIComponent(linkedinUrl);
           const domainResponse = await fetch(
@@ -611,16 +736,24 @@ export default function CompanyListSimple({
             const domainData = await domainResponse.json();
             console.log("[CompanyListSimple] LinkedIn domain API response:", domainData);
           } else {
-            console.warn("[CompanyListSimple] LinkedIn domain API failed:", domainResponse.status);
+            console.warn(
+              "[CompanyListSimple] LinkedIn domain API failed:",
+              domainResponse.status
+            );
           }
         } catch (domainError) {
-          console.error("[CompanyListSimple] Error calling LinkedIn domain API:", domainError);
+          console.error(
+            "[CompanyListSimple] Error calling LinkedIn domain API:",
+            domainError
+          );
         }
       }
 
       if (onAddCompany) {
         onAddCompany({
           ...newCompany,
+          name: trimmedName,
+          website: trimmedWebsite,
           createdDate: new Date().toISOString(),
           modifiedDate: new Date().toISOString(),
         });
@@ -631,42 +764,44 @@ export default function CompanyListSimple({
         page: "Company",
         element: "CompanyAdded",
         pageAction: "Added",
-        companyName: newCompany.name,
+        companyName: trimmedName,
+        companyId,
       });
 
-      // Show success toast
       toast({
         title: "Success",
-        description: `Company "${newCompany.name}" created successfully`,
+        description: `Company "${trimmedName}" created successfully`,
         variant: "default",
       });
 
       // Update cache with new company
-      try {
-        const createdCompany: Company = {
-          ...newCompany,
-          id: cid,
-          createdDate: new Date().toISOString(),
-          modifiedDate: new Date().toISOString(),
-        };
-        await addCompanyToCache(createdCompany);
-        console.log("[CompanyListSimple] Added new company to cache");
-      } catch (cacheError) {
-        console.error(
-          "[CompanyListSimple] Failed to add company to cache:",
-          cacheError
-        );
+      if (companyId) {
+        try {
+          const createdCompany: Company = {
+            ...newCompany,
+            name: trimmedName,
+            website: trimmedWebsite,
+            id: companyId,
+            createdDate: new Date().toISOString(),
+            modifiedDate: new Date().toISOString(),
+          };
+          await addCompanyToCache(createdCompany);
+          console.log("[CompanyListSimple] Added new company to cache");
+        } catch (cacheError) {
+          console.error(
+            "[CompanyListSimple] Failed to add company to cache:",
+            cacheError
+          );
+        }
       }
 
-      // Refresh companies list
       await refreshCompanies(1, true);
 
-      // Notify parent component about the newly added company for search
       if (onCompanyAdded) {
-        onCompanyAdded(newCompany.name);
+        onCompanyAdded(trimmedName);
       }
 
-      // Reset form and close modal
+      setNewCompanyErrors({});
       setNewCompany({
         name: "",
         website: "",
@@ -724,11 +859,144 @@ export default function CompanyListSimple({
       });
       setShowAddModal(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
-      // Show error toast
+      const message = err instanceof Error ? err.message : "An error occurred";
+      setError(message);
       toast({
         title: "Error",
-        description: "Failed to create company. Please try again.",
+        description: message || "Failed to create company. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedCompanyForAction) return;
+
+    setError(null);
+
+    const trimmedName = trimValue(selectedCompanyForAction.name);
+    const trimmedWebsite = trimValue(selectedCompanyForAction.website);
+    const validation = validateCompanyFields(trimmedName, trimmedWebsite);
+    if (Object.keys(validation).length) {
+      setEditCompanyErrors(validation);
+      trackValidationFailure("edit", validation);
+      return;
+    }
+
+    setIsSubmitting(true);
+    const companyForUpdate: Company = {
+      ...selectedCompanyForAction,
+      name: trimmedName,
+      website: trimmedWebsite,
+    };
+    setSelectedCompanyForAction(companyForUpdate);
+
+    try {
+      const formattedWebsite = trimmedWebsite
+        ? formatWebsiteUrl(trimmedWebsite)
+        : "";
+
+      const response = await fetch(
+        `${API_BASE_URL}/${EditCompany}/${companyForUpdate.id}`,
+        {
+          method: "PUT",
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            Name: trimmedName,
+            Website: formattedWebsite,
+            linkedin_url: ((companyForUpdate as any).linkedin_url || "").trim() || null,
+            OtherDomains: companyForUpdate.otherDomains,
+            Industry:
+              selectedIndustryForEdit?.name ||
+              (companyForUpdate as any).industry ||
+              companyForUpdate.data?.company_overview?.industry_type ||
+              null,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to update company");
+      }
+
+      const linkedinUrlEdit = ((companyForUpdate as any).linkedin_url || "").trim();
+      if (linkedinUrlEdit) {
+        try {
+          const encodedLinkedinEdit = encodeURIComponent(linkedinUrlEdit);
+          const domainResponseEdit = await fetch(
+            `${GoLang_API_BASE_URL}/0F3A1C2D?x-client=saleslife&linkedin=${encodedLinkedinEdit}`,
+            {
+              method: "GET",
+              headers: {
+                accept: "application/json",
+                authToken: localStorage.getItem("authToken") || "",
+              },
+            }
+          );
+          if (domainResponseEdit.ok) {
+            const domainDataEdit = await domainResponseEdit.json();
+            console.log(
+              "[CompanyListSimple] LinkedIn domain API response (edit):",
+              domainDataEdit
+            );
+          } else {
+            console.warn(
+              "[CompanyListSimple] LinkedIn domain API failed (edit):",
+              domainResponseEdit.status
+            );
+          }
+        } catch (domainErrorEdit) {
+          console.error(
+            "[CompanyListSimple] Error calling LinkedIn domain API (edit):",
+            domainErrorEdit
+          );
+        }
+      }
+
+      await trackEvent({
+        page: "Company",
+        element: "CompanyUpdated",
+        pageAction: "Edited",
+        companyName: trimmedName,
+        companyId: companyForUpdate.id,
+      });
+
+      toast({
+        title: "Success",
+        description: `Company "${trimmedName}" updated successfully`,
+        variant: "default",
+      });
+
+      try {
+        const updatedCompany: Company = {
+          ...companyForUpdate,
+          modifiedDate: new Date().toISOString(),
+        };
+        await updateCompanyInCache(updatedCompany);
+        console.log("[CompanyListSimple] Updated company in cache");
+      } catch (cacheError) {
+        console.error(
+          "[CompanyListSimple] Failed to update company in cache:",
+          cacheError
+        );
+      }
+
+      setEditCompanyErrors({});
+      setShowEditModal(false);
+      setSelectedCompanyForAction(null);
+      if (refreshCompanies) await refreshCompanies(1, true);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "An error occurred";
+      setError(message);
+      toast({
+        title: "Error",
+        description: "Failed to update company. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -768,7 +1036,7 @@ export default function CompanyListSimple({
       )}
     >
       <div className="p-4 flex justify-between items-center">
-        <h2 className="text-xl font-semibold">Companies</h2>
+        <h2 className="text-[20px] font-semibold">Companies</h2>
         <div className="flex gap-2">
           <button
             ref={sortButtonRef}
@@ -803,6 +1071,7 @@ export default function CompanyListSimple({
               // Reset industry selection for Add Company modal
               setSelectedIndustryForAdd(null);
               setIndustrySearchAdd("");
+              setError(null);
 
               setShowAddModal(true);
             }}
@@ -817,7 +1086,7 @@ export default function CompanyListSimple({
       {showSorting && (
         <div ref={sortDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">Sort by:</div>
+            <div className="text-xs font-medium">Sort by:</div>
             <button
               onClick={() => setShowSorting(false)}
               className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
@@ -863,7 +1132,7 @@ export default function CompanyListSimple({
       {showFilters && (
         <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-sm font-medium">
+            <div className="text-xs font-medium">
               Filter by Industry ({industries.length} available)
             </div>
             <button
@@ -1141,7 +1410,7 @@ export default function CompanyListSimple({
           >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Add New Company</h3>
+                <h3 className="text-xs font-semibold">Add New Company</h3>
                 <button
                   onClick={() => setShowAddModal(false)}
                   className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -1159,7 +1428,7 @@ export default function CompanyListSimple({
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Company Name
+                      Company Name *
                     </label>
                     <input
                       type="text"
@@ -1174,7 +1443,7 @@ export default function CompanyListSimple({
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Website
+                      Website *
                     </label>
                     <input
                       type="text"
@@ -1234,7 +1503,7 @@ export default function CompanyListSimple({
                     </label>
                     <Popover
                       open={industryPopoverAddOpen}
-                      onOpenChange={(open) => {
+                      onOpenChange={(open: boolean) => {
                         setIndustryPopoverAddOpen(open);
                         if (open) {
                           setIndustrySearchAdd("");
@@ -1366,7 +1635,7 @@ export default function CompanyListSimple({
           >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Edit Company</h3>
+                <h3 className="text-xs font-semibold">Edit Company</h3>
                 <button
                   onClick={() => {
                     setShowEditModal(false);
@@ -1502,7 +1771,7 @@ export default function CompanyListSimple({
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Company Name
+                      Company Name *
                     </label>
                     <input
                       type="text"
@@ -1520,7 +1789,7 @@ export default function CompanyListSimple({
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Website
+                      Website *
                     </label>
                     <input
                       type="text"
@@ -1558,7 +1827,7 @@ export default function CompanyListSimple({
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-1">
-                      Other Domains
+                      Other Domains (Optional)
                     </label>
                     <input
                       type="text"
@@ -1580,15 +1849,10 @@ export default function CompanyListSimple({
                     </label>
                     <Popover
                       open={industryPopoverEditOpen}
-                      onOpenChange={(open) => {
+                      onOpenChange={(open: boolean) => {
                         setIndustryPopoverEditOpen(open);
                         if (open) {
-                          setIndustrySearchEdit(
-                            (selectedCompanyForAction as any).industry ||
-                            selectedCompanyForAction.data?.company_overview
-                              ?.industry_type ||
-                            ""
-                          );
+                          setIndustrySearchEdit("");
                           setFilteredIndustriesEdit(industries);
                         }
                       }}
@@ -1600,27 +1864,22 @@ export default function CompanyListSimple({
                           className={cn(
                             "w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 flex items-center justify-between",
                             !selectedIndustryForEdit &&
-                            !(selectedCompanyForAction as any).industry &&
-                            !selectedCompanyForAction.data?.company_overview
-                              ?.industry_type &&
-                            "text-muted-foreground"
+                              !(selectedCompanyForAction as any).industry &&
+                              !selectedCompanyForAction.data?.company_overview?.industry_type &&
+                              "text-muted-foreground"
                           )}
                         >
                           <div className="flex items-center gap-2 truncate">
                             {selectedIndustryForEdit
                               ? selectedIndustryForEdit.name
                               : (selectedCompanyForAction as any).industry ||
-                              selectedCompanyForAction.data?.company_overview
-                                ?.industry_type ||
-                              "Select industry..."}
+                                selectedCompanyForAction.data?.company_overview?.industry_type ||
+                                "Select industry..."}
                           </div>
                           <ChevronsUpDown className="h-4 w-4 opacity-50" />
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent
-                        className="w-full p-0 z-[10000]"
-                        align="start"
-                      >
+                      <PopoverContent className="w-full p-0 z-[10000]" align="start">
                         <Command className="w-full">
                           <CommandInput
                             placeholder="Search industries..."
@@ -1660,19 +1919,14 @@ export default function CompanyListSimple({
                                 <CommandItem
                                   key={industry.id}
                                   value={industry.name}
-                                  onSelect={() =>
-                                    handleSelectIndustryEdit(industry)
-                                  }
+                                  onSelect={() => handleSelectIndustryEdit(industry)}
                                   className="cursor-pointer"
                                 >
                                   <Check
                                     className={cn(
                                       "mr-2 h-4 w-4",
-                                      selectedIndustryForEdit?.id ===
-                                        industry.id ||
-                                        selectedCompanyForAction.data
-                                          ?.company_overview?.industry_type ===
-                                        industry.name
+                                      selectedIndustryForEdit?.id === industry.id ||
+                                        selectedCompanyForAction.data?.company_overview?.industry_type === industry.name
                                         ? "opacity-100"
                                         : "opacity-0"
                                     )}
@@ -1731,7 +1985,7 @@ export default function CompanyListSimple({
           >
             <div className="bg-teams rounded-lg w-[384px] max-w-[800px] p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Delete Company</h3>
+                <h3 className="text-xs font-semibold">Delete Company</h3>
                 <button
                   onClick={() => {
                     setShowDeleteConfirm(false);
@@ -1748,7 +2002,7 @@ export default function CompanyListSimple({
                   {error}
                 </div>
               )}
-              <p className="text-sm mb-6">
+              <p className="text-xs mb-6">
                 Are you sure you want to delete{" "}
                 <strong>{selectedCompanyForAction.name}</strong>? This action
                 cannot be undone.
@@ -1854,3 +2108,4 @@ export default function CompanyListSimple({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
-import { UserPlus, Building2, Users, ChevronsUpDown, Check } from 'lucide-react';
+import { UserPlus, Building2, Users, ChevronsUpDown, Check, Search } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Person, OrgChartPosition, NewPersonData } from './types';
@@ -235,7 +235,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
             <div className="flex items-center gap-3 p-4 bg-primary/10 rounded-lg border border-primary/20">
               <Building2 className="w-5 h-5 text-primary" />
               <div>
-                <p className="text-sm font-medium text-foreground">{mode === 'edit' ? 'Editing Person' : 'Adding to Organization'}</p>
+                <p className="text-xs font-medium text-foreground">{mode === 'edit' ? 'Editing Person' : 'Adding to Organization'}</p>
                 <p className="text-xs text-muted-foreground">
                   {mode === 'edit' ? 'Update the details of this person in the organization' : 'This person will be added to the current organizational structure'}
                 </p>
@@ -297,13 +297,30 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
               <Label htmlFor="linkedInUrl" className="text-foreground">
                 LinkedIn Profile (Optional)
               </Label>
-              <Input
-                id="linkedInUrl"
-                placeholder="https://linkedin.com/in/username"
-                value={formData.linkedInUrl}
-                onChange={(e) => handleInputChange('linkedInUrl', e.target.value)}
-                className={`teams-input ${errors.linkedInUrl ? 'border-destructive' : ''}`}
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  id="linkedInUrl"
+                  placeholder="https://linkedin.com/in/username"
+                  value={formData.linkedInUrl}
+                  onChange={(e) => handleInputChange('linkedInUrl', e.target.value)}
+                  className={`teams-input flex-1 ${errors.linkedInUrl ? 'border-destructive' : ''}`}
+                />
+                <button
+                  type="button"
+                  title="Search LinkedIn"
+                  onClick={() => {
+                    const name = formData.fullName?.includes('@') ? formData.fullName.split('@')[0] : formData.fullName;
+                    const domain = formData.email?.includes('@') ? formData.email.split('@')[1] : '';
+                    const keywords = [name, domain].filter(Boolean).join(' ');
+                    if (keywords.trim()) {
+                      window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
+                    }
+                  }}
+                  className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md border border-input bg-teams-input hover:bg-primary hover:text-white text-foreground teams-transition"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
               {errors.linkedInUrl && (
                 <p className="text-xs text-destructive">{errors.linkedInUrl}</p>
               )}
@@ -374,7 +391,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               }}
                               className="ml-1 text-muted-foreground hover:text-destructive"
                             >
-                              ×
+                              Ã—
                             </button>
                           </Badge>
                         );
@@ -433,7 +450,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               />
                               <div className="flex flex-col">
                                 <span className="font-medium">None (Top-level)</span>
-                                <span className="text-xs text-muted-foreground">No manager — add at root level</span>
+                                <span className="text-xs text-muted-foreground">No manager â€” add at root level</span>
                               </div>
                             </div>
                           </CommandItem>

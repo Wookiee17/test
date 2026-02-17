@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { Mail, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
@@ -112,7 +112,7 @@ function getEmailPreview(email: RawEmail): string | null {
     if (messageOnly) {
       const maxMessageLength = 220;
       if (messageOnly.length <= maxMessageLength) return messageOnly;
-      return messageOnly.slice(0, maxMessageLength).trimEnd() + "…";
+      return messageOnly.slice(0, maxMessageLength).trimEnd() + "â€¦";
     }
   }
 
@@ -121,7 +121,7 @@ function getEmailPreview(email: RawEmail): string | null {
   const maxLength = 220;
   if (normalized.length <= maxLength) return normalized;
 
-  return normalized.slice(0, maxLength).trimEnd() + "…";
+  return normalized.slice(0, maxLength).trimEnd() + "â€¦";
 }
 
 function getEmailDate(email: RawEmail): string | null {
@@ -155,7 +155,7 @@ function getEmailDate(email: RawEmail): string | null {
     hour12: true,
   });
 
-  return `${datePart} · ${timePart}`;
+  return `${datePart} Â· ${timePart}`;
 }
 
 function getEmailProviderIconUrl(email: RawEmail): string | null {
@@ -322,7 +322,7 @@ export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-semibold flex items-center gap-2 text-teams-foreground">
+        <h2 className="text-xs font-semibold flex items-center gap-2 text-teams-foreground">
           <Mail className="w-5 h-5 text-teams-primary" />
           <span>Emails</span>
         </h2>
@@ -336,10 +336,10 @@ export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
         </div>
       )}
 
-      {!loading && error && <div className="text-sm text-red-500 py-3">{error}</div>}
+      {!loading && error && <div className="text-xs text-red-500 py-3">{error}</div>}
 
       {!loading && !error && !hasEmails && (
-        <div className="text-sm text-teams-foreground-muted py-3">
+        <div className="text-xs text-teams-foreground-muted py-3">
           {domain ? "No emails found for this company yet." : "No company domain available."}
         </div>
       )}
@@ -462,3 +462,4 @@ export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
     </div>
   );
 }
+

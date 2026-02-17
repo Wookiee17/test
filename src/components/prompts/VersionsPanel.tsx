@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+﻿import { cn } from "@/lib/utils";
 import { GitBranch, Check } from "lucide-react";
 import type { PromptVersion } from "./PromptsPageView";
 
@@ -15,7 +15,7 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
             <div className="p-4 border-b border-teams-divider shrink-0 bg-gradient-to-r from-teams-hover/30 to-transparent">
                 <div className="flex items-center gap-2">
                     <GitBranch className="w-4 h-4 text-foreground" />
-                    <h2 className="text-sm font-bold text-foreground">Versions</h2>
+                    <h2 className="font-bold text-foreground">Versions</h2>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">Click to load version</p>
             </div>
@@ -60,7 +60,7 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
                                 </div>
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                     <span className="font-medium">{version.author}</span>
-                                    <span>•</span>
+                                    <span>â€¢</span>
                                     <span>{version.displayTimestamp || version.timestamp}</span>
                                 </div>
                             </div>
@@ -77,3 +77,4 @@ export function VersionsPanel({ versions, selectedVersion, onVersionSelect }: Ve
 }
 
 export default VersionsPanel;
+

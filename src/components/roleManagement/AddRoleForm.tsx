@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { X, Loader2, Check } from "lucide-react";
 import { FeatureWithPermission, PermissionModel } from "../../types";
 import { cn } from "@/lib/utils";
@@ -274,7 +274,7 @@ export default function AddRoleForm({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-background w-full max-w-3xl rounded-lg shadow-lg max-h-[90vh] overflow-hidden">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="font-semibold text-foreground">
             Add New Role
           </h2>
           <button
@@ -362,7 +362,7 @@ export default function AddRoleForm({
                     className="rounded border-input"
                     disabled={isLoading}
                   />
-                  <span className="text-sm font-medium text-foreground">Select All Permissions</span>
+                  <span className="text-xs font-medium text-foreground">Select All Permissions</span>
                 </label>
               </div>
               <div className="space-y-6">
@@ -372,7 +372,7 @@ export default function AddRoleForm({
                     className="bg-teams-input p-4 rounded-md"
                   >
                     <div className="flex justify-between items-center mb-2">
-                      <h4 className="text-sm font-medium text-foreground">
+                      <h4 className="text-xs font-medium text-foreground">
                         {feature.featureName}
                       </h4>
                       <label className="flex items-center space-x-2 bg-teams-hover px-2 py-1 rounded-md cursor-pointer">
@@ -419,7 +419,7 @@ export default function AddRoleForm({
                                 className="rounded border-input"
                                 disabled={isLoading || isAskViviFeature}
                               />
-                              <span className="text-sm text-foreground">
+                              <span className="text-xs text-foreground">
                                 {permission.permissionName}
                                 {isAskViviFeature && ' (Required)'}
                               </span>
@@ -468,3 +468,4 @@ export default function AddRoleForm({
     </div>
   );
 }
+
