@@ -83,13 +83,15 @@ export default function ContactDMsCard({
     async function fetchOutreach() {
       if (!contactId) return;
       
+      // Don't fetch if we already have data (prevents infinite loop)
+      if (items !== undefined) return;
+      
       // Don't fetch if APIs have failed globally
       if (apisHaveFailed) {
         return;
       }
       
       setError(null);
-      setItems(undefined);
       
       // Set a timeout to prevent infinite loading
       timeoutId = setTimeout(() => {
@@ -154,7 +156,7 @@ export default function ContactDMsCard({
       abort = true;
       clearTimeout(timeoutId);
     };
-  }, [contactId, onLoadingComplete, onLoadingError, apisHaveFailed]);
+  }, [contactId, items, onLoadingComplete, onLoadingError, apisHaveFailed]);
 
   const empty = useMemo(() => items && items.length === 0, [items]);
 
