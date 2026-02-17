@@ -1757,25 +1757,19 @@ export default function ContactTabularView({
         loadingTime: dmsLoadingState ? Date.now() - dmsLoadingState.startTime : 0
       });
       
-      // Hide skeleton completely - only show actual card when data arrives
-      if (hasData) {
-        console.log('Showing DMs actual card - has data');
-        outreachCards.push(
-          <ContactDMsCard
-            key="contact-dms"
-            contactId={selectedContactId || contactData?.data?.id || ""}
-            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-            loadingState={dmsLoadingState}
-            apisHaveFailed={apisHaveFailed}
-            onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
-            onLoadingError={(error) => failCardLoading(dmsCardId, error)}
-          />
-        );
-      }
-      // Hide everything else - no skeleton, no error states
-      else {
-        console.log('DMs card - no data yet, hiding completely');
-      }
+      // Always show DMs card when LinkedIn URL is available
+      console.log('Showing DMs card - hasData:', hasData);
+      outreachCards.push(
+        <ContactDMsCard
+          key="contact-dms"
+          contactId={selectedContactId || contactData?.data?.id || ""}
+          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+          loadingState={dmsLoadingState}
+          apisHaveFailed={apisHaveFailed}
+          onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
+          onLoadingError={(error) => failCardLoading(dmsCardId, error)}
+        />
+      );
     }
 
     // Email, email personalization, and past meetings cards
@@ -2325,13 +2319,11 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
-              {/* DMs card for new contacts (only if LinkedIn URL exists and APIs haven't failed and has data) */}
+              {/* DMs card for new contacts (only if LinkedIn URL exists) */}
               {activeTab === "prospecting intelligence" &&
                 contactCards.some((card) => card.name === "DMs") &&
                 selectedContactId &&
-                (defaultContactData.linkedin_url || linkedinFromList) &&
-                !apisHaveFailed &&
-                cardDataAvailability['dms'] && (
+                (defaultContactData.linkedin_url || linkedinFromList) && (
                   <div className="mb-4">
                     <ContactDMsCard
                       contactId={selectedContactId}
