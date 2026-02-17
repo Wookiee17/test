@@ -6,6 +6,7 @@ import { useTimezoneCheck } from "@/hooks/useTimezoneCheck";
 import { TimezoneUpdateModal } from "@/components/common/TimezoneUpdateModal";
 import OrgChartPopup from "@/components/OrgChartPopup";
 import { COLORS } from "@/lib/colors";
+import * as webSocketService from "@/services/webSocketService";
 import {
   initDB,
   getContact,
@@ -678,6 +679,60 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     };
     init();
   }, [navigate]);
+
+  // WebSocket connection for real-time contact updates
+  useEffect(() => {
+    const userId = localStorage.getItem("userId");
+    
+    if (!userId) {
+      console.warn("[Dashboard] No userId found, skipping WebSocket connection");
+      return;
+    }
+
+    console.log("[Dashboard] Starting WebSocket connection for userId:", userId);
+    
+    // Start WebSocket connection
+    webSocketService.startConnection(userId);
+
+    // Handle contact updates from WebSocket
+    const handleContactUpdated = (updatedContact: Contact) => {
+      console.log("[Dashboard] ContactUpdated event received:", updatedContact);
+      
+      // Update the contact in the contacts list
+      setContacts((prevContacts) => {
+        const existingIndex = prevContacts.findIndex((c) => c.id === updatedContact.id);
+        
+        if (existingIndex !== -1) {
+          // Update existing contact
+          const newContacts = [...prevContacts];
+          newContacts[existingIndex] = { ...newContacts[existingIndex], ...updatedContact };
+          console.log("[Dashboard] Updated existing contact in list:", updatedContact.id);
+          return newContacts;
+        } else {
+          // Add new contact to the beginning of the list
+          console.log("[Dashboard] Added new contact to list:", updatedContact.id);
+          return [updatedContact, ...prevContacts];
+        }
+      });
+
+      // If this is the currently selected contact, refresh the detail view
+      if (selectedContactId === updatedContact.id) {
+        console.log("[Dashboard] Refreshing selected contact detail view");
+        // Trigger a refresh of the contact detail view
+        // The ContactTabularView will automatically refetch when it detects the update
+      }
+    };
+
+    // Subscribe to contact updates
+    webSocketService.onContactUpdated(handleContactUpdated);
+
+    // Cleanup on unmount
+    return () => {
+      console.log("[Dashboard] Cleaning up WebSocket connection");
+      webSocketService.offContactUpdated(handleContactUpdated);
+      webSocketService.stopConnection();
+    };
+  }, [selectedContactId]);
 
   useEffect(() => {
     // Track dashboard page view
@@ -5458,6 +5513,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Filter to only active contacts
         const activeContacts = contactsArray.filter((c) => c?.isActive === true);
 
+        // Debug: Log first contact to see data structure
+        if (activeContacts.length > 0) {
+          console.log('[fetchContactsByStage] Sample contact data:', {
+            firstName: activeContacts[0].firstName,
+            lastName: activeContacts[0].lastName,
+            outreachCooldown: activeContacts[0].outreachCooldown,
+            OutreachCooldown: (activeContacts[0] as any).OutreachCooldown,
+            allKeys: Object.keys(activeContacts[0])
+          });
+        }
+
         // Update state
         setContacts((prev) => {
           if (isInitialLoad || pageNum === 1) {
@@ -6692,6 +6758,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           const activeContacts = contactsArray.filter((c) => c?.isActive === true);
           console.log(`Dashboard - Processed ${activeContacts.length} active contacts when clearing search`);
 
+          // Debug: Check if outreachCooldown is present
+          if (activeContacts.length > 0) {
+            console.log('[D19EDEBA] Sample contact data:', {
+              firstName: activeContacts[0].firstName,
+              lastName: activeContacts[0].lastName,
+              outreachCooldown: activeContacts[0].outreachCooldown,
+              allKeys: Object.keys(activeContacts[0])
+            });
+          }
 
           // Update state with results
           setContacts(activeContacts);

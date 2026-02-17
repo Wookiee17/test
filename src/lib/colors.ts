@@ -62,9 +62,13 @@ export const COLORS = {
 
   // Outreach priority colors (legacy mapping for compatibility)
   OUTREACH: {
-    FUTURE: STATUS_COLORS.SUCCESS,      // Green - Due date in future
-    TODAY: STATUS_COLORS.WARNING,       // Yellow - Due date is today
-    OVERDUE: STATUS_COLORS.ERROR,       // Red - Due date in past
+    future: STATUS_COLORS.SUCCESS,      // Green - Due date in future
+    today: STATUS_COLORS.WARNING,       // Yellow - Due date is today
+    overdue: STATUS_COLORS.ERROR,       // Red - Due date in past
+    // Legacy uppercase keys for backward compatibility
+    FUTURE: STATUS_COLORS.SUCCESS,
+    TODAY: STATUS_COLORS.WARNING,
+    OVERDUE: STATUS_COLORS.ERROR,
   },
 
   // File/Upload status colors
