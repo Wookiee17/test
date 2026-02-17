@@ -959,28 +959,57 @@ export default function ContactListSimple({
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
                       {(() => {
-                        const cooldown = getOutreachCooldownFromContact(contact);
-                        const priorityColor = getOutreachPriorityColor(cooldown);
-                        // Only show the LinkedIn icon if: has linkedin AND cooldown is due today or past (priorityColor exists)
-                        if (contact.linkedin && priorityColor) {
+                        // If stage filter is active, show the corresponding color for all contacts
+                        let priorityColor: string | null = null;
+                        let statusTitle = '';
+                        
+                        if (selectedStageFilter) {
+                          // Use the stage filter to determine color
+                          if (selectedStageFilter === 'green') {
+                            priorityColor = COLORS.STATUS.SUCCESS;
+                            statusTitle = 'Future';
+                          } else if (selectedStageFilter === 'yellow') {
+                            priorityColor = COLORS.STATUS.WARNING;
+                            statusTitle = 'Due Today';
+                          } else if (selectedStageFilter === 'red') {
+                            priorityColor = COLORS.STATUS.ERROR;
+                            statusTitle = 'Overdue';
+                          }
+                        } else {
+                          // No stage filter active, use contact's outreach cooldown
+                          const cooldown = getOutreachCooldownFromContact(contact);
+                          priorityColor = getOutreachPriorityColor(cooldown);
+                          statusTitle = priorityColor === COLORS.STATUS.ERROR ? 'Overdue' :
+                                       priorityColor === COLORS.STATUS.WARNING ? 'Due Today' :
+                                       'Future';
+                        }
+                        
+                        // Show status indicator if there's a priority color
+                        if (priorityColor) {
                           return (
-                            <div className="relative flex-shrink-0">
-                              <Linkedin className="w-4 h-4 text-blue-600" />
-                              <div
-                                className={cn(
-                                  "absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white",
-                                  priorityColor === '#F59E0B' ? "animate-pulse" : ""
-                                )}
-                                style={{
-                                  backgroundColor: priorityColor,
-                                  boxShadow: priorityColor === '#F59E0B'
-                                    ? '0 0 0 1px #ffffff, 0 0 6px 1.5px rgba(245, 158, 11, 0.85)'
-                                    : undefined
-                                }}
-                              />
-                            </div>
+                            <div
+                              className={cn(
+                                "w-2.5 h-2.5 rounded-full flex-shrink-0",
+                                priorityColor === COLORS.STATUS.WARNING ? "animate-pulse" : ""
+                              )}
+                              style={{
+                                backgroundColor: priorityColor,
+                                boxShadow: priorityColor === COLORS.STATUS.WARNING
+                                  ? '0 0 0 1px #ffffff, 0 0 6px 1.5px rgba(245, 158, 11, 0.85)'
+                                  : undefined
+                              }}
+                              title={statusTitle}
+                            />
                           );
                         }
+                        
+                        // Show LinkedIn icon separately if available
+                        if (contact.linkedin) {
+                          return (
+                            <Linkedin className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                          );
+                        }
+                        
                         return null;
                       })()}
                     </div>
