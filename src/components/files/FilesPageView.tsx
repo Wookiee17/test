@@ -508,6 +508,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     const totalPages = Math.ceil(totalCount / limit);
 
     return (
+        <>
         <div className="flex flex-col h-full w-full bg-teams">
             {/* Header */}
             <div className="px-6 py-4 flex justify-between items-center border-b border-teams-divider">
@@ -908,7 +909,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                     </div>
                 </DialogContent>
             </Dialog>
-        </div >
+        </>
     );
 }
 
