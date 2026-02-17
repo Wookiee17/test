@@ -83,18 +83,15 @@ export default function ContactDMsCard({
     async function fetchOutreach() {
       if (!contactId) return;
       
+      // Don't fetch if we already have data (prevents infinite loop)
+      if (items !== undefined) return;
+      
       // Don't fetch if APIs have failed globally
       if (apisHaveFailed) {
         return;
       }
       
-      // Only fetch if loading state is 'loading'
-      if (loadingState?.status !== 'loading') {
-        return;
-      }
-      
       setError(null);
-      setItems(undefined);
       
       // Set a timeout to prevent infinite loading
       timeoutId = setTimeout(() => {
@@ -159,7 +156,7 @@ export default function ContactDMsCard({
       abort = true;
       clearTimeout(timeoutId);
     };
-  }, [contactId, loadingState?.status, onLoadingComplete, onLoadingError, apisHaveFailed]);
+  }, [contactId, items, onLoadingComplete, onLoadingError, apisHaveFailed]);
 
   const empty = useMemo(() => items && items.length === 0, [items]);
 
@@ -267,7 +264,7 @@ export default function ContactDMsCard({
       <div className="space-y-4 mb-4">
         <div ref={listRef} className="max-h-80 overflow-y-auto space-y-4 pr-2">
           {items === undefined && !error && (
-            <div className="text-xs text-muted-foreground text-center py-4">Loading messagesâ€¦</div>
+            <div className="text-xs text-muted-foreground text-center py-4">Loading messages...</div>
           )}
 
           {error && (

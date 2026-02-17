@@ -820,6 +820,8 @@ export type Contact = {
   modifiedDate: string;
 };
 
+export type WebSocketConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
+
 export type Company = {
   id: string; // Guid as string
   name: string; // Mandatory
