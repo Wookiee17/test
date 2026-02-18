@@ -9086,6 +9086,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      contacts: contacts,
                     }}
                   />
                 </div>
@@ -9096,6 +9097,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       key={`contact-detail-${selectedContactId}`}
                       contactId={selectedContactId}
                       linkedInUrl={contactApiResponse?.data?.linkedin_url || ""}
+                      contacts={contacts}
                     />
                   )}
               </>

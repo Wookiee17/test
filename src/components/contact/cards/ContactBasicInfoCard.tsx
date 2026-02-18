@@ -16,15 +16,11 @@ import {
 import { toTitleCase } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 import React, { useMemo } from "react";
-import { COLORS, getOutreachPriorityColor as getColorFromCooldown, WEATHER_COLORS } from "@/lib/colors";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
   outreachCooldown?: string; // ISO date string from OutreachTask.FollowUpOn
 }
-
-// Use centralized color function from @/lib/colors
-const getOutreachPriorityColor = getColorFromCooldown;
 
 function getWeatherIcon(icon?: string) {
   switch ((icon || "").toLowerCase()) {
@@ -63,8 +59,6 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
     const separator = profilePic.includes("?") ? "&" : "?";
     return `${profilePic}${separator}cb=${cacheKey}`;
   }, [profilePic]);
-  const priorityColor = getOutreachPriorityColor(outreachCooldown);
-
   const currentPlace = Array.isArray(contactData.place_list)
     ? contactData.place_list.find((place) => place.is_current)
     : undefined;
@@ -120,14 +114,21 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
               <p className="text-xs">
                 {toTitleCase(contactData.display_name)}
               </p>
-              {contactData.linkedin_url && priorityColor && (
-                <div className="relative flex-shrink-0" title="Outreach due">
+              {contactData.linkedin_url && (
+                <button
+                  type="button"
+                  className="p-1 rounded hover:bg-blue-50 focus:outline-none focus:ring-1 focus:ring-blue-200"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const linkedinUrl = contactData.linkedin_url?.startsWith("http")
+                      ? contactData.linkedin_url
+                      : `https://linkedin.com/in/${contactData.linkedin_url?.replace(/^\/+/g, "")}`;
+                    window.open(linkedinUrl, "_blank", "noopener,noreferrer");
+                  }}
+                  title="View LinkedIn profile"
+                >
                   <Linkedin className="w-4 h-4 text-blue-600" />
-                  <div
-                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white"
-                    style={{ backgroundColor: priorityColor }}
-                  />
-                </div>
+                </button>
               )}
             </div>
           )}

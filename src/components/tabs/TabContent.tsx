@@ -68,6 +68,7 @@ interface TabContentProps {
     showContactDetailsPanel: boolean;
     isLoading: boolean;
     showOnlyPersonalIntelligence?: boolean;
+    contacts?: Contact[];
   };
 }
 
@@ -175,6 +176,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             email={typeof tab.data?.contactEmail === 'string' ? tab.data.contactEmail : ''}
             linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
             onCompanyClick={onCompanyClick}
+            contacts={contactData.contacts}
           />
         </div>
       );

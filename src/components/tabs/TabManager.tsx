@@ -47,6 +47,7 @@ interface ContactDataType {
   isContactListCollapsed: boolean;
   showContactDetailsPanel: boolean;
   isLoading: boolean;
+  contacts?: Contact[];
 }
 
 interface TabManagerProps {
@@ -602,13 +603,20 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     const storedLinkedinOverride = localStorage.getItem(linkedinOverrideKey) || '';
     const effectiveLinkedinUrl = (linkedinUrl || storedLinkedinOverride || '').trim();
 
+    const tabData = {
+      contactId,
+      contactName,
+      contactEmail,
+      linkedinUrl: effectiveLinkedinUrl || undefined
+    };
+
     if (existingTabIndex === -1) {
       // Create new tab
       const newTab: Tab = {
         id: contactTabId,
         title: contactName || `Contact ${contactId}`,
         type: "contact",
-        data: { contactId, contactName, contactEmail, linkedinUrl: effectiveLinkedinUrl || undefined },
+        data: tabData,
         icon: <Building2 size={16} />,
       };
       console.log("from tab manager contact tab: " + newTab.type);
@@ -616,54 +624,46 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       setTabs((prevTabs) => [...prevTabs, newTab]);
       setActiveTabId(contactTabId);
     } else {
-      // Activate existing tab
-      setActiveTabId(contactTabId);
-      // Ensure existing tab data picks up latest LinkedIn override
+      // Activate existing tab and update its data/title with the latest values
       setTabs((prevTabs) =>
         prevTabs.map((tab) =>
           tab.id === contactTabId
             ? {
-                ...tab,
-                data: {
-                  ...tab.data,
-                  linkedinUrl: effectiveLinkedinUrl || tab.data?.linkedinUrl,
-                },
-              }
+              ...tab,
+              title: contactName || tab.title,
+              data: { ...tab.data, ...tabData }
+            }
             : tab
         )
       );
+      setActiveTabId(contactTabId);
     }
 
-    // Load contact data if fetchContactData is available
-    if (fetchContactData) {
-      try {
-        console.log("TabManager: Loading contact data", {
-          contactId,
-          contactName,
-          contactEmail,
-          linkedinUrl,
-        });
-        // Create a Contact object with the available data
-        const contactObject: Contact = {
-          id: contactId,
-          // Split contact name into first and last name if possible
-          firstName: contactName.split(' ')[0] || '',
-          lastName: contactName.split(' ').slice(1).join(' ') || '',
-          displayName: contactName,
-          email: contactEmail || '',
-          designation: '',
-          linkedin: effectiveLinkedinUrl || '',
-          isActive: true,
-          userId: '',
-          orgId: '',
-          createdDate: new Date().toISOString(),
-          modifiedDate: new Date().toISOString()
-        };
-        console.log("TabManager: Contact object for fetchContactData", contactObject);
-        await fetchContactData(contactObject, false); // Pass true to refresh the data
-      } catch (error) {
-        console.error(`Error loading contact data:`, error);
-      }
+    if (!fetchContactData) {
+      return;
+    }
+
+    // Create a Contact object with the available data
+    const contactObject: Contact = {
+      id: contactId,
+      firstName: contactName.split(' ')[0] || '',
+      lastName: contactName.split(' ').slice(1).join(' ') || '',
+      displayName: contactName || '',
+      email: contactEmail || '',
+      designation: '',
+      linkedin: effectiveLinkedinUrl || '',
+      isActive: true,
+      userId: '',
+      orgId: '',
+      createdDate: new Date().toISOString(),
+      modifiedDate: new Date().toISOString()
+    };
+
+    try {
+      console.log("TabManager: Contact object for fetchContactData", contactObject);
+      await fetchContactData(contactObject, false); // Pass true to refresh the data
+    } catch (error) {
+      console.error(`Error loading contact data:`, error);
     }
   };
 

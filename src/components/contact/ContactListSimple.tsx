@@ -1,15 +1,17 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin, Mail, Video, MessageSquare, Calendar, MessageCircle } from "lucide-react";
+import type { ComponentType, SVGProps, MouseEvent as ReactMouseEvent, FocusEvent as ReactFocusEvent } from "react";
+import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
+import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
 import { GridLoader, SyncLoader } from "react-spinners";
-import { format, parseISO, compareDesc, formatDistanceToNow } from "date-fns";
+import { format, parseISO, compareDesc, formatDistanceToNow, differenceInHours } from "date-fns";
 import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated } from "@/lib/utils";
 import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -38,36 +40,67 @@ function getOutreachCooldownFromContact(contact: Partial<Contact> & { OutreachCo
   return contact?.outreachCooldown || contact?.OutreachCooldown || undefined;
 }
 
+type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote';
+const CHANNEL_ORDER: InteractionChannel[] = ['email', 'dm', 'voiceNote', 'videoNote', 'call', 'meeting'];
+const INTERACTION_PANEL_WIDTH = 320; // Tailwind w-80
+const INTERACTION_PANEL_BASE_HEIGHT = 56; // header + padding
+const INTERACTION_PANEL_ROW_HEIGHT = 28; // per interaction row
+const INTERACTION_PANEL_VERTICAL_OFFSET = 8;
+const VIEWPORT_SAFE_PADDING = 16;
+
+function getInteractionPanelPosition(triggerRect: DOMRect, panelHeight: number) {
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : INTERACTION_PANEL_WIDTH + VIEWPORT_SAFE_PADDING * 2;
+  const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : panelHeight + VIEWPORT_SAFE_PADDING * 2;
+
+  let x = triggerRect.right - INTERACTION_PANEL_WIDTH;
+  let y = triggerRect.bottom + INTERACTION_PANEL_VERTICAL_OFFSET;
+
+  if (x < VIEWPORT_SAFE_PADDING) {
+    x = VIEWPORT_SAFE_PADDING;
+  } else if (x + INTERACTION_PANEL_WIDTH > viewportWidth - VIEWPORT_SAFE_PADDING) {
+    x = viewportWidth - VIEWPORT_SAFE_PADDING - INTERACTION_PANEL_WIDTH;
+  }
+
+  if (y + panelHeight > viewportHeight - VIEWPORT_SAFE_PADDING) {
+    y = Math.max(VIEWPORT_SAFE_PADDING, triggerRect.top - INTERACTION_PANEL_VERTICAL_OFFSET - panelHeight);
+  }
+
+  return { x, y };
+}
+
 // Helper function to get interaction icon and color
-function getInteractionDetails(type: string): { icon: React.ReactNode; color: string; label: string } {
+function getInteractionDetails(type: string): { Icon: IconComponent; color: string; label: string } {
   const normalizedType = type.toLowerCase().replace(/\s+/g, '');
   switch (normalizedType) {
     case 'email':
-      return { icon: <Mail className="w-3.5 h-3.5" />, color: '#EF4444', label: 'Email' }; // Red
-    case 'video':
+      return { Icon: Mail20Regular, color: '#EF4444', label: 'Mail' };
     case 'videonote':
-      return { icon: <Video className="w-3.5 h-3.5" />, color: '#F59E0B', label: 'Video' }; // Yellow/Orange
-    case 'voice':
-    case 'voicemessage':
+      return { Icon: Video20Regular, color: '#F59E0B', label: 'Video Note' };
+    case 'video':
+      return { Icon: Video20Regular, color: '#F59E0B', label: 'Video' };
     case 'voicenote':
-      return { icon: <MessageSquare className="w-3.5 h-3.5" />, color: '#10B981', label: 'Voice' }; // Green
+    case 'voicemessage':
+      return { Icon: Mic20Regular, color: '#10B981', label: 'Voice Note' };
+    case 'voice':
+      return { Icon: Mic20Regular, color: '#10B981', label: 'Voice' };
     case 'meeting':
-      return { icon: <Calendar className="w-3.5 h-3.5" />, color: '#8B5CF6', label: 'Meeting' }; // Purple
+      return { Icon: CalendarLtr20Regular, color: '#8B5CF6', label: 'Meeting' };
     case 'dm':
     case 'directmessage':
-      return { icon: <MessageCircle className="w-3.5 h-3.5" />, color: '#06B6D4', label: 'DM' }; // Cyan
+      return { Icon: Chat20Regular, color: '#06B6D4', label: 'DM' };
     case 'call':
-      return { icon: <MessageCircle className="w-3.5 h-3.5" />, color: '#EC4899', label: 'Call' }; // Pink
+      return { Icon: Call20Regular, color: '#EC4899', label: 'Call' };
     default:
-      return { icon: <MessageSquare className="w-3.5 h-3.5" />, color: '#6B7280', label: type }; // Gray
+      return { Icon: Chat20Regular, color: '#6B7280', label: type };
   }
 }
 
 // Helper function to extract interactions from lastActivityTime
-function getContactInteractions(contact: Contact): Array<{ type: string; date: string | null; label: string }> {
+function getContactInteractions(contact: Contact): Array<{ type: string; date: string | null }> {
   if (!contact.lastActivityTime) return [];
   
-  const interactions: Array<{ type: string; date: string | null; label: string }> = [];
+  const interactions: Array<{ type: string; date: string | null }> = [];
   
   const activityMap: Record<string, string | null> = {
     email: contact.lastActivityTime.email,
@@ -80,12 +113,68 @@ function getContactInteractions(contact: Contact): Array<{ type: string; date: s
   
   for (const [type, date] of Object.entries(activityMap)) {
     if (date) {
-      const { label } = getInteractionDetails(type);
-      interactions.push({ type, date, label });
+      interactions.push({ type, date });
+    }
+  }
+
+  const lastType = contact.lastActivityTime.lastType;
+  const lastTime = contact.lastActivityTime.lastTime;
+  if (lastType && lastTime) {
+    const normalized = lastType.toLowerCase();
+    const exists = interactions.some(interaction => interaction.type.toLowerCase() === normalized && interaction.date === lastTime);
+    if (!exists) {
+      interactions.push({ type: lastType, date: lastTime });
     }
   }
   
   return interactions;
+}
+
+function getStageIndicator(contact: Contact, selectedStageFilter?: 'green' | 'yellow' | 'red' | null) {
+  let priorityColor: string | null = null;
+  let statusTitle = '';
+
+  if (selectedStageFilter) {
+    if (selectedStageFilter === 'green') {
+      priorityColor = COLORS.STATUS.SUCCESS;
+      statusTitle = 'Future';
+    } else if (selectedStageFilter === 'yellow') {
+      priorityColor = COLORS.STATUS.WARNING;
+      statusTitle = 'Due Today';
+    } else if (selectedStageFilter === 'red') {
+      priorityColor = COLORS.STATUS.ERROR;
+      statusTitle = 'Overdue';
+    }
+  } else {
+    const cooldown = getOutreachCooldownFromContact(contact);
+    priorityColor = getOutreachPriorityColor(cooldown);
+    statusTitle = priorityColor === COLORS.STATUS.ERROR ? 'Overdue'
+      : priorityColor === COLORS.STATUS.WARNING ? 'Due Today'
+      : 'Future';
+  }
+
+  return { color: priorityColor, title: statusTitle };
+}
+
+function getInteractionTimeInfo(dateString: string) {
+  const dateObj = new Date(dateString);
+  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true });
+  const hoursDifference = Math.abs(differenceInHours(new Date(), dateObj));
+  const showExactTime = hoursDifference < 24;
+  const exactLabel = showExactTime ? format(dateObj, 'hh:mm a') : format(dateObj, 'MMM d, yyyy');
+  return { relativeLabel, exactLabel, showExactTime };
+}
+
+function getChannelInteractions(contact: Contact): Array<{ type: InteractionChannel; date: string }> {
+  if (!contact.lastActivityTime) return [];
+  const entries: Array<{ type: InteractionChannel; date: string }> = [];
+  CHANNEL_ORDER.forEach((channel) => {
+    const timestamp = contact.lastActivityTime?.[channel];
+    if (timestamp) {
+      entries.push({ type: channel, date: timestamp });
+    }
+  });
+  return entries;
 }
 
 type SecondaryNavProps = {
@@ -180,8 +269,26 @@ export default function ContactListSimple({
   const [industrySearchEdit, setIndustrySearchEdit] = useState('');
   const [industryPopoverAddOpen, setIndustryPopoverAddOpen] = useState(false);
   const [industryPopoverEditOpen, setIndustryPopoverEditOpen] = useState(false);
+  const [hoveredInteractionId, setHoveredInteractionId] = useState<string | null>(null);
+  const [interactionPanelPosition, setInteractionPanelPosition] = useState<{ x: number; y: number } | null>(null);
   const [filteredIndustriesAdd, setFilteredIndustriesAdd] = useState<Industry[]>([]);
   const [filteredIndustriesEdit, setFilteredIndustriesEdit] = useState<Industry[]>([]);
+
+  const handleRealtimeContactUpdate = useCallback(async (updatedContact: Contact) => {
+    if (onContactUpdated) {
+      onContactUpdated(updatedContact);
+    }
+
+    if (refreshContacts) {
+      try {
+        await refreshContacts(1, true);
+      } catch (error) {
+        console.error("[ContactListSimple] Failed to refresh contacts after WebSocket update", error);
+      }
+    }
+  }, [onContactUpdated, refreshContacts]);
+
+  useWebSocket({ onContactUpdated: handleRealtimeContactUpdate });
 
   // Debug logging for industries state
   useEffect(() => {
@@ -1009,7 +1116,19 @@ export default function ContactListSimple({
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
                       {contact.linkedin && (
-                        <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const linkedinUrl = contact.linkedin.startsWith('http') 
+                              ? contact.linkedin 
+                              : `https://linkedin.com/in/${contact.linkedin}`;
+                            window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
+                          }}
+                          className="p-0.5 rounded hover:bg-blue-50 transition-colors"
+                          title="View LinkedIn profile"
+                        >
+                          <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                        </button>
                       )}
                     </div>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1069,57 +1188,127 @@ export default function ContactListSimple({
                   {/* Interaction Indicators */}
                   <div className="mt-2 flex items-center gap-2">
                     {(() => {
+                      const stageIndicator = getStageIndicator(contact, selectedStageFilter);
                       const interactions = getContactInteractions(contact);
-                      if (interactions.length === 0) return null;
-                      
-                      // Get the latest interaction
-                      const latestInteraction = interactions.sort((a, b) => 
-                        new Date(b.date!).getTime() - new Date(a.date!).getTime()
-                      )[0];
-                      
-                      if (!latestInteraction || !latestInteraction.date) return null;
-                      
-                      const { icon, color, label } = getInteractionDetails(latestInteraction.type);
-                      const daysAgo = formatDistanceToNow(new Date(latestInteraction.date), { addSuffix: true });
-                      
+                      const sortedInteractions = [...interactions].sort((a, b) =>
+                        new Date(b.date ?? 0).getTime() - new Date(a.date ?? 0).getTime()
+                      );
+                      const channelInteractions = getChannelInteractions(contact);
+                      const hasChannelData = channelInteractions.length > 0;
+
+                      const latestInteraction = sortedInteractions[0];
+
+                      if (!latestInteraction || !latestInteraction.date) {
+                        return stageIndicator.color ? (
+                          <div
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: stageIndicator.color }}
+                            title={stageIndicator.title}
+                          />
+                        ) : null;
+                      }
+
+                      const { Icon: LatestIcon, color, label } = getInteractionDetails(latestInteraction.type);
+                      const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.date);
+                      const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
+                      const latestColor = stageIndicator.color ?? color;
+
+                      const stageDot = stageIndicator.color ? (
+                        <div
+                          className="w-3 h-3 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: stageIndicator.color }}
+                        />
+                      ) : null;
+
+                      if (!hasChannelData) {
+                        return (
+                          <div className="flex items-center gap-2">
+                            {stageDot}
+                            <span className="text-xs text-muted-foreground">No interactions recorded yet</span>
+                          </div>
+                        );
+                      }
+
+                      const showPanel = hoveredInteractionId === contact.id;
+                      const panelHeight = INTERACTION_PANEL_BASE_HEIGHT + channelInteractions.length * INTERACTION_PANEL_ROW_HEIGHT;
+                      const handleHoverStart = (event: ReactMouseEvent<HTMLDivElement> | ReactFocusEvent<HTMLDivElement>) => {
+                        if (hasChannelData) {
+                          const rect = event.currentTarget.getBoundingClientRect();
+                          const position = getInteractionPanelPosition(rect, panelHeight);
+                          setInteractionPanelPosition(position);
+                          setHoveredInteractionId(contact.id);
+                        }
+                      };
+                      const handleHoverEnd = () => {
+                        if (hoveredInteractionId === contact.id) {
+                          setHoveredInteractionId(null);
+                          setInteractionPanelPosition(null);
+                        }
+                      };
+
                       return (
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <button
-                              className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-teams-hover transition-colors cursor-help"
-                              title={`Latest: ${label} ${daysAgo}`}
+                        <div
+                          className="relative inline-flex items-center gap-2"
+                          onMouseEnter={handleHoverStart}
+                          onMouseLeave={handleHoverEnd}
+                          onFocus={handleHoverStart}
+                          onBlur={handleHoverEnd}
+                          tabIndex={0}
+                          role="group"
+                          style={{ overflow: 'visible' }}
+                        >
+                          {stageDot}
+                          <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-transparent">
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <LatestIcon primaryFill={latestColor} className="w-4 h-4" aria-hidden="true" />
+                              <span className="sr-only">{label}</span>
+                            </span>
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">{relativeLabel}</span>
+                          </div>
+                          {showPanel && interactionPanelPosition && (
+                            <div
+                              className="rounded-lg border border-teams-border bg-teams shadow-xl p-3"
+                              role="dialog"
+                              aria-label={`Interaction history for ${contact.displayName}`}
+                              style={{
+                                position: 'fixed',
+                                left: interactionPanelPosition.x,
+                                top: interactionPanelPosition.y,
+                                width: INTERACTION_PANEL_WIDTH,
+                                maxWidth: 'calc(100vw - 32px)',
+                                zIndex: 1000
+                              }}
                             >
-                              <div
-                                className="w-3 h-3 rounded-full flex-shrink-0"
-                                style={{ backgroundColor: color }}
-                              />
-                              <span className="text-xs text-muted-foreground">{daysAgo}</span>
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-72 p-3" align="start">
-                            <div className="space-y-2">
-                              <h4 className="text-xs font-semibold mb-3">Interaction History</h4>
-                              {interactions
-                                .sort((a, b) => new Date(b.date!).getTime() - new Date(a.date!).getTime())
-                                .map((interaction, idx) => {
-                                  const { icon: intIcon, color: intColor, label: intLabel } = getInteractionDetails(interaction.type);
-                                  const intDaysAgo = formatDistanceToNow(new Date(interaction.date!), { addSuffix: true });
-                                  return (
-                                    <div key={idx} className="flex items-center gap-2 text-xs py-1">
-                                      <div
-                                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                                        style={{ backgroundColor: intColor }}
-                                      />
-                                      <div className="flex items-center gap-2 flex-1">
-                                        <span className="text-muted-foreground font-medium">{intLabel}</span>
-                                        <span className="text-muted-foreground/70">{intDaysAgo}</span>
+                              <div className="space-y-2 text-xs">
+                                <div className="flex items-center justify-between py-1 border-b border-teams-border pb-2">
+                                  <div className="flex items-center gap-2">
+                                    <LatestIcon primaryFill={latestColor} className="w-4 h-4" aria-hidden="true" />
+                                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
+                                    <span className="sr-only">Latest {label}</span>
+                                  </div>
+                                  <span className="text-muted-foreground/70">{timestampLabel}</span>
+                                </div>
+                                {[...channelInteractions]
+                                  .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                                  .map((entry) => {
+                                    const { Icon: ChannelIcon, color: channelColor, label: channelLabel } = getInteractionDetails(entry.type);
+                                    const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.date);
+                                    const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
+                                    const appliedChannelColor = stageIndicator.color ?? channelColor;
+                                    return (
+                                      <div key={`${entry.type}-${entry.date}`} className="flex items-center justify-between py-1">
+                                        <div className="flex items-center gap-2">
+                                          <ChannelIcon primaryFill={appliedChannelColor} className="w-4 h-4" aria-hidden="true" />
+                                          <span className="sr-only">{channelLabel}</span>
+                                        </div>
+                                        <span className="text-muted-foreground/70 whitespace-nowrap">{channelTimestamp}</span>
                                       </div>
-                                    </div>
-                                  );
-                                })}
+                                    );
+                                  })}
+                              </div>
                             </div>
-                          </PopoverContent>
-                        </Popover>
+                          )}
+                        </div>
                       );
                     })()}
                   </div>
