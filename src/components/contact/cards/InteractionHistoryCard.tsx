@@ -168,7 +168,7 @@ export default function InteractionHistoryCard({ contact }: InteractionHistoryCa
       <div className="space-y-3">
         {/* Latest interaction */}
         <div className="flex items-center justify-between py-2 border-b border-teams-border">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" title={label}>
             {stageIndicator.color && (
               <div
                 className="w-3 h-3 rounded-full flex-shrink-0"
@@ -192,7 +192,7 @@ export default function InteractionHistoryCard({ contact }: InteractionHistoryCa
             const appliedChannelColor = stageIndicator.color ?? channelColor;
             return (
               <div key={`${entry.type}-${entry.date}`} className="flex items-center justify-between py-1">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2" title={channelLabel}>
                   <ChannelIcon primaryFill={appliedChannelColor} className="w-4 h-4" aria-hidden="true" />
                   <span className="sr-only">{channelLabel}</span>
                 </div>
