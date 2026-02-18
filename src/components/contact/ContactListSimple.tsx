@@ -10,6 +10,7 @@ import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
 import { useWebSocket } from "@/hooks/useWebSocket";
 
