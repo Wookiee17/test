@@ -197,21 +197,7 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
           </div>
         )}
         <div className="flex items-center gap-4 mt-4">
-          {linkedinUrl && (
-            <a
-              href={linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                e.stopPropagation();
-              }}
-              className="text-teams-link hover:text-teams-link-hover transition-colors relative z-10 p-1"
-              title="LinkedIn Profile"
-            >
-              <Linkedin className="w-5 h-5" />
-            </a>
-          )}
-          {twitterUrl && (
+                    {twitterUrl && (
             <a
               href={twitterUrl}
               target="_blank"

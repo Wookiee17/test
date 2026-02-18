@@ -813,6 +813,16 @@ export type Contact = {
   companyId?: string; // Company ID from D19EDEBA API
   companyDomain?: string; // Company domain from D19EDEBA API
   outreachCooldown?: string; // ISO date string for outreach due date
+  lastActivityTime?: {
+    email: string | null;
+    dm: string | null;
+    meeting: string | null;
+    call: string | null;
+    videoNote: string | null;
+    voiceNote: string | null;
+    lastType: string;
+    lastTime: string;
+  };
   isActive: boolean;
   userId: string; // Guid as string
   orgId: string;
