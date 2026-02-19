@@ -313,6 +313,17 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
+                    <Route path="/battlecardtemplates" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="battle-card-template" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/battlecardtemplates/:templateId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="battle-card-template" />
+                      </AuthWrapper>
+                    } />
+
                     <Route path="/managebattlecards" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="manage-battle-cards" />

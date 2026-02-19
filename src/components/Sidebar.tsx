@@ -310,6 +310,8 @@ export default function Sidebar({
                             navigate("/battlecards");
                           } else if (normalized === "manage-battle-cards") {
                             navigate("/managebattlecards");
+                          } else if (normalized === "battle-card-template") {
+                            navigate("/battlecardtemplates");
                           }
                       }}
                     />
