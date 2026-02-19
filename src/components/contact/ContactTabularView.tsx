@@ -188,14 +188,6 @@ const INTERACTION_HISTORY_CHANNELS: Array<keyof NonNullable<Contact['lastActivit
   'meeting',
 ];
 
-const hasInteractionHistoryData = (contact: Contact | null | undefined) => {
-  if (!contact?.lastActivityTime) return false;
-  return INTERACTION_HISTORY_CHANNELS.some((channel) => {
-    const value = contact.lastActivityTime?.[channel];
-    return typeof value === 'string' && value.trim().length > 0;
-  });
-};
-
 export default function ContactTabularView({
   onToggleDetails,
   selectedItemName,
@@ -1820,19 +1812,18 @@ export default function ContactTabularView({
       });
 
       const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
-      const interactionHistoryHasData = hasInteractionHistoryData(contactToUse);
 
-      if (interactionHistoryEnabled && interactionHistoryHasData) {
+      if (interactionHistoryEnabled) {
         outreachCards.push(
           <InteractionHistoryCard
             key="interaction-history"
-            contact={contactToUse}
+            contactId={contactId}
+            outreachCooldown={outreachCooldown}
           />
         );
       } else {
         console.log('Skipping InteractionHistoryCard', {
           interactionHistoryEnabled,
-          interactionHistoryHasData,
           lastActivityTime: contactToUse.lastActivityTime,
         });
       }
