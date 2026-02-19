@@ -109,7 +109,7 @@ export default function ContactDMsCard({
       }, 10000); // 10 second timeout
       
       try {
-        const res = await fetch(`${API_BASE_URL}/27BBA640?contactId=${encodeURIComponent(contactId)}`, {
+        const res = await fetch(`${API_BASE_URL}/27BBA640/${encodeURIComponent(contactId)}`, {
           method: "GET",
           headers: {
             accept: "application/json",
@@ -119,7 +119,13 @@ export default function ContactDMsCard({
         
         // Clear timeout on successful response
         clearTimeout(timeoutId);
-        
+
+        if (res.status === 404 || res.status === 204) {
+          setItems([]);
+          onLoadingComplete?.([]);
+          return;
+        }
+
         if (!res.ok) {
           throw new Error(`Failed to load DMs: ${res.status}`);
         }

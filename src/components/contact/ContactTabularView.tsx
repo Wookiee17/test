@@ -6,9 +6,8 @@ import { X, User2, ChevronsUpDown, Check, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   getContact,
-  saveContact,
   getContactApiCache,
-  saveContactApiCache,
+  clearExpiredContactApiCache,
 } from "@/utils/indexedDB";
 import {
   Command,
@@ -66,6 +65,7 @@ import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
+import InteractionHistoryCard from "./cards/InteractionHistoryCard";
 import ContactCardSkeleton, {
   PersonalIntelligenceSkeletons,
   BehavioralIntelligenceSkeletons,
@@ -176,7 +176,17 @@ interface ContactTabularViewProps {
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
+  contacts?: Contact[]; // Contacts list from parent for interaction history data
 }
+
+const INTERACTION_HISTORY_CHANNELS: Array<keyof NonNullable<Contact['lastActivityTime']>> = [
+  'email',
+  'dm',
+  'voiceNote',
+  'videoNote',
+  'call',
+  'meeting',
+];
 
 export default function ContactTabularView({
   onToggleDetails,
@@ -201,6 +211,7 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
   onCompanyClick,
+  contacts = [],
 }: ContactTabularViewProps) {
 
   // Reset failed state when contact changes
@@ -210,12 +221,34 @@ export default function ContactTabularView({
     setIsEnrichmentLoading(false);
   }, [selectedContactId]);
 
+  // Fetch contact data from indexedDB when selectedContactId changes
+  useEffect(() => {
+    const fetchContactFromIndexedDB = async () => {
+      if (selectedContactId) {
+        try {
+          const contact = await getContact(selectedContactId);
+          setIndexedDBContact(contact || null);
+          console.log('Fetched contact from indexedDB:', contact);
+        } catch (error) {
+          console.error('Error fetching contact from indexedDB:', error);
+          setIndexedDBContact(null);
+        }
+      } else {
+        setIndexedDBContact(null);
+      }
+    };
+
+    fetchContactFromIndexedDB();
+  }, [selectedContactId]);
+
   // Track if personality API is actively loading (not just missing)
   const [isPersonalityLoading, setIsPersonalityLoading] = useState(false);
   // Track if enrichment APIs are actively loading
   const [isEnrichmentLoading, setIsEnrichmentLoading] = useState(false);
   // Track if we're waiting for 74683A13 response after B49DF23F failure (B49DF23F is now commented out)
   const [waitForEnrichmentApi, setWaitForEnrichmentApi] = useState(false);
+  // Store contact data fetched from indexedDB
+  const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
   const navigate = useNavigate();
@@ -1729,6 +1762,72 @@ export default function ContactTabularView({
     if (!contactData?.data && !selectedContactId) return [];
 
     const outreachCards = [] as JSX.Element[];
+
+    // Interaction History card - gated by config + data availability
+    if (selectedContactId || contactData?.data?.id) {
+      // Use selectedContactId for all lookups and construction
+      const contactId = selectedContactId || contactData?.data?.id || '';
+      const contactFromList = contacts.find(c => c.id === contactId);
+      
+      console.log('ContactTabularView - Contact lookup:', {
+        selectedContactId,
+        contactDataId: contactData?.data?.id,
+        contactId,
+        contactsArrayLength: contacts.length,
+        contactFromListFound: !!contactFromList,
+        contactFromListLastActivityTime: contactFromList?.lastActivityTime,
+        indexedDBContact: indexedDBContact,
+        indexedDBContactLastActivityTime: indexedDBContact?.lastActivityTime,
+        contactsSample: contacts.slice(0, 2).map(c => ({ 
+          id: c.id, 
+          displayName: c.displayName, 
+          hasLastActivityTime: !!c.lastActivityTime,
+          lastActivityTimeKeys: c.lastActivityTime ? Object.keys(c.lastActivityTime) : null
+        }))
+      });
+      
+      const contactToUse = {
+        id: contactId,
+        firstName: contactData?.data?.first_name || '',
+        lastName: contactData?.data?.last_name || '',
+        displayName: `${contactData?.data?.first_name || ''} ${contactData?.data?.last_name || ''}`.trim(),
+        email: contactData?.data?.email || '',
+        linkedin: contactData?.data?.linkedin_url || '',
+        lastActivityTime: contactFromList?.lastActivityTime || indexedDBContact?.lastActivityTime || (contactData?.data as any)?.lastActivityTime,
+        isActive: true,
+        userId: '',
+        orgId: '',
+        createdDate: '',
+        modifiedDate: '',
+        designation: contactData?.data?.current_work?.title || ''
+      } as Contact;
+
+      // Debug logging to check data
+      console.log('InteractionHistoryCard Debug:', {
+        contactId: contactToUse.id,
+        lastActivityTime: contactToUse.lastActivityTime,
+        contactFromList: contactFromList?.lastActivityTime,
+        indexedDBContact: indexedDBContact?.lastActivityTime,
+        apiData: (contactData?.data as any)?.lastActivityTime
+      });
+
+      const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
+
+      if (interactionHistoryEnabled) {
+        outreachCards.push(
+          <InteractionHistoryCard
+            key="interaction-history"
+            contactId={contactId}
+            outreachCooldown={outreachCooldown}
+          />
+        );
+      } else {
+        console.log('Skipping InteractionHistoryCard', {
+          interactionHistoryEnabled,
+          lastActivityTime: contactToUse.lastActivityTime,
+        });
+      }
+    }
 
     // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
     if (
