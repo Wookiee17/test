@@ -521,6 +521,26 @@ export function AskVivi() {
   const [showAttachMenu, setShowAttachMenu] = useState(false);
   const [showFilesSidebar, setShowFilesSidebar] = useState(false);
   const [showHistorySidebar, setShowHistorySidebar] = useState(true);
+  const lastSessionIdRef = useRef<string | null>(null);
+  const preSessionSidebarStateRef = useRef(true);
+  const sidebarStateRef = useRef(true);
+
+  useEffect(() => {
+    sidebarStateRef.current = showHistorySidebar;
+  }, [showHistorySidebar]);
+
+  useEffect(() => {
+    const previousSessionId = lastSessionIdRef.current;
+
+    if (currentSessionId && currentSessionId !== previousSessionId) {
+      preSessionSidebarStateRef.current = sidebarStateRef.current;
+      setShowHistorySidebar(false);
+      lastSessionIdRef.current = currentSessionId;
+    } else if (!currentSessionId && previousSessionId) {
+      setShowHistorySidebar(preSessionSidebarStateRef.current);
+      lastSessionIdRef.current = null;
+    }
+  }, [currentSessionId]);
 
   // New Features State
   const [showScrollBottom, setShowScrollBottom] = useState(false);
@@ -1163,6 +1183,10 @@ export function AskVivi() {
 
   // Legacy local storage effect removed
 
+  const handleSidebarToggle = useCallback(() => {
+    setShowHistorySidebar((prev) => !prev);
+  }, []);
+
   const handleNewChat = () => {
     navigate('/vivi');
   };
@@ -1409,8 +1433,14 @@ export function AskVivi() {
       ref={mainContainerRef}
       className="flex w-full h-full max-h-full bg-background text-foreground overflow-hidden"
     >
-      {/* Left Sidebar - Chat History */}
-      {showHistorySidebar && (
+      {/* Left Sidebar - Chat History with animated collapse */}
+      <div
+        className={cn(
+          "h-full transition-[width,opacity] duration-300 ease-in-out overflow-hidden flex-shrink-0",
+          showHistorySidebar ? "w-[250px] opacity-100" : "w-0 opacity-0 pointer-events-none"
+        )}
+        aria-hidden={!showHistorySidebar}
+      >
         <ChatHistorySidebar
           sessions={chatSessions}
           currentSessionId={currentSessionId}
@@ -1422,7 +1452,7 @@ export function AskVivi() {
           hasMore={sessionsHasMore}
           isLoading={isSessionsLoading}
         />
-      )}
+      </div>
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col overflow-hidden h-full">
@@ -1432,7 +1462,7 @@ export function AskVivi() {
             {/* Sidebar Toggles */}
             <div className="absolute top-4 left-4 z-10">
               <button
-                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                onClick={handleSidebarToggle}
                 className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm"
                 title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
               >
@@ -1708,7 +1738,7 @@ export function AskVivi() {
             {/* Chat Title Header */}
             <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-b border-border bg-background flex items-center justify-between gap-4">
               <button
-                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                onClick={handleSidebarToggle}
                 className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                 title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
               >
