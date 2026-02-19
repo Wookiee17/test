@@ -1,12 +1,36 @@
+import { useEffect, useMemo, useState } from "react";
 import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
 import { formatDistanceToNow, differenceInHours, format } from "date-fns";
-import { Contact } from "@/types";
+import { API_BASE_URL } from "@/lib/utils";
 
-type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote';
+type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote' | string;
 
 interface InteractionHistoryCardProps {
-  contact: Contact;
+  contactId: string;
+  outreachCooldown?: string;
 }
+
+interface InteractionHistoryEntry {
+  type: InteractionChannel;
+  timestamp: string;
+}
+
+const INTERACTION_TYPE_KEYS = ["type", "channel", "interactionType", "interaction", "name", "lastType"];
+const INTERACTION_TIME_KEYS = ["timestamp", "date", "time", "occurredOn", "sentOn", "lastTime", "createdAt", "updatedAt"];
+const CHANNEL_KEYWORDS = [
+  "email",
+  "dm",
+  "directmessage",
+  "meeting",
+  "call",
+  "voice",
+  "voicenote",
+  "voicemessage",
+  "video",
+  "videonote",
+  "videomessage",
+  "message",
+];
 
 function getInteractionDetails(type: string): { Icon: any; color: string; label: string } {
   const normalizedType = type.toLowerCase().replace(/\s+/g, '');
@@ -34,16 +58,15 @@ function getInteractionDetails(type: string): { Icon: any; color: string; label:
   }
 }
 
-function getStageIndicator(contact: Contact) {
+function getStageIndicator(cooldown?: string) {
   const COLORS = {
     STATUS: {
       SUCCESS: '#10B981',
-      WARNING: '#F59E0B', 
+      WARNING: '#F59E0B',
       ERROR: '#EF4444'
     }
   };
 
-  const cooldown = contact.outreachCooldown;
   let priorityColor: string | null = null;
   let statusTitle = '';
 
@@ -79,119 +102,224 @@ function getInteractionTimeInfo(dateString: string) {
   return { relativeLabel, exactLabel, showExactTime };
 }
 
-function getChannelInteractions(contact: Contact): Array<{ type: InteractionChannel; date: string }> {
-  if (!contact.lastActivityTime) return [];
-  const CHANNEL_ORDER: InteractionChannel[] = ['email', 'dm', 'voiceNote', 'videoNote', 'call', 'meeting'];
-  const entries: Array<{ type: InteractionChannel; date: string }> = [];
-  CHANNEL_ORDER.forEach((channel) => {
-    const timestamp = contact.lastActivityTime?.[channel];
-    if (timestamp) {
-      entries.push({ type: channel, date: timestamp });
+const looksLikeChannelKey = (key: string) => {
+  const normalized = key.toLowerCase();
+  return CHANNEL_KEYWORDS.some((candidate) => normalized.includes(candidate));
+};
+
+const normalizeInteractionHistoryResponse = (raw: unknown): InteractionHistoryEntry[] => {
+  const entries = new Map<string, InteractionHistoryEntry>();
+
+  const registerEntry = (typeValue: unknown, timestampValue: unknown) => {
+    if (!typeValue || !timestampValue) return;
+
+    const type = String(typeValue).trim();
+    if (!type) return;
+
+    const timestampString = typeof timestampValue === 'number'
+      ? new Date(timestampValue).toISOString()
+      : String(timestampValue).trim();
+
+    if (!timestampString) return;
+    const parsed = new Date(timestampString);
+    if (isNaN(parsed.getTime())) return;
+
+    const iso = parsed.toISOString();
+    const key = `${type}|${iso}`;
+    if (!entries.has(key)) {
+      entries.set(key, { type, timestamp: iso });
     }
-  });
-  return entries;
-}
+  };
 
-export default function InteractionHistoryCard({ contact }: InteractionHistoryCardProps) {
-  console.log('InteractionHistoryCard - Contact data:', {
-    id: contact.id,
-    displayName: contact.displayName,
-    lastActivityTime: contact.lastActivityTime,
-    hasLastActivityTime: !!contact.lastActivityTime
-  });
+  const handleValue = (value: unknown) => {
+    if (value === null || value === undefined) return;
 
-  const stageIndicator = getStageIndicator(contact);
-  const channelInteractions = getChannelInteractions(contact);
-  const hasChannelData = channelInteractions.length > 0;
+    if (Array.isArray(value)) {
+      value.forEach(handleValue);
+      return;
+    }
 
-  console.log('InteractionHistoryCard - Processing:', {
-    stageIndicator,
-    channelInteractionsCount: channelInteractions.length,
-    hasChannelData,
-    channelInteractions: channelInteractions.map(ci => ({ type: ci.type, date: ci.date }))
-  });
+    if (typeof value === 'object') {
+      const obj = value as Record<string, unknown>;
 
-  if (!hasChannelData) {
+      const typeField = INTERACTION_TYPE_KEYS.find((key) => typeof obj[key] === 'string' && obj[key]);
+      const timeField = INTERACTION_TIME_KEYS.find((key) => obj[key] !== null && obj[key] !== undefined);
+      if (typeField && timeField) {
+        registerEntry(obj[typeField], obj[timeField]);
+      }
+
+      Object.entries(obj).forEach(([key, val]) => {
+        if (typeof val === 'string' || typeof val === 'number') {
+          if (looksLikeChannelKey(key)) {
+            registerEntry(key, val);
+          }
+        } else {
+          handleValue(val);
+        }
+      });
+      return;
+    }
+
+    if (typeof value === 'string' || typeof value === 'number') {
+      registerEntry('interaction', value);
+    }
+  };
+
+  handleValue(raw);
+  return Array.from(entries.values());
+};
+
+export default function InteractionHistoryCard({ contactId, outreachCooldown }: InteractionHistoryCardProps) {
+  const [interactions, setInteractions] = useState<InteractionHistoryEntry[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    if (!contactId) return;
+
+    let isCancelled = false;
+    const controller = new AbortController();
+
+    const fetchInteractionHistory = async () => {
+      setLoading(true);
+      setError(null);
+      setInteractions(null);
+
+      try {
+        const authToken = localStorage.getItem('authToken') || '';
+        const response = await fetch(
+          `${API_BASE_URL}/1F26265E/${encodeURIComponent(contactId)}`,
+          {
+            method: 'GET',
+            headers: {
+              accept: 'application/json',
+              authToken,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (response.status === 404 || response.status === 204) {
+          if (isCancelled) return;
+          setInteractions([]);
+          setError(null);
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(`Failed to load interaction history (${response.status})`);
+        }
+
+        const text = await response.text();
+        const json = text ? JSON.parse(text) : null;
+        if (isCancelled) return;
+
+        const normalized = normalizeInteractionHistoryResponse(json);
+        setInteractions(normalized);
+      } catch (err) {
+        if (isCancelled || (err as { name?: string }).name === 'AbortError') {
+          return;
+        }
+        console.error('InteractionHistoryCard - fetch error:', err);
+        setError(err instanceof Error ? err.message : 'Unable to load interaction history');
+        setInteractions([]);
+      } finally {
+        if (!isCancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchInteractionHistory();
+
+    return () => {
+      isCancelled = true;
+      controller.abort();
+    };
+  }, [contactId, reloadToken]);
+
+  const stageIndicator = getStageIndicator(outreachCooldown);
+
+  const sortedInteractions = useMemo(() => {
+    if (!interactions) return [] as InteractionHistoryEntry[];
+    return [...interactions].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+  }, [interactions]);
+
+  const hasData = sortedInteractions.length > 0;
+  const latestInteraction = hasData ? sortedInteractions[0] : null;
+
+  if (!contactId || (!loading && !error && !hasData)) {
+    return null;
+  }
+
+  const renderLatestInteraction = () => {
+    if (!latestInteraction) return null;
+
+    const { Icon: LatestIcon, color, label } = getInteractionDetails(latestInteraction.type);
+    const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.timestamp);
+    const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
+    const latestColor = stageIndicator.color ?? color;
+
     return (
-      <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-        <div className="flex justify-between items-center mb-3">
-          <h2 className="text-xs font-semibold text-teams-foreground">Interaction History</h2>
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between py-2 border-b border-teams-border">
+        <div className="flex items-center gap-2" title={label}>
           {stageIndicator.color && (
             <div
               className="w-3 h-3 rounded-full flex-shrink-0"
               style={{ backgroundColor: stageIndicator.color }}
             />
           )}
-          <span className="text-xs text-muted-foreground">No interactions recorded yet</span>
+          <LatestIcon primaryFill={latestColor} className="w-4 h-4" aria-hidden="true" />
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
+          <span className="sr-only">Latest {label}</span>
         </div>
+        <span className="text-xs text-muted-foreground/70">{timestampLabel}</span>
       </div>
     );
-  }
-
-  // Get latest interaction
-  const sortedInteractions = [...channelInteractions].sort((a, b) =>
-    new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
-  const latestInteraction = sortedInteractions[0];
-
-  if (!latestInteraction) {
-    return (
-      <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-        <div className="flex justify-between items-center mb-3">
-          <h2 className="text-xs font-semibold text-teams-foreground">Interaction History</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          {stageIndicator.color && (
-            <div
-              className="w-3 h-3 rounded-full flex-shrink-0"
-              style={{ backgroundColor: stageIndicator.color }}
-            />
-          )}
-          <span className="text-xs text-muted-foreground">No interactions recorded yet</span>
-        </div>
-      </div>
-    );
-  }
-
-  const { Icon: LatestIcon, color, label } = getInteractionDetails(latestInteraction.type);
-  const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.date);
-  const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
-  const latestColor = stageIndicator.color ?? color;
+  };
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-xs font-semibold text-teams-foreground">Interaction History</h2>
+        {error && (
+          <button
+            type="button"
+            onClick={() => setReloadToken((token) => token + 1)}
+            className="text-[10px] text-primary hover:underline"
+          >
+            Retry
+          </button>
+        )}
       </div>
-      <div className="space-y-3">
-        {/* Latest interaction */}
-        <div className="flex items-center justify-between py-2 border-b border-teams-border">
-          <div className="flex items-center gap-2" title={label}>
-            {stageIndicator.color && (
-              <div
-                className="w-3 h-3 rounded-full flex-shrink-0"
-                style={{ backgroundColor: stageIndicator.color }}
-              />
-            )}
-            <LatestIcon primaryFill={latestColor} className="w-4 h-4" aria-hidden="true" />
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
-            <span className="sr-only">Latest {label}</span>
-          </div>
-          <span className="text-xs text-muted-foreground/70">{timestampLabel}</span>
-        </div>
 
-        {/* All interactions */}
-        {[...channelInteractions]
-          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-          .map((entry) => {
+      {loading && (
+        <div className="flex justify-center py-4">
+          <span className="text-xs text-muted-foreground">Loading interactions…</span>
+        </div>
+      )}
+
+      {!loading && error && (
+        <div className="text-xs text-red-500 py-2" role="alert">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && hasData && (
+        <div className="space-y-3">
+          {renderLatestInteraction()}
+
+          {sortedInteractions.map((entry) => {
             const { Icon: ChannelIcon, color: channelColor, label: channelLabel } = getInteractionDetails(entry.type);
-            const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.date);
+            const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.timestamp);
             const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
             const appliedChannelColor = stageIndicator.color ?? channelColor;
+
             return (
-              <div key={`${entry.type}-${entry.date}`} className="flex items-center justify-between py-1">
+              <div key={`${entry.type}-${entry.timestamp}`} className="flex items-center justify-between py-1">
                 <div className="flex items-center gap-2" title={channelLabel}>
                   <ChannelIcon primaryFill={appliedChannelColor} className="w-4 h-4" aria-hidden="true" />
                   <span className="sr-only">{channelLabel}</span>
@@ -200,7 +328,8 @@ export default function InteractionHistoryCard({ contact }: InteractionHistoryCa
               </div>
             );
           })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
