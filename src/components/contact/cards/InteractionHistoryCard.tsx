@@ -113,8 +113,9 @@ const normalizeInteractionHistoryResponse = (raw: unknown): InteractionHistoryEn
   const registerEntry = (typeValue: unknown, timestampValue: unknown) => {
     if (!typeValue || !timestampValue) return;
 
-    const type = String(typeValue).trim();
-    if (!type) return;
+    const rawType = String(typeValue).trim();
+    if (!rawType) return;
+    const normalizedType = rawType.toLowerCase();
 
     const timestampString = typeof timestampValue === 'number'
       ? new Date(timestampValue).toISOString()
@@ -125,9 +126,9 @@ const normalizeInteractionHistoryResponse = (raw: unknown): InteractionHistoryEn
     if (isNaN(parsed.getTime())) return;
 
     const iso = parsed.toISOString();
-    const key = `${type}|${iso}`;
+    const key = `${normalizedType}|${iso}`;
     if (!entries.has(key)) {
-      entries.set(key, { type, timestamp: iso });
+      entries.set(key, { type: normalizedType, timestamp: iso });
     }
   };
 
