@@ -1451,8 +1451,7 @@ export default function ContactListSimple({
                       onClick={() => {
                         const fn = newContact.firstName?.includes('@') ? newContact.firstName.split('@')[0] : newContact.firstName;
                         const ln = newContact.lastName?.includes('@') ? newContact.lastName.split('@')[0] : newContact.lastName;
-                        const domain = newContact.email?.includes('@') ? newContact.email.split('@')[1] : '';
-                        const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                        const keywords = [fn, ln].filter(Boolean).join(' ');
                         if (keywords.trim()) {
                           window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
                         }
@@ -1767,8 +1766,7 @@ export default function ContactListSimple({
                       onClick={() => {
                         const fn = selectedContactForAction.firstName?.includes('@') ? selectedContactForAction.firstName.split('@')[0] : selectedContactForAction.firstName;
                         const ln = selectedContactForAction.lastName?.includes('@') ? selectedContactForAction.lastName.split('@')[0] : selectedContactForAction.lastName;
-                        const domain = selectedContactForAction.email?.includes('@') ? selectedContactForAction.email.split('@')[1] : '';
-                        const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                        const keywords = [fn, ln].filter(Boolean).join(' ');
                         if (keywords.trim()) {
                           window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
                         }
