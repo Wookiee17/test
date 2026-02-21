@@ -213,7 +213,7 @@ const CopyButton = ({ text, className }: { text: string; className?: string }) =
   );
 };
 
-const buildAssistantCopyText = (message: Message): string | null => {
+const buildAssistantCopyText = (message: Message, includeCrmSection: boolean): string | null => {
   // User messages should be copyable - return their text directly
   if (message.isUser) {
     return message.text?.trim() && message.text.length > 0 ? message.text.trim() : null;
@@ -223,6 +223,7 @@ const buildAssistantCopyText = (message: Message): string | null => {
   const viviText = message.viviAgentResponse?.trim() ?? "";
   const hasFileAnswer = message.fileSearchAnswerFound === true && fileText.length > 0;
   const hasViviAnswer = message.viviAgentAnswerFound === true && viviText.length > 0;
+  const shouldShowCrmSection = includeCrmSection && hasViviAnswer;
 
   // Legacy responses without viviAgentResponse should still be copyable when we have text
   if (message.viviAgentResponse === undefined && fileText.length > 0) {
@@ -239,7 +240,7 @@ const buildAssistantCopyText = (message: Message): string | null => {
     return null;
   }
 
-  if (hasFileAnswer && hasViviAnswer) {
+  if (hasFileAnswer && shouldShowCrmSection) {
     return [`From your files:`, fileText, "", "From your CRM:", viviText].filter(Boolean).join("\n");
   }
 
@@ -247,7 +248,7 @@ const buildAssistantCopyText = (message: Message): string | null => {
     return fileText;
   }
 
-  if (viviText.length > 0) {
+  if (shouldShowCrmSection) {
     return viviText;
   }
 
@@ -267,6 +268,17 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+  const [hasCrmChatCard, setHasCrmChatCard] = useState(false);
+
+  const computeHasCrmChatCard = useCallback((cardsFromApi?: Card[]): boolean => {
+    try {
+      const cardsSource = cardsFromApi ?? JSON.parse(localStorage.getItem("askViviCards") || "[]");
+      if (!Array.isArray(cardsSource)) return false;
+      return cardsSource.some((card) => card?.name?.trim().toLowerCase() === "crm chat");
+    } catch {
+      return false;
+    }
+  }, []);
 
   // Saved Prompts State
   type SavedPrompt = {
@@ -346,7 +358,7 @@ export function AskVivi() {
     };
 
     fetchSavedPrompts();
-  }, []);
+  }, [computeHasCrmChatCard]);
 
   const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
     const authToken = localStorage.getItem("authToken") || "";
@@ -1042,6 +1054,8 @@ export function AskVivi() {
       // Store cards in localStorage
       localStorage.setItem("askViviCards", JSON.stringify(cards));
 
+      setHasCrmChatCard(computeHasCrmChatCard(cards));
+
       console.log("Cards fetched and stored in localStorage:", cards.length);
     } catch (err) {
       console.error("Error fetching cards:", err);
@@ -1055,12 +1069,13 @@ export function AskVivi() {
     adjustTextareaHeight();
     fetchEvents();
     fetchCards(); // Fetch cards when component mounts
+    setHasCrmChatCard((prev) => computeHasCrmChatCard() || prev);
     adjustContentToScreen();
     window.addEventListener("resize", adjustContentToScreen);
     return () => {
       window.removeEventListener("resize", adjustContentToScreen);
     };
-  }, [fetchEvents, fetchCards, adjustContentToScreen]);
+  }, [fetchEvents, fetchCards, adjustContentToScreen, computeHasCrmChatCard]);
 
   // Format date for display
   const formatDate = (dateString?: Date) => {
@@ -1458,7 +1473,7 @@ export function AskVivi() {
       <div className="flex-1 flex flex-col overflow-hidden h-full">
         {showPrompts ? (
           /* Welcome Screen - Centered Layout */
-          <div className="flex-1 flex flex-col items-center px-3 sm:px-4 py-6 animate-in fade-in duration-300 relative overflow-y-auto w-full">
+          <div className="flex-1 flex flex-col items-center px-3 sm:px-4 py-6 animate-in fade-in relative overflow-y-auto w-full">
             {/* Sidebar Toggles */}
             <div className="absolute top-4 left-4 z-10">
               <button
@@ -1789,7 +1804,7 @@ export function AskVivi() {
                 )}
 
                 {messages.map((message) => {
-                  const copyableText = buildAssistantCopyText(message);
+                  const copyableText = buildAssistantCopyText(message, hasCrmChatCard);
 
                   return (
                     <div key={message.id} className="space-y-2">
@@ -1830,9 +1845,10 @@ export function AskVivi() {
                                 {(() => {
                                   const hasFileSearchData = message.fileSearchAnswerFound === true;
                                   const hasViviAgentData = message.viviAgentAnswerFound === true;
+                                  const hasCrmSection = hasCrmChatCard && hasViviAgentData;
 
                                   // If both have no data, show single appropriate message
-                                  if (!hasFileSearchData && !hasViviAgentData) {
+                                  if (!hasFileSearchData && !hasCrmSection) {
                                     return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -1848,7 +1864,7 @@ export function AskVivi() {
                                   }
 
                                   // If only one has data, show that one
-                                  if (hasFileSearchData && !hasViviAgentData) {
+                                  if (hasFileSearchData && !hasCrmSection) {
                                     return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -1863,7 +1879,7 @@ export function AskVivi() {
                                     );
                                   }
 
-                                  if (!hasFileSearchData && hasViviAgentData) {
+                                  if (!hasFileSearchData && hasCrmSection) {
                                     return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -1878,37 +1894,40 @@ export function AskVivi() {
                                     );
                                   }
 
-                                  // If both have data, show combined results
-                                  return (
-                                    <div className="space-y-4">
-                                      <div>
-                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
-                                        <ReactMarkdown
-                                          remarkPlugins={[remarkGfm]}
-                                          components={{
-                                            a: ({ node, ...props }) => (
-                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                            )
-                                          }}
-                                        >
-                                          {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                        </ReactMarkdown>
+                                  if (hasFileSearchData && hasCrmSection) {
+                                    return (
+                                      <div className="space-y-4">
+                                        <div>
+                                          <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
+                                          <ReactMarkdown
+                                            remarkPlugins={[remarkGfm]}
+                                            components={{
+                                              a: ({ node, ...props }) => (
+                                                <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                              )
+                                            }}
+                                          >
+                                            {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                          </ReactMarkdown>
+                                        </div>
+                                        <div className="border-t pt-4">
+                                          <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
+                                          <ReactMarkdown
+                                            remarkPlugins={[remarkGfm]}
+                                            components={{
+                                              a: ({ node, ...props }) => (
+                                                <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                              )
+                                            }}
+                                          >
+                                            {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                          </ReactMarkdown>
+                                        </div>
                                       </div>
-                                      <div className="border-t pt-4">
-                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
-                                        <ReactMarkdown
-                                          remarkPlugins={[remarkGfm]}
-                                          components={{
-                                            a: ({ node, ...props }) => (
-                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                            )
-                                          }}
-                                        >
-                                          {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                        </ReactMarkdown>
-                                      </div>
-                                    </div>
-                                  );
+                                    );
+                                  }
+
+                                  return null;
                                 })()}
                               </div>
                             </div>
