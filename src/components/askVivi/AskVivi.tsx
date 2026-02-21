@@ -1286,6 +1286,8 @@ export function AskVivi() {
 
       const authToken = localStorage.getItem("authToken") || "";
 
+      const shouldCallCrmChat = hasCrmChatCard;
+
       // Prepare Vivi Agent API URL
       const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
       const messageId = generateMessageId();
@@ -1295,30 +1297,35 @@ export function AskVivi() {
 
       console.log("Making parallel API requests:", {
         fileSearch: { query: trimmed, sessionId: activeSessionId },
-        viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
+        viviAgentApi: shouldCallCrmChat ? { url: viviAgentApiUrl, body: viviAgentRequestBody } : "skipped",
       });
 
-      // Call both APIs in parallel with same messageId
+      const fileSearchPromise = chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId);
+      const viviAgentPromise = shouldCallCrmChat
+        ? fetch(viviAgentApiUrl, {
+            method: "POST",
+            headers: {
+              accept: "application/json",
+              authToken: authToken,
+              "Content-Type": "application/json",
+              "X-Session-Id": activeSessionId,
+              "X-Message-Id": messageId,
+            },
+            body: JSON.stringify(viviAgentRequestBody),
+          }).then(async (res) => {
+            if (!res.ok) {
+              const errorText = await res.text();
+              console.error("Vivi Agent API error response:", errorText);
+              throw new Error(`Failed to get response: ${res.status}`);
+            }
+            return res.json();
+          })
+        : Promise.resolve(null);
+
+      // Call APIs in parallel with same messageId, conditionally skipping Vivi Agent
       const [fileSearchResult, viviAgentApiResult] = await Promise.allSettled([
-        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId),
-        fetch(viviAgentApiUrl, {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-            "X-Session-Id": activeSessionId,
-            "X-Message-Id": messageId,
-          },
-          body: JSON.stringify(viviAgentRequestBody),
-        }).then(async (res) => {
-          if (!res.ok) {
-            const errorText = await res.text();
-            console.error("Vivi Agent API error response:", errorText);
-            throw new Error(`Failed to get response: ${res.status}`);
-          }
-          return res.json();
-        }),
+        fileSearchPromise,
+        viviAgentPromise,
       ]);
 
       // Extract File Search response
@@ -1346,7 +1353,7 @@ export function AskVivi() {
       let viviAgentResponseText: string | undefined = undefined;
       let viviAgentAnswerFound = false;
 
-      if (viviAgentApiResult.status === "fulfilled") {
+      if (shouldCallCrmChat && viviAgentApiResult.status === "fulfilled" && viviAgentApiResult.value) {
         const viviData = viviAgentApiResult.value;
         console.log("Vivi Agent API response:", viviData);
 
@@ -1381,7 +1388,7 @@ export function AskVivi() {
             viviAgentResponseText = rawContent;
           }
         }
-      } else {
+      } else if (shouldCallCrmChat && viviAgentApiResult.status === "rejected") {
         console.error("Vivi Agent API failed:", viviAgentApiResult.reason);
         viviAgentResponseText = "Vivi Agent is temporarily unavailable.";
       }
@@ -1407,7 +1414,7 @@ export function AskVivi() {
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
         has_answer: !!responseText,
-        has_vivi_agent: !!viviAgentResponseText,
+        has_vivi_agent: shouldCallCrmChat && !!viviAgentResponseText,
         response_time_ms:
           Date.now() - new Date(userMessage.timestamp).getTime(),
         timestamp: new Date().toISOString(),
