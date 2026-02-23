@@ -1,0 +1,486 @@
+import { useEffect, useMemo, useState } from "react";
+import { X } from "lucide-react";
+import { toast } from "@/components/ui/use-toast";
+import { trackEvent, trackPageView } from "@/utils/tracking";
+import { useRolesUrlState } from "@/hooks/useRolesUrlState";
+import { API_BASE_URL } from "@/lib/utils";
+import {
+  PipelineRecord,
+  RoleRecord,
+  StageRecord,
+  RoleStageConfig,
+  createRole,
+  initialRoles,
+} from "./roles.data";
+
+import RoleListSimple from "./RoleListSimple";
+import RoleDetailView, { RoleFormState } from "./RoleDetailView";
+
+const defaultRoleFormState: RoleFormState = {
+  name: "",
+  pipelineId: "",
+  allDealStagesIds: [],
+};
+
+export default function RolesPageView() {
+  const { state: urlState, setState: setUrlState } = useRolesUrlState();
+  const [roles, setRoles] = useState<RoleRecord[]>(initialRoles);
+
+  // API State
+  const [pipelines, setPipelines] = useState<PipelineRecord[]>([]);
+  const [stages, setStages] = useState<StageRecord[]>([]);
+  const [allConfigs, setAllConfigs] = useState<RoleStageConfig[]>([]);
+
+  // Role Mapping Card Config State
+  const [configForm, setConfigForm] = useState<RoleStageConfig>({
+    RoleId: "",
+    PipelineId: "",
+    StartStageId: "",
+    IncludeNoStage: false,
+    AccessibleStageIds: "",
+    HandoffStageIds: "",
+  });
+
+  // Panel / modal state
+  const [panelMode, setPanelMode] = useState<"view" | "add" | "edit">("view");
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [roleToDelete, setRoleToDelete] = useState<RoleRecord | null>(null);
+
+  const [roleForm, setRoleForm] = useState<RoleFormState>(defaultRoleFormState);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [selectedRoleId, setSelectedRoleId] = useState<string>(urlState.roleId);
+
+  // --- API FETCHING ---
+  useEffect(() => {
+    trackPageView("Roles");
+    fetchPipelines();
+    fetchStages();
+    fetchAllConfigs();
+  }, []);
+
+  const fetchPipelines = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/A3F7B1C9`, {
+        headers: { authToken: localStorage.getItem("authToken") || "" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const mappedPipelines: PipelineRecord[] = data.map((p: any) => ({
+          id: p.id,
+          name: p.label || p.name || "Unknown Pipeline",
+          stageCount: 0,
+          roleIds: [],
+          description: "",
+        }));
+        setPipelines(mappedPipelines);
+      }
+    } catch (e) {
+      console.error("Failed to fetch pipelines", e);
+    }
+  };
+
+  const fetchStages = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/D4E8F2A6`, {
+        headers: { authToken: localStorage.getItem("authToken") || "" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const mappedStages: StageRecord[] = data.map((s: any) => ({
+          id: s.id,
+          name: s.label || s.name || "Unknown Stage",
+          pipelineId: s.pipelineId,
+        }));
+        setStages(mappedStages);
+      }
+    } catch (e) {
+      console.error("Failed to fetch stages", e);
+    }
+  };
+
+  const fetchAllConfigs = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/B7A3E1DA`, {
+        headers: { authToken: localStorage.getItem("authToken") || "" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const configs: RoleStageConfig[] = Array.isArray(data)
+          ? data.map((c: any) => ({
+              RoleId: c.RoleId || c.roleId || "",
+              PipelineId: c.PipelineId || c.pipelineId || "",
+              StartStageId: c.StartStageId || "",
+              IncludeNoStage: c.IncludeNoStage || false,
+              AccessibleStageIds: c.AccessibleStageIds || "",
+              HandoffStageIds: c.HandoffStageIds || "",
+            }))
+          : [];
+        setAllConfigs(configs);
+      }
+    } catch (e) {
+      console.error("Failed to fetch all role stage configs", e);
+    }
+  };
+
+  const deleteConfigForRole = async (roleId: string, pipelineId: string) => {
+    if (!roleId || !pipelineId) return;
+    try {
+      await fetch(`${API_BASE_URL}/C8B4F2E1?roleId=${roleId}&pipelineId=${pipelineId}`, {
+        method: "DELETE",
+        headers: { authToken: localStorage.getItem("authToken") || "" },
+      });
+    } catch (e) {
+      console.error("Failed to delete config", e);
+    }
+  };
+
+  const upsertConfig = async (config: RoleStageConfig) => {
+    const payload = {
+      RoleId: config.RoleId,
+      PipelineId: config.PipelineId,
+      StartStageId: "",
+      IncludeNoStage: false,
+      AccessibleStageIds: config.AccessibleStageIds || "",
+      HandoffStageIds: "",
+    };
+    const res = await fetch(`${API_BASE_URL}/C8B4F2E0`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        authToken: localStorage.getItem("authToken") || "",
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error("Failed to upsert config");
+    return res;
+  };
+
+  const fetchConfigForRoleAndPipeline = async (roleId: string, pipelineId: string) => {
+    if (!roleId || !pipelineId) return;
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/B7A3E1D9?roleId=${roleId}&pipelineId=${pipelineId}`,
+        { headers: { authToken: localStorage.getItem("authToken") || "" } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data) {
+          setConfigForm({
+            RoleId: data.RoleId || roleId,
+            PipelineId: data.PipelineId || pipelineId,
+            StartStageId: "",
+            IncludeNoStage: data.IncludeNoStage || false,
+            AccessibleStageIds: data.AccessibleStageIds || "",
+            HandoffStageIds: "",
+          });
+        }
+      } else {
+        setConfigForm({
+          RoleId: roleId,
+          PipelineId: pipelineId,
+          StartStageId: "",
+          IncludeNoStage: false,
+          AccessibleStageIds: "",
+          HandoffStageIds: "",
+        });
+      }
+    } catch (e) {
+      console.error("Failed to fetch specific config", e);
+    }
+  };
+
+  // Filtered roles (no department filter)
+  const filteredRoles = useMemo(() => {
+    const query = urlState.search.toLowerCase();
+    return roles.filter((role) => {
+      const matchesSearch = !query || role.name.toLowerCase().includes(query);
+      const matchesStatus = urlState.status === "all" || role.status === urlState.status;
+      return matchesSearch && matchesStatus;
+    });
+  }, [roles, urlState.search, urlState.status]);
+
+  // Auto-select first role when list changes
+  useEffect(() => {
+    if (!selectedRoleId || !filteredRoles.some((r) => r.id === selectedRoleId)) {
+      const fallback = filteredRoles[0]?.id ?? "";
+      if (fallback !== selectedRoleId) setSelectedRoleId(fallback);
+      if (fallback !== urlState.roleId) {
+        setUrlState({ roleId: fallback || "", pipelineId: "", dealId: "" });
+      }
+    }
+  }, [filteredRoles, selectedRoleId, urlState.roleId, setUrlState]);
+
+  // When a role is selected and no pipeline in URL, auto-load its last known pipeline from allConfigs
+  useEffect(() => {
+    if (selectedRoleId && !urlState.pipelineId && allConfigs.length > 0) {
+      const existingConfig = allConfigs.find((c) => c.RoleId === selectedRoleId);
+      if (existingConfig?.PipelineId) {
+        setUrlState({ pipelineId: existingConfig.PipelineId });
+        // The effect below will trigger and fetch the full config
+        return;
+      }
+    }
+    // Fetch config when role + pipeline are both known
+    if (selectedRoleId && urlState.pipelineId) {
+      fetchConfigForRoleAndPipeline(selectedRoleId, urlState.pipelineId);
+    } else {
+      setConfigForm({
+        RoleId: selectedRoleId || "",
+        PipelineId: urlState.pipelineId || "",
+        StartStageId: "",
+        IncludeNoStage: false,
+        AccessibleStageIds: "",
+        HandoffStageIds: "",
+      });
+    }
+  }, [selectedRoleId, urlState.pipelineId, allConfigs]);
+
+  const selectedRole = roles.find((r) => r.id === selectedRoleId) ?? null;
+
+  // --- Handlers ---
+  const handleSearchChange = (value: string) => {
+    setUrlState({ search: value });
+    trackEvent({ page: "Roles", element: "SearchInput", pageAction: "update", search: value });
+  };
+
+  const handleStatusChange = (value: "all" | "active" | "inactive") => {
+    setUrlState({ status: value });
+    trackEvent({ page: "Roles", element: "StatusFilter", pageAction: "update", status: value });
+  };
+
+  const handleRoleSelection = (id: string) => {
+    if (!id) return;
+    setPanelMode("view");
+    setSelectedRoleId(id);
+    setUrlState({ roleId: id, pipelineId: "", dealId: "" });
+    trackEvent({ page: "Roles", element: "RoleRow", pageAction: "select", roleId: id });
+  };
+
+  const handlePipelineSelection = (pipelineId: string) => {
+    setUrlState({ pipelineId, dealId: "" });
+    // Always keep RoleId in sync; if pipeline cleared, reset stages too
+    setConfigForm((prev) => ({
+      ...prev,
+      RoleId: selectedRoleId,
+      PipelineId: pipelineId,
+      AccessibleStageIds: "",
+    }));
+    if (pipelineId) {
+      trackEvent({ page: "Roles", element: "PipelineDropdown", pageAction: "select", pipelineId });
+    }
+  };
+
+  // Open add panel
+  const openAddPanel = () => {
+    setRoleForm({ ...defaultRoleFormState });
+    setSelectedRoleId("");
+    setPanelMode("add");
+  };
+
+  // Open edit panel
+  const openEditPanel = (id: string, event?: React.MouseEvent) => {
+    event?.stopPropagation();
+    const r = roles.find((x) => x.id === id);
+    if (!r) return;
+    setSelectedRoleId(id);
+    // Pre-fill form with current pipeline + stages from configForm if same role
+    const currentConfig = selectedRoleId === id ? configForm : null;
+    setRoleForm({
+      name: r.name,
+      pipelineId: currentConfig?.PipelineId || urlState.pipelineId || "",
+      allDealStagesIds: currentConfig?.AccessibleStageIds
+        ? currentConfig.AccessibleStageIds.split(",").filter(Boolean)
+        : [],
+    });
+    setPanelMode("edit");
+  };
+
+  // Open delete modal
+  const openDeleteModal = (id: string, event?: React.MouseEvent) => {
+    event?.stopPropagation();
+    const r = roles.find((x) => x.id === id);
+    if (r) {
+      setRoleToDelete(r);
+      setShowDeleteModal(true);
+    }
+  };
+
+  const handleRoleFormSubmit = async () => {
+    setIsSaving(true);
+    try {
+      if (panelMode === "add") {
+        if (!roleForm.name.trim()) {
+          toast({ title: "Role version is required", variant: "destructive" });
+          setIsSaving(false);
+          return;
+        }
+        const newRole = createRole({
+          name: roleForm.name.trim(),
+          department: "General",
+          description: "",
+          status: "active",
+          members: 0,
+        });
+        setRoles((prev) => [newRole, ...prev]);
+        setSelectedRoleId(newRole.id);
+        setUrlState({ roleId: newRole.id, pipelineId: roleForm.pipelineId || "" });
+
+        if (roleForm.pipelineId) {
+          const newConfig: RoleStageConfig = {
+            RoleId: newRole.id,
+            PipelineId: roleForm.pipelineId,
+            StartStageId: "",
+            IncludeNoStage: false,
+            AccessibleStageIds: roleForm.allDealStagesIds.join(","),
+            HandoffStageIds: "",
+          };
+          setConfigForm(newConfig);
+          try {
+            await upsertConfig(newConfig);
+            await fetchAllConfigs();
+          } catch {
+            // Config save failed silently — role was still created
+          }
+        }
+
+        toast({ title: "Role created", description: `${newRole.name} added to workspace.` });
+        trackEvent({ page: "Roles", element: "AddRole", pageAction: "create" });
+        setPanelMode("view");
+      } else if (panelMode === "edit" && selectedRole) {
+        setRoles((prev) =>
+          prev.map((r) =>
+            r.id === selectedRole.id ? { ...r, updatedAt: new Date().toISOString() } : r
+          )
+        );
+
+        if (roleForm.pipelineId) {
+          const updatedConfig: RoleStageConfig = {
+            RoleId: selectedRole.id,
+            PipelineId: roleForm.pipelineId,
+            StartStageId: "",
+            IncludeNoStage: false,
+            AccessibleStageIds: roleForm.allDealStagesIds.join(","),
+            HandoffStageIds: "",
+          };
+          setConfigForm(updatedConfig);
+          setUrlState({ pipelineId: roleForm.pipelineId });
+          try {
+            await upsertConfig(updatedConfig);
+            await fetchAllConfigs();
+          } catch {
+            toast({ title: "Config save failed", variant: "destructive" });
+          }
+        }
+
+        toast({ title: "Role updated", description: `${selectedRole.name} saved.` });
+        trackEvent({ page: "Roles", element: "EditRole", pageAction: "update" });
+        setPanelMode("view");
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteRole = async () => {
+    if (!roleToDelete) return;
+    const roleId = roleToDelete.id;
+
+    // Delete all configs associated with this role from the API
+    const roleConfigs = allConfigs.filter((c) => c.RoleId === roleId);
+    await Promise.allSettled(
+      roleConfigs.map((c) => deleteConfigForRole(c.RoleId, c.PipelineId))
+    );
+
+    setRoles((prev) => prev.filter((r) => r.id !== roleId));
+    setAllConfigs((prev) => prev.filter((c) => c.RoleId !== roleId));
+
+    if (selectedRoleId === roleId) {
+      const fallback = filteredRoles.find((r) => r.id !== roleId)?.id || "";
+      setSelectedRoleId(fallback);
+      setUrlState({ roleId: fallback, pipelineId: "", dealId: "" });
+    }
+    toast({ title: "Role deleted", description: `${roleToDelete.name} removed.` });
+    trackEvent({ page: "Roles", element: "DeleteRole", pageAction: "delete" });
+    setShowDeleteModal(false);
+    setRoleToDelete(null);
+  };
+
+
+  return (
+    <div className="flex flex-1 flex-row h-full w-full overflow-hidden">
+      <RoleListSimple
+        roles={roles}
+        selectedRoleId={selectedRoleId}
+        onSelectRole={handleRoleSelection}
+        search={urlState.search || ""}
+        onSearchChange={handleSearchChange}
+        status={(urlState.status as any) || "all"}
+        onStatusChange={handleStatusChange}
+        onAddRole={openAddPanel}
+        onEditRole={(id, e) => openEditPanel(id, e)}
+        onDeleteRole={(id, e) => openDeleteModal(id, e)}
+      />
+
+      <RoleDetailView
+        panelMode={panelMode}
+        role={selectedRole}
+        pipelines={pipelines}
+        stages={stages}
+        selectedPipelineId={urlState.pipelineId || ""}
+        configForm={configForm}
+        roleForm={roleForm}
+        setRoleForm={setRoleForm}
+        onSaveRole={handleRoleFormSubmit}
+        onCancelForm={() => setPanelMode("view")}
+        isSaving={isSaving}
+        onEditRole={() => selectedRole && openEditPanel(selectedRole.id)}
+        onDeleteRole={() => selectedRole && openDeleteModal(selectedRole.id)}
+      />
+
+      {/* ── Delete Confirmation Modal ── */}
+      {showDeleteModal && roleToDelete && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowDeleteModal(false);
+              setRoleToDelete(null);
+            }
+          }}
+        >
+          <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[400px] p-4 sm:p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-[20px] font-semibold">Delete Role</h2>
+              <button
+                onClick={() => { setShowDeleteModal(false); setRoleToDelete(null); }}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
+              >
+                <X className="w-5 h-5 text-foreground" />
+              </button>
+            </div>
+            <p className="text-sm text-muted-foreground mb-6">
+              Are you sure you want to delete{" "}
+              <strong className="text-foreground">{roleToDelete.name}</strong>? This will remove
+              its mapping from pipelines.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => { setShowDeleteModal(false); setRoleToDelete(null); }}
+                className="px-4 py-2 rounded-md bg-teams-hover teams-transition text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteRole}
+                className="px-4 py-2 rounded-md bg-red-500 hover:bg-red-600 text-white teams-transition text-sm"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
