@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 export type RolesUrlState = {
   search: string;
-  status: "all" | "active" | "inactive";
+  filter: "default" | "active" | "inactive" | "has-handoff" | "no-handoff";
   department: string;
   roleId: string;
   pipelineId: string;
@@ -12,7 +12,7 @@ export type RolesUrlState = {
 
 const DEFAULT_PARAMS: RolesUrlState = {
   search: "",
-  status: "all",
+  filter: "default",
   department: "all",
   roleId: "",
   pipelineId: "",
@@ -21,7 +21,7 @@ const DEFAULT_PARAMS: RolesUrlState = {
 
 const pickRolesParams = (params: URLSearchParams): RolesUrlState => ({
   search: params.get("search") ?? DEFAULT_PARAMS.search,
-  status: (params.get("status") as RolesUrlState["status"]) ?? DEFAULT_PARAMS.status,
+  filter: (params.get("filter") as RolesUrlState["filter"]) ?? DEFAULT_PARAMS.filter,
   department: params.get("department") ?? DEFAULT_PARAMS.department,
   roleId: params.get("roleId") ?? DEFAULT_PARAMS.roleId,
   pipelineId: params.get("pipelineId") ?? DEFAULT_PARAMS.pipelineId,

@@ -1,4 +1,4 @@
-import { Link2, CheckSquare, Square } from "lucide-react";
+import { Link2, CheckSquare } from "lucide-react";
 import { PipelineRecord, RoleRecord, StageRecord, RoleStageConfig } from "../roles.data";
 
 interface RoleMappingCardProps {
@@ -58,25 +58,16 @@ export default function RoleMappingCard({
                     <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">Can Access</p>
                     {!selectedPipelineId ? (
                         <p className="text-sm text-muted-foreground italic">No pipeline selected</p>
-                    ) : pipelineStages.length === 0 ? (
-                        <p className="text-sm text-muted-foreground italic">No stages found</p>
+                    ) : accessibleStages.length === 0 ? (
+                        <p className="text-sm text-muted-foreground italic">None</p>
                     ) : (
                         <div className="flex flex-col gap-1.5">
-                            {pipelineStages.map((stage) => {
-                                const isChecked = accessibleIds.includes(stage.id);
-                                return (
-                                    <div key={stage.id} className="flex items-center gap-2">
-                                        {isChecked ? (
-                                            <CheckSquare className="w-4 h-4 text-teams-icon-hover shrink-0" />
-                                        ) : (
-                                            <Square className="w-4 h-4 text-muted-foreground shrink-0" />
-                                        )}
-                                        <span className={`text-sm ${isChecked ? "text-foreground" : "text-muted-foreground"}`}>
-                                            {stage.name}
-                                        </span>
-                                    </div>
-                                );
-                            })}
+                            {accessibleStages.map((stage) => (
+                                <div key={stage.id} className="flex items-center gap-2">
+                                    <CheckSquare className="w-4 h-4 text-teams-icon-hover shrink-0" />
+                                    <span className="text-sm text-foreground">{stage.name}</span>
+                                </div>
+                            ))}
                         </div>
                     )}
                 </div>
@@ -88,25 +79,16 @@ export default function RoleMappingCard({
                     <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">Handoff</p>
                     {!selectedPipelineId ? (
                         <p className="text-sm text-muted-foreground italic">No pipeline selected</p>
-                    ) : pipelineStages.length === 0 ? (
-                        <p className="text-sm text-muted-foreground italic">No stages found</p>
+                    ) : handoffStages.length === 0 ? (
+                        <p className="text-sm text-muted-foreground italic">None</p>
                     ) : (
                         <div className="flex flex-col gap-1.5">
-                            {pipelineStages.map((stage) => {
-                                const isChecked = handoffIds.includes(stage.id);
-                                return (
-                                    <div key={stage.id} className="flex items-center gap-2">
-                                        {isChecked ? (
-                                            <CheckSquare className="w-4 h-4 text-teams-icon-hover shrink-0" />
-                                        ) : (
-                                            <Square className="w-4 h-4 text-muted-foreground shrink-0" />
-                                        )}
-                                        <span className={`text-sm ${isChecked ? "text-foreground" : "text-muted-foreground"}`}>
-                                            {stage.name}
-                                        </span>
-                                    </div>
-                                );
-                            })}
+                            {handoffStages.map((stage) => (
+                                <div key={stage.id} className="flex items-center gap-2">
+                                    <CheckSquare className="w-4 h-4 text-teams-icon-hover shrink-0" />
+                                    <span className="text-sm text-foreground">{stage.name}</span>
+                                </div>
+                            ))}
                         </div>
                     )}
                 </div>

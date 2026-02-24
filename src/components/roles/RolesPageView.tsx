@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { trackEvent, trackPageView } from "@/utils/tracking";
@@ -10,13 +10,13 @@ import {
   RoleStatus,
   StageRecord,
   RoleStageConfig,
-  createRole,
 } from "./roles.data";
 
-import RoleListSimple from "./RoleListSimple";
-import RoleDetailView, { RoleFormState } from "./RoleDetailView";
+import RoleListSimple, { HandoverFilter } from "./RoleListSimple";
+import RoleDetailView, { RoleFormState, AvailableRole } from "./RoleDetailView";
 
 const defaultRoleFormState: RoleFormState = {
+  roleId: "",
   name: "",
   pipelineId: "",
   startStageId: "",
@@ -33,6 +33,7 @@ export default function RolesPageView() {
   const [pipelines, setPipelines] = useState<PipelineRecord[]>([]);
   const [stages, setStages] = useState<StageRecord[]>([]);
   const [allConfigs, setAllConfigs] = useState<RoleStageConfig[]>([]);
+  const [availableRoles, setAvailableRoles] = useState<AvailableRole[]>([]);
 
   // Role Mapping Card Config State
   const [configForm, setConfigForm] = useState<RoleStageConfig>({
@@ -51,6 +52,7 @@ export default function RolesPageView() {
 
   const [roleForm, setRoleForm] = useState<RoleFormState>(defaultRoleFormState);
   const [isSaving, setIsSaving] = useState(false);
+  const roleNameMapRef = useRef<Map<string, string>>(new Map());
 
   const [selectedRoleId, setSelectedRoleId] = useState<string>(urlState.roleId);
 
@@ -59,8 +61,40 @@ export default function RolesPageView() {
     trackPageView("Roles");
     fetchPipelines();
     fetchStages();
-    fetchAllConfigs();
+    fetchRolesAndConfigs();
   }, []);
+
+  const fetchRoleNames = async (): Promise<Map<string, string>> => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/F20F055F`, {
+        headers: { authToken: localStorage.getItem("authToken") || "" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const map = new Map<string, string>();
+        const rolesList: AvailableRole[] = [];
+        if (Array.isArray(data)) {
+          data.forEach((r: any) => {
+            if (r.id && r.name) {
+              map.set(r.id, r.name);
+              rolesList.push({ id: r.id, name: r.name });
+            }
+          });
+        }
+        setAvailableRoles(rolesList);
+        return map;
+      }
+    } catch (e) {
+      console.error("Failed to fetch role names", e);
+    }
+    return new Map();
+  };
+
+  const fetchRolesAndConfigs = async () => {
+    const roleNameMap = await fetchRoleNames();
+    roleNameMapRef.current = roleNameMap;
+    await fetchAllConfigs(roleNameMap);
+  };
 
   const fetchPipelines = async () => {
     try {
@@ -118,7 +152,8 @@ export default function RolesPageView() {
     return "";
   };
 
-  const fetchAllConfigs = async () => {
+  const fetchAllConfigs = async (roleNameMap?: Map<string, string>) => {
+    const nameMap = roleNameMap || roleNameMapRef.current;
     try {
       const res = await fetch(`${API_BASE_URL}/B7A3E1DA`, {
         headers: { authToken: localStorage.getItem("authToken") || "" },
@@ -145,7 +180,7 @@ export default function RolesPageView() {
             if (roleId && !roleMap.has(roleId)) {
               roleMap.set(roleId, {
                 id: roleId,
-                name: c.roleName || c.name || roleId,
+                name: c.roleName || c.name || nameMap.get(roleId) || roleId,
                 department: "General",
                 status: (c.isActive === false ? "inactive" : "active") as RoleStatus,
                 description: "",
@@ -235,15 +270,24 @@ export default function RolesPageView() {
     }
   };
 
-  // Filtered roles (no department filter)
+  // Filtered roles
   const filteredRoles = useMemo(() => {
     const query = urlState.search.toLowerCase();
+    const rolesWithHandoff = new Set<string>();
+    allConfigs.forEach((c) => {
+      if (c.HandoffStageIds && c.HandoffStageIds.length > 0) rolesWithHandoff.add(c.RoleId);
+    });
     return roles.filter((role) => {
       const matchesSearch = !query || role.name.toLowerCase().includes(query);
-      const matchesStatus = urlState.status === "all" || role.status === urlState.status;
-      return matchesSearch && matchesStatus;
+      const f = urlState.filter || "default";
+      if (f === "default") return matchesSearch;
+      if (f === "active") return matchesSearch && role.status === "active";
+      if (f === "inactive") return matchesSearch && role.status === "inactive";
+      if (f === "has-handoff") return matchesSearch && rolesWithHandoff.has(role.id);
+      if (f === "no-handoff") return matchesSearch && !rolesWithHandoff.has(role.id);
+      return matchesSearch;
     });
-  }, [roles, urlState.search, urlState.status]);
+  }, [roles, urlState.search, urlState.filter, allConfigs]);
 
   // Auto-select first role when list changes
   useEffect(() => {
@@ -289,9 +333,9 @@ export default function RolesPageView() {
     trackEvent({ page: "Roles", element: "SearchInput", pageAction: "update", search: value });
   };
 
-  const handleStatusChange = (value: "all" | "active" | "inactive") => {
-    setUrlState({ status: value });
-    trackEvent({ page: "Roles", element: "StatusFilter", pageAction: "update", status: value });
+  const handleFilterChange = (value: HandoverFilter) => {
+    setUrlState({ filter: value });
+    trackEvent({ page: "Roles", element: "Filter", pageAction: "update", filter: value });
   };
 
   const handleRoleSelection = (id: string) => {
@@ -332,6 +376,7 @@ export default function RolesPageView() {
     // Pre-fill form with current pipeline + stages from configForm if same role
     const currentConfig = selectedRoleId === id ? configForm : null;
     setRoleForm({
+      roleId: r.id,
       name: r.name,
       pipelineId: currentConfig?.PipelineId || urlState.pipelineId || "",
       startStageId: currentConfig?.StartStageId || "",
@@ -360,21 +405,29 @@ export default function RolesPageView() {
     setIsSaving(true);
     try {
       if (panelMode === "add") {
-        if (!roleForm.name.trim()) {
-          toast({ title: "Role name is required", variant: "destructive" });
+        if (!roleForm.roleId) {
+          toast({ title: "Please select a role", variant: "destructive" });
           setIsSaving(false);
           return;
         }
-        const newRole = createRole({
-          name: roleForm.name.trim(),
-          department: "General",
-          description: "",
-          status: "active",
-          members: 0,
-        });
-        setRoles((prev) => [newRole, ...prev]);
-        setSelectedRoleId(newRole.id);
-        setUrlState({ roleId: newRole.id, pipelineId: roleForm.pipelineId || "" });
+        const roleId = roleForm.roleId;
+        const roleName = roleForm.name || roleId;
+
+        // Add to local roles list if not already present
+        if (!roles.find((r) => r.id === roleId)) {
+          const newRole: RoleRecord = {
+            id: roleId,
+            name: roleName,
+            department: "General",
+            status: "active" as RoleStatus,
+            description: "",
+            members: 0,
+            updatedAt: new Date().toISOString(),
+          };
+          setRoles((prev) => [newRole, ...prev]);
+        }
+        setSelectedRoleId(roleId);
+        setUrlState({ roleId, pipelineId: roleForm.pipelineId || "" });
 
         if (roleForm.pipelineId) {
           const noStageId = stages.find((s) => s.name.toLowerCase() === "no stage")?.id;
@@ -382,7 +435,7 @@ export default function RolesPageView() {
             ? roleForm.allDealStagesIds.includes(noStageId) || roleForm.handoffStageIds.includes(noStageId)
             : false;
           const newConfig: RoleStageConfig = {
-            RoleId: newRole.id,
+            RoleId: roleId,
             PipelineId: roleForm.pipelineId,
             StartStageId: roleForm.startStageId,
             IncludeNoStage: includeNoStage,
@@ -394,11 +447,11 @@ export default function RolesPageView() {
             await upsertConfig(newConfig);
             await fetchAllConfigs();
           } catch {
-            // Config save failed silently — role was still created
+            // Config save failed silently
           }
         }
 
-        toast({ title: "Handover created", description: `${newRole.name} added to workspace.` });
+        toast({ title: "Handover created", description: `${roleName} added to workspace.` });
         trackEvent({ page: "Roles", element: "AddRole", pageAction: "create" });
         setPanelMode("view");
       } else if (panelMode === "edit" && selectedRole) {
@@ -469,12 +522,13 @@ export default function RolesPageView() {
     <div className="flex flex-1 flex-row h-full w-full overflow-hidden">
       <RoleListSimple
         roles={roles}
+        allConfigs={allConfigs}
         selectedRoleId={selectedRoleId}
         onSelectRole={handleRoleSelection}
         search={urlState.search || ""}
         onSearchChange={handleSearchChange}
-        status={(urlState.status as any) || "all"}
-        onStatusChange={handleStatusChange}
+        filter={(urlState.filter as HandoverFilter) || "default"}
+        onFilterChange={handleFilterChange}
         onAddRole={openAddPanel}
         onEditRole={(id, e) => openEditPanel(id, e)}
         onDeleteRole={(id, e) => openDeleteModal(id, e)}
@@ -485,6 +539,7 @@ export default function RolesPageView() {
         role={selectedRole}
         pipelines={pipelines}
         stages={stages}
+        availableRoles={availableRoles}
         selectedPipelineId={urlState.pipelineId || ""}
         configForm={configForm}
         roleForm={roleForm}

@@ -1,16 +1,19 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Search, Filter, Plus, Pencil, Trash2, X, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { RoleRecord } from "./roles.data";
+import { RoleRecord, RoleStageConfig } from "./roles.data";
+
+export type HandoverFilter = "default" | "active" | "inactive" | "has-handoff" | "no-handoff";
 
 interface RoleListSimpleProps {
     roles: RoleRecord[];
+    allConfigs: RoleStageConfig[];
     selectedRoleId: string;
     onSelectRole: (id: string) => void;
     search: string;
     onSearchChange: (value: string) => void;
-    status: "all" | "active" | "inactive";
-    onStatusChange: (value: "all" | "active" | "inactive") => void;
+    filter: HandoverFilter;
+    onFilterChange: (value: HandoverFilter) => void;
     onAddRole: () => void;
     onEditRole: (id: string, event: React.MouseEvent) => void;
     onDeleteRole: (id: string, event: React.MouseEvent) => void;
@@ -19,12 +22,13 @@ interface RoleListSimpleProps {
 
 export default function RoleListSimple({
     roles,
+    allConfigs,
     selectedRoleId,
     onSelectRole,
     search,
     onSearchChange,
-    status,
-    onStatusChange,
+    filter,
+    onFilterChange,
     onAddRole,
     onEditRole,
     onDeleteRole,
@@ -50,16 +54,30 @@ export default function RoleListSimple({
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    const rolesWithHandoff = useMemo(() => {
+        const set = new Set<string>();
+        allConfigs.forEach((c) => {
+            if (c.HandoffStageIds && c.HandoffStageIds.length > 0) set.add(c.RoleId);
+        });
+        return set;
+    }, [allConfigs]);
+
     const filteredRoles = useMemo(() => {
         const query = search.toLowerCase();
         return roles.filter((role) => {
             const matchesSearch = !query || role.name.toLowerCase().includes(query);
-            const matchesStatus = status === "all" || role.status === status;
-            return matchesSearch && matchesStatus;
+            if (filter === "default") return matchesSearch;
+            if (filter === "active") return matchesSearch && role.status === "active";
+            if (filter === "inactive") return matchesSearch && role.status === "inactive";
+            if (filter === "has-handoff") return matchesSearch && rolesWithHandoff.has(role.id);
+            if (filter === "no-handoff") return matchesSearch && !rolesWithHandoff.has(role.id);
+            return matchesSearch;
         });
-    }, [roles, search, status]);
+    }, [roles, search, filter, rolesWithHandoff]);
 
-    const hasActiveFilter = status !== "all";
+    const hasActiveFilter = filter !== "default";
+
+    const filterLabel = filter === "default" ? "" : filter === "active" ? "Active" : filter === "inactive" ? "Inactive" : filter === "has-handoff" ? "Has Handoff" : "No Handoff";
 
     return (
         <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col transition-all duration-300 ease-in-out", className)}>
@@ -115,12 +133,12 @@ export default function RoleListSimple({
                     <div className="mt-2 flex items-center justify-between">
                         <div className="flex items-center gap-1">
                             <span className="text-xs text-muted-foreground">Filtered by:</span>
-                            <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md capitalize">
-                                {status}
+                            <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                                {filterLabel}
                             </span>
                         </div>
                         <button
-                            onClick={() => onStatusChange("all")}
+                            onClick={() => onFilterChange("default")}
                             className="text-xs text-muted-foreground hover:text-foreground teams-transition"
                         >
                             Clear filter
@@ -132,7 +150,7 @@ export default function RoleListSimple({
             {/* Inline Filter Dropdown */}
             {showFilters && (
                 <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
-                    <div className="flex justify-between items-center mb-2">
+                    <div className="flex justify-between items-center mb-3">
                         <div className="text-xs font-medium">Filter handovers</div>
                         <button
                             onClick={() => setShowFilters(false)}
@@ -141,24 +159,53 @@ export default function RoleListSimple({
                             <X className="w-4 h-4 text-foreground" />
                         </button>
                     </div>
-                    <div className="text-xs text-muted-foreground mb-2">By Status</div>
-                    <div className="flex flex-col gap-1">
-                        {(["all", "active", "inactive"] as const).map((s) => (
+
+                    {/* Default */}
+                    <div className="flex flex-col gap-1 mb-2">
+                        <button
+                            onClick={() => { onFilterChange("default"); setShowFilters(false); }}
+                            className={cn(
+                                "w-full flex items-center justify-between px-3 py-2 rounded-md text-sm teams-transition",
+                                filter === "default" ? "bg-teams-icon-hover text-white" : "hover:bg-teams-selected"
+                            )}
+                        >
+                            <span>Default</span>
+                            {filter === "default" && <Check className="w-4 h-4 flex-shrink-0" />}
+                        </button>
+                    </div>
+
+                    {/* Status */}
+                    <div className="text-xs text-muted-foreground mb-1">Status</div>
+                    <div className="flex flex-col gap-1 mb-2">
+                        {(["active", "inactive"] as const).map((s) => (
                             <button
                                 key={s}
-                                onClick={() => {
-                                    onStatusChange(s);
-                                    setShowFilters(false);
-                                }}
+                                onClick={() => { onFilterChange(s); setShowFilters(false); }}
                                 className={cn(
                                     "w-full flex items-center justify-between px-3 py-2 rounded-md text-sm teams-transition",
-                                    status === s
-                                        ? "bg-teams-icon-hover text-white"
-                                        : "hover:bg-teams-selected"
+                                    filter === s ? "bg-teams-icon-hover text-white" : "hover:bg-teams-selected"
                                 )}
                             >
-                                <span className="capitalize">{s === "all" ? "All Statuses" : s}</span>
-                                {status === s && <Check className="w-4 h-4 flex-shrink-0" />}
+                                <span className="capitalize">{s}</span>
+                                {filter === s && <Check className="w-4 h-4 flex-shrink-0" />}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Handoff Condition */}
+                    <div className="text-xs text-muted-foreground mb-1">Handoff Condition</div>
+                    <div className="flex flex-col gap-1">
+                        {([{ value: "has-handoff" as const, label: "Has Handoff" }, { value: "no-handoff" as const, label: "No Handoff" }]).map((opt) => (
+                            <button
+                                key={opt.value}
+                                onClick={() => { onFilterChange(opt.value); setShowFilters(false); }}
+                                className={cn(
+                                    "w-full flex items-center justify-between px-3 py-2 rounded-md text-sm teams-transition",
+                                    filter === opt.value ? "bg-teams-icon-hover text-white" : "hover:bg-teams-selected"
+                                )}
+                            >
+                                <span>{opt.label}</span>
+                                {filter === opt.value && <Check className="w-4 h-4 flex-shrink-0" />}
                             </button>
                         ))}
                     </div>

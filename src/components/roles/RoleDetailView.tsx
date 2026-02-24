@@ -4,6 +4,7 @@ import RoleHeader from "./RoleHeader";
 import RoleMappingCard from "./cards/RoleMappingCard";
 
 export type RoleFormState = {
+    roleId: string;
     name: string;
     pipelineId: string;
     startStageId: string;
@@ -12,11 +13,14 @@ export type RoleFormState = {
     handoffStageIds: string[];
 };
 
+export type AvailableRole = { id: string; name: string };
+
 interface RoleDetailViewProps {
     panelMode: "view" | "add" | "edit";
     role: RoleRecord | null;
     pipelines: PipelineRecord[];
     stages: StageRecord[];
+    availableRoles: AvailableRole[];
     // View mode
     selectedPipelineId: string;
     configForm: RoleStageConfig;
@@ -39,6 +43,7 @@ export default function RoleDetailView({
     role,
     pipelines,
     stages,
+    availableRoles,
     selectedPipelineId,
     configForm,
     roleForm,
@@ -70,24 +75,27 @@ export default function RoleDetailView({
                                     {panelMode === "add" ? (
                                         <div className="relative">
                                             <select
-                                                value={roleForm.name}
-                                                onChange={(e) =>
+                                                value={roleForm.roleId}
+                                                onChange={(e) => {
+                                                    const selectedId = e.target.value;
+                                                    const selectedName = availableRoles.find((r) => r.id === selectedId)?.name || "";
                                                     setRoleForm({
-                                                        name: e.target.value,
+                                                        roleId: selectedId,
+                                                        name: selectedName,
                                                         pipelineId: "",
                                                         startStageId: "",
                                                         includeNoStage: false,
                                                         allDealStagesIds: [],
                                                         handoffStageIds: [],
-                                                    })
-                                                }
+                                                    });
+                                                }}
                                                 disabled={isSaving}
                                                 className={selectClass}
                                             >
-                                                <option value="">Select version...</option>
-                                                <option value="v1">v1</option>
-                                                <option value="v2">v2</option>
-                                                <option value="v3">v3</option>
+                                                <option value="">Select role...</option>
+                                                {availableRoles.map((r) => (
+                                                    <option key={r.id} value={r.id}>{r.name}</option>
+                                                ))}
                                             </select>
                                             <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                                         </div>
