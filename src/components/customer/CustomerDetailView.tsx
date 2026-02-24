@@ -303,8 +303,18 @@ export default function CustomerDetailView({
         throw new Error(`Failed to fetch view types: ${viewTypesResponse.statusText}`);
       }
 
-      const viewTypesData = await viewTypesResponse.json();
-      setFeatureViewTypes(Array.isArray(viewTypesData) ? viewTypesData : []);
+      const viewTypesRaw = await viewTypesResponse.json();
+      // Normalize to camelCase – the API may return PascalCase keys for some view types (e.g. CRM Chat)
+      const viewTypesData: FeatureViewType[] = (Array.isArray(viewTypesRaw) ? viewTypesRaw : []).map((vt: Record<string, unknown>) => ({
+        cardId: ((vt.cardId ?? vt.CardId ?? '') as string),
+        cardName: ((vt.cardName ?? vt.CardName ?? '') as string),
+        featureId: ((vt.featureId ?? vt.FeatureId ?? '') as string),
+        featureName: ((vt.featureName ?? vt.FeatureName ?? '') as string),
+        viewTypeId: ((vt.viewTypeId ?? vt.ViewTypeId ?? '') as string),
+        viewTypeName: ((vt.viewTypeName ?? vt.ViewTypeName ?? '') as string),
+        isAssigned: ((vt.isAssigned ?? vt.IsAssigned ?? false) as boolean),
+      }));
+      setFeatureViewTypes(viewTypesData);
 
       // Combine features with their view types
       const combinedData = featuresData.map(feature => ({

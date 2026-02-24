@@ -2417,7 +2417,7 @@ export default function ContactTabularView({
           })}
         </div>
 
-        <div className="flex-1 p-4">
+        <div className="flex-1 p-4 overflow-y-auto">
           <div className="max-w-6xl mx-auto">
             <Masonry
               breakpointCols={{
@@ -2443,8 +2443,7 @@ export default function ContactTabularView({
                 />
               </div>
               {/* Interaction History card - show if data exists, regardless of LinkedIn */}
-              {activeTab === "prospecting intelligence" &&
-                contactCards.some((card) => card.name === "Interaction History") &&
+              {contactCards.some((card) => card.name === "Interaction History") &&
                 selectedContactId && (
                   <div className="mb-4">
                     <InteractionHistoryCard
@@ -2455,8 +2454,7 @@ export default function ContactTabularView({
                 )}
 
               {/* Past Meetings card - show if data exists, regardless of LinkedIn */}
-              {activeTab === "prospecting intelligence" &&
-                contactCards.some((card) => card.name === "Past Meetings") &&
+              {contactCards.some((card) => card.name === "Past Meetings") &&
                 email && (
                   <div className="mb-4">
                     <ContactPastMeetingsCard emailId={email} />

@@ -100,7 +100,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
   }, [isDetailOpen, details, dateRange]);
 
   return (
-    <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-all duration-300 hover:border-teams-accent/30" aria-live="polite">
+    <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-[box-shadow,border-color] duration-300 hover:border-teams-accent/30" aria-live="polite">
       <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-500/5 to-transparent rounded-full blur-2xl" />
       <div className="relative">
         <div className="mb-3 text-sm font-semibold text-teams-muted flex items-center justify-between gap-2">
@@ -121,8 +121,8 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
         ) : error ? (
           <div className="text-xs text-red-500 bg-red-500/10 px-3 py-2 rounded-lg">{error}</div>
         ) : (
-          <div className="h-64 overflow-auto" role="img" aria-label="DMs by Title bar chart">
-            <ResponsiveContainer width="100%" height="100%" debounce={50}>
+          <div className="h-64 overflow-hidden" role="img" aria-label="DMs by Title bar chart">
+            <ResponsiveContainer width="100%" height="100%" debounce={200}>
               <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 8 }} barSize={25} barCategoryGap={14}>
                 <defs>
                   <linearGradient id="titleGradient" x1="0" y1="0" x2="1" y2="0">
@@ -155,7 +155,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
                   dataKey="value"
                   fill="url(#titleGradient)"
                   radius={[0, 6, 6, 0]}
-                  animationDuration={1000}
+                  animationDuration={400}
                   onClick={(entry) => {
                     const name = (entry as any)?.payload?.name as string | undefined;
                     if (name) {
