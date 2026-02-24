@@ -153,6 +153,9 @@ import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RolesPageView from "@/components/roles/RolesPageView";
+import RoleList from "@/components/roleManagement/RoleList";
+import RoleDetailView from "@/components/roleManagement/RoleDetailView";
+import EditRoleForm from "@/components/roleManagement/EditRoleForm";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
@@ -9124,7 +9127,40 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     />
                   )}
               </>
-            ) : selectedMenu === "roles" || selectedMenu === "handover" ? (
+            ) : selectedMenu === "roles" ? (
+              <>
+                <RoleList
+                  selectedMenu={selectedMenu}
+                  selectedRole={selectedRole}
+                  handleRoleClick={handleRoleClick}
+                  handleEditClick={handleEditRoleClick}
+                  roles={roles}
+                  onAddRole={handleAddRole}
+                  onDeleteRole={handleDeleteRole}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
+                  features={featurePermissions}
+                  loadingAction={loadingRoleAction}
+                  isLoading={isRolesLoading}
+                />
+                {selectedSecondaryItem === "details" && selectedRole && (
+                  <RoleDetailView
+                    role={selectedRole}
+                    onEdit={() => setSelectedSecondaryItem("edit")}
+                  />
+                )}
+                {selectedSecondaryItem === "edit" && selectedRole && (
+                  <EditRoleForm
+                    role={selectedRole}
+                    roleFeatureModels={selectedRole.roleFeatureModels || []}
+                    fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
+                    onSubmit={handleEditRole}
+                    onClose={() => setSelectedSecondaryItem("details")}
+                    isLoading={loadingRoleAction === "update"}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "handover" ? (
               <RolesPageView />
             ) : selectedMenu === "integrations" ? (
               <>
@@ -9904,7 +9940,40 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   </div>
                 )}
               </>
-            ) : selectedMenu === "roles" || selectedMenu === "handover" ? (
+            ) : selectedMenu === "roles" ? (
+              <>
+                <RoleList
+                  selectedMenu={selectedMenu}
+                  selectedRole={selectedRole}
+                  handleRoleClick={handleRoleClick}
+                  handleEditClick={handleEditRoleClick}
+                  roles={roles}
+                  onAddRole={handleAddRole}
+                  onDeleteRole={handleDeleteRole}
+                  selectedSecondaryItem={selectedSecondaryItem}
+                  fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
+                  features={featurePermissions}
+                  loadingAction={loadingRoleAction}
+                  isLoading={isRolesLoading}
+                />
+                {selectedSecondaryItem === "details" && selectedRole && (
+                  <RoleDetailView
+                    role={selectedRole}
+                    onEdit={() => setSelectedSecondaryItem("edit")}
+                  />
+                )}
+                {selectedSecondaryItem === "edit" && selectedRole && (
+                  <EditRoleForm
+                    role={selectedRole}
+                    roleFeatureModels={selectedRole.roleFeatureModels || []}
+                    fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
+                    onSubmit={handleEditRole}
+                    onClose={() => setSelectedSecondaryItem("details")}
+                    isLoading={loadingRoleAction === "update"}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "handover" ? (
               <RolesPageView />
             ) : selectedMenu === "content-manager" ? (
               <FilesPageView mode="content-manager" />
