@@ -152,10 +152,7 @@ import { MeetingList } from "@/components/meetings/MeetingList";
 import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
-import RoleList from "@/components/roleManagement/RoleList";
-import RoleDetailView from "@/components/roleManagement/RoleDetailView";
-import EditRoleForm from "@/components/roleManagement/EditRoleForm";
-import AddRoleForm from "@/components/roleManagement/AddRoleForm";
+import RolesPageView from "@/components/roles/RolesPageView";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
@@ -353,7 +350,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchUsers();
       fetchRoles();
       fetchFeaturesAndPermissions();
-    } else if (selectedMenu === "roles") {
+    } else if (selectedMenu === "roles" || selectedMenu === "handover") {
       fetchRoles();
       fetchFeaturesAndPermissions();
     } else if (selectedMenu === "customers") {
@@ -1366,6 +1363,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("content-manager");
     } else if (pathLower.startsWith("/roles")) {
       setSelectedMenu("roles");
+    } else if (pathLower.startsWith("/handover")) {
+      setSelectedMenu("handover");
     } else if (pathLower.startsWith("/users")) {
       setSelectedMenu("users");
     } else if (pathLower.startsWith("/customers")) {
@@ -1441,7 +1440,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
       // Ensure MeetingList is expanded by default when meetings menu is selected
       setIsMeetingListCollapsed(false);
-    } else if (selectedMenu === "roles") {
+    } else if (selectedMenu === "roles" || selectedMenu === "handover") {
       fetchRoles();
       fetchFeaturesAndPermissions();
     } else if (selectedMenu === "users") {
@@ -4451,6 +4450,30 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         moduleId,
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
       }));
+
+      const ensureHandover = () => {
+        const handoverExists = menuGroupsArray.some(group =>
+          group.items.some(item => item.name?.trim().toLowerCase() === "handover")
+        );
+
+        if (!handoverExists) {
+          const fallbackItem = {
+            id: "handover",
+            name: "Handover",
+            moduleId: "custom",
+            isActive: true,
+          } as MenuItem;
+
+          const fallbackGroup = menuGroupsArray.find(group => group.moduleId === "custom");
+          if (fallbackGroup) {
+            fallbackGroup.items.push(fallbackItem);
+          } else {
+            menuGroupsArray.push({ moduleId: "custom", items: [fallbackItem] });
+          }
+        }
+      };
+
+      ensureHandover();
 
       // Sort groups themselves if there's a logic, otherwise keep order or sort by first item sequence?
       // For now, let's just set them.
@@ -9101,55 +9124,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     />
                   )}
               </>
-            ) : selectedMenu === "roles" ? (
-              <>
-                <RoleList
-                  roles={roles.map((role) => ({
-                    id: role.id,
-                    name: role.name,
-                    description: role.description,
-                    showSequence: role.showSequence,
-                    isActive: true,
-                    canEdit: true,
-                    roleFeatureModels: role.roleFeatureModels.map((fm) => ({
-                      featureId: fm.featureId,
-                      featureName: fm.featureName,
-                      roleFeaturePermissionModels: fm.roleFeaturePermissionModels,
-                    })),
-                  }))}
-                  selectedMenu={selectedMenu}
-                  selectedRole={selectedRole}
-                  selectedSecondaryItem={selectedSecondaryItem}
-                  handleRoleClick={(role) =>
-                    handleRoleClick(roles.find((r) => r.id === role.id)!)
-                  }
-                  handleEditClick={(role) =>
-                    handleEditRoleClick(roles.find((r) => r.id === role.id)!)
-                  }
-                  onAddRole={handleAddRole}
-                  onDeleteRole={handleDeleteRole}
-                  fetchFeaturesAndPermissions={fetchFeaturesAndPermissions}
-                  features={featurePermissions}
-                  loadingAction={loadingRoleAction}
-                  isLoading={isRolesLoading}
-                />
-                {selectedSecondaryItem === "details" && (
-                  <RoleDetailView
-                    role={selectedRole}
-                    onEdit={() => handleEditRoleClick(selectedRole!)}
-                  />
-                )}
-                {selectedSecondaryItem === "edit" && (
-                  <EditRoleForm
-                    role={selectedRole}
-                    roleFeatureModels={selectedRole?.roleFeatureModels || []}
-                    fetchFeaturesAndPermissions={fetchFeaturesAndPermissionsData}
-                    onSubmit={handleEditRole}
-                    onClose={() => setSelectedSecondaryItem(null)}
-                    isLoading={loadingRoleAction === "update"}
-                  />
-                )}
-              </>
+            ) : selectedMenu === "roles" || selectedMenu === "handover" ? (
+              <RolesPageView />
             ) : selectedMenu === "integrations" ? (
               <>
                 <IntegrationTypeList
@@ -9928,22 +9904,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   </div>
                 )}
               </>
-            ) : selectedMenu === "roles" ? (
-              <>
-                <RoleList
-                  selectedMenu={selectedMenu}
-                  selectedSecondaryItem={selectedSecondaryItem}
-                  handleRoleClick={(role) => {
-                    setSelectedRole(role);
-                    setSelectedSecondaryItem("details");
-                  }}
-                  handleEditClick={(role) => {
-                    setSelectedRole(role);
-                    setSelectedSecondaryItem("edit");
-                  }}
-                  roles={roles}
-                />
-              </>
+            ) : selectedMenu === "roles" || selectedMenu === "handover" ? (
+              <RolesPageView />
             ) : selectedMenu === "content-manager" ? (
               <FilesPageView mode="content-manager" />
             ) : selectedMenu === "my-files" ? (

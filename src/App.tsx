@@ -294,6 +294,11 @@ const App = () => {
                         <Dashboard initialMenu="roles" />
                       </AuthWrapper>
                     } />
+                    <Route path="/handover" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="handover" />
+                      </AuthWrapper>
+                    } />
 
 
                     <Route path="/customers" element={
