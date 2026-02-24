@@ -350,7 +350,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchUsers();
       fetchRoles();
       fetchFeaturesAndPermissions();
-    } else if (selectedMenu === "roles") {
+    } else if (selectedMenu === "roles" || selectedMenu === "handover") {
       fetchRoles();
       fetchFeaturesAndPermissions();
     } else if (selectedMenu === "customers") {
@@ -1363,6 +1363,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("content-manager");
     } else if (pathLower.startsWith("/roles")) {
       setSelectedMenu("roles");
+    } else if (pathLower.startsWith("/handover")) {
+      setSelectedMenu("handover");
     } else if (pathLower.startsWith("/users")) {
       setSelectedMenu("users");
     } else if (pathLower.startsWith("/customers")) {
@@ -1438,7 +1440,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
       // Ensure MeetingList is expanded by default when meetings menu is selected
       setIsMeetingListCollapsed(false);
-    } else if (selectedMenu === "roles") {
+    } else if (selectedMenu === "roles" || selectedMenu === "handover") {
       fetchRoles();
       fetchFeaturesAndPermissions();
     } else if (selectedMenu === "users") {
@@ -4449,16 +4451,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
       }));
 
-      const ensureRoleTest = () => {
-        const normalized = groups;
-        const roleExists = menuGroupsArray.some(group =>
-          group.items.some(item => item.name?.trim().toLowerCase() === "role-test")
+      const ensureHandover = () => {
+        const handoverExists = menuGroupsArray.some(group =>
+          group.items.some(item => item.name?.trim().toLowerCase() === "handover")
         );
 
-        if (!roleExists) {
+        if (!handoverExists) {
           const fallbackItem = {
-            id: "role-test",
-            name: "role-test",
+            id: "handover",
+            name: "Handover",
             moduleId: "custom",
             isActive: true,
           } as MenuItem;
@@ -4472,7 +4473,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       };
 
-      ensureRoleTest();
+      ensureHandover();
 
       // Sort groups themselves if there's a logic, otherwise keep order or sort by first item sequence?
       // For now, let's just set them.
@@ -9123,7 +9124,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     />
                   )}
               </>
-            ) : selectedMenu === "roles" ? (
+            ) : selectedMenu === "roles" || selectedMenu === "handover" ? (
               <RolesPageView />
             ) : selectedMenu === "integrations" ? (
               <>
@@ -9903,7 +9904,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   </div>
                 )}
               </>
-            ) : selectedMenu === "roles" ? (
+            ) : selectedMenu === "roles" || selectedMenu === "handover" ? (
               <RolesPageView />
             ) : selectedMenu === "content-manager" ? (
               <FilesPageView mode="content-manager" />

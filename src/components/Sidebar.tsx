@@ -63,7 +63,7 @@ const iconMap: Record<string, LucideIcon> = {
   Questions: MessageSquare,
   "Vivi": Bot,
   Roles: UserRoundCog,
-  "role-test": UserRoundCog,
+  Handover: Handshake,
   Features: SlidersVertical,
   Prompts: SquareTerminal,
   Actions: Play,
@@ -219,7 +219,7 @@ export default function Sidebar({
                 if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
                 // Normalize playbook -> playbooks to match route
                 if (normalizedKey === "playbook") normalizedKey = "playbooks";
-                if (normalizedKey === "role-test") normalizedKey = "roles";
+                if (normalizedKey === "handover") normalizedKey = "handover";
 
                 const isSelected = selectedMenu === normalizedKey;
 
@@ -259,7 +259,7 @@ export default function Sidebar({
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
                         // Normalize playbook -> playbooks
                         if (normalized === "playbook") normalized = "playbooks";
-                        if (normalized === "role-test") normalized = "roles";
+                        if (normalized === "handover") normalized = "handover";
 
                         setSelectedMenu(normalized);
 
@@ -298,6 +298,8 @@ export default function Sidebar({
                             navigate("/users");
                           } else if (normalized === "roles") {
                             navigate("/roles");
+                          } else if (normalized === "handover") {
+                            navigate("/handover");
                           } else if (normalized === "customers") {
                             navigate("/customers");
                           } else if (normalized === "email-templates") {

@@ -7,10 +7,10 @@ import { API_BASE_URL } from "@/lib/utils";
 import {
   PipelineRecord,
   RoleRecord,
+  RoleStatus,
   StageRecord,
   RoleStageConfig,
   createRole,
-  initialRoles,
 } from "./roles.data";
 
 import RoleListSimple from "./RoleListSimple";
@@ -19,12 +19,15 @@ import RoleDetailView, { RoleFormState } from "./RoleDetailView";
 const defaultRoleFormState: RoleFormState = {
   name: "",
   pipelineId: "",
+  startStageId: "",
+  includeNoStage: false,
   allDealStagesIds: [],
+  handoffStageIds: [],
 };
 
 export default function RolesPageView() {
   const { state: urlState, setState: setUrlState } = useRolesUrlState();
-  const [roles, setRoles] = useState<RoleRecord[]>(initialRoles);
+  const [roles, setRoles] = useState<RoleRecord[]>([]);
 
   // API State
   const [pipelines, setPipelines] = useState<PipelineRecord[]>([]);
@@ -99,6 +102,22 @@ export default function RolesPageView() {
     }
   };
 
+  // Parse JSON array string like '["id1","id2"]' into comma-separated "id1,id2"
+  const parseStageIds = (raw: any): string => {
+    if (!raw) return "";
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.join(",");
+      } catch {
+        // fallback: already comma-separated or plain string
+        return raw;
+      }
+    }
+    if (Array.isArray(raw)) return raw.join(",");
+    return "";
+  };
+
   const fetchAllConfigs = async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/B7A3E1DA`, {
@@ -108,15 +127,35 @@ export default function RolesPageView() {
         const data = await res.json();
         const configs: RoleStageConfig[] = Array.isArray(data)
           ? data.map((c: any) => ({
-              RoleId: c.RoleId || c.roleId || "",
-              PipelineId: c.PipelineId || c.pipelineId || "",
-              StartStageId: c.StartStageId || "",
-              IncludeNoStage: c.IncludeNoStage || false,
-              AccessibleStageIds: c.AccessibleStageIds || "",
-              HandoffStageIds: c.HandoffStageIds || "",
+              RoleId: c.roleId || c.RoleId || "",
+              PipelineId: c.pipelineId || c.PipelineId || "",
+              StartStageId: c.startStageId || c.StartStageId || "",
+              IncludeNoStage: c.includeNoStage ?? c.IncludeNoStage ?? false,
+              AccessibleStageIds: parseStageIds(c.accessibleStageIds || c.AccessibleStageIds),
+              HandoffStageIds: parseStageIds(c.handoffStageIds || c.HandoffStageIds),
             }))
           : [];
         setAllConfigs(configs);
+
+        // Derive roles list from configs (one entry per unique RoleId)
+        const roleMap = new Map<string, RoleRecord>();
+        if (Array.isArray(data)) {
+          data.forEach((c: any) => {
+            const roleId = c.roleId || c.RoleId || "";
+            if (roleId && !roleMap.has(roleId)) {
+              roleMap.set(roleId, {
+                id: roleId,
+                name: c.roleName || c.name || roleId,
+                department: "General",
+                status: (c.isActive === false ? "inactive" : "active") as RoleStatus,
+                description: "",
+                members: 0,
+                updatedAt: c.modifiedDate || c.createdDate || new Date().toISOString(),
+              });
+            }
+          });
+        }
+        setRoles(Array.from(roleMap.values()));
       }
     } catch (e) {
       console.error("Failed to fetch all role stage configs", e);
@@ -135,14 +174,20 @@ export default function RolesPageView() {
     }
   };
 
+  // Convert comma-separated IDs to JSON array string for API
+  const toStageIdsPayload = (csv: string): string => {
+    const ids = csv.split(",").filter(Boolean);
+    return JSON.stringify(ids);
+  };
+
   const upsertConfig = async (config: RoleStageConfig) => {
     const payload = {
-      RoleId: config.RoleId,
-      PipelineId: config.PipelineId,
-      StartStageId: "",
-      IncludeNoStage: false,
-      AccessibleStageIds: config.AccessibleStageIds || "",
-      HandoffStageIds: "",
+      roleId: config.RoleId,
+      pipelineId: config.PipelineId,
+      startStageId: config.StartStageId || null,
+      includeNoStage: config.IncludeNoStage || false,
+      accessibleStageIds: toStageIdsPayload(config.AccessibleStageIds),
+      handoffStageIds: toStageIdsPayload(config.HandoffStageIds),
     };
     const res = await fetch(`${API_BASE_URL}/C8B4F2E0`, {
       method: "POST",
@@ -167,12 +212,12 @@ export default function RolesPageView() {
         const data = await res.json();
         if (data) {
           setConfigForm({
-            RoleId: data.RoleId || roleId,
-            PipelineId: data.PipelineId || pipelineId,
-            StartStageId: "",
-            IncludeNoStage: data.IncludeNoStage || false,
-            AccessibleStageIds: data.AccessibleStageIds || "",
-            HandoffStageIds: "",
+            RoleId: data.roleId || data.RoleId || roleId,
+            PipelineId: data.pipelineId || data.PipelineId || pipelineId,
+            StartStageId: data.startStageId || data.StartStageId || "",
+            IncludeNoStage: data.includeNoStage ?? data.IncludeNoStage ?? false,
+            AccessibleStageIds: parseStageIds(data.accessibleStageIds || data.AccessibleStageIds),
+            HandoffStageIds: parseStageIds(data.handoffStageIds || data.HandoffStageIds),
           });
         }
       } else {
@@ -289,8 +334,13 @@ export default function RolesPageView() {
     setRoleForm({
       name: r.name,
       pipelineId: currentConfig?.PipelineId || urlState.pipelineId || "",
+      startStageId: currentConfig?.StartStageId || "",
+      includeNoStage: currentConfig?.IncludeNoStage || false,
       allDealStagesIds: currentConfig?.AccessibleStageIds
         ? currentConfig.AccessibleStageIds.split(",").filter(Boolean)
+        : [],
+      handoffStageIds: currentConfig?.HandoffStageIds
+        ? currentConfig.HandoffStageIds.split(",").filter(Boolean)
         : [],
     });
     setPanelMode("edit");
@@ -311,7 +361,7 @@ export default function RolesPageView() {
     try {
       if (panelMode === "add") {
         if (!roleForm.name.trim()) {
-          toast({ title: "Role version is required", variant: "destructive" });
+          toast({ title: "Role name is required", variant: "destructive" });
           setIsSaving(false);
           return;
         }
@@ -327,13 +377,17 @@ export default function RolesPageView() {
         setUrlState({ roleId: newRole.id, pipelineId: roleForm.pipelineId || "" });
 
         if (roleForm.pipelineId) {
+          const noStageId = stages.find((s) => s.name.toLowerCase() === "no stage")?.id;
+          const includeNoStage = noStageId
+            ? roleForm.allDealStagesIds.includes(noStageId) || roleForm.handoffStageIds.includes(noStageId)
+            : false;
           const newConfig: RoleStageConfig = {
             RoleId: newRole.id,
             PipelineId: roleForm.pipelineId,
-            StartStageId: "",
-            IncludeNoStage: false,
+            StartStageId: roleForm.startStageId,
+            IncludeNoStage: includeNoStage,
             AccessibleStageIds: roleForm.allDealStagesIds.join(","),
-            HandoffStageIds: "",
+            HandoffStageIds: roleForm.handoffStageIds.join(","),
           };
           setConfigForm(newConfig);
           try {
@@ -344,7 +398,7 @@ export default function RolesPageView() {
           }
         }
 
-        toast({ title: "Role created", description: `${newRole.name} added to workspace.` });
+        toast({ title: "Handover created", description: `${newRole.name} added to workspace.` });
         trackEvent({ page: "Roles", element: "AddRole", pageAction: "create" });
         setPanelMode("view");
       } else if (panelMode === "edit" && selectedRole) {
@@ -355,13 +409,17 @@ export default function RolesPageView() {
         );
 
         if (roleForm.pipelineId) {
+          const noStageId = stages.find((s) => s.name.toLowerCase() === "no stage")?.id;
+          const includeNoStage = noStageId
+            ? roleForm.allDealStagesIds.includes(noStageId) || roleForm.handoffStageIds.includes(noStageId)
+            : false;
           const updatedConfig: RoleStageConfig = {
             RoleId: selectedRole.id,
             PipelineId: roleForm.pipelineId,
-            StartStageId: "",
-            IncludeNoStage: false,
+            StartStageId: roleForm.startStageId,
+            IncludeNoStage: includeNoStage,
             AccessibleStageIds: roleForm.allDealStagesIds.join(","),
-            HandoffStageIds: "",
+            HandoffStageIds: roleForm.handoffStageIds.join(","),
           };
           setConfigForm(updatedConfig);
           setUrlState({ pipelineId: roleForm.pipelineId });
@@ -373,7 +431,7 @@ export default function RolesPageView() {
           }
         }
 
-        toast({ title: "Role updated", description: `${selectedRole.name} saved.` });
+        toast({ title: "Handover updated", description: `${selectedRole.name} saved.` });
         trackEvent({ page: "Roles", element: "EditRole", pageAction: "update" });
         setPanelMode("view");
       }
@@ -400,7 +458,7 @@ export default function RolesPageView() {
       setSelectedRoleId(fallback);
       setUrlState({ roleId: fallback, pipelineId: "", dealId: "" });
     }
-    toast({ title: "Role deleted", description: `${roleToDelete.name} removed.` });
+    toast({ title: "Handover deleted", description: `${roleToDelete.name} removed.` });
     trackEvent({ page: "Roles", element: "DeleteRole", pageAction: "delete" });
     setShowDeleteModal(false);
     setRoleToDelete(null);
@@ -451,7 +509,7 @@ export default function RolesPageView() {
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[400px] p-4 sm:p-6">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Delete Role</h2>
+              <h2 className="text-[20px] font-semibold">Delete Handover</h2>
               <button
                 onClick={() => { setShowDeleteModal(false); setRoleToDelete(null); }}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"

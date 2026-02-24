@@ -6,7 +6,10 @@ import RoleMappingCard from "./cards/RoleMappingCard";
 export type RoleFormState = {
     name: string;
     pipelineId: string;
+    startStageId: string;
+    includeNoStage: boolean;
     allDealStagesIds: string[];
+    handoffStageIds: string[];
 };
 
 interface RoleDetailViewProps {
@@ -50,7 +53,7 @@ export default function RoleDetailView({
     // ── Add / Edit form ────────────────────────────────────────────────────
     if (panelMode === "add" || panelMode === "edit") {
         const formStages = stages.filter((s) => s.pipelineId === roleForm.pipelineId);
-        const title = panelMode === "add" ? "Create New Role" : "Edit Role";
+        const title = panelMode === "add" ? "Create New Handover" : "Edit Handover";
 
         return (
             <div className="flex-1 flex flex-col h-full overflow-hidden">
@@ -61,9 +64,9 @@ export default function RoleDetailView({
                         <div className="bg-teams-secondary p-5 rounded-lg border border-teams-border shadow-md">
                             <div className="space-y-5">
 
-                                {/* Role Version */}
+                                {/* Role Name */}
                                 <div>
-                                    <label className={fieldLabel}>Role Version</label>
+                                    <label className={fieldLabel}>Role Name</label>
                                     {panelMode === "add" ? (
                                         <div className="relative">
                                             <select
@@ -72,7 +75,10 @@ export default function RoleDetailView({
                                                     setRoleForm({
                                                         name: e.target.value,
                                                         pipelineId: "",
+                                                        startStageId: "",
+                                                        includeNoStage: false,
                                                         allDealStagesIds: [],
+                                                        handoffStageIds: [],
                                                     })
                                                 }
                                                 disabled={isSaving}
@@ -103,7 +109,10 @@ export default function RoleDetailView({
                                                 setRoleForm((prev) => ({
                                                     ...prev,
                                                     pipelineId: e.target.value,
+                                                    startStageId: "",
+                                                    includeNoStage: false,
                                                     allDealStagesIds: [],
+                                                    handoffStageIds: [],
                                                 }))
                                             }
                                             disabled={isSaving}
@@ -118,9 +127,9 @@ export default function RoleDetailView({
                                     </div>
                                 </div>
 
-                                {/* Deal Stages */}
+                                {/* Can Access Stages */}
                                 <div>
-                                    <label className={fieldLabel}>Deal Stages</label>
+                                    <label className={fieldLabel}>Can Access</label>
                                     <div className="p-3 border border-teams-border rounded-md bg-teams-input max-h-52 overflow-y-auto">
                                         {!roleForm.pipelineId ? (
                                             <p className="text-sm text-muted-foreground">Select a pipeline first</p>
@@ -154,6 +163,43 @@ export default function RoleDetailView({
                                         )}
                                     </div>
                                 </div>
+
+                                {/* Handoff Stages */}
+                                <div>
+                                    <label className={fieldLabel}>Handoff</label>
+                                    <div className="p-3 border border-teams-border rounded-md bg-teams-input max-h-52 overflow-y-auto">
+                                        {!roleForm.pipelineId ? (
+                                            <p className="text-sm text-muted-foreground">Select a pipeline first</p>
+                                        ) : formStages.length === 0 ? (
+                                            <p className="text-sm text-muted-foreground">No stages for this pipeline</p>
+                                        ) : (
+                                            <div className="flex flex-col gap-2">
+                                                {formStages.map((stage) => (
+                                                    <label
+                                                        key={stage.id}
+                                                        className="flex items-center gap-2 cursor-pointer text-sm"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={roleForm.handoffStageIds.includes(stage.id)}
+                                                            onChange={(e) => {
+                                                                const checked = e.target.checked;
+                                                                setRoleForm((prev) => ({
+                                                                    ...prev,
+                                                                    handoffStageIds: checked
+                                                                        ? [...prev.handoffStageIds, stage.id]
+                                                                        : prev.handoffStageIds.filter((id) => id !== stage.id),
+                                                                }));
+                                                            }}
+                                                            className="w-4 h-4 rounded cursor-pointer accent-blue-600"
+                                                        />
+                                                        {stage.name}
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
                             </div>
 
                             {/* Form actions */}
@@ -173,7 +219,7 @@ export default function RoleDetailView({
                                     className="px-4 py-2 rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-                                    {panelMode === "add" ? "Create Role" : "Save Changes"}
+                                    {panelMode === "add" ? "Create Handover" : "Save Changes"}
                                 </button>
                             </div>
                         </div>
@@ -190,9 +236,9 @@ export default function RoleDetailView({
                 <RoleHeader role={null} />
                 <div className="flex-1 flex items-center justify-center p-8 text-center bg-teams">
                     <div className="max-w-md">
-                        <h3 className="text-lg font-medium mb-2">No role selected</h3>
+                        <h3 className="text-lg font-medium mb-2">No handover selected</h3>
                         <p className="text-sm text-muted-foreground">
-                            Select a role from the list on the left to view its configuration.
+                            Select a handover from the list on the left to view its configuration.
                         </p>
                     </div>
                 </div>

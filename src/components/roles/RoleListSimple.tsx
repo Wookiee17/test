@@ -65,7 +65,7 @@ export default function RoleListSimple({
         <div className={cn("w-80 h-full bg-teams border-r border-teams-divider flex flex-col transition-all duration-300 ease-in-out", className)}>
             {/* Header */}
             <div className="p-4 flex justify-between items-center">
-                <h2 className="text-[20px] font-semibold">Roles</h2>
+                <h2 className="text-[20px] font-semibold">Handovers</h2>
                 <div className="flex gap-2">
                     <button
                         ref={filterButtonRef}
@@ -74,7 +74,7 @@ export default function RoleListSimple({
                             "relative w-8 h-8 rounded-md flex items-center justify-center teams-transition",
                             hasActiveFilter ? "bg-teams-icon-hover text-white" : "bg-teams-hover"
                         )}
-                        title="Filter roles"
+                        title="Filter handovers"
                     >
                         <Filter className="w-5 h-5" />
                         {hasActiveFilter && (
@@ -84,7 +84,7 @@ export default function RoleListSimple({
                     <button
                         onClick={onAddRole}
                         className="w-8 h-8 rounded-md flex items-center justify-center teams-transition bg-teams-hover hover:bg-teams-icon-hover hover:text-white"
-                        title="Add role"
+                        title="Add handover"
                     >
                         <Plus className="w-5 h-5" />
                     </button>
@@ -97,7 +97,7 @@ export default function RoleListSimple({
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <input
                         type="text"
-                        placeholder="Search roles..."
+                        placeholder="Search handovers..."
                         value={search}
                         onChange={(e) => onSearchChange(e.target.value)}
                         className="w-full h-9 pl-9 pr-10 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
@@ -133,7 +133,7 @@ export default function RoleListSimple({
             {showFilters && (
                 <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
                     <div className="flex justify-between items-center mb-2">
-                        <div className="text-xs font-medium">Filter roles</div>
+                        <div className="text-xs font-medium">Filter handovers</div>
                         <button
                             onClick={() => setShowFilters(false)}
                             className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-teams-selected teams-transition"
@@ -194,14 +194,14 @@ export default function RoleListSimple({
                                             <button
                                                 onClick={(e) => onEditRole(role.id, e)}
                                                 className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover hover:text-white teams-transition"
-                                                title="Edit role"
+                                                title="Edit handover"
                                             >
                                                 <Pencil className="w-3.5 h-3.5" />
                                             </button>
                                             <button
                                                 onClick={(e) => onDeleteRole(role.id, e)}
                                                 className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-red-500 hover:text-white teams-transition"
-                                                title="Delete role"
+                                                title="Delete handover"
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </button>
@@ -215,7 +215,7 @@ export default function RoleListSimple({
                             <div className="bg-teams-hover rounded-full p-4 mb-3">
                                 <Search className="w-6 h-6 text-muted-foreground" />
                             </div>
-                            <p className="text-sm font-medium">No roles found</p>
+                            <p className="text-sm font-medium">No handovers found</p>
                             <p className="text-xs text-muted-foreground mt-1 text-center max-w-[200px]">
                                 Try adjusting your search or filters.
                             </p>

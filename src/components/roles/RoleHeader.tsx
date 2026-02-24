@@ -42,7 +42,7 @@ export default function RoleHeader({ role, titleOverwrite, onEdit, onDelete }: R
                     <div className="w-8 h-8 bg-teams-icon-hover flex items-center justify-center rounded-md">
                         <Users className="w-4 h-4 text-white" />
                     </div>
-                    <h2 className="font-semibold text-muted-foreground">Select a role</h2>
+                    <h2 className="font-semibold text-muted-foreground">Select a handover</h2>
                 </div>
             </div>
         );
@@ -79,14 +79,14 @@ export default function RoleHeader({ role, titleOverwrite, onEdit, onDelete }: R
                         <DropdownMenuContent align="end" className="w-40 bg-teams border-teams-border shadow-md">
                             <DropdownMenuItem onClick={onEdit} className="cursor-pointer hover:bg-teams-hover">
                                 <Pencil className="w-4 h-4 mr-2" />
-                                Edit Role
+                                Edit Handover
                             </DropdownMenuItem>
                             <DropdownMenuItem
                                 onClick={onDelete}
                                 className="cursor-pointer text-red-500 hover:bg-red-500/10 focus:bg-red-500/10 focus:text-red-500"
                             >
                                 <Trash2 className="w-4 h-4 mr-2" />
-                                Delete Role
+                                Delete Handover
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
