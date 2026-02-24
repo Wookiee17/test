@@ -2,6 +2,7 @@
 import { Search, Filter, Plus, MoreHorizontal, Pencil, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
+import { toast } from "@/components/ui/use-toast";
 import {
   Company,
   Group,
@@ -99,10 +100,10 @@ export default function UserList({
       
       // No need to check response.ok since there will be no response
       // Just show success message
-      alert('Users import process started successfully');
+      toast({ title: 'Sync Users', description: 'Users import process started successfully' });
     } catch (error) {
       console.error('Error importing users:', error);
-      alert('Failed to start user import process');
+      toast({ variant: 'destructive', title: 'Sync Users', description: 'Failed to start user import process' });
     } finally {
       setImportingUsers(false);
     }

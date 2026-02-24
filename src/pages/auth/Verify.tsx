@@ -329,7 +329,7 @@ export function Verify() {
           onClick={() => navigate("/auth/login")}
           disabled={isLoading}
         >
-          â† Back to sign in
+          ← Back to sign in
         </Button>
       </div>
     </AuthLayout>

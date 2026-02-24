@@ -120,6 +120,8 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
     setIsModalOpen(false);
   };
 
+  if (!loading && !error && meetings.length === 0) return null;
+
   return (
     <div className="bg-teams rounded-lg shadow-md p-4 mb-4 border border-teams-divider">
       <div className="flex justify-between items-center mb-4">
@@ -140,10 +142,6 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
         </div>
       ) : error ? (
         <div className="text-red-500 p-3 text-center">{error}</div>
-      ) : meetings.length === 0 ? (
-        <div className="text-teams-foreground-muted p-3 text-center">
-          No past meetings found
-        </div>
       ) : (
         <div className="space-y-3">
           {meetings.map((meeting) => (

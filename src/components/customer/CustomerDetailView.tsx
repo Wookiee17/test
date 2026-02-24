@@ -303,8 +303,18 @@ export default function CustomerDetailView({
         throw new Error(`Failed to fetch view types: ${viewTypesResponse.statusText}`);
       }
 
-      const viewTypesData = await viewTypesResponse.json();
-      setFeatureViewTypes(Array.isArray(viewTypesData) ? viewTypesData : []);
+      const viewTypesRaw = await viewTypesResponse.json();
+      // Normalize to camelCase – the API may return PascalCase keys for some view types (e.g. CRM Chat)
+      const viewTypesData: FeatureViewType[] = (Array.isArray(viewTypesRaw) ? viewTypesRaw : []).map((vt: Record<string, unknown>) => ({
+        cardId: ((vt.cardId ?? vt.CardId ?? '') as string),
+        cardName: ((vt.cardName ?? vt.CardName ?? '') as string),
+        featureId: ((vt.featureId ?? vt.FeatureId ?? '') as string),
+        featureName: ((vt.featureName ?? vt.FeatureName ?? '') as string),
+        viewTypeId: ((vt.viewTypeId ?? vt.ViewTypeId ?? '') as string),
+        viewTypeName: ((vt.viewTypeName ?? vt.ViewTypeName ?? '') as string),
+        isAssigned: ((vt.isAssigned ?? vt.IsAssigned ?? false) as boolean),
+      }));
+      setFeatureViewTypes(viewTypesData);
 
       // Combine features with their view types
       const combinedData = featuresData.map(feature => ({
@@ -1264,7 +1274,7 @@ export default function CustomerDetailView({
                 <button
                   onClick={handleSaveViewTypeChanges}
                   disabled={isSaving || !editedViewTypes.some(vt => vt.isModified)}
-                  className="flex items-center justify-center px-4 py-2 rounded-md bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
+                  className="flex items-center justify-center px-4 py-2 rounded-md border border-teams-primary bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
                 >
                   {isSaving ? (
                     <>
