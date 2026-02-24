@@ -219,6 +219,8 @@ export default function ContactTabularView({
     setApisHaveFailed(false);
     setWaitForEnrichmentApi(false);
     setIsEnrichmentLoading(false);
+    setActiveTab("");
+    setIsFirstLoad(true);
   }, [selectedContactId]);
 
   // Fetch contact data from indexedDB when selectedContactId changes
@@ -1829,7 +1831,7 @@ export default function ContactTabularView({
       }
     }
 
-    // DMs (LinkedIn outreach) card - show only if LinkedIn URL is available
+    // DMs card - only show when LinkedIn URL is available
     if (
       contactCards.some((card) => card.name === "DMs") &&
       (selectedContactId || contactData?.data?.id) &&
@@ -2418,7 +2420,28 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
-              {/* DMs card for new contacts (only if LinkedIn URL exists) */}
+              {/* Interaction History card - show if data exists, regardless of LinkedIn */}
+              {activeTab === "prospecting intelligence" &&
+                contactCards.some((card) => card.name === "Interaction History") &&
+                selectedContactId && (
+                  <div className="mb-4">
+                    <InteractionHistoryCard
+                      contactId={selectedContactId}
+                      outreachCooldown={outreachCooldown}
+                    />
+                  </div>
+                )}
+
+              {/* Past Meetings card - show if data exists, regardless of LinkedIn */}
+              {activeTab === "prospecting intelligence" &&
+                contactCards.some((card) => card.name === "Past Meetings") &&
+                email && (
+                  <div className="mb-4">
+                    <ContactPastMeetingsCard emailId={email} />
+                  </div>
+                )}
+
+              {/* DMs card - only show when LinkedIn URL is available */}
               {activeTab === "prospecting intelligence" &&
                 contactCards.some((card) => card.name === "DMs") &&
                 selectedContactId &&
@@ -2426,9 +2449,7 @@ export default function ContactTabularView({
                   <div className="mb-4">
                     <ContactDMsCard
                       contactId={selectedContactId}
-                      linkedinUrl={
-                        defaultContactData.linkedin_url || linkedinFromList
-                      }
+                      linkedinUrl={defaultContactData.linkedin_url || linkedinFromList}
                       apisHaveFailed={apisHaveFailed}
                       onLoadingComplete={(data) => handleCardDataComplete('dms', data)}
                       onLoadingError={(error) => failCardLoading('dms', error)}

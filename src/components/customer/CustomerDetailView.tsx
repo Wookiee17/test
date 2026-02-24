@@ -1264,7 +1264,7 @@ export default function CustomerDetailView({
                 <button
                   onClick={handleSaveViewTypeChanges}
                   disabled={isSaving || !editedViewTypes.some(vt => vt.isModified)}
-                  className="flex items-center justify-center px-4 py-2 rounded-md bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
+                  className="flex items-center justify-center px-4 py-2 rounded-md border border-teams-primary bg-teams-primary text-white hover:bg-teams-primary/90 disabled:opacity-50 disabled:cursor-not-allowed teams-transition"
                 >
                   {isSaving ? (
                     <>
