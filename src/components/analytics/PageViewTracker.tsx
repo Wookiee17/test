@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { trackEvent as trackBackendEvent } from '@/utils/tracking';
+import { trackPageView } from '@/utils/analytics';
 import { analytics } from '@/lib/clickhouseAnalytics';
 
 // Use the global clarity object from the script tag
@@ -77,6 +78,7 @@ export function PageViewTracker() {
       }
     } catch (e) {
       // fail silently; analytics should not break navigation
+    }
     }
   }, [location]);
 
