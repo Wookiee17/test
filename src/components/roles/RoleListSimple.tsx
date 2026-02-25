@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { Search, Filter, Plus, Pencil, Trash2, X, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RoleRecord, RoleStageConfig } from "./roles.data";
+import { SyncLoader } from "react-spinners";
 
 export type HandoverFilter = "default" | "active" | "inactive" | "has-handoff" | "no-handoff";
 
@@ -17,6 +18,7 @@ interface RoleListSimpleProps {
     onAddRole: () => void;
     onEditRole: (id: string, event: React.MouseEvent) => void;
     onDeleteRole: (id: string, event: React.MouseEvent) => void;
+    isLoading?: boolean;
     className?: string;
 }
 
@@ -32,6 +34,7 @@ export default function RoleListSimple({
     onAddRole,
     onEditRole,
     onDeleteRole,
+    isLoading = false,
     className,
 }: RoleListSimpleProps) {
     const [showFilters, setShowFilters] = useState(false);
@@ -215,48 +218,73 @@ export default function RoleListSimple({
             {/* Role List */}
             <div className="flex-1 overflow-y-auto">
                 <div className="flex flex-col">
-                    {filteredRoles.length > 0 ? (
-                        filteredRoles.map((role) => {
-                            const isSelected = selectedRoleId === role.id;
-                            return (
-                                <div
-                                    key={role.id}
-                                    onClick={() => onSelectRole(role.id)}
-                                    className={cn(
-                                        "px-4 py-3 cursor-pointer border-b border-teams-divider teams-transition relative group",
-                                        isSelected ? "bg-teams-hover" : "hover:bg-teams-hover"
-                                    )}
-                                >
-                                    {isSelected && (
-                                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-teams-icon-hover rounded-r-sm" />
-                                    )}
-                                    <div className="flex justify-between items-center w-full">
-                                        <h3 className="font-medium text-sm truncate pr-2 flex-1">
-                                            {role.name}
-                                        </h3>
-                                        <div className={cn(
-                                            "flex items-center gap-1 teams-transition shrink-0",
-                                            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-                                        )}>
-                                            <button
-                                                onClick={(e) => onEditRole(role.id, e)}
-                                                className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover hover:text-white teams-transition"
-                                                title="Edit handover"
-                                            >
-                                                <Pencil className="w-3.5 h-3.5" />
-                                            </button>
-                                            <button
-                                                onClick={(e) => onDeleteRole(role.id, e)}
-                                                className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-red-500 hover:text-white teams-transition"
-                                                title="Delete handover"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
+                    {isLoading && filteredRoles.length === 0 ? (
+                        /* Skeleton rows while loading */
+                        [65, 50, 75, 55, 70, 60].map((w, i) => (
+                            <div
+                                key={`skeleton-${i}`}
+                                className="px-4 py-3 border-b border-teams-divider animate-pulse"
+                            >
+                                <div className="flex justify-between items-center w-full">
+                                    <div
+                                        className="h-4 bg-teams-hover rounded"
+                                        style={{ width: `${w}%` }}
+                                    />
+                                </div>
+                            </div>
+                        ))
+                    ) : filteredRoles.length > 0 ? (
+                        <>
+                            {filteredRoles.map((role) => {
+                                const isSelected = selectedRoleId === role.id;
+                                return (
+                                    <div
+                                        key={role.id}
+                                        onClick={() => onSelectRole(role.id)}
+                                        className={cn(
+                                            "px-4 py-3 cursor-pointer border-b border-teams-divider teams-transition relative group",
+                                            isSelected ? "bg-teams-hover" : "hover:bg-teams-hover"
+                                        )}
+                                    >
+                                        {isSelected && (
+                                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-teams-icon-hover rounded-r-sm" />
+                                        )}
+                                        <div className="flex justify-between items-center w-full">
+                                            <h3 className="font-medium text-sm truncate pr-2 flex-1">
+                                                {role.name}
+                                            </h3>
+                                            <div className={cn(
+                                                "flex items-center gap-1 teams-transition shrink-0",
+                                                isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                                            )}>
+                                                <button
+                                                    onClick={(e) => onEditRole(role.id, e)}
+                                                    className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover hover:text-white teams-transition"
+                                                    title="Edit handover"
+                                                >
+                                                    <Pencil className="w-3.5 h-3.5" />
+                                                </button>
+                                                <button
+                                                    onClick={(e) => onDeleteRole(role.id, e)}
+                                                    className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-red-500 hover:text-white teams-transition"
+                                                    title="Delete handover"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
+                                );
+                            })}
+                            {isLoading && (
+                                <div className="py-4 flex justify-center">
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <SyncLoader color="#4F46E5" size={8} margin={2} />
+                                        <span>Loading handovers...</span>
+                                    </div>
                                 </div>
-                            );
-                        })
+                            )}
+                        </>
                     ) : (
                         <div className="p-8 text-center flex flex-col items-center justify-center">
                             <div className="bg-teams-hover rounded-full p-4 mb-3">

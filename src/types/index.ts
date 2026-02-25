@@ -563,6 +563,8 @@ export type MeetingModel = {
     id: string;
     name: string;
     domain?: string;
+    hasDeal?: boolean;
+    isDealSyncedToCrm?: boolean;
   }[];
   // meetingSummary property removed - now handled directly in MeetingDetail component
 };

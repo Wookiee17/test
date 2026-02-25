@@ -432,7 +432,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsHasMore, setContactsHasMore] = useState(true);
   const [contactsIsLoading, setContactsIsLoading] = useState(false);
   const [contactsFilter, setContactsFilter] = useState<
-    "alphabetical" | "latest"
+    "alphabetical" | "latest" | "mydeals"
   >("alphabetical");
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
@@ -3756,6 +3756,73 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setContactsIsLoading(false);
         });
     }
+  };
+
+  // Handle contact view filter change (All Contacts / My Deals)
+  const handleContactViewFilterChange = (viewFilter: "alphabetical" | "mydeals") => {
+    console.log(`Dashboard - Contact view filter changed to: ${viewFilter}`);
+    setContactsFilter(viewFilter === "mydeals" ? "mydeals" : "alphabetical");
+
+    // Clear other filters when switching view
+    if (contactsIndustryFilter) {
+      setContactsIndustryFilter(null);
+    }
+    if (contactsStageFilter) {
+      setContactsStageFilter(null);
+    }
+
+    // Reset page and fetch contacts with the new filter
+    setContactsPage(1);
+    setContactsIsLoading(true);
+
+    const token = localStorage.getItem("authToken");
+    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}`;
+
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Error fetching contacts: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data) => {
+        let contactsArray: Contact[] = [];
+        let hasMoreResults = false;
+
+        if (Array.isArray(data)) {
+          contactsArray = data;
+          hasMoreResults = data.length === contactsPageSize;
+        } else if (data && typeof data === 'object') {
+          if (data.Contacts && Array.isArray(data.Contacts)) {
+            contactsArray = data.Contacts;
+            hasMoreResults = data.HasMore === true;
+          } else if (data.contacts && Array.isArray(data.contacts)) {
+            contactsArray = data.contacts;
+            hasMoreResults = data.hasMore === true || data.HasMore === true;
+          } else {
+            contactsArray = [];
+            hasMoreResults = false;
+          }
+        }
+
+        const activeContacts = contactsArray.filter((c) => c?.isActive === true);
+        setContacts(activeContacts);
+        setContactsHasMore(hasMoreResults);
+      })
+      .catch((error) => {
+        console.error("Error fetching contacts with view filter:", error);
+        setContacts([]);
+        setContactsHasMore(false);
+      })
+      .finally(() => {
+        setContactsIsLoading(false);
+      });
   };
 
   // Handle contact sorting change
@@ -8970,8 +9037,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   onIndustryFilterChange={handleContactIndustryFilterChange}
                   onStageFilterChange={handleContactStageFilterChange}
                   onSortChange={handleContactSortChange}
+                  onViewFilterChange={handleContactViewFilterChange}
                   selectedIndustryFilter={contactsIndustryFilter}
                   selectedStageFilter={contactsStageFilter}
+                  selectedViewFilter={contactsFilter === "mydeals" ? "mydeals" : "all"}
                   sortBy={contactsSortBy}
                   sortOrder={contactsSortOrder}
                 />

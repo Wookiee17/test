@@ -45,6 +45,9 @@ export default function RolesPageView() {
     HandoffStageIds: "",
   });
 
+  // Loading state
+  const [isLoading, setIsLoading] = useState(true);
+
   // Panel / modal state
   const [panelMode, setPanelMode] = useState<"view" | "add" | "edit">("view");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -91,9 +94,14 @@ export default function RolesPageView() {
   };
 
   const fetchRolesAndConfigs = async () => {
-    const roleNameMap = await fetchRoleNames();
-    roleNameMapRef.current = roleNameMap;
-    await fetchAllConfigs(roleNameMap);
+    setIsLoading(true);
+    try {
+      const roleNameMap = await fetchRoleNames();
+      roleNameMapRef.current = roleNameMap;
+      await fetchAllConfigs(roleNameMap);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const fetchPipelines = async () => {
@@ -289,16 +297,13 @@ export default function RolesPageView() {
     });
   }, [roles, urlState.search, urlState.filter, allConfigs]);
 
-  // Auto-select first role when list changes
+  // Clear selection only if the currently selected role is no longer in the filtered list
   useEffect(() => {
-    if (!selectedRoleId || !filteredRoles.some((r) => r.id === selectedRoleId)) {
-      const fallback = filteredRoles[0]?.id ?? "";
-      if (fallback !== selectedRoleId) setSelectedRoleId(fallback);
-      if (fallback !== urlState.roleId) {
-        setUrlState({ roleId: fallback || "", pipelineId: "", dealId: "" });
-      }
+    if (selectedRoleId && !filteredRoles.some((r) => r.id === selectedRoleId)) {
+      setSelectedRoleId("");
+      setUrlState({ roleId: "", pipelineId: "", dealId: "" });
     }
-  }, [filteredRoles, selectedRoleId, urlState.roleId, setUrlState]);
+  }, [filteredRoles, selectedRoleId, setUrlState]);
 
   // When a role is selected and no pipeline in URL, auto-load its last known pipeline from allConfigs
   useEffect(() => {
@@ -445,7 +450,7 @@ export default function RolesPageView() {
           setConfigForm(newConfig);
           try {
             await upsertConfig(newConfig);
-            await fetchAllConfigs();
+            await fetchRolesAndConfigs();
           } catch {
             // Config save failed silently
           }
@@ -478,7 +483,7 @@ export default function RolesPageView() {
           setUrlState({ pipelineId: roleForm.pipelineId });
           try {
             await upsertConfig(updatedConfig);
-            await fetchAllConfigs();
+            await fetchRolesAndConfigs();
           } catch {
             toast({ title: "Config save failed", variant: "destructive" });
           }
@@ -532,6 +537,7 @@ export default function RolesPageView() {
         onAddRole={openAddPanel}
         onEditRole={(id, e) => openEditPanel(id, e)}
         onDeleteRole={(id, e) => openDeleteModal(id, e)}
+        isLoading={isLoading}
       />
 
       <RoleDetailView
@@ -547,8 +553,6 @@ export default function RolesPageView() {
         onSaveRole={handleRoleFormSubmit}
         onCancelForm={() => setPanelMode("view")}
         isSaving={isSaving}
-        onEditRole={() => selectedRole && openEditPanel(selectedRole.id)}
-        onDeleteRole={() => selectedRole && openDeleteModal(selectedRole.id)}
       />
 
       {/* ── Delete Confirmation Modal ── */}

@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { useState, useEffect } from "react";
-import { initAnalytics } from "./utils/analytics";
 import { useVersionCheck } from "./hooks/useVersionCheck";
 import { ClarityProvider } from "./components/providers/ClarityProvider";
 import { ClickHouseAnalyticsProvider } from "./components/providers/ClickHouseAnalyticsProvider";
@@ -82,10 +81,6 @@ const App = () => {
   // Check for version updates and clear cache if needed
   useVersionCheck();
 
-  // Initialize analytics services
-  useEffect(() => {
-    initAnalytics();
-  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <ClarityProvider>

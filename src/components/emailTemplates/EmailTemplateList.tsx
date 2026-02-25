@@ -101,7 +101,7 @@ export function EmailTemplateList({
                     className="flex-1 min-w-0"
                     onClick={() => onSelect(t)}
                   >
-                    <h3 className="text-[20px] font-medium truncate">{t.name}</h3>
+                    <h3 className="text-xs font-medium truncate">{t.name}</h3>
                     <p className="text-xs text-muted-foreground truncate mt-1">{t.subject}</p>
 
                     <div className="flex flex-wrap gap-1.5 mt-2">
@@ -170,7 +170,7 @@ export function EmailTemplateList({
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(null)} />
           <div className="relative z-10 w-full max-w-md rounded-lg border border-teams-divider bg-teams p-6 shadow-xl">
-            <h2 className="text-[20px] font-semibold mb-2">Delete Email Template</h2>
+            <h2 className="text-xs font-semibold mb-2">Delete Email Template</h2>
             <p className="text-xs text-muted-foreground mb-4">
               Are you sure you want to delete "{deleteConfirm.name}"? This action cannot be undone.
             </p>

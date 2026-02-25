@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
-import { Loader2, Search, ChevronDown, ChevronRight, FileText, Plus, Star, Trash2 } from "lucide-react";
+import { Search, ChevronDown, ChevronRight, FileText, Plus, Star, Trash2, Loader2 } from "lucide-react";
+import { SyncLoader } from "react-spinners";
 import { cn } from "@/lib/utils";
 import type { PromptCategory, PromptTemplate } from "./PromptsPageView";
 
@@ -91,9 +92,9 @@ export function PromptCategorySidebar({
             <div className="flex-1 overflow-y-auto px-3 pb-4">
                 {isLoading ? (
                     <div className="h-full w-full flex items-center justify-center">
-                        <div className="flex flex-col items-center gap-3">
-                            <Loader2 className="h-6 w-6 animate-spin text-foreground" />
-                            <p className="text-xs text-muted-foreground">Loading prompts...</p>
+                        <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                            <SyncLoader color="#4F46E5" size={8} margin={2} />
+                            <span>Loading prompts...</span>
                         </div>
                     </div>
                 ) : (

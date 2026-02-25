@@ -818,7 +818,7 @@ export default function ContactEmailsCard({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <DialogTitle className="text-teams-foreground text-xl font-semibold">
+                    <DialogTitle className="text-teams-foreground text-xs font-semibold">
                       {getEmailSubject(selectedEmail)}
                     </DialogTitle>
 
