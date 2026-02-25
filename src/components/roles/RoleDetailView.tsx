@@ -1,7 +1,9 @@
-import { ChevronDown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { PipelineRecord, RoleRecord, RoleStageConfig, StageRecord } from "./roles.data";
 import RoleHeader from "./RoleHeader";
 import RoleMappingCard from "./cards/RoleMappingCard";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type RoleFormState = {
     roleId: string;
@@ -30,12 +32,8 @@ interface RoleDetailViewProps {
     onSaveRole: () => void;
     onCancelForm: () => void;
     isSaving: boolean;
-    // View mode actions
-    onEditRole: () => void;
-    onDeleteRole: () => void;
 }
 
-const selectClass = "w-full h-9 px-3 pr-8 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary appearance-none disabled:opacity-50";
 const fieldLabel = "block text-sm font-medium mb-1";
 
 export default function RoleDetailView({
@@ -51,8 +49,6 @@ export default function RoleDetailView({
     onSaveRole,
     onCancelForm,
     isSaving,
-    onEditRole,
-    onDeleteRole,
 }: RoleDetailViewProps) {
 
     // ── Add / Edit form ────────────────────────────────────────────────────
@@ -73,32 +69,31 @@ export default function RoleDetailView({
                                 <div>
                                     <label className={fieldLabel}>Role Name</label>
                                     {panelMode === "add" ? (
-                                        <div className="relative">
-                                            <select
-                                                value={roleForm.roleId}
-                                                onChange={(e) => {
-                                                    const selectedId = e.target.value;
-                                                    const selectedName = availableRoles.find((r) => r.id === selectedId)?.name || "";
-                                                    setRoleForm({
-                                                        roleId: selectedId,
-                                                        name: selectedName,
-                                                        pipelineId: "",
-                                                        startStageId: "",
-                                                        includeNoStage: false,
-                                                        allDealStagesIds: [],
-                                                        handoffStageIds: [],
-                                                    });
-                                                }}
-                                                disabled={isSaving}
-                                                className={selectClass}
-                                            >
-                                                <option value="">Select role...</option>
+                                        <Select
+                                            value={roleForm.roleId || undefined}
+                                            onValueChange={(selectedId) => {
+                                                const selectedName = availableRoles.find((r) => r.id === selectedId)?.name || "";
+                                                setRoleForm({
+                                                    roleId: selectedId,
+                                                    name: selectedName,
+                                                    pipelineId: "",
+                                                    startStageId: "",
+                                                    includeNoStage: false,
+                                                    allDealStagesIds: [],
+                                                    handoffStageIds: [],
+                                                });
+                                            }}
+                                            disabled={isSaving}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue placeholder="Select role..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
                                                 {availableRoles.map((r) => (
-                                                    <option key={r.id} value={r.id}>{r.name}</option>
+                                                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
                                                 ))}
-                                            </select>
-                                            <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                                        </div>
+                                            </SelectContent>
+                                        </Select>
                                     ) : (
                                         /* Edit: read-only display */
                                         <div className="w-full h-9 px-3 rounded-md bg-teams-input text-sm flex items-center text-muted-foreground">
@@ -110,29 +105,53 @@ export default function RoleDetailView({
                                 {/* Pipeline */}
                                 <div>
                                     <label className={fieldLabel}>Pipeline</label>
-                                    <div className="relative">
-                                        <select
-                                            value={roleForm.pipelineId}
-                                            onChange={(e) =>
-                                                setRoleForm((prev) => ({
-                                                    ...prev,
-                                                    pipelineId: e.target.value,
-                                                    startStageId: "",
-                                                    includeNoStage: false,
-                                                    allDealStagesIds: [],
-                                                    handoffStageIds: [],
-                                                }))
-                                            }
-                                            disabled={isSaving}
-                                            className={selectClass}
-                                        >
-                                            <option value="">Select pipeline...</option>
+                                    <Select
+                                        value={roleForm.pipelineId || undefined}
+                                        onValueChange={(value) =>
+                                            setRoleForm((prev) => ({
+                                                ...prev,
+                                                pipelineId: value,
+                                                startStageId: "",
+                                                includeNoStage: false,
+                                                allDealStagesIds: [],
+                                                handoffStageIds: [],
+                                            }))
+                                        }
+                                        disabled={isSaving}
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue placeholder="Select pipeline..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
                                             {pipelines.map((p) => (
-                                                <option key={p.id} value={p.id}>{p.name}</option>
+                                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                                             ))}
-                                        </select>
-                                        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                                    </div>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                {/* Start Stage */}
+                                <div>
+                                    <label className={fieldLabel}>Start Stage</label>
+                                    <Select
+                                        value={roleForm.startStageId || undefined}
+                                        onValueChange={(value) =>
+                                            setRoleForm((prev) => ({
+                                                ...prev,
+                                                startStageId: value,
+                                            }))
+                                        }
+                                        disabled={isSaving || !roleForm.pipelineId}
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue placeholder={!roleForm.pipelineId ? "Select a pipeline first" : "Select start stage..."} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {formStages.map((stage) => (
+                                                <SelectItem key={stage.id} value={stage.id}>{stage.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
 
                                 {/* Can Access Stages */}
@@ -148,13 +167,13 @@ export default function RoleDetailView({
                                                 {formStages.map((stage) => (
                                                     <label
                                                         key={stage.id}
+                                                        htmlFor={`access-${stage.id}`}
                                                         className="flex items-center gap-2 cursor-pointer text-sm"
                                                     >
-                                                        <input
-                                                            type="checkbox"
+                                                        <Checkbox
+                                                            id={`access-${stage.id}`}
                                                             checked={roleForm.allDealStagesIds.includes(stage.id)}
-                                                            onChange={(e) => {
-                                                                const checked = e.target.checked;
+                                                            onCheckedChange={(checked) => {
                                                                 setRoleForm((prev) => ({
                                                                     ...prev,
                                                                     allDealStagesIds: checked
@@ -162,7 +181,6 @@ export default function RoleDetailView({
                                                                         : prev.allDealStagesIds.filter((id) => id !== stage.id),
                                                                 }));
                                                             }}
-                                                            className="w-4 h-4 rounded cursor-pointer accent-blue-600"
                                                         />
                                                         {stage.name}
                                                     </label>
@@ -172,26 +190,28 @@ export default function RoleDetailView({
                                     </div>
                                 </div>
 
-                                {/* Handoff Stages */}
+                                {/* Handoff Stages (exclude "No Stage") */}
                                 <div>
                                     <label className={fieldLabel}>Handoff</label>
                                     <div className="p-3 border border-teams-border rounded-md bg-teams-input max-h-52 overflow-y-auto">
                                         {!roleForm.pipelineId ? (
                                             <p className="text-sm text-muted-foreground">Select a pipeline first</p>
-                                        ) : formStages.length === 0 ? (
+                                        ) : formStages.filter((s) => s.name.toLowerCase() !== "no stage").length === 0 ? (
                                             <p className="text-sm text-muted-foreground">No stages for this pipeline</p>
                                         ) : (
                                             <div className="flex flex-col gap-2">
-                                                {formStages.map((stage) => (
+                                                {formStages
+                                                    .filter((s) => s.name.toLowerCase() !== "no stage")
+                                                    .map((stage) => (
                                                     <label
                                                         key={stage.id}
+                                                        htmlFor={`handoff-${stage.id}`}
                                                         className="flex items-center gap-2 cursor-pointer text-sm"
                                                     >
-                                                        <input
-                                                            type="checkbox"
+                                                        <Checkbox
+                                                            id={`handoff-${stage.id}`}
                                                             checked={roleForm.handoffStageIds.includes(stage.id)}
-                                                            onChange={(e) => {
-                                                                const checked = e.target.checked;
+                                                            onCheckedChange={(checked) => {
                                                                 setRoleForm((prev) => ({
                                                                     ...prev,
                                                                     handoffStageIds: checked
@@ -199,7 +219,6 @@ export default function RoleDetailView({
                                                                         : prev.handoffStageIds.filter((id) => id !== stage.id),
                                                                 }));
                                                             }}
-                                                            className="w-4 h-4 rounded cursor-pointer accent-blue-600"
                                                         />
                                                         {stage.name}
                                                     </label>
@@ -257,7 +276,7 @@ export default function RoleDetailView({
     // ── View mode ──────────────────────────────────────────────────────────
     return (
         <div className="flex-1 flex flex-col h-full overflow-hidden">
-            <RoleHeader role={role} onEdit={onEditRole} onDelete={onDeleteRole} />
+            <RoleHeader role={role} />
             <div className="flex-1 overflow-y-auto bg-teams p-4">
                 <div className="max-w-lg mx-auto w-full">
                     <RoleMappingCard

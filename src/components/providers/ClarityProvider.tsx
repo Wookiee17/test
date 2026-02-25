@@ -1,26 +1,7 @@
-import { ReactNode, useEffect } from 'react';
-import clarity from '@microsoft/clarity';
+// Microsoft Clarity has been removed. This file is kept to avoid import errors.
+// TODO: Remove this file and update any remaining imports.
+import { ReactNode } from 'react';
 
-interface ClarityProviderProps {
-  children: ReactNode;
-}
-
-// Microsoft Clarity Project ID
-const CLARITY_PROJECT_ID = 'rfoi2sdv7z';
-
-export const ClarityProvider = ({ children }: ClarityProviderProps) => {
-  useEffect(() => {
-    // Initialize Microsoft Clarity
-    clarity.init(CLARITY_PROJECT_ID);
-    
-    if (import.meta.env.DEV) {
-      console.log('Microsoft Clarity initialized with project ID:', CLARITY_PROJECT_ID);
-    }
-    
-    return () => {
-      // No explicit cleanup needed for Clarity
-    };
-  }, []);
-
+export const ClarityProvider = ({ children }: { children: ReactNode }) => {
   return <>{children}</>;
 };

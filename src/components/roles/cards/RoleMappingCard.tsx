@@ -22,6 +22,7 @@ export default function RoleMappingCard({
     const handoffIds = (configForm?.HandoffStageIds || "").split(",").filter(Boolean);
     const accessibleStages = pipelineStages.filter((s) => accessibleIds.includes(s.id));
     const handoffStages = pipelineStages.filter((s) => handoffIds.includes(s.id));
+    const startStage = configForm?.StartStageId ? pipelineStages.find((s) => s.id === configForm.StartStageId) : null;
 
 
     return (
@@ -46,6 +47,18 @@ export default function RoleMappingCard({
                     <p className="text-xs text-muted-foreground mb-1 font-medium uppercase tracking-wide">Pipeline</p>
                     {selectedPipeline ? (
                         <p className="text-sm font-medium">{selectedPipeline.name}</p>
+                    ) : (
+                        <p className="text-sm text-muted-foreground italic">Not configured</p>
+                    )}
+                </div>
+
+                <div className="border-t border-teams-divider" />
+
+                {/* Start Stage */}
+                <div>
+                    <p className="text-xs text-muted-foreground mb-1 font-medium uppercase tracking-wide">Start Stage</p>
+                    {startStage ? (
+                        <p className="text-sm font-medium">{startStage.name}</p>
                     ) : (
                         <p className="text-sm text-muted-foreground italic">Not configured</p>
                     )}

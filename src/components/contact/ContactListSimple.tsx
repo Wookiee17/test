@@ -209,8 +209,10 @@ type SecondaryNavProps = {
   onIndustryFilterChange?: (industry: string | null) => void;
   onStageFilterChange?: (stage: string | null) => void; // New prop for stage filtering
   onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
+  onViewFilterChange?: (viewFilter: "alphabetical" | "mydeals") => void; // New prop for view filter (All Contacts / My Deals)
   selectedIndustryFilter?: string | null; // Controlled industry filter from parent
   selectedStageFilter?: 'green' | 'yellow' | 'red' | null; // Controlled stage filter from parent
+  selectedViewFilter?: 'all' | 'mydeals'; // Controlled view filter from parent
 };
 
 export default function ContactListSimple({
@@ -236,8 +238,10 @@ export default function ContactListSimple({
   onIndustryFilterChange,
   onStageFilterChange,
   onSortChange,
+  onViewFilterChange,
   selectedIndustryFilter,
   selectedStageFilter,
+  selectedViewFilter,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -792,12 +796,12 @@ export default function ContactListSimple({
               <button
                 ref={filterButtonRef}
                 onClick={() => setShowFilters(!showFilters)}
-                className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedStage) ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
+                className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedStage || selectedViewFilter === 'mydeals') ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
                   }`}
                 title="Filter contacts"
               >
                 <Filter className="w-5 h-5" />
-                {(selectedIndustry || selectedStage) && (
+                {(selectedIndustry || selectedStage || selectedViewFilter === 'mydeals') && (
                   <div
                     className="absolute -top-1 -right-1 w-3 h-3 rounded-full border border-white"
                     style={{
@@ -897,6 +901,34 @@ export default function ContactListSimple({
             >
               <X className="w-4 h-4 text-foreground" />
             </button>
+          </div>
+
+          {/* View Filter Section - All Contacts / My Deals */}
+          <div className="mb-3">
+            <div className="text-xs text-muted-foreground mb-2">By View</div>
+            <div className="flex flex-col gap-1">
+              {[
+                { value: 'all' as const, label: 'All Contacts' },
+                { value: 'mydeals' as const, label: 'My Deals' },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => {
+                    if (onViewFilterChange) {
+                      onViewFilterChange(option.value === 'mydeals' ? 'mydeals' : 'alphabetical');
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                    (selectedViewFilter || 'all') === option.value
+                      ? 'bg-teams-icon-hover text-white'
+                      : 'bg-teams-hover hover:bg-teams-hover-darker'
+                  }`}
+                >
+                  <span>{option.label}</span>
+                  {(selectedViewFilter || 'all') === option.value && <Check className="w-4 h-4 flex-shrink-0" />}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Stage Filter Section */}
@@ -1041,10 +1073,15 @@ export default function ContactListSimple({
               </button>
             )}
           </div>
-          {(selectedIndustry || selectedStage) && (
+          {(selectedIndustry || selectedStage || selectedViewFilter === 'mydeals') && (
             <div className="mt-2 flex items-center justify-between">
               <div className="flex items-center gap-1">
                 <span className="text-xs text-muted-foreground">Filtered by:</span>
+                {selectedViewFilter === 'mydeals' && (
+                  <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                    My Deals
+                  </span>
+                )}
                 {selectedIndustry && (
                   <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
                     {selectedIndustry}
@@ -1060,6 +1097,9 @@ export default function ContactListSimple({
               </div>
               <button
                 onClick={() => {
+                  if (selectedViewFilter === 'mydeals' && onViewFilterChange) {
+                    onViewFilterChange('alphabetical');
+                  }
                   if (selectedIndustry) {
                     setSelectedIndustry(null);
                     if (onIndustryFilterChange) {
@@ -1375,7 +1415,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Add New Contact</h2>
+              <h2 className="text-xs font-semibold">Add New Contact</h2>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -1580,7 +1620,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Edit Contact</h2>
+              <h2 className="text-xs font-semibold">Edit Contact</h2>
               <button
                 onClick={() => {
                   setShowEditModal(false);
@@ -1911,7 +1951,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Delete Contact</h2>
+              <h2 className="text-xs font-semibold">Delete Contact</h2>
               <button
                 onClick={() => {
                   setShowDeleteConfirm(false);
