@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { trackPageView } from '@/utils/analytics';
 import { trackEvent as trackBackendEvent } from '@/utils/tracking';
+import { analytics } from '@/lib/clickhouseAnalytics';
 
 // Use the global clarity object from the script tag
 declare global {
@@ -36,6 +37,9 @@ export function PageViewTracker() {
         search: location.search || undefined,
         hash: location.hash || undefined
       });
+
+      // Track with ClickHouse analytics
+      analytics.pageView();
 
       // Detect and track digest deep links for contacts, companies, and meetings
       try {

@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { initAnalytics } from "./utils/analytics";
 import { useVersionCheck } from "./hooks/useVersionCheck";
 import { ClarityProvider } from "./components/providers/ClarityProvider";
+import { ClickHouseAnalyticsProvider } from "./components/providers/ClickHouseAnalyticsProvider";
 import { PageViewTracker } from "./components/analytics/PageViewTracker";
 import { TagsProvider } from "./contexts/TagsContext";
 import { SoundbitesProvider } from "./contexts/SoundbitesContext";
@@ -88,6 +89,7 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <ClarityProvider>
+        <ClickHouseAnalyticsProvider>
         <ThemeProvider defaultTheme="dark" attribute="class">
           <TooltipProvider>
             <TagsProvider>
@@ -344,6 +346,7 @@ const App = () => {
           </TooltipProvider>
           <VersionInfo />
         </ThemeProvider>
+        </ClickHouseAnalyticsProvider>
       </ClarityProvider>
     </QueryClientProvider>
   );
