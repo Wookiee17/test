@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { trackEvent as trackBackendEvent } from '@/utils/tracking';
+import { analytics } from '@/lib/clickhouseAnalytics';
+
+// Use the global clarity object from the script tag
+declare global {
+  interface Window {
+    clarity: (method: string, ...args: unknown[]) => void;
+  }
+}
 
 /**
  * Component that tracks page views and digest deep links.
@@ -10,7 +18,26 @@ export function PageViewTracker() {
   const location = useLocation();
 
   useEffect(() => {
-    if (!location) return;
+    if (location) {
+      const url = window.origin + location.pathname + location.search;
+      
+      // Track with Clarity
+      // Clarity automatically tracks page views, but we can add custom tags
+      if (window.clarity) {
+        window.clarity('set', 'path', location.pathname);
+        if (location.search) window.clarity('set', 'search', location.search);
+        if (location.hash) window.clarity('set', 'hash', location.hash);
+      }
+      
+      // Use our unified analytics utility
+      trackPageView(url, {
+        path: location.pathname,
+        search: location.search || undefined,
+        hash: location.hash || undefined
+      });
+
+      // Track with ClickHouse analytics
+      analytics.pageView();
 
     // Detect and track digest deep links for contacts, companies, and meetings
     try {
