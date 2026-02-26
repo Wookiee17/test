@@ -12,7 +12,7 @@ import {
   RoleStageConfig,
 } from "./roles.data";
 
-import RoleListSimple, { HandoverFilter } from "./RoleListSimple";
+import RoleListSimple from "./RoleListSimple";
 import RoleDetailView, { RoleFormState, AvailableRole } from "./RoleDetailView";
 
 const defaultRoleFormState: RoleFormState = {
@@ -281,21 +281,10 @@ export default function RolesPageView() {
   // Filtered roles
   const filteredRoles = useMemo(() => {
     const query = urlState.search.toLowerCase();
-    const rolesWithHandoff = new Set<string>();
-    allConfigs.forEach((c) => {
-      if (c.HandoffStageIds && c.HandoffStageIds.length > 0) rolesWithHandoff.add(c.RoleId);
-    });
     return roles.filter((role) => {
-      const matchesSearch = !query || role.name.toLowerCase().includes(query);
-      const f = urlState.filter || "default";
-      if (f === "default") return matchesSearch;
-      if (f === "active") return matchesSearch && role.status === "active";
-      if (f === "inactive") return matchesSearch && role.status === "inactive";
-      if (f === "has-handoff") return matchesSearch && rolesWithHandoff.has(role.id);
-      if (f === "no-handoff") return matchesSearch && !rolesWithHandoff.has(role.id);
-      return matchesSearch;
+      return !query || role.name.toLowerCase().includes(query);
     });
-  }, [roles, urlState.search, urlState.filter, allConfigs]);
+  }, [roles, urlState.search]);
 
   // Clear selection only if the currently selected role is no longer in the filtered list
   useEffect(() => {
@@ -336,11 +325,6 @@ export default function RolesPageView() {
   const handleSearchChange = (value: string) => {
     setUrlState({ search: value });
     trackEvent({ page: "Roles", element: "SearchInput", pageAction: "update", search: value });
-  };
-
-  const handleFilterChange = (value: HandoverFilter) => {
-    setUrlState({ filter: value });
-    trackEvent({ page: "Roles", element: "Filter", pageAction: "update", filter: value });
   };
 
   const handleRoleSelection = (id: string) => {
@@ -527,13 +511,10 @@ export default function RolesPageView() {
     <div className="flex flex-1 flex-row h-full w-full overflow-hidden">
       <RoleListSimple
         roles={roles}
-        allConfigs={allConfigs}
         selectedRoleId={selectedRoleId}
         onSelectRole={handleRoleSelection}
         search={urlState.search || ""}
         onSearchChange={handleSearchChange}
-        filter={(urlState.filter as HandoverFilter) || "default"}
-        onFilterChange={handleFilterChange}
         onAddRole={openAddPanel}
         onEditRole={(id, e) => openEditPanel(id, e)}
         onDeleteRole={(id, e) => openDeleteModal(id, e)}

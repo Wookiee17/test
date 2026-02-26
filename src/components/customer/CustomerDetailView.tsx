@@ -487,7 +487,7 @@ export default function CustomerDetailView({
         FeatureId: vt.featureId,
         ViewTypeId: vt.viewTypeId,
         CardId: vt.cardId,
-        ViewTypeName: vt.cardName,
+        ViewTypeName: vt.viewTypeName,
         IsAssigned: vt.isAssigned
       }));
 
