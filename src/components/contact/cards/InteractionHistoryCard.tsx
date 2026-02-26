@@ -97,7 +97,7 @@ function getStageIndicator(cooldown?: string) {
 
 function getInteractionTimeInfo(dateString: string) {
   const dateObj = new Date(dateString);
-  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true });
+  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true }).replace(/^about /, '');
   const hoursDifference = Math.abs(differenceInHours(new Date(), dateObj));
   const showExactTime = hoursDifference < 24;
   const exactLabel = showExactTime ? format(dateObj, 'hh:mm a') : format(dateObj, 'MMM d, yyyy');
@@ -297,7 +297,7 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
     const recencyColor = getInteractionRecencyColor(latestInteraction.timestamp);
 
     return (
-      <div className="flex items-center justify-between py-2 border-b border-teams-border">
+      <div className={`flex items-center justify-between py-2${sortedInteractions.length > 1 ? ' border-b border-teams-border' : ''}`}>
         <div className="flex items-center gap-2" title={label}>
           <div
             className="w-3 h-3 rounded-full flex-shrink-0"
@@ -343,19 +343,17 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
         <div className="space-y-3">
           {renderLatestInteraction()}
 
-          {sortedInteractions.map((entry) => {
+          {sortedInteractions.slice(1).map((entry) => {
             const { Icon: ChannelIcon, label: channelLabel } = getInteractionDetails(entry.type);
             const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.timestamp);
             const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
-            const rowRecencyColor = getInteractionRecencyColor(entry.timestamp);
-
             return (
               <div key={`${entry.type}-${entry.timestamp}`} className="flex items-center justify-between py-1">
                 <div className="flex items-center gap-2" title={channelLabel}>
-                  <ChannelIcon primaryFill={rowRecencyColor} className="w-4 h-4" aria-hidden="true" />
+                  <ChannelIcon primaryFill="#10B981" className="w-4 h-4" aria-hidden="true" />
                   <span className="sr-only">{channelLabel}</span>
                 </div>
-                <span className="text-xs whitespace-nowrap" style={{ color: rowRecencyColor }}>{channelTimestamp}</span>
+                <span className="text-xs whitespace-nowrap" style={{ color: '#10B981' }}>{channelTimestamp}</span>
               </div>
             );
           })}

@@ -159,7 +159,7 @@ function getStageIndicator(contact: Contact, selectedStageFilter?: 'green' | 'ye
 
 function getInteractionTimeInfo(dateString: string) {
   const dateObj = new Date(dateString);
-  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true });
+  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true }).replace(/^about /, '');
   const hoursDifference = Math.abs(differenceInHours(new Date(), dateObj));
   const showExactTime = hoursDifference < 24;
   const exactLabel = showExactTime ? format(dateObj, 'hh:mm a') : format(dateObj, 'MMM d, yyyy');
@@ -1329,7 +1329,7 @@ export default function ContactListSimple({
                               }}
                             >
                               <div className="space-y-2 text-xs">
-                                <div className="flex items-center justify-between py-1 border-b border-teams-border pb-2">
+                                <div className={`flex items-center justify-between py-1${channelInteractions.filter((entry) => entry.type !== latestInteraction.type).length > 0 ? ' border-b border-teams-border pb-2' : ''}`}>
                                   <div className="flex items-center gap-2">
                                     <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
                                     <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
@@ -1338,19 +1338,19 @@ export default function ContactListSimple({
                                   <span className="whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
                                 </div>
                                 {[...channelInteractions]
+                                  .filter((entry) => entry.type !== latestInteraction.type)
                                   .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
                                   .map((entry) => {
                                     const { Icon: ChannelIcon, label: channelLabel } = getInteractionDetails(entry.type);
                                     const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.date);
                                     const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
-                                    const rowRecencyColor = getInteractionRecencyColor(entry.date);
                                     return (
                                       <div key={`${entry.type}-${entry.date}`} className="flex items-center justify-between py-1">
                                         <div className="flex items-center gap-2">
-                                          <ChannelIcon primaryFill={rowRecencyColor} className="w-4 h-4" aria-hidden="true" />
+                                          <ChannelIcon primaryFill="#10B981" className="w-4 h-4" aria-hidden="true" />
                                           <span className="sr-only">{channelLabel}</span>
                                         </div>
-                                        <span className="whitespace-nowrap" style={{ color: rowRecencyColor }}>{channelTimestamp}</span>
+                                        <span className="whitespace-nowrap" style={{ color: '#10B981' }}>{channelTimestamp}</span>
                                       </div>
                                     );
                                   })}
