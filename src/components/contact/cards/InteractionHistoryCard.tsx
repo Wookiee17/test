@@ -97,7 +97,7 @@ function getStageIndicator(cooldown?: string) {
 
 function getInteractionTimeInfo(dateString: string) {
   const dateObj = new Date(dateString);
-  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true }).replace(/^about /, '');
+  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true }).replace(/^about /, '').replace('less than a minute ago', '1 minute ago');
   const hoursDifference = Math.abs(differenceInHours(new Date(), dateObj));
   const showExactTime = hoursDifference < 24;
   const exactLabel = showExactTime ? format(dateObj, 'hh:mm a') : format(dateObj, 'MMM d, yyyy');
