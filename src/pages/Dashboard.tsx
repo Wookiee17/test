@@ -4590,6 +4590,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/my-files')) return 'My files';
       if (path.startsWith('/content-manager')) return 'Content manager';
       if (path.startsWith('/prompts')) return 'Prompts';
+      if (path.startsWith('/users')) return 'Users';
+      if (path.startsWith('/roles') || path.startsWith('/handover')) return 'Roles';
+      if (path.startsWith('/customers')) return 'Customers';
+      if (path.startsWith('/battlecardtemplates')) return 'Battle card template';
+      if (path.startsWith('/managebattlecards')) return 'Manage battle cards';
+      if (path.startsWith('/groups')) return 'Knowledge base groups';
+      if (path.startsWith('/knowledgebase')) return 'Knowledge base';
 
       return null;
     };

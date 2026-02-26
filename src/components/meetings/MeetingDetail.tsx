@@ -35,6 +35,7 @@ import {
   Mic,
   ExternalLink,
   Video,
+  Plus,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -3751,12 +3752,44 @@ export function MeetingDetail({
                         )}
                       </div>
                       {/* Deal / CRM sync based on company-level flags */}
-                      {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) && (
+                      {companies.length > 0 && (
                         <div className="mt-4 space-y-2">
-                          <div className="flex items-center gap-2 text-xs text-green-600">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span className="font-medium">Synced to CRM</span>
-                          </div>
+                          {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
+                            <div className="flex items-center gap-2 text-xs text-green-600">
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span className="font-medium">Synced to CRM</span>
+                            </div>
+                          ) : companies.some(c => c.hasDeal === true && !c.isDealSyncedToCrm) ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full flex items-center justify-center gap-2 text-xs"
+                              onClick={handleSyncToCRM}
+                              disabled={isSyncingToCRM}
+                            >
+                              {isSyncingToCRM ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  Syncing...
+                                </>
+                              ) : (
+                                <>
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  Sync to CRM
+                                </>
+                              )}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full flex items-center justify-center gap-2 text-xs"
+                              onClick={handleOpenDealModal}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              Create Deal
+                            </Button>
+                          )}
                         </div>
                       )}
                       <div className="mt-4 space-y-4">

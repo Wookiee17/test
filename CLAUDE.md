@@ -147,3 +147,10 @@ Follow these rules for every session in this project:
    - Execute the test suite after each phase.
    - All reported bugs must be fixed by the dev team and closed by the QA team before shutdown.
    - No phase is considered complete until all bugs are resolved and verified.
+
+## Active Technologies
+- TypeScript 5 (strict: false), React 18 + React Router v6, TanStack Query v5, shadcn/ui, Tailwind CSS 3 (1887-sidebar-access-control)
+- N/A (client-side routing check; no database changes) (1887-sidebar-access-control)
+
+## Recent Changes
+- 1887-sidebar-access-control: Added TypeScript 5 (strict: false), React 18 + React Router v6, TanStack Query v5, shadcn/ui, Tailwind CSS 3
