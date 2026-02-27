@@ -4607,34 +4607,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
       }));
 
-      const ensureHandover = () => {
-        const handoverExists = menuGroupsArray.some(group =>
-          group.items.some(item => item.name?.trim().toLowerCase() === "handover")
-        );
-
-        if (!handoverExists) {
-          const fallbackItem = {
-            id: "handover",
-            name: "Handover",
-            moduleId: "custom",
-            isActive: true,
-          } as MenuItem;
-
-          const fallbackGroup = menuGroupsArray.find(group => group.moduleId === "custom");
-          if (fallbackGroup) {
-            fallbackGroup.items.push(fallbackItem);
-          } else {
-            menuGroupsArray.push({ moduleId: "custom", items: [fallbackItem] });
-          }
-        }
-      };
-
-      ensureHandover();
-
-      // Sort groups themselves if there's a logic, otherwise keep order or sort by first item sequence?
-      // For now, let's just set them.
-      // Note: The prompt example shows different moduleIds.
-
       setMenuGroups(menuGroupsArray);
       setHasMenuLoaded(true);
 

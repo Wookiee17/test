@@ -64,6 +64,7 @@ const iconMap: Record<string, LucideIcon> = {
   "Vivi": Bot,
   Roles: UserRoundCog,
   Handover: Handshake,
+  Handovers: Handshake,
   Features: SlidersVertical,
   Prompts: SquareTerminal,
   Actions: Play,
@@ -217,9 +218,8 @@ export default function Sidebar({
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
                 if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
-                // Normalize playbook -> playbooks to match route
                 if (normalizedKey === "playbook") normalizedKey = "playbooks";
-                if (normalizedKey === "handover") normalizedKey = "handover";
+                if (normalizedKey === "handovers" || normalizedKey === "handover") normalizedKey = "handover";
 
                 const isSelected = selectedMenu === normalizedKey;
 
@@ -257,9 +257,8 @@ export default function Sidebar({
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
                         if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
-                        // Normalize playbook -> playbooks
                         if (normalized === "playbook") normalized = "playbooks";
-                        if (normalized === "handover") normalized = "handover";
+                        if (normalized === "handovers" || normalized === "handover") normalized = "handover";
 
                         setSelectedMenu(normalized);
 
@@ -312,6 +311,10 @@ export default function Sidebar({
                             navigate("/managebattlecards");
                           } else if (normalized === "battle-card-template") {
                             navigate("/battlecardtemplates");
+                          } else if (normalized === "my-files") {
+                            navigate("/my-files");
+                          } else if (normalized === "content-manager") {
+                            navigate("/content-manager");
                           }
                       }}
                     />

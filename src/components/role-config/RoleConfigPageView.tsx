@@ -82,13 +82,6 @@ export default function RoleConfigPageView() {
     fetchRolesAndConfigs();
   }, []);
 
-  // Auto-select first role when data loads
-  useEffect(() => {
-    if (!selectedRoleId && availableRoles.length > 0) {
-      setSelectedRoleId(availableRoles[0].id);
-    }
-  }, [availableRoles, selectedRoleId]);
-
   const fetchRolesAndConfigs = async () => {
     setIsLoading(true);
     try {
