@@ -153,6 +153,7 @@ import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RolesPageView from "@/components/roles/RolesPageView";
+import RoleConfigPageView from "@/components/role-config/RoleConfigPageView";
 import RoleList from "@/components/roleManagement/RoleList";
 import RoleDetailView from "@/components/roleManagement/RoleDetailView";
 import EditRoleForm from "@/components/roleManagement/EditRoleForm";
@@ -4591,7 +4592,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/content-manager')) return 'Content manager';
       if (path.startsWith('/prompts')) return 'Prompts';
       if (path.startsWith('/users')) return 'Users';
-      if (path.startsWith('/roles') || path.startsWith('/handover')) return 'Roles';
+      if (path.startsWith('/roles')) return 'Roles';
+      if (path.startsWith('/handover')) return 'Handovers';
       if (path.startsWith('/customers')) return 'Customers';
       if (path.startsWith('/battlecardtemplates')) return 'Battle card template';
       if (path.startsWith('/managebattlecards')) return 'Manage battle cards';
@@ -9237,7 +9239,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 )}
               </>
             ) : selectedMenu === "handover" ? (
-              <RolesPageView />
+              <RoleConfigPageView />
             ) : selectedMenu === "integrations" ? (
               <>
                 <IntegrationTypeList
@@ -10050,7 +10052,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 )}
               </>
             ) : selectedMenu === "handover" ? (
-              <RolesPageView />
+              <RoleConfigPageView />
             ) : selectedMenu === "content-manager" ? (
               <FilesPageView mode="content-manager" />
             ) : selectedMenu === "my-files" ? (
