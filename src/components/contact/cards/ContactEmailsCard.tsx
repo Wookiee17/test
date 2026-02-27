@@ -534,7 +534,8 @@ export default function ContactEmailsCard({
     };
 
     fetchEmails();
-  }, [contactEmail, contactEmails, contactEmailsKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- contactEmails is an array prop that gets a new reference on every parent render; contactEmailsKey (a stable string) already tracks content changes
+  }, [contactEmail, contactEmailsKey]);
 
   const hasEmails = emails && emails.length > 0;
 
