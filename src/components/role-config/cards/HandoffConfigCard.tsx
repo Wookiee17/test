@@ -1,41 +1,60 @@
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  HandoffCondition,
-  HANDOFF_DESCRIPTIONS,
-  LEAD_STAGES,
-  LIFECYCLE_STAGES,
-} from "../role-config.data";
+import { ApiDealStageGroup, ApiStageItem } from "../role-config.data";
 
 interface HandoffConfigCardProps {
   roleName: string;
-  conditions: HandoffCondition[];
+  leadStages: ApiStageItem[];
+  lifecycleStages: ApiStageItem[];
+  dealStages: ApiDealStageGroup[];
+  selectedLeadStageIds: string[];
+  selectedLifecycleStageIds: string[];
+  selectedDealStageIds: string[];
+  onToggleLeadStage: (id: string) => void;
+  onToggleLifecycleStage: (id: string) => void;
+  onToggleDealStage: (id: string) => void;
 }
 
-const BADGE_COLORS: Record<string, string> = {
-  "opportunity-created": "bg-amber-500/20 text-amber-300 border-amber-500/30",
-  qualified: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
-  opportunity: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
-  customer: "bg-teams-hover text-teams-icon border-teams-divider",
-  evangelist: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-};
-
-function getStageName(stageId: string, type: "lead-stage" | "lifecycle"): string {
-  if (type === "lead-stage") {
-    return LEAD_STAGES.find((s) => s.id === stageId)?.name ?? stageId;
-  }
-  return LIFECYCLE_STAGES.find((s) => s.id === stageId)?.name ?? stageId;
-}
-
-function getBadgeColor(stageId: string): string {
-  return BADGE_COLORS[stageId] ?? "bg-gray-500/20 text-gray-300 border-gray-500/30";
+function StageCheckbox({
+  stage,
+  checked,
+  onToggle,
+}: {
+  stage: ApiStageItem;
+  checked: boolean;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <label
+      className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-teams/50 cursor-pointer group"
+      onClick={() => onToggle(stage.id)}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={() => onToggle(stage.id)}
+        className="w-4 h-4 rounded border-teams-divider accent-teams-icon cursor-pointer"
+        onClick={(e) => e.stopPropagation()}
+      />
+      <span className="text-sm">{stage.label}</span>
+    </label>
+  );
 }
 
 export default function HandoffConfigCard({
   roleName,
-  conditions,
+  leadStages,
+  lifecycleStages,
+  dealStages,
+  selectedLeadStageIds,
+  selectedLifecycleStageIds,
+  selectedDealStageIds,
+  onToggleLeadStage,
+  onToggleLifecycleStage,
+  onToggleDealStage,
 }: HandoffConfigCardProps) {
-  const description = HANDOFF_DESCRIPTIONS[roleName] ?? HANDOFF_DESCRIPTIONS["SDR"];
+  const hasAnyStages =
+    leadStages.length > 0 || lifecycleStages.length > 0 || dealStages.length > 0;
 
   return (
     <div className="rounded-lg border border-teams-divider bg-teams-hover border-l-4 border-l-teams-icon p-5">
@@ -47,42 +66,78 @@ export default function HandoffConfigCard({
         <h3 className="text-sm font-semibold">Handoff Configuration</h3>
       </div>
 
-      {/* Description */}
-      <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-        {description}
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+        Select stages that trigger handoff (lead exits this role's view)
       </p>
 
-      {/* Conditions */}
-      <div className="space-y-1">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-          When these conditions are met, the lead exits this role's view
-        </p>
+      {!hasAnyStages && (
+        <p className="text-sm text-muted-foreground italic">No stages configured for this role.</p>
+      )}
 
-        <div className="space-y-3">
-          {conditions.map((condition, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-3 p-3 rounded-lg bg-teams/50"
-            >
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
-                {condition.label} →
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {condition.stageIds.map((stageId) => (
-                  <span
-                    key={stageId}
-                    className={cn(
-                      "text-xs font-medium px-2.5 py-1 rounded-full border",
-                      getBadgeColor(stageId)
-                    )}
-                  >
-                    {getStageName(stageId, condition.type)}
-                  </span>
+      <div className="space-y-4">
+        {/* Lead Stages */}
+        {leadStages.length > 0 && (
+          <div>
+            <p className="text-xs font-medium text-muted-foreground mb-1 px-2.5">Lead Stage</p>
+            <div className={cn("rounded-lg bg-teams/50 divide-y divide-teams-divider/50")}>
+              {leadStages
+                .slice()
+                .sort((a, b) => a.displayOrder - b.displayOrder)
+                .map((stage) => (
+                  <StageCheckbox
+                    key={stage.id}
+                    stage={stage}
+                    checked={selectedLeadStageIds.includes(stage.id)}
+                    onToggle={onToggleLeadStage}
+                  />
                 ))}
-              </div>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
+
+        {/* Lifecycle Stages */}
+        {lifecycleStages.length > 0 && (
+          <div>
+            <p className="text-xs font-medium text-muted-foreground mb-1 px-2.5">
+              Contact Lifecycle
+            </p>
+            <div className="rounded-lg bg-teams/50 divide-y divide-teams-divider/50">
+              {lifecycleStages
+                .slice()
+                .sort((a, b) => a.displayOrder - b.displayOrder)
+                .map((stage) => (
+                  <StageCheckbox
+                    key={stage.id}
+                    stage={stage}
+                    checked={selectedLifecycleStageIds.includes(stage.id)}
+                    onToggle={onToggleLifecycleStage}
+                  />
+                ))}
+            </div>
+          </div>
+        )}
+
+        {/* Deal Stages grouped by pipeline */}
+        {dealStages.map((group) => (
+          <div key={group.pipelineId}>
+            <p className="text-xs font-medium text-muted-foreground mb-1 px-2.5">
+              {group.pipelineLabel}
+            </p>
+            <div className="rounded-lg bg-teams/50 divide-y divide-teams-divider/50">
+              {group.stages
+                .slice()
+                .sort((a, b) => a.displayOrder - b.displayOrder)
+                .map((stage) => (
+                  <StageCheckbox
+                    key={stage.id}
+                    stage={stage}
+                    checked={selectedDealStageIds.includes(stage.id)}
+                    onToggle={onToggleDealStage}
+                  />
+                ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

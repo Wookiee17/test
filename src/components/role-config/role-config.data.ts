@@ -82,36 +82,7 @@ export const ENTITY_RELATIONSHIPS: EntityRelationship[] = [
   { from: "Contact", to: "Deal", cardinality: "N:N" },
 ];
 
-// ===== Filter Presets =====
-export type FilterPreset = {
-  id: string;
-  name: string;
-  leadStageIds: string[];
-  lifecycleStageIds: string[];
-};
-
-export const DEFAULT_FILTER_PRESETS: FilterPreset[] = [
-  { id: "default", name: "Default", leadStageIds: [], lifecycleStageIds: [] },
-  {
-    id: "qualified",
-    name: "Qualified",
-    leadStageIds: ["qualified", "opportunity-created"],
-    lifecycleStageIds: ["sql", "opportunity"],
-  },
-];
-
-// ===== Handoff Descriptions =====
-export const HANDOFF_DESCRIPTIONS: Record<string, string> = {
-  SDR: "SDR handoff occurs when a lead is qualified and an opportunity is created. After handoff, the lead moves to the AE for deal progression.",
-  "Account Executive":
-    "AE handoff occurs when a deal is closed-won and transitions to the Customer Success team for onboarding and retention.",
-  "SDR Manager":
-    "SDR Manager oversees the handoff process between SDRs and AEs, ensuring qualified leads are properly transitioned.",
-  "AE Manager":
-    "AE Manager oversees deal progression and ensures smooth handoff from AEs to Customer Success upon deal close.",
-};
-
-// ===== Default Handoff Conditions =====
+// ===== Default Handoff Conditions (used by Summary tab) =====
 export type HandoffCondition = {
   type: "lead-stage" | "lifecycle";
   label: string;
@@ -185,6 +156,56 @@ export const DEFAULT_DATA_SCOPE: Record<string, DataScopeConfig> = {
     ],
     visibleProperties: ["DEAL STAGE", "DEAL AMOUNT", "CLOSE DATE", "OWNER"],
   },
+};
+
+// ===== AD460 API Types =====
+export type ApiStageItem = {
+  id: string;
+  crmLeadStageId?: string;
+  label: string;
+  displayOrder: number;
+};
+
+export type ApiDealStageGroup = {
+  pipelineId: string;
+  pipelineLabel: string;
+  stages: ApiStageItem[];
+};
+
+export type ApiHandoffConfig = {
+  id: string;
+  orgId: string;
+  roleId: string;
+  name: string;
+  leadStageIds: string[];
+  lifecycleStageIds: string[];
+  dealStageIds: string[];
+  leadStages: ApiStageItem[];
+  lifecycleStages: ApiStageItem[];
+  dealStages: ApiDealStageGroup[];
+  createdDate: string;
+  modifiedDate: string;
+};
+
+export type OwnershipScope = "All" | "MyLeads" | "MyTeamLeads" | "MyTeamBookings" | "MyQualifiedLeads" | "MyTeamQualifiedLeads";
+
+export type ApiRoleFilter = {
+  id: string;
+  orgId: string;
+  roleId: string;
+  name: string;
+  isDefault: boolean;
+  ownershipScope: OwnershipScope | null;
+  leadStageIds: string[];
+  lifecycleStageIds: string[];
+  dealStageIds: string[];
+  pipelineIds: string[];
+  includeNoStage: boolean;
+  leadStages: ApiStageItem[];
+  lifecycleStages: ApiStageItem[];
+  dealStages: ApiDealStageGroup[];
+  createdDate: string;
+  modifiedDate: string;
 };
 
 // ===== Form State =====

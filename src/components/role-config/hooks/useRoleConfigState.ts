@@ -2,14 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   RoleConfigFormState,
   getDefaultFormState,
-  classifyRole,
   HandoffCondition,
   DataScopeConfig,
-  DEFAULT_FILTER_PRESETS,
-  DEFAULT_HANDOFF_CONDITIONS,
-  DEFAULT_DATA_SCOPE,
-  LEAD_STAGES,
-  LIFECYCLE_STAGES,
 } from "../role-config.data";
 
 const STORAGE_PREFIX = "role-config-";
@@ -95,18 +89,6 @@ export function useRoleConfigState(roleId: string, roleName: string) {
     }));
   }, []);
 
-  // Apply a preset
-  const setPreset = useCallback((presetId: string) => {
-    const preset = DEFAULT_FILTER_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    setFormState((prev) => ({
-      ...prev,
-      selectedPresetId: presetId,
-      selectedLeadStageIds: [...preset.leadStageIds],
-      selectedLifecycleStageIds: [...preset.lifecycleStageIds],
-    }));
-  }, []);
-
   // Update handoff conditions
   const setHandoffConditions = useCallback((conditions: HandoffCondition[]) => {
     setFormState((prev) => ({
@@ -138,24 +120,13 @@ export function useRoleConfigState(roleId: string, roleName: string) {
     }
   }, []);
 
-  // Computed summaries
-  const selectedLeadStageCount = formState.selectedLeadStageIds.length;
-  const selectedLifecycleStageCount = formState.selectedLifecycleStageIds.length;
-  const totalLeadStages = LEAD_STAGES.length;
-  const totalLifecycleStages = LIFECYCLE_STAGES.length;
-
   return {
     formState: { ...formState, isDirty },
     toggleLeadStage,
     toggleLifecycleStage,
-    setPreset,
     setHandoffConditions,
     setDataScope,
     save,
     reset,
-    selectedLeadStageCount,
-    selectedLifecycleStageCount,
-    totalLeadStages,
-    totalLifecycleStages,
   };
 }

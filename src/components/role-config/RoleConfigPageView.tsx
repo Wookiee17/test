@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "@/components/ui/use-toast";
 import { trackEvent, trackPageView } from "@/utils/tracking";
 import { API_BASE_URL } from "@/lib/utils";
@@ -9,6 +9,7 @@ import {
 } from "../roles/roles.data";
 import { classifyRole } from "./role-config.data";
 import { useRoleConfigState } from "./hooks/useRoleConfigState";
+import { useHandoffConfig } from "./hooks/useHandoffConfig";
 import RoleConfigSidebar from "./RoleConfigSidebar";
 import RoleConfigHeader from "./RoleConfigHeader";
 import RoleConfigTabs from "./RoleConfigTabs";
@@ -28,7 +29,6 @@ export default function RoleConfigPageView() {
   const [isLoading, setIsLoading] = useState(true);
 
   const [selectedRoleId, setSelectedRoleId] = useState("");
-  const roleNameMapRef = useRef<Map<string, string>>(new Map());
 
   const selectedRole = useMemo(
     () => availableRoles.find((r) => r.id === selectedRoleId) ?? null,
@@ -37,15 +37,15 @@ export default function RoleConfigPageView() {
 
   const roleName = selectedRole?.name ?? "";
 
-  // Role config state hook (localStorage-backed)
+  // Role config state hook (localStorage-backed, for DataScope/Summary)
   const {
     formState,
-    toggleLeadStage,
-    toggleLifecycleStage,
-    setPreset,
     save,
     reset,
   } = useRoleConfigState(selectedRoleId, roleName);
+
+  // Handoff config hook (AD460501 / AD460502)
+  const handoff = useHandoffConfig(selectedRoleId);
 
   // Sidebar data: roles with config counts
   const sidebarRoles = useMemo(() => {
@@ -73,11 +73,12 @@ export default function RoleConfigPageView() {
     return count;
   }, [allConfigs, selectedRoleId]);
 
-  // --- API Fetching (reused from RolesPageView) ---
+  // --- API Fetching ---
   useEffect(() => {
     trackPageView("RoleConfig");
     fetchPipelines();
     fetchStages();
+    fetchRoleNames();
     fetchRolesAndConfigs();
   }, []);
 
@@ -88,38 +89,10 @@ export default function RoleConfigPageView() {
     }
   }, [availableRoles, selectedRoleId]);
 
-  const fetchRoleNames = async (): Promise<Map<string, string>> => {
-    try {
-      const res = await fetch(`${API_BASE_URL}/F20F055F`, {
-        headers: { authToken: localStorage.getItem("authToken") || "" },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const map = new Map<string, string>();
-        const rolesList: AvailableRole[] = [];
-        if (Array.isArray(data)) {
-          data.forEach((r: any) => {
-            if (r.id && r.name) {
-              map.set(r.id, r.name);
-              rolesList.push({ id: r.id, name: r.name });
-            }
-          });
-        }
-        setAvailableRoles(rolesList);
-        return map;
-      }
-    } catch (e) {
-      console.error("Failed to fetch role names", e);
-    }
-    return new Map();
-  };
-
   const fetchRolesAndConfigs = async () => {
     setIsLoading(true);
     try {
-      const roleNameMap = await fetchRoleNames();
-      roleNameMapRef.current = roleNameMap;
-      await fetchAllConfigs(roleNameMap);
+      await fetchAllConfigs();
     } finally {
       setIsLoading(false);
     }
@@ -179,23 +152,40 @@ export default function RoleConfigPageView() {
     return "";
   };
 
-  const fetchAllConfigs = async (roleNameMap?: Map<string, string>) => {
+  const fetchRoleNames = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/F20F055F`, {
+        headers: { authToken: localStorage.getItem("authToken") || "" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const roles: AvailableRole[] = (Array.isArray(data) ? data : [])
+          .filter((r: any) => r.id && r.name)
+          .map((r: any) => ({ id: r.id, name: r.name }));
+        setAvailableRoles(roles);
+      }
+    } catch (e) {
+      console.error("Failed to fetch role names", e);
+    }
+  };
+
+  const fetchAllConfigs = async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/B7A3E1DA`, {
         headers: { authToken: localStorage.getItem("authToken") || "" },
       });
       if (res.ok) {
         const data = await res.json();
-        const configs: RoleStageConfig[] = Array.isArray(data)
-          ? data.map((c: any) => ({
-              RoleId: c.roleId || c.RoleId || "",
-              PipelineId: c.pipelineId || c.PipelineId || "",
-              StartStageId: c.startStageId || c.StartStageId || "",
-              IncludeNoStage: c.includeNoStage ?? c.IncludeNoStage ?? false,
-              AccessibleStageIds: parseStageIds(c.accessibleStageIds || c.AccessibleStageIds),
-              HandoffStageIds: parseStageIds(c.handoffStageIds || c.HandoffStageIds),
-            }))
-          : [];
+        const rawList: any[] = Array.isArray(data) ? data : [];
+
+        const configs: RoleStageConfig[] = rawList.map((c: any) => ({
+          RoleId: c.roleId || c.RoleId || "",
+          PipelineId: c.pipelineId || c.PipelineId || "",
+          StartStageId: c.startStageId || c.StartStageId || "",
+          IncludeNoStage: c.includeNoStage ?? c.IncludeNoStage ?? false,
+          AccessibleStageIds: parseStageIds(c.accessibleStageIds || c.AccessibleStageIds),
+          HandoffStageIds: parseStageIds(c.handoffStageIds || c.HandoffStageIds),
+        }));
         setAllConfigs(configs);
       }
     } catch (e) {
@@ -232,6 +222,7 @@ export default function RoleConfigPageView() {
           roles={sidebarRoles}
           selectedRoleId={selectedRoleId}
           onSelectRole={handleRoleSelect}
+          isLoading={isLoading}
         />
         <div className="flex-1 flex flex-col h-full overflow-hidden">
           <RoleConfigHeader
@@ -272,19 +263,25 @@ export default function RoleConfigPageView() {
         <RoleConfigTabs
           filtersContent={
             <FiltersTab
+              roleId={selectedRoleId}
               roleName={roleName}
-              selectedPresetId={formState.selectedPresetId}
-              selectedLeadStageIds={formState.selectedLeadStageIds}
-              selectedLifecycleStageIds={formState.selectedLifecycleStageIds}
-              onPresetSelect={setPreset}
-              onToggleLeadStage={toggleLeadStage}
-              onToggleLifecycleStage={toggleLifecycleStage}
+              handoffConfig={handoff.config}
             />
           }
           handoffContent={
             <HandoffRulesTab
               roleName={roleName}
-              conditions={formState.handoffConditions}
+              config={handoff.config}
+              isLoading={handoff.isLoading}
+              isSaving={handoff.isSaving}
+              isDirty={handoff.isDirty}
+              localLeadStageIds={handoff.localLeadStageIds}
+              localLifecycleStageIds={handoff.localLifecycleStageIds}
+              localDealStageIds={handoff.localDealStageIds}
+              onToggleLeadStage={handoff.toggleLeadStageId}
+              onToggleLifecycleStage={handoff.toggleLifecycleStageId}
+              onToggleDealStage={handoff.toggleDealStageId}
+              onSave={handoff.saveHandoffConfig}
             />
           }
           dataScopeContent={
@@ -296,11 +293,11 @@ export default function RoleConfigPageView() {
           summaryContent={
             <SummaryTab
               roleName={roleName}
-              selectedLeadStageIds={formState.selectedLeadStageIds}
-              selectedLifecycleStageIds={formState.selectedLifecycleStageIds}
               activePipelines={activePipelineCount}
               dealStages={dealStageCount}
               handoffConditions={formState.handoffConditions}
+              selectedLeadStageIds={formState.selectedLeadStageIds}
+              selectedLifecycleStageIds={formState.selectedLifecycleStageIds}
             />
           }
         />

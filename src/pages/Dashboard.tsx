@@ -71,6 +71,8 @@ import {
   GetCompaniesPaginated,
   GetRoles,
 } from "@/lib/utils";
+import { useCurrentUserRole } from "@/hooks/useCurrentUserRole";
+import { useRoleFiltersForList } from "@/hooks/useRoleFiltersForList";
 
 // Helper function to get auth token from localStorage
 const getTokenFromLocalStorage = (): string | null => {
@@ -276,6 +278,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     handleDismiss: handleTimezoneDismiss,
   } = useTimezoneCheck();
 
+  // Current user role & role-based filters
+  const { roleId: currentUserRoleId } = useCurrentUserRole();
+  const { filters: roleFilters } = useRoleFiltersForList(currentUserRoleId);
+
   // Parse query parameters
   const queryParams = new URLSearchParams(location.search);
   const searchParam = queryParams.get("search");
@@ -427,6 +433,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesSortBy, setCompaniesSortBy] = useState<'name' | 'date'>('name');
   const [companiesSortOrder, setCompaniesSortOrder] = useState<'asc' | 'desc'>('asc');
   const [companiesIndustryFilter, setCompaniesIndustryFilter] = useState<string | null>(null); // industry NAME
+  const [companiesRoleFilterId, setCompaniesRoleFilterId] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(30);
@@ -439,6 +446,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
   const [contactsIndustryFilter, setContactsIndustryFilter] = useState<string | null>(null);
   const [contactsStageFilter, setContactsStageFilter] = useState<'green' | 'yellow' | 'red' | null>(null);
+  const [contactsRoleFilterId, setContactsRoleFilterId] = useState<string | null>(null);
   const [contactsSortBy, setContactsSortBy] = useState<'name' | 'date'>('name');
   const [contactsSortOrder, setContactsSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
@@ -940,7 +948,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Try fetching up to 10 pages to find the contact
           for (let page = 2; page <= 10 && !contact; page++) {
             try {
-              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
               console.log(`Dashboard - Searching page ${page} for contact ${id}`);
 
               const response = await fetch(url, {
@@ -3606,7 +3614,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else {
       // If industry filter is cleared, explicitly call the regular contacts API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
 
       console.log(`Dashboard - Industry filter cleared, explicitly calling regular contacts API: ${url}`);
@@ -3701,7 +3709,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else {
       // If stage filter is cleared, explicitly call the regular contacts API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
       console.log(`Dashboard - Stage filter cleared, calling regular contacts API: ${url}`);
 
@@ -3777,7 +3785,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setContactsIsLoading(true);
 
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}`;
+    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
     fetch(url, {
       method: "GET",
@@ -3823,6 +3831,83 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       })
       .finally(() => {
         setContactsIsLoading(false);
+      });
+  };
+
+  // Handle contact role filter change
+  const handleContactRoleFilterChange = (filterId: string | null) => {
+    console.log(`Dashboard - Contact role filter changed to: ${filterId}`);
+    setContactsRoleFilterId(filterId);
+    setContactsPage(1);
+    setContactsIsLoading(true);
+
+    const token = localStorage.getItem("authToken");
+    const roleFilterParams = filterId && currentUserRoleId
+      ? `&filterId=${encodeURIComponent(filterId)}&roleId=${encodeURIComponent(currentUserRoleId)}`
+      : "";
+    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${roleFilterParams}`;
+
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Error fetching contacts: ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        const contactsArray = Array.isArray(data) ? data : data?.contacts || data?.data || [];
+        const activeContacts = contactsArray.filter((c: any) => c?.isActive === true);
+        setContacts(activeContacts);
+        setContactsHasMore(activeContacts.length >= contactsPageSize);
+      })
+      .catch((error) => {
+        console.error("Error fetching contacts with role filter:", error);
+        setContactsHasMore(false);
+      })
+      .finally(() => {
+        setContactsIsLoading(false);
+      });
+  };
+
+  // Handle company role filter change
+  const handleCompanyRoleFilterChange = (filterId: string | null) => {
+    console.log(`Dashboard - Company role filter changed to: ${filterId}`);
+    setCompaniesRoleFilterId(filterId);
+    setCompaniesPage(1);
+    setCompaniesIsLoading(true);
+
+    const token = localStorage.getItem("authToken");
+    const roleFilterParams = filterId && currentUserRoleId
+      ? `&filterId=${encodeURIComponent(filterId)}&roleId=${encodeURIComponent(currentUserRoleId)}`
+      : "";
+    const url = `${API_BASE_URL}/${GetCompaniesPaginated}?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}${roleFilterParams}`;
+
+    fetch(url, {
+      method: "GET",
+      headers: {
+        authToken: token || "",
+        "Content-Type": "application/json",
+      },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Error fetching companies: ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        const companiesArray = Array.isArray(data) ? data : data?.companies || data?.data || [];
+        setCompanies(companiesArray);
+        setCompaniesHasMore(companiesArray.length >= companiesPageSize);
+      })
+      .catch((error) => {
+        console.error("Error fetching companies with role filter:", error);
+        setCompaniesHasMore(false);
+      })
+      .finally(() => {
+        setCompaniesIsLoading(false);
       });
   };
 
@@ -4869,7 +4954,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(
             companiesSearchValue
           )}&page=${pageNum}&pageSize=${companiesPageSize}`
-          : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+          : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
       console.log(`[fetchCompanies] Making background API call to: ${url}`);
 
@@ -4988,7 +5073,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } finally {
       setCompaniesIsLoading(false);
     }
-  }, [companiesIsSearching, companiesSearchValue, companiesPageSize, companiesFilter]);
+  }, [companiesIsSearching, companiesSearchValue, companiesPageSize, companiesFilter, companiesRoleFilterId, currentUserRoleId]);
 
   // New function to fetch sorted companies using API 3557AB0B with cache-first strategy
   const fetchSortedCompanies = useCallback(
@@ -5316,7 +5401,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=${pageNum}&pageSize=${contactsPageSize}`;
         } else {
           // Default to regular contacts API
-          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
         }
 
         console.log(`[fetchContacts] Making background API call to: ${url}`);
@@ -5456,7 +5541,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactsIsLoading(false);
       }
     },
-    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter]
+    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter, contactsRoleFilterId, currentUserRoleId]
   );
 
   // New function to fetch contacts filtered by industry using API 236492DD
@@ -6799,7 +6884,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Use the /D19EDEBA API endpoint for fetching all contacts instead of search API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
 
       console.log(`Dashboard - Fetching all contacts using /D19EDEBA endpoint`);
@@ -6994,7 +7079,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.log(`Dashboard - Clearing search with active industry filter, using industry API: ${url}`);
     } else {
       // If no industry filter, use regular contacts API
-      url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}`;
+      url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
       console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
     }
 
@@ -7122,7 +7207,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Use the /9067620A API endpoint for fetching all companies instead of search API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}`;
+      const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
 
       console.log(`Dashboard - Fetching all companies using /9067620A endpoint`);
@@ -7579,7 +7664,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Use direct fetch instead of fetchCompanies
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}`;
+    const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
     console.log(
       `Dashboard - Clearing company search, fetching companies: ${url}`
@@ -8674,6 +8759,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     onSortChange={handleCompanySortChange}
                     sortBy={companiesSortBy}
                     sortOrder={companiesSortOrder}
+                    roleFilters={roleFilters}
+                    selectedRoleFilterId={companiesRoleFilterId}
+                    onRoleFilterChange={handleCompanyRoleFilterChange}
                   />
                 </div>
                 {/* CompanyTabWrapper with overflow handling */}
@@ -9052,6 +9140,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   selectedViewFilter={contactsFilter === "mydeals" ? "mydeals" : "all"}
                   sortBy={contactsSortBy}
                   sortOrder={contactsSortOrder}
+                  roleFilters={roleFilters}
+                  selectedRoleFilterId={contactsRoleFilterId}
+                  onRoleFilterChange={handleContactRoleFilterChange}
                 />
                 <div className="flex-1 min-w-0 overflow-hidden">
                   <ContactTabWrapper

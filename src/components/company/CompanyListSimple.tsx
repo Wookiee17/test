@@ -15,6 +15,7 @@ import {
   Check,
   ChevronsUpDown,
 } from "lucide-react";
+import type { RoleFilterItem } from "@/hooks/useRoleFiltersForList";
 import {
   API_BASE_URL,
   GoLang_API_BASE_URL,
@@ -126,6 +127,9 @@ type SecondaryNavProps = {
   onSortChange?: (sortBy: "name" | "date", order: "asc" | "desc") => void; // New prop for sorting
   sortBy?: "name" | "date";
   sortOrder?: "asc" | "desc";
+  roleFilters?: RoleFilterItem[];
+  selectedRoleFilterId?: string | null;
+  onRoleFilterChange?: (filterId: string | null) => void;
 };
 
 export default function CompanyListSimple({
@@ -152,6 +156,9 @@ export default function CompanyListSimple({
   onSortChange,
   sortBy: controlledSortBy,
   sortOrder: controlledSortOrder,
+  roleFilters,
+  selectedRoleFilterId,
+  onRoleFilterChange,
 }: SecondaryNavProps) {
   const navigate = useNavigate();
 
@@ -1049,14 +1056,14 @@ export default function CompanyListSimple({
           <button
             ref={filterButtonRef}
             onClick={() => setShowFilters(!showFilters)}
-            className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${selectedIndustry
+            className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedRoleFilterId)
               ? "bg-teams-icon-hover text-white"
               : "bg-teams-hover"
               }`}
             title="Filter companies"
           >
             <Filter className="w-5 h-5" />
-            {selectedIndustry && (
+            {(selectedIndustry || selectedRoleFilterId) && (
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border border-white" />
             )}
           </button>
@@ -1132,9 +1139,7 @@ export default function CompanyListSimple({
       {showFilters && (
         <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-xs font-medium">
-              Filter by Industry ({industries.length} available)
-            </div>
+            <div className="text-xs font-medium">Filter companies</div>
             <button
               onClick={() => {
                 setShowFilters(false);
@@ -1145,6 +1150,43 @@ export default function CompanyListSimple({
               <X className="w-4 h-4 text-foreground" />
             </button>
           </div>
+
+          {/* Role Filter Section */}
+          {roleFilters && roleFilters.length > 0 && (
+            <div className="mb-3">
+              <div className="text-xs text-muted-foreground mb-2">By Role Filter</div>
+              <div className="flex flex-col gap-1">
+                <button
+                  onClick={() => onRoleFilterChange?.(null)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                    !selectedRoleFilterId
+                      ? 'bg-teams-icon-hover text-white'
+                      : 'bg-teams-hover hover:bg-teams-hover-darker'
+                  }`}
+                >
+                  <span>All (No Filter)</span>
+                  {!selectedRoleFilterId && <Check className="w-4 h-4 flex-shrink-0" />}
+                </button>
+                {roleFilters.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => onRoleFilterChange?.(f.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                      selectedRoleFilterId === f.id
+                        ? 'bg-teams-icon-hover text-white'
+                        : 'bg-teams-hover hover:bg-teams-hover-darker'
+                    }`}
+                  >
+                    <span>{f.name}{f.isDefault ? ' (Default)' : ''}</span>
+                    {selectedRoleFilterId === f.id && <Check className="w-4 h-4 flex-shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Industry Filter Section */}
+          <div className="text-xs text-muted-foreground mb-2">By Industry ({industries.length})</div>
           <div className="mb-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
