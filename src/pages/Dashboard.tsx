@@ -3243,6 +3243,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setError("");
         setNotification(null);
 
+        // Show skeleton immediately before async cache/API work begins
+        setLoading(true);
+
         // Ensure IndexedDB is initialized
         await initDB();
 
@@ -3301,8 +3304,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // Step 3: Always fetch fresh data in background (unless we have cache and not forcing refresh)
-        if (!cachedApiData || refreshData) {
-          // If no cache or forcing refresh, show loading
+        if (!cachedApiData || refreshData || !cachedApiData.data?.contactApiData) {
+          // If no cache, forcing refresh, or contact API data missing from cache — show loading
           setLoading(true);
         }
 

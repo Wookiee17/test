@@ -1551,8 +1551,8 @@ export default function ContactTabularView({
       activeTab
     });
 
-    // Show skeletons when we have contact data but no personality data OR external loading is active
-    const shouldShowPersonalitySkeletons = (contactData?.data && !personalityInsightsData?.data) ||
+    // Show skeletons when we have contact data but no personality data OR enrichment/external loading is active
+    const shouldShowPersonalitySkeletons = (contactData?.data && (!personalityInsightsData?.data || isEnrichmentLoading || waitForEnrichmentApi || isWaitingForEnrichmentData)) ||
       (contactData?.data && externalLoading);
 
     if (shouldShowPersonalitySkeletons) {
@@ -1653,8 +1653,8 @@ export default function ContactTabularView({
       hasIcebreakersCard,
     });
 
-    // If personality insights data is loading (null, undefined, or no data but contactData exists), show skeletons for communication cards
-    if ((!personalityInsightsData?.data && contactData?.data) || (contactData?.data && externalLoading)) {
+    // If personality insights data is loading (null, undefined, or no data but contactData exists), or enrichment APIs are still running, show skeletons for communication cards
+    if (((!personalityInsightsData?.data || isEnrichmentLoading || waitForEnrichmentApi || isWaitingForEnrichmentData) && contactData?.data) || (contactData?.data && externalLoading)) {
       console.log("ðŸŽ¯ Showing communication skeletons + icebreakers card");
       return [
         // Icebreakers card - show actual card since it loads from contactData, not personalityInsightsData
@@ -1883,7 +1883,7 @@ export default function ContactTabularView({
   const getAllCards = () => {
     // Check if we need to show a skeleton card for personality insights
     const showPersonalitySkeleton =
-      !personalityInsightsData?.data && contactData?.data;
+      (!personalityInsightsData?.data || isEnrichmentLoading || waitForEnrichmentApi || isWaitingForEnrichmentData) && contactData?.data;
 
     // Create card arrays
     const personalInfoCards = getPersonalInfoCards();
@@ -2064,8 +2064,19 @@ export default function ContactTabularView({
     }
   };
 
+  // Inline derived flag: covers the one-render gap between externalLoading going false
+  // and waitForEnrichmentApi state updating — 74683A13 API is called by Dashboard in the
+  // background after basic load, so externalLoading goes false while enrichment is still pending.
+  const isWaitingForEnrichmentData =
+    contactData !== undefined &&
+    !externalLoading &&
+    !loading &&
+    !isEnrichmentLoading &&
+    !personalityInsightsData?.data &&
+    !apisHaveFailed;
+
   // Check if cards should show skeletons (loading but want to show tab structure)
-  const shouldShowSkeletons = (loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi) && !isSubmittingEdit && contactTabs.length > 0 && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence" && globalStatus !== 'complete';
+  const shouldShowSkeletons = (loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi || isWaitingForEnrichmentData) && !isSubmittingEdit && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence";
 
   // Check if contactData is null and we're not loading
   // Show error only if we're not in loading state
