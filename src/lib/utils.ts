@@ -79,8 +79,8 @@ export const {
 
 // Additional API endpoints for pagination
 export const SearchContacts = "0DD9175F";
-export const GetContactsPaginated = "D19EDEBA";
-export const GetCompaniesPaginated = "9067620A";
+export const GetContactsPaginated = "F4012DB6";
+export const GetCompaniesPaginated = "47D7D715";
 export const SearchCompaniesPaginated = "CC70ADA0";
 
 /**

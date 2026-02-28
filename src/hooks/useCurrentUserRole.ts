@@ -8,24 +8,15 @@ export function useCurrentUserRole(): { roleId: string; isLoading: boolean } {
   useEffect(() => {
     const fetchRole = async () => {
       try {
-        const userId = localStorage.getItem("userId");
-        if (!userId) {
-          setIsLoading(false);
-          return;
-        }
-
-        const res = await fetch(`${API_BASE_URL}/345C8531`, {
+        const res = await fetch(`${API_BASE_URL}/3F7E2A91`, {
           headers: { authToken: localStorage.getItem("authToken") || "" },
         });
 
         if (res.ok) {
-          const users: any[] = await res.json();
-          const currentUser = users.find((u: any) => u.id === userId);
-          // roles[].id is the role ID (confirmed from API response)
-          const roleArray = currentUser?.roles || [];
-          if (roleArray.length > 0) {
-            setRoleId(roleArray[0].id || "");
-          }
+          const data = await res.json();
+          // Handle { roleId: "..." } or { id: "..." } or array shapes
+          const id = data?.roleId || data?.id || (Array.isArray(data) && data[0]?.id) || "";
+          setRoleId(id);
         }
       } catch (e) {
         console.error("Failed to fetch current user role", e);
