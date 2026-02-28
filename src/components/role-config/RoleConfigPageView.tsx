@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SyncLoader } from "react-spinners";
 import { toast } from "@/components/ui/use-toast";
 import { trackEvent, trackPageView } from "@/utils/tracking";
 import { API_BASE_URL } from "@/lib/utils";
@@ -207,8 +208,8 @@ export default function RoleConfigPageView() {
     trackEvent({ page: "RoleConfig", element: "ResetButton", pageAction: "reset" });
   };
 
-  // --- Empty state ---
-  if (!selectedRole && !isLoading) {
+  // --- Loading state ---
+  if (isLoading) {
     return (
       <div className="flex flex-1 flex-row h-full w-full overflow-hidden">
         <RoleConfigSidebar
@@ -216,6 +217,25 @@ export default function RoleConfigPageView() {
           selectedRoleId={selectedRoleId}
           onSelectRole={handleRoleSelect}
           isLoading={isLoading}
+        />
+        <div className="flex-1 flex items-center justify-center bg-teams">
+          <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+            <SyncLoader color="#4F46E5" size={8} margin={2} />
+            <span>Loading roles...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- No role selected ---
+  if (!selectedRole) {
+    return (
+      <div className="flex flex-1 flex-row h-full w-full overflow-hidden">
+        <RoleConfigSidebar
+          roles={sidebarRoles}
+          selectedRoleId={selectedRoleId}
+          onSelectRole={handleRoleSelect}
         />
         <div className="flex-1 flex flex-col h-full overflow-hidden">
           <RoleConfigHeader

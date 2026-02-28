@@ -173,6 +173,7 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
         includeNoStage: selectedFilter.includeNoStage ?? false,
       });
       setFilterDirty(false);
+      setMode("list");
     } catch (e) {
       console.error("Failed to save filter", e);
     } finally {
@@ -271,11 +272,10 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
   //  LIST MODE — filter pills + read-only data overview
   // ══════════════════════════════════════════════════════════════════
   if (mode === "list") {
-    // Display data from AD460501 (handoff config) which has fully resolved stage objects
     const viewFilter = selectedFilter ?? filters[0] ?? null;
-    const displayLeadStages = (handoffConfig?.leadStages ?? []).slice().sort((a, b) => a.displayOrder - b.displayOrder);
-    const displayLifecycleStages = (handoffConfig?.lifecycleStages ?? []).slice().sort((a, b) => a.displayOrder - b.displayOrder);
-    const displayDealStages = handoffConfig?.dealStages ?? [];
+    const displayLeadStages = (viewFilter?.leadStages ?? []).slice().sort((a, b) => a.displayOrder - b.displayOrder);
+    const displayLifecycleStages = (viewFilter?.lifecycleStages ?? []).slice().sort((a, b) => a.displayOrder - b.displayOrder);
+    const displayDealStages = viewFilter?.dealStages ?? [];
 
     return (
       <div>

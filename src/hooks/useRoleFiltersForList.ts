@@ -25,9 +25,11 @@ export function useRoleFiltersForList(roleId: string): {
         headers: { authToken: localStorage.getItem("authToken") || "" },
       });
       if (res.ok) {
-        const data: any[] = await res.json();
+        const data = await res.json();
+        // API returns { filters: [...] } or a plain array
+        const list: any[] = data?.filters ?? (Array.isArray(data) ? data : []);
         setFilters(
-          (Array.isArray(data) ? data : [])
+          list
             .filter((f: any) => f.id && f.name)
             .map((f: any) => ({
               id: f.id,

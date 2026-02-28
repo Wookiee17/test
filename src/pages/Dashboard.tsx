@@ -939,10 +939,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           contact = contactsList.find((c) => c.id === id);
         }
 
-        // If still not found after page 1, search across more pages using D19EDEBA API
+        // If still not found after page 1, search across more pages using F4012DB6 API
         // This handles direct URL navigation when contact is on a different page
         if (!contact) {
-          console.log(`Contact ${id} not found on page 1, searching across pages using D19EDEBA API...`);
+          console.log(`Contact ${id} not found on page 1, searching across pages using F4012DB6 API...`);
           const token = localStorage.getItem("authToken");
 
           // Try fetching up to 10 pages to find the contact
@@ -3617,7 +3617,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else {
       // If industry filter is cleared, explicitly call the regular contacts API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
 
       console.log(`Dashboard - Industry filter cleared, explicitly calling regular contacts API: ${url}`);
@@ -3712,7 +3712,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else {
       // If stage filter is cleared, explicitly call the regular contacts API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
       console.log(`Dashboard - Stage filter cleared, calling regular contacts API: ${url}`);
 
@@ -6857,12 +6857,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setContactsHasMore(true);
 
 
-      // Use the /D19EDEBA API endpoint for fetching all contacts instead of search API
+      // Use the /F4012DB6 API endpoint for fetching all contacts instead of search API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
 
-      console.log(`Dashboard - Fetching all contacts using /D19EDEBA endpoint`);
+      console.log(`Dashboard - Fetching all contacts using /F4012DB6 endpoint`);
 
 
       setContactsIsLoading(true);
@@ -6922,7 +6922,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
           // Debug: Check if outreachCooldown is present
           if (activeContacts.length > 0) {
-            console.log('[D19EDEBA] Sample contact data:', {
+            console.log('[F4012DB6] Sample contact data:', {
               firstName: activeContacts[0].firstName,
               lastName: activeContacts[0].lastName,
               outreachCooldown: activeContacts[0].outreachCooldown,
@@ -7054,7 +7054,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.log(`Dashboard - Clearing search with active industry filter, using industry API: ${url}`);
     } else {
       // If no industry filter, use regular contacts API
-      url = `${API_BASE_URL}/D19EDEBA?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
       console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
     }
 
@@ -7180,12 +7180,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompaniesHasMore(true);
 
 
-      // Use the /9067620A API endpoint for fetching all companies instead of search API
+      // Use the /47D7D715 API endpoint for fetching all companies instead of search API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const url = `${API_BASE_URL}/47D7D715?page=1&pageSize=${companiesPageSize}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
 
-      console.log(`Dashboard - Fetching all companies using /9067620A endpoint`);
+      console.log(`Dashboard - Fetching all companies using /47D7D715 endpoint`);
 
 
       setCompaniesIsLoading(true);
@@ -7639,7 +7639,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     // Use direct fetch instead of fetchCompanies
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/9067620A?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+    const url = `${API_BASE_URL}/47D7D715?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
 
     console.log(
       `Dashboard - Clearing company search, fetching companies: ${url}`
