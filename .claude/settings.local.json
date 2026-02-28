@@ -12,7 +12,11 @@
       "Bash(bash .specify/scripts/bash/check-prerequisites.sh --json --paths-only)",
       "Bash(bash .specify/scripts/bash/setup-plan.sh --json)",
       "Bash(bash .specify/scripts/bash/update-agent-context.sh:*)",
-      "Bash(bash .specify/scripts/bash/check-prerequisites.sh:*)"
+      "Bash(bash .specify/scripts/bash/check-prerequisites.sh:*)",
+      "Bash(git checkout:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(echo:*)"
     ]
   }
 }
