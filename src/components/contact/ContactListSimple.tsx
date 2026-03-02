@@ -132,30 +132,15 @@ function getContactInteractions(contact: Contact): Array<{ type: string; date: s
   return interactions;
 }
 
-function getStageIndicator(contact: Contact, selectedStageFilter?: 'green' | 'yellow' | 'red' | null) {
-  let priorityColor: string | null = null;
-  let statusTitle = '';
-
-  if (selectedStageFilter) {
-    if (selectedStageFilter === 'green') {
-      priorityColor = COLORS.STATUS.SUCCESS;
-      statusTitle = 'Future';
-    } else if (selectedStageFilter === 'yellow') {
-      priorityColor = COLORS.STATUS.WARNING;
-      statusTitle = 'Due Today';
-    } else if (selectedStageFilter === 'red') {
-      priorityColor = COLORS.STATUS.ERROR;
-      statusTitle = 'Overdue';
-    }
-  } else {
-    const cooldown = getOutreachCooldownFromContact(contact);
-    priorityColor = getOutreachPriorityColor(cooldown);
-    statusTitle = priorityColor === COLORS.STATUS.ERROR ? 'Overdue'
-      : priorityColor === COLORS.STATUS.WARNING ? 'Due Today'
-      : 'Future';
+function getStageIndicator(contact: Contact) {
+  const lastTime = contact.lastActivityTime?.lastTime;
+  if (!lastTime) {
+    return { color: null, title: '' };
   }
-
-  return { color: priorityColor, title: statusTitle };
+  const days = differenceInDays(new Date(), new Date(lastTime));
+  if (days < 3) return { color: COLORS.STATUS.SUCCESS, title: 'Active' };
+  if (days <= 14) return { color: COLORS.STATUS.WARNING, title: 'Warm' };
+  return { color: COLORS.STATUS.ERROR, title: 'Cold' };
 }
 
 function getInteractionTimeInfo(dateString: string) {
@@ -170,9 +155,9 @@ function getInteractionTimeInfo(dateString: string) {
 // Returns green/yellow/red based on how long ago the interaction occurred
 function getInteractionRecencyColor(dateString: string): string {
   const days = differenceInDays(new Date(), new Date(dateString));
-  if (days < 3) return '#10B981'; // green  – < 3 days
-  if (days <= 7) return '#F59E0B'; // yellow – 3–7 days
-  return '#EF4444';                // red    – > 7 days
+  if (days < 3) return '#10B981';  // green  – < 3 days
+  if (days <= 14) return '#F59E0B'; // yellow – 3–14 days
+  return '#EF4444';                 // red    – > 14 days
 }
 
 function getChannelInteractions(contact: Contact): Array<{ type: InteractionChannel; date: string }> {
@@ -1287,7 +1272,7 @@ export default function ContactListSimple({
                   {/* Interaction Indicators */}
                   <div className="mt-2 flex items-center gap-2">
                     {(() => {
-                      const stageIndicator = getStageIndicator(contact, selectedStageFilter);
+                      const stageIndicator = getStageIndicator(contact);
                       const interactions = getContactInteractions(contact);
                       const sortedInteractions = [...interactions].sort((a, b) =>
                         new Date(b.date ?? 0).getTime() - new Date(a.date ?? 0).getTime()

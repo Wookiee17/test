@@ -1797,7 +1797,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               <h2 className="text-xs font-semibold text-foreground">Organizational Hierarchy</h2>
               <div className="text-xs text-muted-foreground">
                 {filteredPeople.length} of {allPeople.length} people {activeFilters ? 'match filters' : 'shown'}
-                {activeFilters && ' â€¢ Tree shows matching nodes and their organizational paths'}
+                {activeFilters && ' • Tree shows matching nodes and their organizational paths'}
               </div>
             </div>
             <div className={isFullScreen ? 'min-h-0 overflow-auto pr-2' : ''}>
@@ -1826,7 +1826,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               <h2 className="text-xs font-semibold text-foreground">Team Grid View</h2>
               <div className="text-xs text-muted-foreground">
                 {filteredPeople.length} of {orgData.length} people {activeFilters ? 'match filters' : 'shown'}
-                {searchTerm ? ' â€¢ Sorted by relevance' : ' â€¢ Sorted alphabetically'}
+                {searchTerm ? ' • Sorted by relevance' : ' • Sorted alphabetically'}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

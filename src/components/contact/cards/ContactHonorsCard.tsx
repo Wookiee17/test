@@ -124,7 +124,7 @@ export default function ContactHonorsCard({ linkedinUrl, refresh = false }: Prop
                 </div>
                 {(issuer || date) && (
                   <div className="mt-1 text-xs text-teams-foreground/70 break-words">
-                    {[issuer, date].filter(Boolean).join(" â€¢ ")}
+                    {[issuer, date].filter(Boolean).join(" • ")}
                   </div>
                 )}
                 {it.description && (

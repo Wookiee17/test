@@ -569,9 +569,9 @@ export default function ActionView({ selectedActionId, refreshActions }: ActionV
               <h2 className="text-xs font-semibold mb-2">Welcome to Actions</h2>
               <p className="text-muted-foreground mb-4">Create and manage actions for your team</p>
               <div className="flex flex-col gap-2">
-                <p className="text-xs">â€¢ Select an action from the list to view details</p>
-                <p className="text-xs">â€¢ Click the + button to create a new action</p>
-                <p className="text-xs">â€¢ Edit actions to customize their behavior</p>
+                <p className="text-xs">• Select an action from the list to view details</p>
+                <p className="text-xs">• Click the + button to create a new action</p>
+                <p className="text-xs">• Edit actions to customize their behavior</p>
               </div>
             </div>
           </div>

@@ -1059,14 +1059,14 @@ export function AddPlaybookForm({
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p className="font-medium">Tip:</p>
                   <p>
-                    â€¢ Drag the template name to add the entire template to a
+                    • Drag the template name to add the entire template to a
                     stage
                   </p>
                   <p>
-                    â€¢ Drag individual questions into existing headings only
+                    • Drag individual questions into existing headings only
                   </p>
                   <p>
-                    â€¢ You can also add custom headings and questions manually
+                    • You can also add custom headings and questions manually
                   </p>
                 </div>
               </div>

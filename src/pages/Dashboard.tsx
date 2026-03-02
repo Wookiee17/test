@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { differenceInDays } from "date-fns";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
@@ -250,6 +251,17 @@ interface SuccessEntry {
 
 interface DashboardProps {
   initialMenu?: string;
+}
+
+// Returns the activity stage for a contact based on lastActivityTime.lastTime
+// Green: < 3 days, Yellow: 3–14 days, Red: > 14 days or null
+function getContactActivityStage(contact: Contact): 'green' | 'yellow' | 'red' {
+  const lastTime = contact.lastActivityTime?.lastTime;
+  if (!lastTime) return 'red';
+  const days = differenceInDays(new Date(), new Date(lastTime));
+  if (days < 3) return 'green';
+  if (days <= 14) return 'yellow';
+  return 'red';
 }
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
@@ -3693,80 +3705,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  // Handle contact stage filter change
+  // Handle contact stage filter change — filtering is client-side via stageFilteredContacts
   const handleContactStageFilterChange = (stage: string | null) => {
     setContactsStageFilter(stage as 'green' | 'yellow' | 'red' | null);
-    console.log(`Dashboard - Contact stage filter changed to: ${stage || 'all'}`);
 
     // Clear industry filter when stage is set (mutual exclusivity)
     if (stage && contactsIndustryFilter) {
       setContactsIndustryFilter(null);
-    }
-
-    // Reset page and fetch contacts based on filter
-    setContactsPage(1);
-
-    if (stage) {
-      // If stage filter is applied, use stage filter API
-      fetchContactsByStage(stage, 1, true);
-    } else {
-      // If stage filter is cleared, explicitly call the regular contacts API
-      const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
-
-      console.log(`Dashboard - Stage filter cleared, calling regular contacts API: ${url}`);
-
-      setContactsIsLoading(true);
-
-      fetch(url, {
-        method: "GET",
-        headers: {
-          authToken: token || "",
-          "Content-Type": "application/json",
-        },
-      })
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error(`Error fetching contacts: ${response.status}`);
-          }
-          return response.json();
-        })
-        .then((data) => {
-          console.log(`Dashboard - Stage filter cleared, contacts data received:`, data);
-
-          // Handle API response format
-          let contactsArray: Contact[] = [];
-          let hasMoreResults = false;
-
-          if (Array.isArray(data)) {
-            contactsArray = data;
-            hasMoreResults = data.length === contactsPageSize;
-          } else if (data && typeof data === 'object') {
-            if (data.Contacts && Array.isArray(data.Contacts)) {
-              contactsArray = data.Contacts;
-              hasMoreResults = data.HasMore === true;
-            } else if (data.contacts && Array.isArray(data.contacts)) {
-              contactsArray = data.contacts;
-              hasMoreResults = data.hasMore === true || data.HasMore === true;
-            } else {
-              console.error("Unexpected contacts response format:", data);
-              contactsArray = [];
-              hasMoreResults = false;
-            }
-          }
-
-          const activeContacts = contactsArray.filter((c) => c?.isActive === true);
-          setContacts(activeContacts);
-          setContactsHasMore(hasMoreResults);
-        })
-        .catch((error) => {
-          console.error("Error fetching contacts after clearing stage filter:", error);
-          setContacts([]);
-          setContactsHasMore(false);
-        })
-        .finally(() => {
-          setContactsIsLoading(false);
-        });
     }
   };
 
@@ -5982,13 +5927,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             type: "error",
           });
           setTimeout(() => setNotification(null), 3000);
-        }
-      } finally {
-        // Only update loading state if this is still the current contact
-        if (currentContactIdRef.current === contactId) {
+          // Clear loading on error — fetchContactData was either never reached
+          // or hasn't started yet, so we must clean up the setLoading(true) from line 5828.
           setLoading(false);
         }
       }
+      // NOTE: No finally { setLoading(false) } here — fetchContactData (line 5975) is NOT
+      // awaited, so a finally block would immediately clobber the setLoading(true) inside
+      // fetchContactData before the 74683A13 API has a chance to respond. fetchContactData
+      // manages its own loading state internally (setLoading(false) on success/error).
     },
     [navigate, fetchContactData]
   );
@@ -7143,9 +7090,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (contactsIsSearching) {
       // Use search API
       fetchContacts(nextPage, false);
-    } else if (contactsStageFilter) {
-      // Use stage filter API
-      fetchContactsByStage(contactsStageFilter, nextPage, false);
     } else if (contactsIndustryFilter) {
       // Use industry filter API
       fetchContactsByIndustry(contactsIndustryFilter, nextPage, false);
@@ -8680,6 +8624,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       description: "Click a navigation item to see details.",
     };
 
+  // Client-side stage filter: derive filtered contacts from already-loaded list
+  const stageFilteredContacts = contactsStageFilter
+    ? contacts.filter(c => getContactActivityStage(c) === contactsStageFilter)
+    : contacts;
+
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       <AppHeader />
@@ -9034,7 +8983,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             ) : selectedMenu === "contacts" ? (
               <>
                 <ContactListSimple
-                  contacts={contacts}
+                  contacts={stageFilteredContacts}
                   selectedSecondaryItem={selectedSecondaryItem}
                   selectedContact={selectedContact}
                   handleGroupClick={handleMenuItemClick}
@@ -9049,8 +8998,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                     if (contactsIsSearching) {
                       await fetchContacts(nextPage, initial);
-                    } else if (contactsStageFilter) {
-                      await fetchContactsByStage(contactsStageFilter, nextPage, initial);
                     } else if (contactsIndustryFilter) {
                       await fetchContactsByIndustry(contactsIndustryFilter, nextPage, initial);
                     } else if (contactsSortBy !== 'name' || contactsSortOrder !== 'asc') {
@@ -9084,13 +9031,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         // Refresh the contacts list in the background (don't wait for it)
                         const refreshPromise = contactsIsSearching
                           ? fetchContacts(1, true)
-                          : contactsStageFilter
-                            ? fetchContactsByStage(contactsStageFilter, 1, true)
-                            : contactsIndustryFilter
-                              ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
-                              : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
-                                ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
-                                : fetchContacts(1, true);
+                          : contactsIndustryFilter
+                            ? fetchContactsByIndustry(contactsIndustryFilter, 1, true)
+                            : (contactsSortBy !== 'name' || contactsSortOrder !== 'asc')
+                              ? fetchSortedContacts(contactsSortBy, contactsSortOrder, 1, true)
+                              : fetchContacts(1, true);
 
                         refreshPromise.catch(error => {
                           console.error('Error refreshing contacts list:', error);

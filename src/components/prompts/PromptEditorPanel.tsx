@@ -79,7 +79,7 @@ export const PromptEditorPanel = forwardRef<HTMLTextAreaElement, PromptEditorPan
                                     </p>
                                 )}
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                    Click to edit â€¢ Drag variables here â€¢ Use {"{{variable}}"} syntax
+                                    Click to edit • Drag variables here • Use {"{{variable}}"} syntax
                                 </p>
                             </div>
                             <div className="flex items-center gap-2">

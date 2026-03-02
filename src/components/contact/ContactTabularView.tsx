@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback, useMemo } from "react";
+﻿import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { SyncLoader } from "react-spinners";
 import Masonry from "react-masonry-css";
@@ -324,11 +324,11 @@ export default function ContactTabularView({
             setIsAddToOrgChartDisabled(true);
           }
         } else {
-          // Check for 400 error - contact email is missing
+          // 7B2F4C19 failure (e.g. 400 = contact email missing) should NOT hide
+          // skeletons — it only affects the "Add to Org Chart" button, not the
+          // contact enrichment data from 74683A13 which may still be loading.
           if (response.status === 400) {
-            console.log('7B2F4C19 API returned 400 - contact email missing, hiding skeletons');
-            setApisHaveFailed(true);
-            setWaitForEnrichmentApi(false);
+            console.log('7B2F4C19 API returned 400 - contact email missing');
           }
           setFetchedCompanyInfo(null);
           setIsAddToOrgChartDisabled(true);
@@ -365,6 +365,15 @@ export default function ContactTabularView({
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [contactTabs, setContactTabs] = useState<Card[]>([]);
   const [loading, setLoading] = useState(false);
+  // Tracks the previously seen contact ID to detect navigation to a new contact
+  const prevSelectedContactIdRef = useRef<string>("");
+  // True when a new contact ID has been detected but contact data (74683A13 API response)
+  // has not yet arrived. This data-driven flag keeps skeletons visible regardless of
+  // Dashboard's shared loading state timing. Cleared when contactData?.data arrives.
+  const [isNewContactLoading, setIsNewContactLoading] = useState(false);
+  // Tracks whether externalLoading was ever true during the current contact loading cycle,
+  // so we can detect when Dashboard's fetch completed (true→false) for the no-data case.
+  const sawExternalLoadingTrueRef = useRef(false);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [isFirstLoad, setIsFirstLoad] = useState(true);
   const [activeTab, setActiveTab] = useState<TabCategory>(
@@ -530,9 +539,11 @@ export default function ContactTabularView({
     cardConfigs,
     onGlobalStatusChange: (status: GlobalStatus) => {
       console.log('Global loading status changed:', status);
-      
-      // Handle "all APIs failed" scenario
-      if (status === 'failed') {
+
+      // Handle "all APIs failed" scenario — but only if we're not still waiting
+      // for 74683A13 to respond. Card APIs may fail early because they depend on
+      // data that hasn't arrived yet; once 74683A13 responds, they will retry.
+      if (status === 'failed' && !isNewContactLoading) {
         console.log('All APIs failed - showing only basic cards');
         setApisHaveFailed(true);
       }
@@ -562,10 +573,6 @@ export default function ContactTabularView({
 
   // Handle loading state changes when contact changes
   useEffect(() => {
-    // Debug the incoming contact data and loading state
-    console.log("ContactTabularView received contactData:", contactData);
-    console.log("ContactTabularView external loading state:", externalLoading);
-
     // Reset card data availability when contact changes
     setCardDataAvailability({});
 
@@ -579,9 +586,6 @@ export default function ContactTabularView({
       const newLoading = contactData === undefined;
       setLoading(newLoading);
     }
-
-    // Debug loading state
-    console.log("ContactTabularView loading state:", loading);
   }, [contactData, externalLoading]);
 
   // Sync old loading state with new loading system
@@ -591,16 +595,21 @@ export default function ContactTabularView({
     const hasPersonalityData = !!personalityInsightsData?.data;
     const hasKeyPersonnelData = !!contactApiResponseKeyPersonnel?.data;
     const hasAnyEnrichedData = hasPersonalityData || hasKeyPersonnelData;
-    const isDataLoading = externalLoading || loading || isEnrichmentLoading;
-    
+    // Include isNewContactLoading so that a new contact being fetched is never
+    // mistaken for "APIs have failed" — the 74683A13 call hasn't completed yet.
+    const isDataLoading = externalLoading || loading || isEnrichmentLoading || isNewContactLoading;
+
     // Only wait for enrichment if we have contact data, not currently loading, and no enriched data yet
     const shouldWaitForEnrichment = contactData !== undefined &&
+      contactData !== null && // null means 74683A13 hasn't responded yet — don't wait for enrichment
       !isDataLoading &&
       !hasAnyEnrichedData;
-    
+
     // Determine if APIs have failed - we have contactData but no enriched data and enrichment is not running
     // This should trigger after enrichment APIs complete without returning data
-    const hasApisFailedNow = contactData !== undefined && 
+    // contactData must be actual data (not null) — null means we're still waiting for the initial response
+    const hasApisFailedNow = contactData !== undefined &&
+      contactData !== null &&
       !isDataLoading &&
       !waitForEnrichmentApi && // Wait one cycle to ensure we're not mid-transition
       !hasAnyEnrichedData;
@@ -631,7 +640,7 @@ export default function ContactTabularView({
       loading,
       isEnrichmentLoading
     });
-  }, [contactData, externalLoading, personalityInsightsData?.data, contactApiResponseKeyPersonnel?.data, loading, isEnrichmentLoading, waitForEnrichmentApi]);
+  }, [contactData, externalLoading, personalityInsightsData?.data, contactApiResponseKeyPersonnel?.data, loading, isEnrichmentLoading, waitForEnrichmentApi, isNewContactLoading]);
 
   // Fetch industries on component mount
   useEffect(() => {
@@ -2076,16 +2085,64 @@ export default function ContactTabularView({
     !apisHaveFailed;
 
   // Check if cards should show skeletons (loading but want to show tab structure)
-  const shouldShowSkeletons = (loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi || isWaitingForEnrichmentData) && !isSubmittingEdit && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence";
+  // isNewContactLoading is a data-driven flag that stays true until contactData?.data
+  // actually arrives, regardless of Dashboard's shared loading state timing issues.
+  const shouldShowSkeletons = (isNewContactLoading || loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi || isWaitingForEnrichmentData) && !isSubmittingEdit && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence";
 
-  // Check if contactData is null and we're not loading
-  // Show error only if we're not in loading state
-  console.log("contactDAta: ", contactData);
+  // Show skeleton immediately when navigating to a new contact from any path
+  // (e.g. org chart, ELT, deal contacts). isNewContactLoading stays true until
+  // the 74683A13 API actually responds with data (data-driven, not timing-dependent).
+  useEffect(() => {
+    if (!selectedContactId) return;
+    if (selectedContactId !== prevSelectedContactIdRef.current) {
+      prevSelectedContactIdRef.current = selectedContactId;
+      sawExternalLoadingTrueRef.current = false;
+      setIsNewContactLoading(true);
+      setLoading(true);
+    }
+  }, [selectedContactId]);
+
+  // Clear isNewContactLoading when the 74683A13 API responds with actual data,
+  // or when Dashboard's fetch cycle completes without producing data (no-email/no-LinkedIn case).
+  useEffect(() => {
+    if (!isNewContactLoading) return;
+
+    // Track whether externalLoading was ever true during this loading cycle
+    if (externalLoading) {
+      sawExternalLoadingTrueRef.current = true;
+    }
+
+    // Primary: clear when actual contact data arrives from 74683A13
+    if (contactData?.data) {
+      setIsNewContactLoading(false);
+      return;
+    }
+
+    // Secondary: clear when Dashboard's fetch cycle completed (externalLoading went true→false)
+    // but no data arrived — e.g. contact has no email/LinkedIn, so 74683A13 was never called.
+    if (sawExternalLoadingTrueRef.current && !externalLoading) {
+      setIsNewContactLoading(false);
+      return;
+    }
+
+    // Safety valve: if the contact has no email AND no LinkedIn, Dashboard's fetchContactData
+    // returns early without calling 74683A13, so no data will ever arrive. Clear once all
+    // loading indicators have settled to avoid showing skeletons indefinitely.
+    if (!email && !linkedinFromList && !externalLoading && !loading) {
+      setIsNewContactLoading(false);
+      return;
+    }
+
+    // Tertiary: clear on terminal states
+    if (showOnlyPersonalIntelligence || apisHaveFailed) {
+      setIsNewContactLoading(false);
+    }
+  }, [isNewContactLoading, externalLoading, contactData, showOnlyPersonalIntelligence, apisHaveFailed, email, linkedinFromList, loading]);
 
   // Handle initial data loading with new caching system
   useEffect(() => {
     const handleInitialLoad = async () => {
-      // If contactData is already provided, use it
+      // If contactData is already provided (or null while parent is loading), use external loading state
       if (contactData !== undefined) {
         setLoading(false);
         return;
@@ -2112,7 +2169,6 @@ export default function ContactTabularView({
             onRefreshContact(false);
           }
 
-          // Don't show loading since parent will load cached data immediately
           setLoading(false);
         } else {
           console.log(
@@ -2301,8 +2357,8 @@ export default function ContactTabularView({
   }
 
   // Show the Edit Contact button if contactData is null and not loading
-  // Now that Dashboard sets loading=true immediately when contact is clicked, this should work correctly
-  if (contactData === null && !externalLoading) {
+  // isNewContactLoading guards against showing this fallback while 74683A13 is still in flight
+  if (contactData === null && !externalLoading && !isNewContactLoading) {
     console.log("ContactTabularView: Taking DEFAULT CONTACT DATA path");
     console.log("contactCards: ", contactCards);
     console.log("selectedContactId:", selectedContactId);
