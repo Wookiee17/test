@@ -8,6 +8,7 @@ interface UseHandoffConfigReturn {
   isLoading: boolean;
   isSaving: boolean;
   isDirty: boolean;
+  hasFetchError: boolean;
   localLeadStageIds: string[];
   localLifecycleStageIds: string[];
   localDealStageIds: string[];
@@ -26,10 +27,12 @@ export function useHandoffConfig(roleId: string): UseHandoffConfigReturn {
   const [localLifecycleStageIds, setLocalLifecycleStageIds] = useState<string[]>([]);
   const [localDealStageIds, setLocalDealStageIds] = useState<string[]>([]);
   const [isDirty, setIsDirty] = useState(false);
+  const [hasFetchError, setHasFetchError] = useState(false);
 
   const fetchHandoffConfig = useCallback(async () => {
     if (!roleId) return;
     setIsLoading(true);
+    setHasFetchError(false);
     try {
       const res = await fetch(`${API_BASE_URL}/AD460501?roleId=${roleId}`, {
         headers: { authToken: localStorage.getItem("authToken") || "" },
@@ -41,9 +44,13 @@ export function useHandoffConfig(roleId: string): UseHandoffConfigReturn {
         setLocalLifecycleStageIds(data.lifecycleStageIds ?? []);
         setLocalDealStageIds(data.dealStageIds ?? []);
         setIsDirty(false);
+        setHasFetchError(false);
+      } else {
+        setHasFetchError(true);
       }
     } catch (e) {
       console.error("Failed to fetch handoff config", e);
+      setHasFetchError(true);
     } finally {
       setIsLoading(false);
     }
@@ -90,14 +97,14 @@ export function useHandoffConfig(roleId: string): UseHandoffConfigReturn {
         }),
       });
       if (res.ok) {
-        setIsDirty(false);
-        toast({ title: "Handoff config saved", description: "Handoff configuration updated successfully." });
+        toast({ title: "Handover config saved", description: "Handover configuration updated successfully." });
+        await fetchHandoffConfig();
       } else {
-        toast({ title: "Save failed", description: "Could not save handoff config.", variant: "destructive" });
+        toast({ title: "Save failed", description: "Could not save handover config.", variant: "destructive" });
       }
     } catch (e) {
-      console.error("Failed to save handoff config", e);
-      toast({ title: "Save failed", description: "Could not save handoff config.", variant: "destructive" });
+      console.error("Failed to save handover config", e);
+      toast({ title: "Save failed", description: "Could not save handover config.", variant: "destructive" });
     } finally {
       setIsSaving(false);
     }
@@ -108,6 +115,7 @@ export function useHandoffConfig(roleId: string): UseHandoffConfigReturn {
     isLoading,
     isSaving,
     isDirty,
+    hasFetchError,
     localLeadStageIds,
     localLifecycleStageIds,
     localDealStageIds,

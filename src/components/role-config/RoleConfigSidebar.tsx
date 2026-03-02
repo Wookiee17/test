@@ -38,7 +38,7 @@ export default function RoleConfigSidebar({
       {/* Header */}
       <div className="px-5 pt-5 pb-3">
         <h2 className="text-sm font-bold uppercase tracking-wider">Role Config</h2>
-        <p className="text-[11px] text-muted-foreground mt-0.5">Filters & Handoff Rules</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5">Filters & Handover Rules</p>
       </div>
 
       {/* Search */}

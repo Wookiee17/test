@@ -31,7 +31,7 @@ interface UseRoleFiltersReturn {
   selectedFilter: ApiRoleFilter | null;
   isLoading: boolean;
   setSelectedFilterId: (id: string) => void;
-  createFilter: (payload: Omit<CreateFilterPayload, "roleId">) => Promise<void>;
+  createFilter: (payload: Omit<CreateFilterPayload, "roleId">) => Promise<string | null>;
   updateFilter: (payload: UpdateFilterPayload) => Promise<void>;
   deleteFilter: (filterId: string) => Promise<void>;
   refetch: () => void;
@@ -73,7 +73,7 @@ export function useRoleFilters(roleId: string): UseRoleFiltersReturn {
 
   const selectedFilter = filters.find((f) => f.id === selectedFilterId) ?? null;
 
-  const createFilter = async (payload: Omit<CreateFilterPayload, "roleId">) => {
+  const createFilter = async (payload: Omit<CreateFilterPayload, "roleId">): Promise<string | null> => {
     try {
       const res = await fetch(`${API_BASE_URL}/AD460505`, {
         method: "POST",
@@ -88,12 +88,15 @@ export function useRoleFilters(roleId: string): UseRoleFiltersReturn {
         toast({ title: "Filter created", description: `"${payload.name}" filter created.` });
         await fetchFilters();
         setSelectedFilterId(created.id);
+        return created.id;
       } else {
         toast({ title: "Create failed", description: "Could not create filter.", variant: "destructive" });
+        return null;
       }
     } catch (e) {
       console.error("Failed to create filter", e);
       toast({ title: "Create failed", description: "Could not create filter.", variant: "destructive" });
+      return null;
     }
   };
 

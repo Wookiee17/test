@@ -278,16 +278,17 @@ export default function RoleConfigPageView() {
             <FiltersTab
               roleId={selectedRoleId}
               roleName={roleName}
-              handoffConfig={handoff.config}
             />
           }
           handoffContent={
             <HandoffRulesTab
+              roleId={selectedRoleId}
               roleName={roleName}
               config={handoff.config}
               isLoading={handoff.isLoading}
               isSaving={handoff.isSaving}
               isDirty={handoff.isDirty}
+              hasFetchError={handoff.hasFetchError}
               localLeadStageIds={handoff.localLeadStageIds}
               localLifecycleStageIds={handoff.localLifecycleStageIds}
               localDealStageIds={handoff.localDealStageIds}
@@ -295,6 +296,8 @@ export default function RoleConfigPageView() {
               onToggleLifecycleStage={handoff.toggleLifecycleStageId}
               onToggleDealStage={handoff.toggleDealStageId}
               onSave={handoff.saveHandoffConfig}
+              onRetry={handoff.refetch}
+              onReset={() => {}}
             />
           }
           dataScopeContent={

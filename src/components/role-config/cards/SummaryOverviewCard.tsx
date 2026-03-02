@@ -81,10 +81,10 @@ export default function SummaryOverviewCard({
         </div>
       </div>
 
-      {/* Handoff Rules Summary */}
+      {/* Handover Rules Summary */}
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-          Handoff Rules
+          Handover Rules
         </p>
         <div className="rounded-lg border border-teams-divider bg-teams-hover border-l-4 border-l-teams-icon p-4 space-y-3">
           {handoffConditions.map((condition, idx) => (
