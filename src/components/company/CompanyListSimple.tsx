@@ -1160,7 +1160,7 @@ export default function CompanyListSimple({
                 onClick={() => setRoleFilterExpanded(!roleFilterExpanded)}
                 className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
               >
-                <span>By Role Filter</span>
+                <span>By Role</span>
                 {roleFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
               {roleFilterExpanded && (
@@ -1307,21 +1307,33 @@ export default function CompanyListSimple({
             </button>
           )}
         </div>
-        {selectedIndustry && (
+        {(selectedIndustry || selectedRoleFilterId) && (
           <div className="mt-2 flex items-center justify-between">
             <div className="flex items-center gap-1">
               <span className="text-xs text-muted-foreground">
                 Filtered by:
               </span>
-              <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
-                {selectedIndustry}
-              </span>
+              {selectedIndustry && (
+                <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                  {selectedIndustry}
+                </span>
+              )}
+              {selectedRoleFilterId && (
+                <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                  By Role: {roleFilters?.find(f => f.id === selectedRoleFilterId)?.name ?? 'Filter'}
+                </span>
+              )}
             </div>
             <button
               onClick={() => {
-                setSelectedIndustry(null);
-                if (onIndustryFilterChange) {
-                  onIndustryFilterChange(null);
+                if (selectedIndustry) {
+                  setSelectedIndustry(null);
+                  if (onIndustryFilterChange) {
+                    onIndustryFilterChange(null);
+                  }
+                }
+                if (selectedRoleFilterId) {
+                  onRoleFilterChange?.(null);
                 }
               }}
               className="text-xs text-muted-foreground hover:text-foreground teams-transition"
