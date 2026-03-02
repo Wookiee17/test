@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useRef } from "react";
 import { trackEvent } from "@/utils/analytics";
-import { Search, Plus, Loader2, RefreshCw } from "lucide-react";
+import { Search, Plus, RefreshCw } from "lucide-react";
+import { SyncLoader } from "react-spinners";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash } from "lucide-react";
@@ -223,7 +224,10 @@ export function SuccessList({
         <div ref={containerRef} className="flex-1 overflow-y-auto">
           {isLoading && successes.length === 0 ? (
             <div className="flex justify-center items-center h-40">
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
+              <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                <SyncLoader color="#4F46E5" size={8} margin={2} />
+                <span>Loading success stories...</span>
+              </div>
             </div>
           ) : successes.length > 0 ? (
             successes.map((success, index) => (
@@ -272,8 +276,8 @@ export function SuccessList({
                             key={`${tag.id}-${tagIndex}`} 
                             className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
                             style={{
-                              backgroundColor: tag.bColor || '#6264A7',
-                              color: tag.fColor || '#ffffff'
+                              backgroundColor: tag.bColor ? (tag.bColor.startsWith('#') ? tag.bColor : `#${tag.bColor}`) : '#444791',
+                              color: tag.fColor ? (tag.fColor.startsWith('#') ? tag.fColor : `#${tag.fColor}`) : '#ffffff'
                             }}
                           >
                             <span className="truncate max-w-[80px]">
@@ -334,30 +338,28 @@ export function SuccessList({
           )}
           
           {/* Loading indicator for infinite scroll */}
-          {successes.length > 0 && (
-            <div className="p-4 border-t border-teams-divider">
-              <div className="text-xs text-muted-foreground mb-2">
-                Showing {successes.length} of {totalCount} success stories
+          <div
+            ref={loadingRef}
+            className="py-4 flex flex-col items-center justify-center"
+            style={{ minHeight: '80px' }}
+          >
+            {isLoading && (
+              <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                <SyncLoader color="#4F46E5" size={8} margin={2} />
+                <span>Loading more stories...</span>
               </div>
-            </div>
-          )}
-          
-          {/* Invisible loading sentinel for intersection observer */}
-          {hasMore && (
-            <div 
-              ref={loadingRef} 
-              className="h-20 w-full flex items-center justify-center"
-            >
-              {isLoading ? (
-                <div className="flex items-center">
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  <span className="text-xs text-muted-foreground">Loading more stories...</span>
-                </div>
-              ) : (
-                <div className="h-10 w-full" /> 
-              )}
-            </div>
-          )}
+            )}
+            {!isLoading && hasMore && successes.length > 0 && (
+              <div className="text-xs text-muted-foreground">
+                Scroll for more
+              </div>
+            )}
+            {!hasMore && successes.length > 0 && (
+              <div className="text-xs text-muted-foreground">
+                No more success stories
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback, useRef } from "react";
+﻿import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Masonry from "react-masonry-css";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
@@ -1263,6 +1263,11 @@ const DealView = ({
     deal?.companies?.[0]?.companyDomain ||
     null;
 
+  const shouldShowDealHealthCard = useMemo(
+    () => dealCards.some((card) => card.name?.trim().toLowerCase() === "deal health"),
+    [dealCards]
+  );
+
   console.log("DealView org chart debug", {
     dealId: deal?.id,
     orgChartCompanyId,
@@ -1514,9 +1519,9 @@ const DealView = ({
             </CardContent>
           </Card>
 
-          {/* Deal Health Card - Always shown */}
-          {/* Deal Health Card - Always shown */}
-          <DealHealthCardComponent dealId={dealId} onDealHealthClick={onDealHealthClick} />
+          {shouldShowDealHealthCard && (
+            <DealHealthCardComponent dealId={dealId} onDealHealthClick={onDealHealthClick} />
+          )}
 
           <Card>
             <CardHeader className="p-2 pb-4">
@@ -1566,7 +1571,7 @@ const DealView = ({
                             hour: "2-digit",
                             minute: "2-digit",
                           });
-                          subtitle = `${datePart} â€¢ ${timePart}`;
+                          subtitle = `${datePart} • ${timePart}`;
                         }
                       }
 

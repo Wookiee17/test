@@ -15,6 +15,7 @@ import {
   Check,
   ChevronsUpDown,
 } from "lucide-react";
+import type { RoleFilterItem } from "@/hooks/useRoleFiltersForList";
 import {
   API_BASE_URL,
   GoLang_API_BASE_URL,
@@ -126,6 +127,9 @@ type SecondaryNavProps = {
   onSortChange?: (sortBy: "name" | "date", order: "asc" | "desc") => void; // New prop for sorting
   sortBy?: "name" | "date";
   sortOrder?: "asc" | "desc";
+  roleFilters?: RoleFilterItem[];
+  selectedRoleFilterId?: string | null;
+  onRoleFilterChange?: (filterId: string | null) => void;
 };
 
 export default function CompanyListSimple({
@@ -152,6 +156,9 @@ export default function CompanyListSimple({
   onSortChange,
   sortBy: controlledSortBy,
   sortOrder: controlledSortOrder,
+  roleFilters,
+  selectedRoleFilterId,
+  onRoleFilterChange,
 }: SecondaryNavProps) {
   const navigate = useNavigate();
 
@@ -168,6 +175,8 @@ export default function CompanyListSimple({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [roleFilterExpanded, setRoleFilterExpanded] = useState(false);
+  const [industryFilterExpanded, setIndustryFilterExpanded] = useState(false);
   const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<"name" | "date">("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -1049,14 +1058,14 @@ export default function CompanyListSimple({
           <button
             ref={filterButtonRef}
             onClick={() => setShowFilters(!showFilters)}
-            className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${selectedIndustry
+            className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedRoleFilterId)
               ? "bg-teams-icon-hover text-white"
               : "bg-teams-hover"
               }`}
             title="Filter companies"
           >
             <Filter className="w-5 h-5" />
-            {selectedIndustry && (
+            {(selectedIndustry || selectedRoleFilterId) && (
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border border-white" />
             )}
           </button>
@@ -1132,9 +1141,7 @@ export default function CompanyListSimple({
       {showFilters && (
         <div ref={filterDropdownRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
           <div className="flex justify-between items-center mb-2">
-            <div className="text-xs font-medium">
-              Filter by Industry ({industries.length} available)
-            </div>
+            <div className="text-xs font-medium">Filter companies</div>
             <button
               onClick={() => {
                 setShowFilters(false);
@@ -1145,75 +1152,137 @@ export default function CompanyListSimple({
               <X className="w-4 h-4 text-foreground" />
             </button>
           </div>
-          <div className="mb-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
-              <input
-                type="text"
-                placeholder="Search industries..."
-                value={industryFilterSearch}
-                onChange={(e) => setIndustryFilterSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-teams-secondary border border-teams-border rounded-md text-sm text-teams-foreground placeholder-teams-foreground/50 focus:outline-none focus:ring-2 focus:ring-teams-accent"
-              />
-            </div>
-          </div>
-          <div className="max-h-40 overflow-y-auto">
-            <button
-              onClick={() => {
-                console.log("All Industries selected");
-                setSelectedIndustry(null);
-                if (onIndustryFilterChange) onIndustryFilterChange(null);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry
-                ? "bg-teams-icon-hover text-white"
-                : "bg-teams-hover hover:bg-teams-hover-darker"
-                }`}
-            >
-              <span>All Industries</span>
-              {!selectedIndustry && <Check className="w-4 h-4" />}
-            </button>
-            {industries.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-muted-foreground italic">
-                Loading industries...
-              </div>
-            ) : (
-              (() => {
-                const filteredIndustries = industries.filter((industry) =>
-                  industry.name
-                    .toLowerCase()
-                    .includes(industryFilterSearch.toLowerCase())
-                );
 
-                if (filteredIndustries.length === 0) {
-                  return (
-                    <div className="px-3 py-2 text-xs text-muted-foreground italic">
-                      No industries found matching "{industryFilterSearch}"
-                    </div>
-                  );
-                }
-
-                return filteredIndustries.map((industry) => (
+          {/* Role Filter Section */}
+          {roleFilters && roleFilters.length > 0 && (
+            <div className="mb-1">
+              <button
+                onClick={() => setRoleFilterExpanded(!roleFilterExpanded)}
+                className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+              >
+                <span>By Role</span>
+                {roleFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+              {roleFilterExpanded && (
+                <div className="flex flex-col gap-1 mt-1 mb-2">
                   <button
-                    key={industry.id}
+                    onClick={() => onRoleFilterChange?.(null)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                      !selectedRoleFilterId
+                        ? 'bg-teams-icon-hover text-white'
+                        : 'bg-teams-hover hover:bg-teams-hover-darker'
+                    }`}
+                  >
+                    <span>All (No Filter)</span>
+                    {!selectedRoleFilterId && <Check className="w-4 h-4 flex-shrink-0" />}
+                  </button>
+                  {roleFilters.map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => onRoleFilterChange?.(f.id)}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                        selectedRoleFilterId === f.id
+                          ? 'bg-teams-icon-hover text-white'
+                          : 'bg-teams-hover hover:bg-teams-hover-darker'
+                      }`}
+                    >
+                      <span>{f.name}{f.isDefault ? ' (Default)' : ''}</span>
+                      {selectedRoleFilterId === f.id && <Check className="w-4 h-4 flex-shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Divider - only when role filters are present */}
+          {roleFilters && roleFilters.length > 0 && (
+            <div className="border-t border-teams-border my-2" />
+          )}
+
+          {/* Industry Filter Section */}
+          <div className="mb-1">
+            <button
+              onClick={() => setIndustryFilterExpanded(!industryFilterExpanded)}
+              className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+            >
+              <span>By Industry ({industries.length})</span>
+              {industryFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+            {industryFilterExpanded && (
+              <>
+                <div className="mb-2 mt-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
+                    <input
+                      type="text"
+                      placeholder="Search industries..."
+                      value={industryFilterSearch}
+                      onChange={(e) => setIndustryFilterSearch(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 bg-teams-secondary border border-teams-border rounded-md text-sm text-teams-foreground placeholder-teams-foreground/50 focus:outline-none focus:ring-2 focus:ring-teams-accent"
+                    />
+                  </div>
+                </div>
+                <div className="max-h-40 overflow-y-auto">
+                  <button
                     onClick={() => {
-                      console.log("Industry selected:", industry.name);
-                      setSelectedIndustry(industry.name);
-                      if (onIndustryFilterChange) onIndustryFilterChange(industry.name);
+                      console.log("All Industries selected");
+                      setSelectedIndustry(null);
+                      if (onIndustryFilterChange) onIndustryFilterChange(null);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry
                       ? "bg-teams-icon-hover text-white"
                       : "bg-teams-hover hover:bg-teams-hover-darker"
                       }`}
                   >
-                    <span className="truncate" title={industry.name}>
-                      {industry.name}
-                    </span>
-                    {selectedIndustry === industry.name && (
-                      <Check className="w-4 h-4 flex-shrink-0" />
-                    )}
+                    <span>All Industries</span>
+                    {!selectedIndustry && <Check className="w-4 h-4" />}
                   </button>
-                ));
-              })()
+                  {industries.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                      Loading industries...
+                    </div>
+                  ) : (
+                    (() => {
+                      const filteredIndustries = industries.filter((industry) =>
+                        industry.name
+                          .toLowerCase()
+                          .includes(industryFilterSearch.toLowerCase())
+                      );
+
+                      if (filteredIndustries.length === 0) {
+                        return (
+                          <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                            No industries found matching "{industryFilterSearch}"
+                          </div>
+                        );
+                      }
+
+                      return filteredIndustries.map((industry) => (
+                        <button
+                          key={industry.id}
+                          onClick={() => {
+                            console.log("Industry selected:", industry.name);
+                            setSelectedIndustry(industry.name);
+                            if (onIndustryFilterChange) onIndustryFilterChange(industry.name);
+                          }}
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name
+                            ? "bg-teams-icon-hover text-white"
+                            : "bg-teams-hover hover:bg-teams-hover-darker"
+                            }`}
+                        >
+                          <span className="truncate" title={industry.name}>
+                            {industry.name}
+                          </span>
+                          {selectedIndustry === industry.name && (
+                            <Check className="w-4 h-4 flex-shrink-0" />
+                          )}
+                        </button>
+                      ));
+                    })()
+                  )}
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -1238,21 +1307,33 @@ export default function CompanyListSimple({
             </button>
           )}
         </div>
-        {selectedIndustry && (
+        {(selectedIndustry || selectedRoleFilterId) && (
           <div className="mt-2 flex items-center justify-between">
             <div className="flex items-center gap-1">
               <span className="text-xs text-muted-foreground">
                 Filtered by:
               </span>
-              <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
-                {selectedIndustry}
-              </span>
+              {selectedIndustry && (
+                <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                  {selectedIndustry}
+                </span>
+              )}
+              {selectedRoleFilterId && (
+                <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                  By Role: {roleFilters?.find(f => f.id === selectedRoleFilterId)?.name ?? 'Filter'}
+                </span>
+              )}
             </div>
             <button
               onClick={() => {
-                setSelectedIndustry(null);
-                if (onIndustryFilterChange) {
-                  onIndustryFilterChange(null);
+                if (selectedIndustry) {
+                  setSelectedIndustry(null);
+                  if (onIndustryFilterChange) {
+                    onIndustryFilterChange(null);
+                  }
+                }
+                if (selectedRoleFilterId) {
+                  onRoleFilterChange?.(null);
                 }
               }}
               className="text-xs text-muted-foreground hover:text-foreground teams-transition"

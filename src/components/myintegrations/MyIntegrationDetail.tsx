@@ -41,7 +41,7 @@ export default function MyIntegrationDetail({
       setLoading(true);
       setError(null);
       const authToken = localStorage.getItem('authToken');
-      
+
       const response = await fetch(
         `${API_BASE_URL}/1626D9F5?providerId=${provider.id}`,
         {
@@ -91,7 +91,7 @@ export default function MyIntegrationDetail({
   const handleRemove = async (userProviderId: string) => {
     try {
       const authToken = localStorage.getItem('authToken');
-      
+
       const response = await fetch(
         `${API_BASE_URL}/FC4BD630?userProviderId=${userProviderId}`,
         {
@@ -114,8 +114,8 @@ export default function MyIntegrationDetail({
     }
   };
   // Check if provider is a CRM provider
-  const isCrmProvider = provider.providerTypeName === "CRM" || 
-                       provider.providerTypeId === "002070f6-bd5c-4779-b637-e2007cbc4c5f";
+  const isCrmProvider = provider.providerTypeName === "CRM" ||
+    provider.providerTypeId === "002070f6-bd5c-4779-b637-e2007cbc4c5f";
 
   // File upload handlers
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -180,17 +180,17 @@ export default function MyIntegrationDetail({
 
   const handleUpload = async () => {
     if (!selectedFile || !uploadType) return;
-    
+
     setIsUploading(true);
     setUploadError(null);
     setUploadSuccess(null);
-    
+
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
-      
+
       const authToken = localStorage.getItem('authToken');
-      
+
       const response = await fetch(
         `${config.apis.golang}/E2786AAC?x-client=test&type=${uploadType}`,
         {
@@ -308,7 +308,7 @@ export default function MyIntegrationDetail({
           ) : (
             <div className="space-y-4">
               <p className="text-xs text-muted-foreground">No connected accounts found</p>
-              
+
               {/* Install button when no devices are connected */}
               {onInstall && (
                 <button
@@ -333,7 +333,7 @@ export default function MyIntegrationDetail({
             </ul>
           </div>
         )}
-        
+
         {/* File Upload UI for CRM integrations */}
         {isCrmProvider && (
           <div className="bg-teams rounded-lg p-4 border border-teams-border">
@@ -346,18 +346,17 @@ export default function MyIntegrationDetail({
               onChange={handleHiddenFileChange}
               style={{ display: 'none' }}
             />
-            
+
             {uploadType ? (
               <div className="space-y-4">
                 <p className="text-xs font-medium">Upload {uploadType} file</p>
-                
+
                 <div
                   {...getRootProps()}
-                  className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer teams-transition ${
-                    isDragActive
+                  className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer teams-transition ${isDragActive
                       ? "border-primary bg-primary/5"
                       : "border-teams-border hover:border-primary"
-                  }`}
+                    }`}
                 >
                   <input {...getInputProps()} />
                   <Upload className="w-8 h-8 mx-auto mb-4 text-muted-foreground" />
@@ -370,25 +369,25 @@ export default function MyIntegrationDetail({
                     Supported formats: CSV, XLSX, XLS, JSON
                   </p>
                 </div>
-                
+
                 {selectedFile && (
                   <div className="p-3 bg-teams-input rounded-md">
                     <p className="text-xs truncate">{selectedFile.name}</p>
                   </div>
                 )}
-                
+
                 {uploadError && (
                   <div className="p-3 bg-red-100 text-red-700 rounded-md text-sm">
                     {uploadError}
                   </div>
                 )}
-                
+
                 {uploadSuccess && (
                   <div className="p-3 bg-green-100 text-green-700 rounded-md text-sm">
                     {uploadSuccess}
                   </div>
                 )}
-                
+
                 <div className="flex items-center justify-end gap-3 mt-4">
                   <button
                     type="button"

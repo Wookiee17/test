@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
-import { formatDistanceToNow, differenceInHours, format } from "date-fns";
+import { formatDistanceToNow, differenceInHours, differenceInDays, format } from "date-fns";
 import { API_BASE_URL } from "@/lib/utils";
+import { Contact } from "@/types";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote' | string;
 
@@ -43,7 +45,7 @@ function getInteractionDetails(type: string): { Icon: any; color: string; label:
       return { Icon: Video20Regular, color: '#F59E0B', label: 'Video' };
     case 'voicenote':
     case 'voicemessage':
-      return { Icon: Mic20Regular, color: '#10B981', label: 'Voice Note' };
+      return { Icon: Mic20Regular, color: '#10B981', label: 'Voice Message' };
     case 'voice':
       return { Icon: Mic20Regular, color: '#10B981', label: 'Voice' };
     case 'meeting':
@@ -95,11 +97,18 @@ function getStageIndicator(cooldown?: string) {
 
 function getInteractionTimeInfo(dateString: string) {
   const dateObj = new Date(dateString);
-  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true });
+  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true }).replace(/^about /, '').replace('less than a minute ago', '1 minute ago');
   const hoursDifference = Math.abs(differenceInHours(new Date(), dateObj));
   const showExactTime = hoursDifference < 24;
   const exactLabel = showExactTime ? format(dateObj, 'hh:mm a') : format(dateObj, 'MMM d, yyyy');
   return { relativeLabel, exactLabel, showExactTime };
+}
+
+function getInteractionRecencyColor(dateString: string): string {
+  const days = differenceInDays(new Date(), new Date(dateString));
+  if (days < 3) return '#10B981'; // green  – < 3 days
+  if (days <= 7) return '#F59E0B'; // yellow – 3–7 days
+  return '#EF4444';                // red    – > 7 days
 }
 
 const looksLikeChannelKey = (key: string) => {
@@ -175,6 +184,29 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+
+  const handleRealtimeContactUpdate = useCallback((updatedContact: Contact) => {
+    if (updatedContact.id !== contactId) return;
+    const lat = updatedContact.lastActivityTime;
+    if (!lat) return;
+
+    const channelMap: Record<string, string | null> = {
+      email: lat.email,
+      dm: lat.dm,
+      meeting: lat.meeting,
+      call: lat.call,
+      videoNote: lat.videoNote,
+      voiceNote: lat.voiceNote,
+    };
+
+    const updated: InteractionHistoryEntry[] = [];
+    for (const [type, timestamp] of Object.entries(channelMap)) {
+      if (timestamp) updated.push({ type, timestamp });
+    }
+    setInteractions(updated);
+  }, [contactId]);
+
+  useWebSocket({ onContactUpdated: handleRealtimeContactUpdate });
 
   useEffect(() => {
     if (!contactId) return;
@@ -259,25 +291,23 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
   const renderLatestInteraction = () => {
     if (!latestInteraction) return null;
 
-    const { Icon: LatestIcon, color, label } = getInteractionDetails(latestInteraction.type);
+    const { Icon: LatestIcon, label } = getInteractionDetails(latestInteraction.type);
     const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.timestamp);
     const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
-    const latestColor = stageIndicator.color ?? color;
+    const recencyColor = getInteractionRecencyColor(latestInteraction.timestamp);
 
     return (
-      <div className="flex items-center justify-between py-2 border-b border-teams-border">
+      <div className={`flex items-center justify-between py-2${sortedInteractions.length > 1 ? ' border-b border-teams-border' : ''}`}>
         <div className="flex items-center gap-2" title={label}>
-          {stageIndicator.color && (
-            <div
-              className="w-3 h-3 rounded-full flex-shrink-0"
-              style={{ backgroundColor: stageIndicator.color }}
-            />
-          )}
-          <LatestIcon primaryFill={latestColor} className="w-4 h-4" aria-hidden="true" />
+          <div
+            className="w-3 h-3 rounded-full flex-shrink-0"
+            style={{ backgroundColor: recencyColor }}
+          />
+          <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
           <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
           <span className="sr-only">Latest {label}</span>
         </div>
-        <span className="text-xs text-muted-foreground/70">{timestampLabel}</span>
+        <span className="text-xs whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
       </div>
     );
   };
@@ -313,19 +343,17 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
         <div className="space-y-3">
           {renderLatestInteraction()}
 
-          {sortedInteractions.map((entry) => {
-            const { Icon: ChannelIcon, color: channelColor, label: channelLabel } = getInteractionDetails(entry.type);
+          {sortedInteractions.slice(1).map((entry) => {
+            const { Icon: ChannelIcon, label: channelLabel } = getInteractionDetails(entry.type);
             const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.timestamp);
             const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
-            const appliedChannelColor = stageIndicator.color ?? channelColor;
-
             return (
               <div key={`${entry.type}-${entry.timestamp}`} className="flex items-center justify-between py-1">
                 <div className="flex items-center gap-2" title={channelLabel}>
-                  <ChannelIcon primaryFill={appliedChannelColor} className="w-4 h-4" aria-hidden="true" />
+                  <ChannelIcon primaryFill="#10B981" className="w-4 h-4" aria-hidden="true" />
                   <span className="sr-only">{channelLabel}</span>
                 </div>
-                <span className="text-xs text-muted-foreground/70 whitespace-nowrap">{channelTimestamp}</span>
+                <span className="text-xs whitespace-nowrap" style={{ color: '#10B981' }}>{channelTimestamp}</span>
               </div>
             );
           })}

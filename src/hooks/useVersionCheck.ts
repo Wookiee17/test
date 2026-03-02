@@ -7,14 +7,42 @@ const VERSION_KEY = 'app_version';
 const LIVE_VERSION_KEY = 'live_app_version';
 const PROMPT_FLAG_KEY = 'version_refresh_in_progress';
 
+const extractVersionNumber = (version: string | null | undefined) => {
+  const cleaned = (version ?? '').trim();
+  if (!cleaned) {
+    return '';
+  }
+  const withoutPrefix = cleaned.replace(/^v/i, '');
+  return withoutPrefix.split('-')[0]?.trim() ?? '';
+};
+
+const compareSemanticVersions = (a: string, b: string) => {
+  const aParts = a.split('.').map((part) => parseInt(part, 10) || 0);
+  const bParts = b.split('.').map((part) => parseInt(part, 10) || 0);
+  const maxLength = Math.max(aParts.length, bParts.length);
+
+  for (let i = 0; i < maxLength; i++) {
+    const aValue = aParts[i] ?? 0;
+    const bValue = bParts[i] ?? 0;
+    if (aValue > bValue) {
+      return 1;
+    }
+    if (aValue < bValue) {
+      return -1;
+    }
+  }
+
+  return 0;
+};
+
 export const useVersionCheck = (routeKey?: string) => {
   const { toast } = useToast();
 
   useEffect(() => {
     const environment = appVersion.environment;
-    const isProduction = environment === 'production';
-    if (!isProduction) {
-      console.debug('[VersionCheck] Version watcher disabled outside production');
+    const isEnabledEnvironment = environment === 'production' || environment === 'development';
+    if (!isEnabledEnvironment) {
+      console.debug('[VersionCheck] Version watcher disabled outside production/development');
       return;
     }
 
@@ -35,10 +63,8 @@ export const useVersionCheck = (routeKey?: string) => {
           return;
         }
         
-        const normalizeVersion = (version: string | null | undefined) =>
-          (version ?? '').split('-')[0]?.trim();
-        const currentVersionNumber = normalizeVersion(currentVersion);
-        const liveVersionNumber = normalizeVersion(liveVersion);
+        const currentVersionNumber = extractVersionNumber(currentVersion);
+        const liveVersionNumber = extractVersionNumber(liveVersion);
 
         // Check if normalized versions are the same (handles case where live version doesn't include environment)
         if (currentVersionNumber === liveVersionNumber) {
@@ -54,12 +80,12 @@ export const useVersionCheck = (routeKey?: string) => {
         const previousLiveVersion = localStorage.getItem(LIVE_VERSION_KEY);
         localStorage.setItem(LIVE_VERSION_KEY, liveVersion);
 
-        const isClientOutdated =
-          liveVersionNumber && currentVersionNumber
-            ? liveVersionNumber !== currentVersionNumber
-            : liveVersion !== currentVersion;
+        const hasComparableVersions = !!liveVersionNumber && !!currentVersionNumber;
+        const isClientBehind = hasComparableVersions
+          ? compareSemanticVersions(liveVersionNumber, currentVersionNumber) > 0
+          : liveVersion !== currentVersion;
         const serverVersionChanged = !!previousLiveVersion && previousLiveVersion !== liveVersion;
-        const shouldRefresh = isClientOutdated || serverVersionChanged;
+        const shouldRefresh = isClientBehind || serverVersionChanged;
 
         if (!shouldRefresh) {
           sessionStorage.removeItem(PROMPT_FLAG_KEY);
@@ -72,12 +98,14 @@ export const useVersionCheck = (routeKey?: string) => {
 
         sessionStorage.setItem(PROMPT_FLAG_KEY, liveVersion);
 
-        // toast({
-        //   variant: 'destructive',
-        //   duration: Number.POSITIVE_INFINITY,
-        //   title: 'New version available',
-        //   description: `Current: ${currentVersion} • Live: ${liveVersion}. Refresh your browser once you finish any in-progress work.`,
-        // });
+        if (isClientBehind) {
+          toast({
+            variant: 'destructive',
+            duration: Number.POSITIVE_INFINITY,
+            title: 'New version available',
+            description: `Current: ${currentVersion} • Live: ${liveVersion}. Refresh once you finish in-progress work.`,
+          });
+        }
       } catch (error) {
         if ((error as Error).name === 'AbortError') {
           return;

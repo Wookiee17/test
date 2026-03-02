@@ -157,7 +157,7 @@ export function PlaybookList({
                     }}
                   >
                     <div className="flex justify-between items-center">
-                      <h2 className="text-[20px] font-medium truncate">
+                      <h2 className="text-xs font-medium truncate">
                         {playbook?.name}
                       </h2>
                     </div>
@@ -230,7 +230,7 @@ export function PlaybookList({
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto z-50">
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Delete Playbook</h2>
+              <h2 className="text-xs font-semibold">Delete Playbook</h2>
               <button
                 onClick={() => {
                   setShowDeleteConfirm(false);

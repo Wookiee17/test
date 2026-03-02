@@ -661,7 +661,13 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
     try {
       console.log("TabManager: Contact object for fetchContactData", contactObject);
-      await fetchContactData(contactObject, false); // Pass true to refresh the data
+      // For new tabs, force a fresh fetch (refreshData=true) so the skeleton stays visible
+      // until the 74683A13 API responds — cached data being shown immediately would make
+      // the skeleton vanish before the actual enrichment data arrives.
+      // For existing tabs that are re-activated, use cached data (refreshData=false) to
+      // avoid unnecessary re-fetching of data the user has already seen.
+      const isNewTab = existingTabIndex === -1;
+      await fetchContactData(contactObject, isNewTab);
     } catch (error) {
       console.error(`Error loading contact data:`, error);
     }

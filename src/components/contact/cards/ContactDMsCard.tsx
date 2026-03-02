@@ -109,7 +109,7 @@ export default function ContactDMsCard({
       }, 10000); // 10 second timeout
       
       try {
-        const res = await fetch(`${API_BASE_URL}/27BBA640/${encodeURIComponent(contactId)}`, {
+        const res = await fetch(`${API_BASE_URL}/27BBA640?contactId=${encodeURIComponent(contactId)}`, {
           method: "GET",
           headers: {
             accept: "application/json",

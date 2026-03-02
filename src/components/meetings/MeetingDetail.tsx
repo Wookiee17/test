@@ -35,6 +35,7 @@ import {
   Mic,
   ExternalLink,
   Video,
+  Plus,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -77,6 +78,8 @@ interface CompanyModel {
   id: string;
   name: string;
   domain?: string;
+  hasDeal?: boolean;
+  isDealSyncedToCrm?: boolean;
 }
 
 // Interface for past meeting events
@@ -338,14 +341,14 @@ const extractAgendaItems = (description: string): string[] => {
     if (match && match[1]) {
       // Split by common list item markers
       return match[1]
-        .split(/\n\s*[-â€¢*]|\n\s*\d+\.\s+|\n\s*\[\s*\]\s*/)
+        .split(/\n\s*[-•*]|\n\s*\d+\.\s+|\n\s*\[\s*\]\s*/)
         .map((item) => item.trim())
         .filter((item) => item.length > 0);
     }
   }
 
   // Fallback: look for numbered or bulleted lists in the entire description
-  const listItemRegex = /\n\s*[-â€¢*]\s+([^\n]+)|\n\s*\d+\.\s+([^\n]+)/g;
+  const listItemRegex = /\n\s*[-•*]\s+([^\n]+)|\n\s*\d+\.\s+([^\n]+)/g;
   const items: string[] = [];
   let match;
 
@@ -3296,7 +3299,7 @@ export function MeetingDetail({
                                   className="text-xs text-muted-foreground flex items-start gap-2"
                                 >
                                   <span className="text-teams-icon-DEFAULT">
-                                    â€¢
+                                    •
                                   </span>
                                   <span>{takeaway}</span>
                                 </li>
@@ -3322,7 +3325,7 @@ export function MeetingDetail({
                                   className="text-xs text-muted-foreground flex items-start gap-2"
                                 >
                                   <span className="text-teams-icon-DEFAULT">
-                                    â€¢
+                                    •
                                   </span>
                                   <span>{topic}</span>
                                 </li>
@@ -3748,74 +3751,47 @@ export function MeetingDetail({
                           </div>
                         )}
                       </div>
-                      {/* Deal selection / creation */}
-                      <div className="mt-4 space-y-2">
-                        {meetingDealsLoading ? (
-                          <div className="text-xs text-muted-foreground">
-                            Loading deals associated with this meeting...
-                          </div>
-                        ) : meetingDeals.length > 0 ? (
-                          <div className="space-y-1">
-                            <div className="text-xs font-medium text-muted-foreground">
-                              Deal
+                      {/* Deal / CRM sync based on company-level flags */}
+                      {companies.length > 0 && (
+                        <div className="mt-4 space-y-2">
+                          {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
+                            <div className="flex items-center gap-2 text-xs text-green-600">
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span className="font-medium">Synced to CRM</span>
                             </div>
-                            <select
-                              className="w-full text-sm p-2 rounded-lg bg-muted border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-                              value={selectedDealId || ""}
-                              onChange={(e) =>
-                                setSelectedDealId(
-                                  e.target.value ? e.target.value : null
-                                )
-                              }
+                          ) : companies.some(c => c.hasDeal === true && !c.isDealSyncedToCrm) ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full flex items-center justify-center gap-2 text-xs"
+                              onClick={handleSyncToCRM}
+                              disabled={isSyncingToCRM}
                             >
-                              <option value="" disabled>
-                                Select a deal for this meeting
-                              </option>
-                              {meetingDeals.map((deal) => (
-                                <option key={deal.id} value={deal.id}>
-                                  {deal.name || deal.crmDealId || deal.id}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        ) : (
-                          <div className="text-xs text-muted-foreground flex items-center gap-1">
-                            <span>This meeting has no linked deals.</span>
-                            <button
-                              type="button"
-                              className="text-teams-icon-DEFAULT hover:underline font-medium"
+                              {isSyncingToCRM ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  Syncing...
+                                </>
+                              ) : (
+                                <>
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  Sync to CRM
+                                </>
+                              )}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full flex items-center justify-center gap-2 text-xs"
                               onClick={handleOpenDealModal}
                             >
-                              Should I create a new deal?
-                            </button>
-                          </div>
-                        )}
-                        {/* Show Sync to CRM button if deal doesn't have crmDealId or was just created */}
-                        {(newlyCreatedDealId ||
-                          (selectedDealId && meetingDeals.length > 0 &&
-                            !meetingDeals.find(d => d.id === selectedDealId)?.crmDealId)) && (
-                            <div className="mt-2">
-                              <button
-                                type="button"
-                                className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-teams-icon-DEFAULT text-white hover:opacity-90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                                onClick={handleSyncToCRM}
-                                disabled={isSyncingToCRM}
-                              >
-                                {isSyncingToCRM ? (
-                                  <>
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                    <span>Syncing to CRM...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <CheckCircle2 className="w-4 h-4" />
-                                    <span>Sync to CRM?</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
+                              <Plus className="w-3.5 h-3.5" />
+                              Create Deal
+                            </Button>
                           )}
-                      </div>
+                        </div>
+                      )}
                       <div className="mt-4 space-y-4">
                         <button
                           onClick={handleRecordClick}
@@ -4413,7 +4389,7 @@ export function MeetingDetail({
                                 className="text-xs text-muted-foreground flex items-start gap-2"
                               >
                                 <span className="text-teams-icon-DEFAULT">
-                                  â€¢
+                                  •
                                 </span>
                                 <span>{takeaway}</span>
                               </li>
@@ -4443,7 +4419,7 @@ export function MeetingDetail({
                                 className="text-xs text-muted-foreground flex items-start gap-2"
                               >
                                 <span className="text-teams-icon-DEFAULT">
-                                  â€¢
+                                  •
                                 </span>
                                 <span>{topic}</span>
                               </li>
