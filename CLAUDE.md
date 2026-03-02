@@ -151,6 +151,8 @@ Follow these rules for every session in this project:
 ## Active Technologies
 - TypeScript 5 (strict: false), React 18 + React Router v6, TanStack Query v5, shadcn/ui, Tailwind CSS 3 (1887-sidebar-access-control)
 - N/A (client-side routing check; no database changes) (1887-sidebar-access-control)
+- TypeScript 5 (strict: false), React 18 + React 18, shadcn/ui (Button, toast), Tailwind CSS 3, Lucide React (ArrowRight, Save, AlertTriangle, Pencil), native `fetch` (1890-handoff-config-tabs)
+- N/A — all state is ephemeral UI state or API-backed (1890-handoff-config-tabs)
 
 ## Recent Changes
 - 1887-sidebar-access-control: Added TypeScript 5 (strict: false), React 18 + React Router v6, TanStack Query v5, shadcn/ui, Tailwind CSS 3

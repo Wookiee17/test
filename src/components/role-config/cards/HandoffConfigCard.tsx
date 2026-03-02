@@ -63,11 +63,11 @@ export default function HandoffConfigCard({
         <div className="w-8 h-8 rounded-lg bg-teams-hover flex items-center justify-center">
           <ArrowRight className="w-4 h-4 text-teams-icon" />
         </div>
-        <h3 className="text-sm font-semibold">Handoff Configuration</h3>
+        <h3 className="text-sm font-semibold">Handover Configuration</h3>
       </div>
 
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-        Select stages that trigger handoff (lead exits this role's view)
+        Select stages that trigger handover (lead exits this role's view)
       </p>
 
       {!hasAnyStages && (

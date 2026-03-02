@@ -1,14 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Save, ArrowLeft, LayoutGrid, Pencil, Target, RefreshCw, X, AlertTriangle, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { API_BASE_URL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ApiStageItem, OwnershipScope } from "../role-config.data";
 import { useRoleFilters } from "../hooks/useRoleFilters";
 import LeadStagesCard from "../cards/LeadStagesCard";
 import ContactLifecycleCard from "../cards/ContactLifecycleCard";
-import DealPipelinesSection, { DealPipelineActions } from "../cards/DealPipelinesSection";
 import FiltersTabSkeleton from "../skeletons/FiltersTabSkeleton";
 
 const OWNERSHIP_SCOPE_OPTIONS: { value: OwnershipScope; label: string }[] = [
@@ -43,10 +42,9 @@ const LIFECYCLE_DOT_COLORS: Record<string, string> = {
 interface FiltersTabProps {
   roleId: string;
   roleName: string;
-  handoffConfig?: { leadStages: ApiStageItem[]; lifecycleStages: ApiStageItem[]; dealStages: { pipelineId: string; pipelineLabel: string; stages: ApiStageItem[] }[] } | null;
 }
 
-export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
+export default function FiltersTab({ roleId }: FiltersTabProps) {
   const {
     filters,
     selectedFilterId,
@@ -69,6 +67,8 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
   // Master stage lists — fetched once on mount for resolving IDs to labels
   const [leadStages, setLeadStages] = useState<ApiStageItem[]>([]);
   const [lifecycleStages, setLifecycleStages] = useState<ApiStageItem[]>([]);
+  const [allPipelines, setAllPipelines] = useState<{ id: string; label: string }[]>([]);
+  const [allDealStages, setAllDealStages] = useState<{ id: string; label: string; pipelineId: string; displayOrder: number }[]>([]);
 
   useEffect(() => {
     const headers = { authToken: localStorage.getItem("authToken") || "" };
@@ -104,32 +104,67 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
         setLifecycleStages(mapped);
       })
       .catch(() => setLifecycleStages([]));
+
+    fetch(`${API_BASE_URL}/A3F7B1C9`, { headers })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: any[]) =>
+        setAllPipelines(data.map((p) => ({ id: p.id, label: p.label || p.name || "" })))
+      )
+      .catch(() => setAllPipelines([]));
+
+    fetch(`${API_BASE_URL}/D4E8F2A6`, { headers })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: any[]) =>
+        setAllDealStages(
+          data
+            .filter((s) => s.isActive !== false)
+            .map((s) => ({
+              id: s.id,
+              label: s.label || s.name || "",
+              pipelineId: s.pipelineId || "",
+              displayOrder: s.displayOrder ?? 0,
+            }))
+            .sort((a, b) => a.displayOrder - b.displayOrder)
+        )
+      )
+      .catch(() => setAllDealStages([]));
   }, []);
 
   // ── Edit mode state ───────────────────────────────────────────────
   const [localLeadStageIds, setLocalLeadStageIds] = useState<string[]>([]);
   const [localLifecycleStageIds, setLocalLifecycleStageIds] = useState<string[]>([]);
+  const [localDealStageIds, setLocalDealStageIds] = useState<string[]>([]);
+  const [enabledPipelineIds, setEnabledPipelineIds] = useState<string[]>([]);
   const [localOwnershipScope, setLocalOwnershipScope] = useState<OwnershipScope>("MyLeads");
   const [filterDirty, setFilterDirty] = useState(false);
-  const [handoffDirty, setHandoffDirty] = useState(false);
 
   const [isCreating, setIsCreating] = useState(false);
   const [newFilterName, setNewFilterName] = useState("");
   const [deletingFilterId, setDeletingFilterId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const [dealDirty, setDealDirty] = useState(false);
-  const dealActionsRef = useRef<DealPipelineActions | null>(null);
-
   // Sync local state whenever the selected filter changes
   useEffect(() => {
     if (selectedFilter) {
       setLocalLeadStageIds(selectedFilter.leadStageIds ?? []);
       setLocalLifecycleStageIds(selectedFilter.lifecycleStageIds ?? []);
+      setLocalDealStageIds(selectedFilter.dealStageIds ?? []);
       setLocalOwnershipScope(selectedFilter.ownershipScope ?? "MyLeads");
       setFilterDirty(false);
     }
   }, [selectedFilter?.id]);
+
+  // Initialize enabled pipelines from saved filter + master stage list
+  useEffect(() => {
+    if (selectedFilter && allDealStages.length > 0) {
+      const savedIds = selectedFilter.dealStageIds ?? [];
+      const initialEnabled = [
+        ...new Set(allDealStages.filter((s) => savedIds.includes(s.id)).map((s) => s.pipelineId)),
+      ];
+      setEnabledPipelineIds(initialEnabled);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFilter?.id, allDealStages.length]);
 
   const handleToggleLeadStage = (id: string) => {
     setLocalLeadStageIds((prev) =>
@@ -145,22 +180,40 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
     setFilterDirty(true);
   };
 
+  const handleToggleDealStage = (id: string) => {
+    setLocalDealStageIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+    setFilterDirty(true);
+  };
+
+  const handleTogglePipeline = (pipelineId: string) => {
+    const isEnabled = enabledPipelineIds.includes(pipelineId);
+    if (isEnabled) {
+      const stagesToRemove = allDealStages.filter((s) => s.pipelineId === pipelineId).map((s) => s.id);
+      setLocalDealStageIds((prev) => prev.filter((id) => !stagesToRemove.includes(id)));
+      setEnabledPipelineIds((prev) => prev.filter((id) => id !== pipelineId));
+    } else {
+      setEnabledPipelineIds((prev) => [...prev, pipelineId]);
+    }
+    setFilterDirty(true);
+  };
+
   const handleOwnershipScopeChange = (scope: OwnershipScope) => {
     setLocalOwnershipScope(scope);
     setFilterDirty(true);
   };
 
   const [isSavingFilter, setIsSavingFilter] = useState(false);
-  const [isSavingHandoff, setIsSavingHandoff] = useState(false);
 
   // Save Filter — AD460506
   const handleSaveFilter = async () => {
     if (!selectedFilter) return;
     setIsSavingFilter(true);
     try {
-      const dealStageIds = dealActionsRef.current?.getSelectedStageIds() ?? selectedFilter.dealStageIds ?? [];
-      // Use pipeline IDs from the deal stages section or from the existing filter data
-      const pipelineIds = selectedFilter.dealStages?.map((g) => g.pipelineId) ?? selectedFilter.pipelineIds ?? [];
+      // Derive pipelineIds from selected deal stage IDs
+      const selectedStages = allDealStages.filter((s) => localDealStageIds.includes(s.id));
+      const pipelineIds = [...new Set(selectedStages.map((s) => s.pipelineId))];
 
       await updateFilter({
         filterId: selectedFilter.id,
@@ -168,7 +221,7 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
         ownershipScope: localOwnershipScope,
         leadStageIds: localLeadStageIds,
         lifecycleStageIds: localLifecycleStageIds,
-        dealStageIds,
+        dealStageIds: localDealStageIds,
         pipelineIds,
         includeNoStage: selectedFilter.includeNoStage ?? false,
       });
@@ -181,50 +234,16 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
     }
   };
 
-  // Save Handoff Config — AD460502
-  const handleSaveHandoff = async () => {
-    const dealStageIds = dealActionsRef.current?.getSelectedStageIds() ?? [];
-
-    setIsSavingHandoff(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/AD460502`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: localStorage.getItem("authToken") || "",
-        },
-        body: JSON.stringify({
-          roleId,
-          leadStageIds: localLeadStageIds,
-          lifecycleStageIds: localLifecycleStageIds,
-          dealStageIds,
-        }),
-      });
-      if (res.ok) {
-        toast({ title: "Handoff config saved" });
-        setHandoffDirty(false);
-        setDealDirty(false);
-      } else {
-        toast({ title: "Failed to save", variant: "destructive" });
-      }
-    } catch (e) {
-      console.error("Failed to save handoff config", e);
-      toast({ title: "Error saving configuration", variant: "destructive" });
-    } finally {
-      setIsSavingHandoff(false);
-    }
-  };
-
   const handleResetFilter = () => {
+    const savedDealIds = selectedFilter?.dealStageIds ?? [];
     setLocalLeadStageIds(selectedFilter?.leadStageIds ?? []);
     setLocalLifecycleStageIds(selectedFilter?.lifecycleStageIds ?? []);
+    setLocalDealStageIds(savedDealIds);
+    setEnabledPipelineIds([
+      ...new Set(allDealStages.filter((s) => savedDealIds.includes(s.id)).map((s) => s.pipelineId)),
+    ]);
     setLocalOwnershipScope(selectedFilter?.ownershipScope ?? "MyLeads");
     setFilterDirty(false);
-  };
-
-  const handleResetHandoff = () => {
-    setHandoffDirty(false);
-    dealActionsRef.current?.reset();
   };
 
   const handleEnterEdit = () => {
@@ -238,7 +257,7 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
   const handleCreateFilter = async () => {
     const name = newFilterName.trim();
     if (!name) return;
-    await createFilter({
+    const newId = await createFilter({
       name,
       ownershipScope: "MyLeads",
       leadStageIds: [],
@@ -249,6 +268,9 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
     });
     setNewFilterName("");
     setIsCreating(false);
+    if (newId) {
+      setMode("edit");
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -537,7 +559,7 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
       {/* Header: Back + Filters label + Save actions */}
       <div className="flex items-center gap-3 mb-4">
         <button
-          onClick={() => { handleResetFilter(); handleResetHandoff(); setMode("list"); }}
+          onClick={() => { handleResetFilter(); setMode("list"); }}
           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -557,20 +579,9 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
             {isSavingFilter ? "Saving…" : "Save Filter"}
           </Button>
         )}
-        {(handoffDirty || dealDirty) && (
-          <Button
-            size="sm"
-            disabled={isSavingHandoff}
-            onClick={handleSaveHandoff}
-            className="bg-teams-icon hover:bg-teams-icon-hover text-white h-7 text-xs px-3"
-          >
-            <Save className="w-3 h-3 mr-1.5" />
-            {isSavingHandoff ? "Saving…" : "Save Handoff"}
-          </Button>
-        )}
-        {(filterDirty || handoffDirty || dealDirty) && (
+        {filterDirty && (
           <button
-            onClick={() => { handleResetFilter(); handleResetHandoff(); }}
+            onClick={() => { handleResetFilter(); }}
             className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             Reset
@@ -699,13 +710,76 @@ export default function FiltersTab({ roleId, handoffConfig }: FiltersTabProps) {
         />
       </div>
 
-      {/* Deal Stages */}
-      <h2 className="text-sm font-semibold mt-6 mb-2">Deal Stages</h2>
-      <DealPipelinesSection
-        roleId={roleId}
-        onDirtyChange={setDealDirty}
-        actionsRef={dealActionsRef}
-      />
+      {/* Deal Stages — fetched from A3F7B1C9 + D4E8F2A6 */}
+      {(() => {
+        const dealStageGroups = allPipelines
+          .map((pipeline) => ({
+            pipelineId: pipeline.id,
+            pipelineLabel: pipeline.label,
+            stages: allDealStages.filter((s) => s.pipelineId === pipeline.id),
+          }))
+          .filter((g) => g.stages.length > 0);
+
+        if (dealStageGroups.length === 0) return null;
+        const showToggle = dealStageGroups.length > 1;
+        return (
+          <div className="rounded-lg border border-teams-divider bg-teams-hover p-4 mt-4">
+            <div className="flex items-center gap-2 mb-4">
+              <LayoutGrid className="w-4 h-4 text-muted-foreground" />
+              <h3 className="text-sm font-semibold">Deal Stages</h3>
+            </div>
+            <div className="space-y-2">
+              {dealStageGroups.map((group) => {
+                const isEnabled = enabledPipelineIds.includes(group.pipelineId);
+                return (
+                  <div key={group.pipelineId} className="rounded-lg border border-teams-divider overflow-hidden">
+                    <div className={cn("flex items-center gap-3 px-4 py-3", isEnabled ? "bg-teams-hover" : "bg-teams")}>
+                      {showToggle && (
+                        <button
+                          onClick={() => handleTogglePipeline(group.pipelineId)}
+                          className={cn(
+                            "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",
+                            isEnabled ? "bg-teams-icon" : "bg-muted"
+                          )}
+                          aria-label={isEnabled ? "Disable pipeline" : "Enable pipeline"}
+                        >
+                          <span
+                            className={cn(
+                              "pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform",
+                              isEnabled ? "translate-x-4" : "translate-x-0"
+                            )}
+                          />
+                        </button>
+                      )}
+                      <span className="flex-1 text-sm font-medium">{group.pipelineLabel}</span>
+                    </div>
+                    {(isEnabled || !showToggle) && group.stages.length > 0 && (
+                      <div className="px-4 py-3 border-t border-teams-divider bg-teams grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
+                        {group.stages.map((stage) => (
+                          <label
+                            key={stage.id}
+                            htmlFor={`filter-deal-${stage.id}`}
+                            className="flex items-center gap-2 cursor-pointer group"
+                          >
+                            <Checkbox
+                              id={`filter-deal-${stage.id}`}
+                              checked={localDealStageIds.includes(stage.id)}
+                              onCheckedChange={() => handleToggleDealStage(stage.id)}
+                            />
+                            <span className="text-xs text-foreground group-hover:text-teams-icon transition-colors truncate">
+                              {stage.label}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Delete confirmation modal (shared with list mode) */}
       {deletingFilterId && (
