@@ -920,7 +920,7 @@ export default function ContactListSimple({
                 onClick={() => setRoleFilterExpanded(!roleFilterExpanded)}
                 className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
               >
-                <span>By Role Filter</span>
+                <span>By Role</span>
                 {roleFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
               {roleFilterExpanded && (
@@ -1115,7 +1115,7 @@ export default function ContactListSimple({
               </button>
             )}
           </div>
-          {(selectedIndustry || selectedStage || selectedViewFilter === 'mydeals') && (
+          {(selectedIndustry || selectedStage || selectedViewFilter === 'mydeals' || selectedRoleFilterId) && (
             <div className="mt-2 flex items-center justify-between">
               <div className="flex items-center gap-1">
                 <span className="text-xs text-muted-foreground">Filtered by:</span>
@@ -1136,6 +1136,11 @@ export default function ContactListSimple({
                     Stage: {selectedStage.charAt(0).toUpperCase() + selectedStage.slice(1)}
                   </span>
                 )}
+                {selectedRoleFilterId && (
+                  <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                    By Role: {roleFilters?.find(f => f.id === selectedRoleFilterId)?.name ?? 'Filter'}
+                  </span>
+                )}
               </div>
               <button
                 onClick={() => {
@@ -1153,6 +1158,9 @@ export default function ContactListSimple({
                     if (onStageFilterChange) {
                       onStageFilterChange(null);
                     }
+                  }
+                  if (selectedRoleFilterId) {
+                    onRoleFilterChange?.(null);
                   }
                 }}
                 className="text-xs text-muted-foreground hover:text-foreground teams-transition"
