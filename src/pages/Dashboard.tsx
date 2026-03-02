@@ -254,10 +254,10 @@ interface DashboardProps {
 }
 
 // Returns the activity stage for a contact based on lastActivityTime.lastTime
-// Green: < 3 days, Yellow: 3–14 days, Red: > 14 days or null
-function getContactActivityStage(contact: Contact): 'green' | 'yellow' | 'red' {
+// Green: < 3 days, Yellow: 3–14 days, Red: > 14 days. Null if no lastTime data.
+function getContactActivityStage(contact: Contact): 'green' | 'yellow' | 'red' | null {
   const lastTime = contact.lastActivityTime?.lastTime;
-  if (!lastTime) return 'red';
+  if (!lastTime) return null;
   const days = differenceInDays(new Date(), new Date(lastTime));
   if (days < 3) return 'green';
   if (days <= 14) return 'yellow';
