@@ -1571,7 +1571,7 @@ const DealView = ({
                             hour: "2-digit",
                             minute: "2-digit",
                           });
-                          subtitle = `${datePart} â€¢ ${timePart}`;
+                          subtitle = `${datePart} • ${timePart}`;
                         }
                       }
 

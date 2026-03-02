@@ -339,7 +339,7 @@ export default function CompanyInsightsModal({
                         {/* Summary Bar */}
                         <div className="bg-[#e8f4fc] dark:bg-slate-800/50 rounded-lg p-4">
                             <div className="text-xs text-muted-foreground text-center mb-3">
-                                Data as of {latestMonthLabel} â€¢ Current date: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                                Data as of {latestMonthLabel} • Current date: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                             </div>
                             <div className="grid grid-cols-5 gap-4 text-center">
                                 <div>

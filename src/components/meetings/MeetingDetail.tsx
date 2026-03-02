@@ -341,14 +341,14 @@ const extractAgendaItems = (description: string): string[] => {
     if (match && match[1]) {
       // Split by common list item markers
       return match[1]
-        .split(/\n\s*[-â€¢*]|\n\s*\d+\.\s+|\n\s*\[\s*\]\s*/)
+        .split(/\n\s*[-•*]|\n\s*\d+\.\s+|\n\s*\[\s*\]\s*/)
         .map((item) => item.trim())
         .filter((item) => item.length > 0);
     }
   }
 
   // Fallback: look for numbered or bulleted lists in the entire description
-  const listItemRegex = /\n\s*[-â€¢*]\s+([^\n]+)|\n\s*\d+\.\s+([^\n]+)/g;
+  const listItemRegex = /\n\s*[-•*]\s+([^\n]+)|\n\s*\d+\.\s+([^\n]+)/g;
   const items: string[] = [];
   let match;
 
@@ -3299,7 +3299,7 @@ export function MeetingDetail({
                                   className="text-xs text-muted-foreground flex items-start gap-2"
                                 >
                                   <span className="text-teams-icon-DEFAULT">
-                                    â€¢
+                                    •
                                   </span>
                                   <span>{takeaway}</span>
                                 </li>
@@ -3325,7 +3325,7 @@ export function MeetingDetail({
                                   className="text-xs text-muted-foreground flex items-start gap-2"
                                 >
                                   <span className="text-teams-icon-DEFAULT">
-                                    â€¢
+                                    •
                                   </span>
                                   <span>{topic}</span>
                                 </li>
@@ -4389,7 +4389,7 @@ export function MeetingDetail({
                                 className="text-xs text-muted-foreground flex items-start gap-2"
                               >
                                 <span className="text-teams-icon-DEFAULT">
-                                  â€¢
+                                  •
                                 </span>
                                 <span>{takeaway}</span>
                               </li>
@@ -4419,7 +4419,7 @@ export function MeetingDetail({
                                 className="text-xs text-muted-foreground flex items-start gap-2"
                               >
                                 <span className="text-teams-icon-DEFAULT">
-                                  â€¢
+                                  •
                                 </span>
                                 <span>{topic}</span>
                               </li>

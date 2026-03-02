@@ -16,7 +16,9 @@
       "Bash(git checkout:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(echo:*)"
+      "Bash(echo:*)",
+      "Bash(python3:*)",
+      "Bash(node -e:*)"
     ]
   }
 }
