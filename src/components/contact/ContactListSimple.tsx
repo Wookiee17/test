@@ -139,7 +139,7 @@ function getStageIndicator(contact: Contact) {
   }
   const days = differenceInDays(new Date(), new Date(lastTime));
   if (days < 3) return { color: COLORS.STATUS.SUCCESS, title: 'Active' };
-  if (days <= 14) return { color: COLORS.STATUS.WARNING, title: 'Warm' };
+  if (days <= 7) return { color: COLORS.STATUS.WARNING, title: 'Warm' };
   return { color: COLORS.STATUS.ERROR, title: 'Cold' };
 }
 
@@ -156,8 +156,8 @@ function getInteractionTimeInfo(dateString: string) {
 function getInteractionRecencyColor(dateString: string): string {
   const days = differenceInDays(new Date(), new Date(dateString));
   if (days < 3) return '#10B981';  // green  – < 3 days
-  if (days <= 14) return '#F59E0B'; // yellow – 3–14 days
-  return '#EF4444';                 // red    – > 14 days
+  if (days <= 7) return '#F59E0B'; // yellow – 3–7 days
+  return '#EF4444';                // red    – > 7 days
 }
 
 function getChannelInteractions(contact: Contact): Array<{ type: InteractionChannel; date: string }> {
