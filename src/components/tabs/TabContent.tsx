@@ -144,6 +144,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onNewCompanyLoadingComplete={companyData.onNewCompanyLoadingComplete}
             initialOrgView={initialOrgView}
             onMeetingClick={onMeetingClick}
+            companyApiErrors={companyData.companyApiErrors}
           />
         </div>
       );

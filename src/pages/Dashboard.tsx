@@ -342,6 +342,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Track loading state for new company creation
   const [isNewCompanyLoading, setIsNewCompanyLoading] = useState(false);
 
+  // Track errors for individual API responses
+  const [companyApiErrors, setCompanyApiErrors] = useState({
+    setA: false,
+    setB: false,
+    setC: false,
+    setD: false,
+    setE: false,
+    setF: false,
+    keyPersonnel: false,
+    peopleYouKnow: false,
+  });
+
+  // Ref to track pending company fetch so we can abort it when selecting a new company
+  const pendingCompanyFetchRef = useRef<AbortController | null>(null);
+
   // State for company overlay panel when clicking company from Contact page Work Experience
   const [overlayCompanyData, setOverlayCompanyData] = useState<{
     id: string;
@@ -3925,13 +3940,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchCompanyData = async (website: string, company_id: string, isNewCompany = false, forceRefresh = false) => {
+    // Abort any pending company fetch for the previous company
+    if (pendingCompanyFetchRef.current) {
+      console.log(`Aborting previous company fetch before loading new company: ${company_id}`);
+      pendingCompanyFetchRef.current.abort();
+    }
+
     // Set the current company ID to track which company we're fetching data for
     currentCompanyIdRef.current = company_id;
     console.log(`Setting current company ID to: ${company_id}`);
     console.log('fetchCompanyData called with isNewCompany:', isNewCompany, 'forceRefresh:', forceRefresh);
+    
     const controller = new AbortController();
+    pendingCompanyFetchRef.current = controller;
     const signal = controller.signal;
-
 
     // Set loading states
     setLoading(true);
@@ -3940,14 +3962,27 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setIsNewCompanyLoading(true);
     }
 
+    // Reset errors for new fetch
+    setCompanyApiErrors({
+      setA: false,
+      setB: false,
+      setC: false,
+      setD: false,
+      setE: false,
+      setF: false,
+      keyPersonnel: false,
+      peopleYouKnow: false,
+    });
 
     // Cleanup function to handle component unmount
     const cleanup = () => {
+      if (pendingCompanyFetchRef.current === controller) {
+        pendingCompanyFetchRef.current = null;
+      }
       controller.abort();
       setLoading(false);
       // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
     };
-
 
     // Handle component unmount
     window.addEventListener('beforeunload', cleanup);
@@ -3958,39 +3993,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const domainMatch = website.match(/(?:https?:\/\/)?(?:www\.)?([^/]+)/i);
       const domain = domainMatch ? domainMatch[1] : website;
 
-
       const clientEnv = typeof window !== 'undefined' ?
         (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
           window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
 
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
 
-      // Fetch org chart data
-      // const orgChartPromise = fetch(
-      //   `${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, 
-      //   {
-      //     method: "GET",
-      //     headers: {
-      //       accept: "application/json",
-      //       authToken: localStorage.getItem("authToken") || "",
-      //     },
-      //   }
-      // ).then(async (response) => {
-      //   if (!response.ok) {
-      //  //   console.error("Org chart HTTP error!", response);
-      //     throw new Error(`Org chart HTTP error! status: ${response.status}`);
-      //   }
-      //   const data = await response.json();
-      //   setOrgChartEmbedUrl(data.embedUrl);
-      //   setShowOrgChart(true);
-      //   return data;
-      // });
-
       // Only use cache if not forcing refresh and not a new company
       if (!forceRefresh && !isNewCompany) {
         // Check IndexedDB first
         const cachedCompany = await getCompany(website);
-        if (cachedCompany) {
+        if (cachedCompany && currentCompanyIdRef.current === company_id) {
           const now = Date.now();
           const cacheAge = now - cachedCompany.timestamp;
           const oneHour = 60 * 60 * 1000;
@@ -4009,6 +4022,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             setTickerNewsResponse(cachedCompany.data.tickerNewsData);
             console.log("Using cached company data");
             setLoading(false);
+            setCompanyApiErrors({
+              setA: false,
+              setB: false,
+              setC: false,
+              setD: false,
+              setE: false,
+              setF: false,
+              keyPersonnel: false,
+              peopleYouKnow: false,
+            });
             // Don't reset isNewCompanyLoading here - let CompanyTabularView handle it
             // when it verifies all data is loaded
             return;
@@ -4016,6 +4039,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       }
 
+      // Only proceed if this company is still the current one
+      if (currentCompanyIdRef.current !== company_id) {
+        console.log(`Company changed before fetch started, aborting fetch for ${company_id}`);
+        return;
+      }
 
       console.log("Fetching fresh company data from APIs");
 
@@ -4034,6 +4062,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             is_email_domain: true,
             real_time: true,
           }),
+          signal,
         }
       ).then(async (response) => {
         // Check if company ID has changed during the fetch
@@ -4042,19 +4071,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return null;
         }
 
-
-        if (!response.ok)
+        if (!response.ok) {
+          console.error(`Set A HTTP error! status: ${response.status}`);
+          setCompanyApiErrors(prev => ({ ...prev, setA: true }));
           throw new Error(`Set A HTTP error! status: ${response.status}`);
+        }
         const data = await response.json();
-
 
         // Check again if company ID has changed
         if (currentCompanyIdRef.current === company_id) {
           setCompanyApiResponse(data);
+          setCompanyApiErrors(prev => ({ ...prev, setA: false }));
         } else {
           console.log('Company changed after Set A API call, not updating state');
         }
         return data;
+      }).catch(err => {
+        if (err.name === 'AbortError') {
+          console.log('Set A fetch aborted');
+          return null;
+        }
+        console.error('Set A error:', err);
+        setCompanyApiErrors(prev => ({ ...prev, setA: true }));
+        return null;
       });
 
       // Fetch Set B
@@ -8725,6 +8764,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       onAddContact: handleAddContactFromPersonnel,
                       isNewCompanyLoading: isNewCompanyLoading,
                       onNewCompanyLoadingComplete: handleNewCompanyLoadingComplete,
+                      companyApiErrors: companyApiErrors,
                     }}
                     fetchCompanyData={fetchCompanyData}
                     fetchContactData={fetchContactData}

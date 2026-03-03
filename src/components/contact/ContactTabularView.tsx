@@ -265,10 +265,14 @@ export default function ContactTabularView({
     title?: string | null;
   };
 
-  const getCompanyDomainForOrgChart = useCallback((): string => {
+  const extractCompanyDomain = useCallback((): string => {
     const currentWork = (contactData?.data?.current_work as unknown as CurrentWorkWithCompany | null) || null;
     return companyDomain || currentWork?.domain || currentWork?.company?.domain || "";
   }, [companyDomain, contactData?.data?.current_work]);
+
+  // Use a ref to store the last successfully used contact ID and domain to prevent multiple calls
+  // for the same contact before data is fully loaded
+  const lastFetchedOrgChartContactRef = useRef<{ id: string; domain: string } | null>(null);
 
   const [isAddToOrgChartDisabled, setIsAddToOrgChartDisabled] = useState(false);
   const [fetchedCompanyInfo, setFetchedCompanyInfo] = useState<{
@@ -279,6 +283,9 @@ export default function ContactTabularView({
 
   // Fetch company information from the new API endpoint
   useEffect(() => {
+    let active = true;
+    const currentDomain = extractCompanyDomain();
+
     const fetchCompanyInfo = async () => {
       if (!selectedContactId) {
         setIsAddToOrgChartDisabled(true);
@@ -286,16 +293,25 @@ export default function ContactTabularView({
       }
 
       // Check if we have a domain available - if so, enable the button even without email
-      const availableDomain = getCompanyDomainForOrgChart();
-      if (availableDomain) {
+      if (currentDomain) {
         setFetchedCompanyInfo({
           companyId: '',
           companyName: '',
-          companyDomain: availableDomain,
+          companyDomain: currentDomain,
         });
         setIsAddToOrgChartDisabled(false);
         return;
       }
+
+      // Prevent duplicate fetching for the same contact/domain combination
+      if (
+        lastFetchedOrgChartContactRef.current?.id === selectedContactId &&
+        lastFetchedOrgChartContactRef.current?.domain === currentDomain
+      ) {
+        return;
+      }
+
+      lastFetchedOrgChartContactRef.current = { id: selectedContactId, domain: currentDomain };
 
       try {
         const authToken = localStorage.getItem('authToken');
@@ -309,6 +325,8 @@ export default function ContactTabularView({
             },
           }
         );
+
+        if (!active) return;
 
         if (response.ok) {
           const result = await response.json();
@@ -334,6 +352,7 @@ export default function ContactTabularView({
           setIsAddToOrgChartDisabled(true);
         }
       } catch (error) {
+        if (!active) return;
         console.error('Error fetching company info:', error);
         setFetchedCompanyInfo(null);
         setIsAddToOrgChartDisabled(true);
@@ -341,7 +360,10 @@ export default function ContactTabularView({
     };
 
     fetchCompanyInfo();
-  }, [selectedContactId, contactData?.data?.current_work, companyDomain]);
+    return () => {
+      active = false;
+    };
+  }, [selectedContactId, extractCompanyDomain]);
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {
@@ -562,12 +584,12 @@ export default function ContactTabularView({
       (Array.isArray(data) && data.length > 0) ||
       (typeof data === 'object' && data !== null)
     );
-    
+
     setCardDataAvailability(prev => ({
       ...prev,
       [cardId]: hasData
     }));
-    
+
     completeCardLoading(cardId, data);
   };
 
@@ -613,9 +635,9 @@ export default function ContactTabularView({
       !isDataLoading &&
       !waitForEnrichmentApi && // Wait one cycle to ensure we're not mid-transition
       !hasAnyEnrichedData;
-    
+
     setWaitForEnrichmentApi(shouldWaitForEnrichment);
-    
+
     // Only set apisHaveFailed if we've already tried loading and it failed
     // Don't set it immediately to allow time for enrichment to complete
     if (hasApisFailedNow && !hasAnyEnrichedData) {
@@ -628,7 +650,7 @@ export default function ContactTabularView({
     } else if (hasAnyEnrichedData) {
       setApisHaveFailed(false);
     }
-    
+
     console.log("Loading states updated:", {
       shouldWaitForEnrichment,
       hasApisFailed: hasApisFailedNow,
@@ -804,7 +826,7 @@ export default function ContactTabularView({
       //     }
       //   }
       // );
-      
+
       // Use resolved promise instead of LinkedIn Posts API
       const linkedinPostsPromise = Promise.resolve(new Response(null, { status: 200 }));
 
@@ -1779,7 +1801,7 @@ export default function ContactTabularView({
       // Use selectedContactId for all lookups and construction
       const contactId = selectedContactId || contactData?.data?.id || '';
       const contactFromList = contacts.find(c => c.id === contactId);
-      
+
       console.log('ContactTabularView - Contact lookup:', {
         selectedContactId,
         contactDataId: contactData?.data?.id,
@@ -1789,14 +1811,14 @@ export default function ContactTabularView({
         contactFromListLastActivityTime: contactFromList?.lastActivityTime,
         indexedDBContact: indexedDBContact,
         indexedDBContactLastActivityTime: indexedDBContact?.lastActivityTime,
-        contactsSample: contacts.slice(0, 2).map(c => ({ 
-          id: c.id, 
-          displayName: c.displayName, 
+        contactsSample: contacts.slice(0, 2).map(c => ({
+          id: c.id,
+          displayName: c.displayName,
           hasLastActivityTime: !!c.lastActivityTime,
           lastActivityTimeKeys: c.lastActivityTime ? Object.keys(c.lastActivityTime) : null
         }))
       });
-      
+
       const contactToUse = {
         id: contactId,
         firstName: contactData?.data?.first_name || '',
@@ -1849,7 +1871,7 @@ export default function ContactTabularView({
       const dmsCardId = 'dms';
       const dmsLoadingState = cardStates[dmsCardId];
       const hasData = cardDataAvailability[dmsCardId];
-      
+
       // Start loading if not already started
       if (!dmsLoadingState) {
         const dmsConfig = cardConfigs.find(config => config.id === dmsCardId);
@@ -1857,7 +1879,7 @@ export default function ContactTabularView({
           startCardLoading(dmsCardId, dmsConfig);
         }
       }
-      
+
       // Debug logging
       console.log('DMs Card Debug:', {
         cardId: dmsCardId,
@@ -1866,7 +1888,7 @@ export default function ContactTabularView({
         apisHaveFailed,
         loadingTime: dmsLoadingState ? Date.now() - dmsLoadingState.startTime : 0
       });
-      
+
       // Always show DMs card when LinkedIn URL is available
       console.log('Showing DMs card - hasData:', hasData);
       outreachCards.push(
@@ -2060,7 +2082,7 @@ export default function ContactTabularView({
     if (activeTab === "prospecting intelligence") {
       return null; // Let getOutreachCards() handle skeletons with timeout protection
     }
-    
+
     switch (activeTab) {
       case "ask vivi":
         return null; // Ask Vivi has its own loading state
