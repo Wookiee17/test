@@ -284,7 +284,7 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
   const hasData = sortedInteractions.length > 0;
   const latestInteraction = hasData ? sortedInteractions[0] : null;
 
-  if (!contactId || (!loading && !error && !hasData)) {
+  if (!contactId) {
     return null;
   }
 
@@ -357,6 +357,15 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
               </div>
             );
           })}
+        </div>
+      )}
+
+      {!loading && !error && !hasData && (
+        <div className="rounded-lg border border-dashed border-teams-divider bg-teams-hover/20 p-4 text-xs text-muted-foreground">
+          <p>No interactions have been recorded for this contact yet.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground/80">
+            Once an email, DM, meeting, or call is logged it will appear here automatically.
+          </p>
         </div>
       )}
     </div>

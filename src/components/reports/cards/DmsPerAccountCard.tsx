@@ -22,7 +22,7 @@ const formatRangeLabel = (from?: string, to?: string): string => {
       minute: "2-digit",
     });
   };
-  return `${format(from)} â€“ ${format(to)}`;
+  return `${format(from)} \u2013 ${format(to)}`;
 };
 
 const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
@@ -65,7 +65,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     const items = data?.Items || [];
     const sorted = [...items].sort((a, b) => b.Count - a.Count);
     const top = sorted.slice(0, 10);
-    return top.map((x) => ({ name: x.Account || "â€”", value: x.Count }));
+    return top.map((x) => ({ name: x.Account || "\u2014", value: x.Count }));
   }, [data]);
 
   const detailRows = useMemo(() => {
@@ -225,7 +225,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
                   </thead>
                   <tbody>
                     {detailRows.map((row, idx) => {
-                      const accountName = row.Account || "â€”";
+                      const accountName = row.Account || "\u2014";
                       const isSelected = selectedAccount === accountName;
                       return (
                         <React.Fragment key={row.Account || idx}>
@@ -249,7 +249,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
                                       Details for <span className="underline decoration-dotted">{accountName}</span>
                                     </span>
                                     {detailsLoading && (
-                                      <span className="text-[10px] text-teams-muted">Loading detailsâ€¦</span>
+                                      <span className="text-[10px] text-teams-muted">Loading details{"\u2026"}</span>
                                     )}
                                   </div>
                                   {!details && !detailsLoading && (
@@ -273,19 +273,19 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
                                               ? [
                                                   <tr key={`${u.UserId}-empty`} className="border-b border-teams-border/40 last:border-0">
                                                     <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">â€”</td>
-                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">â€”</td>
-                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">â€”</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">\u2014</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">\u2014</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">\u2014</td>
                                                     <td className="py-1.5 pr-3 text-right align-middle font-semibold">{u.DmCount}</td>
                                                   </tr>,
                                                 ]
                                               : u.Contacts.map((c) => (
                                                   <tr key={`${u.UserId}-${c.ContactId}`} className="border-b border-teams-border/40 last:border-0">
                                                     <td className="py-1.5 pl-3 pr-2 align-middle font-medium">{u.UserName ?? u.UserId}</td>
-                                                    <td className="py-1.5 pr-2 align-middle">{c.Name || "â€”"}</td>
-                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "â€”"}</td>
+                                                    <td className="py-1.5 pr-2 align-middle">{c.Name || "\u2014"}</td>
+                                                    <td className="py-1.5 pr-2 align-middle text-teams-muted">{c.Title || "\u2014"}</td>
                                                     <td className="py-1.5 pr-2 align-middle flex items-center gap-1 text-teams-muted">
-                                                      {c.Email || "â€”"}
+                                                      {c.Email || "\u2014"}
                                                       {c.Email && <Mail className="h-3 w-3" />}
                                                     </td>
                                                     <td className="py-1.5 pr-3 text-right align-middle font-semibold">{c.DmCount}</td>

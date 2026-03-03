@@ -421,7 +421,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                                         ) : (
                                             allModelOptions.map((opt) => (
                                                 <option key={`${opt.provider}-${opt.model}`} value={opt.model}>
-                                                    {opt.provider} â€” {opt.model}
+                                                    {opt.provider} {"\u2014"} {opt.model}
                                                 </option>
                                             ))
                                         )}
