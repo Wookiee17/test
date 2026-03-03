@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect, useRef } from "react";
 import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../../modals/MeetingsModal";
@@ -40,6 +40,15 @@ interface ContactPastMeetingsCardProps {
   emailId: string;
 }
 
+// Session cache for avoiding duplicate fetches during component remounts
+type MeetingsCacheEntry = {
+  meetings: Meeting[];
+  totalEvents: number;
+  hasMore: boolean;
+  timestamp: number;
+};
+const pastMeetingsCache = new Map<string, MeetingsCacheEntry>();
+
 export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetingsCardProps) {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,13 +58,31 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
+  // Prevent duplicate fetching for the same email
+  const isFetchingRef = useRef<boolean>(false);
+
   useEffect(() => {
+    let active = true;
+
     const fetchPastMeetings = async () => {
-      if (!emailId) {
-        setLoading(false);
+      if (!emailId || isFetchingRef.current) {
+        if (!emailId) setLoading(false);
         return;
       }
 
+      // Check cache first (valid for 5 minutes)
+      const cacheKey = emailId;
+      const cached = pastMeetingsCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < 5 * 60 * 1000) {
+        setMeetings(cached.meetings);
+        setTotalEvents(cached.totalEvents);
+        setHasMore(cached.hasMore);
+        setLoading(false);
+        setError(null);
+        return;
+      }
+
+      isFetchingRef.current = true;
       try {
         setLoading(true);
         const apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=1&pageSize=3`;
@@ -70,24 +97,47 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
           }
         );
 
+        if (!active) return;
+
         if (!response.ok) {
           throw new Error(`Error fetching past meetings: ${response.status}`);
         }
 
         const data: MeetingsResponse = await response.json();
-        setMeetings(data.events || []);
-        setTotalEvents(data.totalEvents || 0);
-        setHasMore(data.hasMore || false);
+
+        const fetchedMeetings = data.events || [];
+        const fetchedTotalEvents = data.totalEvents || 0;
+        const fetchedHasMore = data.hasMore || false;
+
+        setMeetings(fetchedMeetings);
+        setTotalEvents(fetchedTotalEvents);
+        setHasMore(fetchedHasMore);
         setError(null);
+
+        // Update cache
+        pastMeetingsCache.set(cacheKey, {
+          meetings: fetchedMeetings,
+          totalEvents: fetchedTotalEvents,
+          hasMore: fetchedHasMore,
+          timestamp: Date.now()
+        });
       } catch (err) {
+        if (!active) return;
         console.error("Failed to fetch past meetings:", err);
         // setError("Failed to load past meetings");
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+          isFetchingRef.current = false;
+        }
       }
     };
 
     fetchPastMeetings();
+
+    return () => {
+      active = false;
+    };
   }, [emailId]);
 
   // Format date to display in a more readable format

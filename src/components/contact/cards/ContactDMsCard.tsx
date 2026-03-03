@@ -63,11 +63,11 @@ function formatTimestamp(iso?: string | null): string {
   });
 }
 
-export default function ContactDMsCard({ 
-  contactId, 
-  linkedinUrl, 
-  loadingState, 
-  onLoadingComplete, 
+export default function ContactDMsCard({
+  contactId,
+  linkedinUrl,
+  loadingState,
+  onLoadingComplete,
   onLoadingError,
   apisHaveFailed
 }: ContactDMsCardProps) {
@@ -76,30 +76,39 @@ export default function ContactDMsCard({
   const listRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
 
+  // Store callbacks in refs to avoid triggering effect when parent re-renders inline functions
+  const onLoadingCompleteRef = useRef(onLoadingComplete);
+  const onLoadingErrorRef = useRef(onLoadingError);
+
+  useEffect(() => {
+    onLoadingCompleteRef.current = onLoadingComplete;
+    onLoadingErrorRef.current = onLoadingError;
+  }, [onLoadingComplete, onLoadingError]);
+
   useEffect(() => {
     let abort = false;
     let timeoutId: ReturnType<typeof setTimeout>;
-    
+
     async function fetchOutreach() {
       if (!contactId) return;
-      
+
       // Don't fetch if we already have data (prevents infinite loop)
       if (items !== undefined) return;
-      
+
       // Don't fetch if APIs have failed globally
       if (apisHaveFailed) {
         return;
       }
-      
+
       setError(null);
-      
+
       // Set a timeout to prevent infinite loading
       timeoutId = setTimeout(() => {
         if (!abort) {
           console.warn('DMs API timeout - treating as no data');
           setItems([]); // Empty array means no data
           setError('Request timed out');
-          onLoadingError?.({
+          onLoadingErrorRef.current?.({
             type: 'timeout_error' as any,
             message: 'Request timed out',
             retryable: true,
@@ -107,7 +116,7 @@ export default function ContactDMsCard({
           });
         }
       }, 10000); // 10 second timeout
-      
+
       try {
         const res = await fetch(`${API_BASE_URL}/27BBA640?contactId=${encodeURIComponent(contactId)}`, {
           method: "GET",
@@ -116,53 +125,54 @@ export default function ContactDMsCard({
             authToken: localStorage.getItem("authToken") || "",
           },
         });
-        
+
         // Clear timeout on successful response
         clearTimeout(timeoutId);
 
         if (res.status === 404 || res.status === 204) {
           setItems([]);
-          onLoadingComplete?.([]);
+          onLoadingCompleteRef.current?.([]);
           return;
         }
 
         if (!res.ok) {
           throw new Error(`Failed to load DMs: ${res.status}`);
         }
-        
+
         const raw = await res.json();
         if (abort) return;
-        
+
         const normalizedData = normalizeOutreachResponse(raw);
         setItems(normalizedData);
-        
+
         // Notify parent of successful loading
-        onLoadingComplete?.(normalizedData);
-        
+        onLoadingCompleteRef.current?.(normalizedData);
+
       } catch (e) {
         // Clear timeout on error
         clearTimeout(timeoutId);
-        
+
         if (abort) return;
         console.error("Error fetching LinkedIn outreach:", e);
-        
+
         const error = normalizeApiError(e);
         const errorMessage = error.message || "Failed to load DMs";
-        
+
         setError(errorMessage);
         setItems([]);
-        
+
         // Notify parent of loading error
-        onLoadingError?.(error);
+        onLoadingErrorRef.current?.(error);
       }
     }
-    
+
     fetchOutreach();
     return () => {
       abort = true;
       clearTimeout(timeoutId);
     };
-  }, [contactId, items, onLoadingComplete, onLoadingError, apisHaveFailed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactId, apisHaveFailed]);
 
   const empty = useMemo(() => items && items.length === 0, [items]);
 
