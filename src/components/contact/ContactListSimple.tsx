@@ -610,8 +610,8 @@ export default function ContactListSimple({
   }, [showFilters, showSorting]);
 
   const validateForm = () => {
-    if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
-      setError('At least one of First Name, Last Name, Email, or LinkedIn is required');
+    if (!newContact.firstName.trim()) {
+      setError('First Name is required');
       return false;
     }
     return true;
@@ -1467,13 +1467,14 @@ export default function ContactListSimple({
             <form onSubmit={handleSubmit}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">First Name</label>
+                  <label className="block text-sm font-medium mb-1">First Name <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={newContact.firstName}
                     onChange={(e) => setNewContact({ ...newContact, firstName: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
+                    required
                   />
                 </div>
                 <div>
@@ -1676,6 +1677,11 @@ export default function ContactListSimple({
               e.preventDefault();
               if (!selectedContactForAction) return;
 
+              if (!selectedContactForAction.firstName.trim()) {
+                setError('First Name is required');
+                return;
+              }
+
               setError(null);
               setIsSubmitting(true);
 
@@ -1764,7 +1770,7 @@ export default function ContactListSimple({
             }}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">First Name</label>
+                  <label className="block text-sm font-medium mb-1">First Name <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={selectedContactForAction.firstName}
@@ -1774,6 +1780,7 @@ export default function ContactListSimple({
                     })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
+                    required
                   />
                 </div>
                 <div>
