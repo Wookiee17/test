@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Mail, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
@@ -194,7 +194,6 @@ function getEmailPreview(email: RawEmail): string | null {
 
   if (!rawBody) return null;
 
-  // Strip basic HTML tags and collapse whitespace
   const withoutHtml = rawBody.replace(/<[^>]+>/g, " ");
   const normalized = withoutHtml.replace(/\s+/g, " ").trim();
 
@@ -215,7 +214,7 @@ function getEmailPreview(email: RawEmail): string | null {
     if (messageOnly) {
       const maxMessageLength = 220;
       if (messageOnly.length <= maxMessageLength) return messageOnly;
-      return messageOnly.slice(0, maxMessageLength).trimEnd() + "â€¦";
+      return messageOnly.slice(0, maxMessageLength).trimEnd() + "…";
     }
   }
 
@@ -224,7 +223,7 @@ function getEmailPreview(email: RawEmail): string | null {
   const maxLength = 220;
   if (normalized.length <= maxLength) return normalized;
 
-  return normalized.slice(0, maxLength).trimEnd() + "â€¦";
+  return normalized.slice(0, maxLength).trimEnd() + "…";
 }
 
 function getEmailDate(email: RawEmail): string | null {
@@ -258,7 +257,7 @@ function getEmailDate(email: RawEmail): string | null {
     hour12: true,
   });
 
-  return `${datePart} Â· ${timePart}`;
+  return `${datePart} · ${timePart}`;
 }
 
 function getEmailProviderIconUrl(email: RawEmail): string | null {
@@ -308,7 +307,6 @@ function EmailThreadItem({
       <div className="rounded-lg border border-teams-border bg-teams-card p-4 mb-3">
         {showHeader && (
           <>
-            {/* Email Header */}
             <div className="flex items-start justify-between gap-3 mb-3">
               <div className="flex items-start gap-3 flex-1 min-w-0">
                 {getEmailProviderIconUrl(email) ? (
@@ -361,12 +359,10 @@ function EmailThreadItem({
           </>
         )}
 
-        {/* Email Body */}
         <div className="text-xs text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">
           {getEmailBody(email) || getEmailPreview(email) || "No content available."}
         </div>
 
-        {/* Attachments */}
         {hasAttachments && isRoot && (
           <div className="mt-4 pt-4 border-t border-teams-border">
             <div className="text-xs font-medium text-teams-foreground-muted mb-2">Attachments</div>
@@ -380,7 +376,7 @@ function EmailThreadItem({
                       onClick={() => downloadAttachment(selectedEmailIdForApi, att)}
                       title={att.name || `Attachment ${idx + 1}`}
                     >
-                      ðŸ“Ž {att.name || `Attachment ${idx + 1}`}
+                      📎 {att.name || `Attachment ${idx + 1}`}
                     </button>
                     {typeof att.size === "number" && (
                       <span className="text-xs text-teams-foreground-muted whitespace-nowrap">
@@ -414,7 +410,6 @@ function EmailThreadItem({
         )}
       </div>
 
-      {/* Nested Replies */}
       {hasReplies && isExpanded && (
         <div className="space-y-0">
           {email.replies!.map((reply, idx) => (
@@ -437,18 +432,50 @@ function EmailThreadItem({
   );
 }
 
+// ---- session cache (persists across React remounts within the same browser tab) ----
+type CacheEntry = { emails: RawEmail[]; page: number; hasMore: boolean };
+const contactEmailCache = new Map<string, CacheEntry>();
+
 export default function ContactEmailsCard({
   contactEmail,
   contactEmails,
 }: ContactEmailsCardProps) {
-  const [emails, setEmails] = useState<RawEmail[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // ---- refs (avoid stale closures in the scroll handler) ----
+  const pageRef = useRef(1);
+  const hasMoreRef = useRef(true);
+  const isFetchingRef = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  // Always points to the latest fetchPage so the scroll handler never captures a stale version
+  const fetchPageRef = useRef<(pageNum: number) => void>(() => {});
+
+  // ---- pagination state (drives rendering) ----
+  const [allEmails, setAllEmails] = useState<RawEmail[]>([]);
+  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  // ---- dialog / attachment state (unchanged) ----
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
   const [emailDetailsOpen, setEmailDetailsOpen] = useState(false);
   const [attachmentsByEmail, setAttachmentsByEmail] = useState<
     Record<string, { loading: boolean; error: string | null; items: EmailAttachment[] | null }>
   >({});
+
+  // ---- memos ----
+  const contactEmailsKey = useMemo(() => (contactEmails ?? []).join("|"), [contactEmails]);
+
+  const cacheKey = useMemo(() => {
+    if (!contactEmail) return "";
+    const additional = (contactEmails ?? [])
+      .map((e) => (typeof e === "string" ? e.trim() : ""))
+      .filter(Boolean)
+      .filter((e) => e.toLowerCase() !== contactEmail.toLowerCase());
+    const deduped = Array.from(new Set(additional.map((e) => e.toLowerCase()))).map(
+      (lower) => additional.find((e) => e.toLowerCase() === lower) as string
+    );
+    return `${contactEmail}|${deduped.sort().join(",")}`;
+  }, [contactEmail, contactEmailsKey]);
 
   const selectedEmailKey = useMemo(() => {
     if (!selectedEmail) return null;
@@ -467,8 +494,131 @@ export default function ContactEmailsCard({
     return attachmentsByEmail[selectedEmailKey] ?? null;
   }, [attachmentsByEmail, selectedEmailKey]);
 
-  const contactEmailsKey = useMemo(() => (contactEmails ?? []).join("|"), [contactEmails]);
+  // ---- fetch function ----
+  const fetchPage = async (pageNum: number) => {
+    if (isFetchingRef.current || !contactEmail) return;
+    isFetchingRef.current = true;
 
+    if (pageNum === 1) setIsInitialLoading(true);
+    else setIsFetchingNextPage(true);
+    setFetchError(null);
+
+    try {
+      const additional = (contactEmails ?? [])
+        .map((e) => (typeof e === "string" ? e.trim() : ""))
+        .filter(Boolean)
+        .filter((e) => e.toLowerCase() !== contactEmail.toLowerCase());
+      const deduped = Array.from(new Set(additional.map((e) => e.toLowerCase()))).map(
+        (lower) => additional.find((e) => e.toLowerCase() === lower) as string
+      );
+
+      const emailsParam = deduped.length
+        ? `&contactEmails=${encodeURIComponent(deduped.join(","))}`
+        : "";
+
+      const url = `${API_BASE_URL}/F9F0A1B2?contactEmail=${encodeURIComponent(
+        contactEmail
+      )}${emailsParam}&page=${pageNum}&pageSize=20`;
+
+      const resp = await fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!resp.ok) throw new Error(`Failed to fetch emails: ${resp.status}`);
+
+      const raw = await resp.json();
+      const incoming: RawEmail[] = Array.isArray(raw.emails)
+        ? (raw.emails as RawEmail[])
+        : normalizeEmailResponse(raw);
+      const newHasMore =
+        typeof raw.hasMore === "boolean" ? raw.hasMore : incoming.length >= 20;
+
+      setAllEmails((prev) => {
+        const seenIds = new Set(
+          prev.map((e) => String(e.id ?? e.Id ?? e.microsoft_mail_id ?? ""))
+        );
+        const unique = incoming.filter(
+          (e) => !seenIds.has(String(e.id ?? e.Id ?? e.microsoft_mail_id ?? ""))
+        );
+        const merged = [...prev, ...unique];
+        if (cacheKey) {
+          contactEmailCache.set(cacheKey, {
+            emails: merged,
+            page: pageNum + 1,
+            hasMore: newHasMore,
+          });
+        }
+        return merged;
+      });
+
+      setHasMore(newHasMore);
+      hasMoreRef.current = newHasMore;
+      pageRef.current = pageNum + 1;
+    } catch (e) {
+      console.error("Error fetching contact emails:", e);
+      setFetchError(
+        e instanceof Error ? e.message : "Failed to load emails. Please try again."
+      );
+    } finally {
+      isFetchingRef.current = false;
+      setIsInitialLoading(false);
+      setIsFetchingNextPage(false);
+    }
+  };
+
+  // Keep ref up-to-date every render so scroll handler always calls the latest version
+  fetchPageRef.current = fetchPage;
+
+  // ---- effect 1: reset state and load page 1 on contact change ----
+  useEffect(() => {
+    setAllEmails([]);
+    setIsInitialLoading(false);
+    setIsFetchingNextPage(false);
+    setFetchError(null);
+    setHasMore(true);
+    pageRef.current = 1;
+    hasMoreRef.current = true;
+    isFetchingRef.current = false;
+
+    if (!contactEmail) return;
+
+    // Restore from session cache if available
+    const cached = contactEmailCache.get(cacheKey);
+    if (cached) {
+      setAllEmails(cached.emails);
+      setHasMore(cached.hasMore);
+      hasMoreRef.current = cached.hasMore;
+      pageRef.current = cached.page;
+      return;
+    }
+
+    fetchPageRef.current(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactEmail, contactEmailsKey]);
+
+  // ---- effect 2: attach scroll listener (scroll container is always in DOM) ----
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const { scrollTop, clientHeight, scrollHeight } = container;
+      if (scrollTop + clientHeight >= scrollHeight - 80) {
+        if (hasMoreRef.current && !isFetchingRef.current) {
+          fetchPageRef.current(pageRef.current);
+        }
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, []); // Empty deps: all dynamic values accessed via refs
+
+  // ---- dialog helpers ----
   const openEmailDetails = (email: RawEmail) => {
     setSelectedEmail(email);
     setEmailDetailsOpen(true);
@@ -479,69 +629,11 @@ export default function ContactEmailsCard({
     setSelectedEmail(null);
   };
 
-  useEffect(() => {
-    const fetchEmails = async () => {
-      if (!contactEmail) {
-        setEmails([]);
-        return;
-      }
+  // ---- badge ----
+  const showBadge = !isInitialLoading && (allEmails.length > 0 || !!fetchError);
+  const emailCount = allEmails.length;
 
-      const additionalEmails = (contactEmails ?? [])
-        .map((e) => (typeof e === "string" ? e.trim() : ""))
-        .filter(Boolean)
-        .filter((e) => e.toLowerCase() !== contactEmail.toLowerCase());
-
-      const dedupedAdditionalEmails = Array.from(
-        new Set(additionalEmails.map((e) => e.toLowerCase()))
-      ).map((lower) => additionalEmails.find((e) => e.toLowerCase() === lower) as string);
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        const contactEmailsParam = dedupedAdditionalEmails.length
-          ? `&contactEmails=${encodeURIComponent(dedupedAdditionalEmails.join(","))}`
-          : "";
-
-        const url = `${API_BASE_URL}/F9F0A1B2?contactEmail=${encodeURIComponent(
-          contactEmail
-        )}${contactEmailsParam}&page=1&pageSize=20`;
-
-        const resp = await fetch(url, {
-          method: "GET",
-          headers: {
-            authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
-          },
-        });
-
-        if (!resp.ok) {
-          throw new Error(`Failed to fetch emails: ${resp.status}`);
-        }
-
-        const raw = await resp.json();
-        const normalized = normalizeEmailResponse(raw);
-        setEmails(normalized);
-      } catch (e) {
-        console.error("Error fetching contact emails:", e);
-        setError(
-          e instanceof Error ? e.message : "Failed to load emails. Please try again."
-        );
-        setEmails([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEmails();
-  }, [contactEmail, contactEmails, contactEmailsKey]);
-
-  const hasEmails = emails && emails.length > 0;
-
-  // Badge count like DMs card (show only when loaded/error)
-  const showBadge = emails !== null || !!error;
-  const emailCount = emails?.length ?? 0;
-
+  // ---- load attachments ----
   const loadAttachments = async (emailKey: string, emailId: string) => {
     if (!emailId) return;
 
@@ -565,20 +657,14 @@ export default function ContactEmailsCard({
         },
       });
 
-      if (!resp.ok) {
-        throw new Error(`Failed to fetch attachments: ${resp.status}`);
-      }
+      if (!resp.ok) throw new Error(`Failed to fetch attachments: ${resp.status}`);
 
       const raw = await resp.json();
       const items = normalizeAttachmentsResponse(raw);
 
       setAttachmentsByEmail((prev) => ({
         ...prev,
-        [emailKey]: {
-          loading: false,
-          error: null,
-          items,
-        },
+        [emailKey]: { loading: false, error: null, items },
       }));
     } catch (e) {
       console.error("Error fetching email attachments:", e);
@@ -596,6 +682,7 @@ export default function ContactEmailsCard({
     }
   };
 
+  // ---- download attachment ----
   const downloadAttachment = async (emailId: string, attachment: EmailAttachment) => {
     if (!emailId || !attachment?.id || !attachment?.providerId) return;
 
@@ -614,9 +701,7 @@ export default function ContactEmailsCard({
         },
       });
 
-      if (!resp.ok) {
-        throw new Error(`Failed to download attachment: ${resp.status}`);
-      }
+      if (!resp.ok) throw new Error(`Failed to download attachment: ${resp.status}`);
 
       const blob = await resp.blob();
       const blobUrl = URL.createObjectURL(blob);
@@ -652,18 +737,21 @@ export default function ContactEmailsCard({
         <CardActions cardName="Emails" />
       </div>
 
-      {loading && (
+      {/* Initial loading state */}
+      {isInitialLoading && (
         <div className="flex items-center justify-center py-6 text-sm text-teams-foreground-muted">
           <Loader2 className="w-4 h-4 mr-2 animate-spin" />
           <span>Loading emails...</span>
         </div>
       )}
 
-      {!loading && error && (
-        <div className="text-xs text-red-500 py-3">{error}</div>
+      {/* Initial error (no emails loaded yet) */}
+      {!isInitialLoading && fetchError && allEmails.length === 0 && (
+        <div className="text-xs text-red-500 py-3">{fetchError}</div>
       )}
 
-      {!loading && !error && !hasEmails && (
+      {/* Empty state */}
+      {!isInitialLoading && !fetchError && allEmails.length === 0 && (
         <div className="text-xs text-teams-foreground-muted py-3">
           {contactEmail
             ? "No emails found for this contact yet."
@@ -671,9 +759,10 @@ export default function ContactEmailsCard({
         </div>
       )}
 
-      {!loading && !error && hasEmails && (
-        <div className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
-          {emails!.map((email, index) => {
+      {/* Scroll container — always in DOM so scrollContainerRef is available on mount */}
+      {!isInitialLoading && (
+        <div ref={scrollContainerRef} className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
+          {allEmails.map((email, index) => {
             const subject = getEmailSubject(email);
             const from = getEmailFrom(email);
             const dateStr = getEmailDate(email);
@@ -721,10 +810,7 @@ export default function ContactEmailsCard({
                       )}
                     </div>
                     {from && (
-                      <p
-                        className="text-xs text-teams-foreground-muted truncate"
-                        title={from}
-                      >
+                      <p className="text-xs text-teams-foreground-muted truncate" title={from}>
                         From: {from}
                       </p>
                     )}
@@ -743,9 +829,7 @@ export default function ContactEmailsCard({
                   <div className="mt-2 pt-2 border-t border-teams-divider text-xs text-teams-foreground-muted">
                     {attachmentState?.items && attachmentState.items.length > 0 ? (
                       <div className="space-y-1">
-                        <div className="font-medium text-teams-foreground text-xs">
-                          Attachments
-                        </div>
+                        <div className="font-medium text-teams-foreground text-xs">Attachments</div>
                         <ul className="space-y-0.5">
                           {attachmentState.items.map((att, idx) => (
                             <li key={att.id ?? idx} className="flex items-center gap-1">
@@ -787,20 +871,53 @@ export default function ContactEmailsCard({
                       </button>
                     )}
                     {attachmentState?.error && (
-                      <div className="mt-1 text-red-500">
-                        {attachmentState.error}
-                      </div>
+                      <div className="mt-1 text-red-500">{attachmentState.error}</div>
                     )}
                   </div>
                 )}
               </div>
             );
           })}
+
+          {/* Loading next page skeleton */}
+          {isFetchingNextPage && (
+            <div className="flex items-center justify-center py-3 text-sm text-teams-foreground-muted">
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              <span>Loading more emails...</span>
+            </div>
+          )}
+
+          {/* All emails loaded footer */}
+          {!hasMore && allEmails.length > 0 && !isFetchingNextPage && (
+            <div className="text-center py-2 text-xs text-teams-foreground-muted border-t border-teams-border/50 mt-1">
+              All emails loaded
+            </div>
+          )}
+
+          {/* Next-page error with retry */}
+          {fetchError && allEmails.length > 0 && (
+            <div className="flex items-center justify-between py-2 px-1 text-xs border-t border-teams-border/50 mt-1">
+              <span className="text-red-500 truncate mr-2">Failed to load more emails</span>
+              <button
+                type="button"
+                className="text-teams-link hover:text-teams-link-hover underline text-xs whitespace-nowrap"
+                onClick={() => fetchPageRef.current(pageRef.current)}
+              >
+                Retry
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      <Dialog open={emailDetailsOpen} onOpenChange={(open) => (open ? setEmailDetailsOpen(true) : closeEmailDetails())}>
-        <DialogContent className="max-w-[95vw] w-[95vw] max-h-[95vh] h-[95vh] bg-teams border border-teams-border overflow-hidden flex flex-col" style={{ backgroundColor: "#292929" }}>
+      <Dialog
+        open={emailDetailsOpen}
+        onOpenChange={(open) => (open ? setEmailDetailsOpen(true) : closeEmailDetails())}
+      >
+        <DialogContent
+          className="max-w-[95vw] w-[95vw] max-h-[95vh] h-[95vh] bg-teams border border-teams-border overflow-hidden flex flex-col"
+          style={{ backgroundColor: "#292929" }}
+        >
           {selectedEmail && (
             <>
               <DialogHeader className="flex-shrink-0 pb-4 border-b border-teams-border">
@@ -818,7 +935,7 @@ export default function ContactEmailsCard({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <DialogTitle className="text-teams-foreground text-xl font-semibold">
+                    <DialogTitle className="text-teams-foreground text-xs font-semibold">
                       {getEmailSubject(selectedEmail)}
                     </DialogTitle>
 
@@ -844,7 +961,7 @@ export default function ContactEmailsCard({
                       )}
                       {(selectedEmail.hasAttachments || selectedEmail.HasAttachments) && (
                         <span className="inline-flex items-center rounded-full bg-teams-hover/70 px-3 py-1">
-                          ðŸ“Ž Attachments
+                          📎 Attachments
                         </span>
                       )}
                     </div>
@@ -872,4 +989,3 @@ export default function ContactEmailsCard({
     </div>
   );
 }
-

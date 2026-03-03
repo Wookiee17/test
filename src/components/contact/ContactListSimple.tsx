@@ -1,15 +1,19 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import type { ComponentType, SVGProps, MouseEvent as ReactMouseEvent, FocusEvent as ReactFocusEvent } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
+import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
 import { GridLoader, SyncLoader } from "react-spinners";
-import { format, parseISO, compareDesc } from "date-fns";
+import { format, parseISO, compareDesc, formatDistanceToNow, differenceInHours, differenceInDays } from "date-fns";
 import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated } from "@/lib/utils";
 import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Contact } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
+import { useWebSocket } from "@/hooks/useWebSocket";
+import type { RoleFilterItem } from "@/hooks/useRoleFiltersForList";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -38,6 +42,136 @@ function getOutreachCooldownFromContact(contact: Partial<Contact> & { OutreachCo
   return contact?.outreachCooldown || contact?.OutreachCooldown || undefined;
 }
 
+type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote';
+const CHANNEL_ORDER: InteractionChannel[] = ['email', 'dm', 'voiceNote', 'videoNote', 'call', 'meeting'];
+const INTERACTION_PANEL_WIDTH = 320; // Tailwind w-80
+const INTERACTION_PANEL_BASE_HEIGHT = 56; // header + padding
+const INTERACTION_PANEL_ROW_HEIGHT = 28; // per interaction row
+const INTERACTION_PANEL_VERTICAL_OFFSET = 8;
+const VIEWPORT_SAFE_PADDING = 16;
+
+function getInteractionPanelPosition(triggerRect: DOMRect, panelHeight: number) {
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : INTERACTION_PANEL_WIDTH + VIEWPORT_SAFE_PADDING * 2;
+  const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : panelHeight + VIEWPORT_SAFE_PADDING * 2;
+
+  let x = triggerRect.right - INTERACTION_PANEL_WIDTH;
+  let y = triggerRect.bottom + INTERACTION_PANEL_VERTICAL_OFFSET;
+
+  if (x < VIEWPORT_SAFE_PADDING) {
+    x = VIEWPORT_SAFE_PADDING;
+  } else if (x + INTERACTION_PANEL_WIDTH > viewportWidth - VIEWPORT_SAFE_PADDING) {
+    x = viewportWidth - VIEWPORT_SAFE_PADDING - INTERACTION_PANEL_WIDTH;
+  }
+
+  if (y + panelHeight > viewportHeight - VIEWPORT_SAFE_PADDING) {
+    y = Math.max(VIEWPORT_SAFE_PADDING, triggerRect.top - INTERACTION_PANEL_VERTICAL_OFFSET - panelHeight);
+  }
+
+  return { x, y };
+}
+
+// Helper function to get interaction icon and color
+function getInteractionDetails(type: string): { Icon: IconComponent; color: string; label: string } {
+  const normalizedType = type.toLowerCase().replace(/\s+/g, '');
+  switch (normalizedType) {
+    case 'email':
+      return { Icon: Mail20Regular, color: '#EF4444', label: 'Mail' };
+    case 'videonote':
+      return { Icon: Video20Regular, color: '#F59E0B', label: 'Video Note' };
+    case 'video':
+      return { Icon: Video20Regular, color: '#F59E0B', label: 'Video' };
+    case 'voicenote':
+    case 'voicemessage':
+      return { Icon: Mic20Regular, color: '#10B981', label: 'Voice Message' };
+    case 'voice':
+      return { Icon: Mic20Regular, color: '#10B981', label: 'Voice' };
+    case 'meeting':
+      return { Icon: CalendarLtr20Regular, color: '#8B5CF6', label: 'Meeting' };
+    case 'dm':
+    case 'directmessage':
+      return { Icon: Chat20Regular, color: '#06B6D4', label: 'DM' };
+    case 'call':
+      return { Icon: Call20Regular, color: '#EC4899', label: 'Call' };
+    default:
+      return { Icon: Chat20Regular, color: '#6B7280', label: type };
+  }
+}
+
+// Helper function to extract interactions from lastActivityTime
+function getContactInteractions(contact: Contact): Array<{ type: string; date: string | null }> {
+  if (!contact.lastActivityTime) return [];
+  
+  const interactions: Array<{ type: string; date: string | null }> = [];
+  
+  const activityMap: Record<string, string | null> = {
+    email: contact.lastActivityTime.email,
+    dm: contact.lastActivityTime.dm,
+    meeting: contact.lastActivityTime.meeting,
+    call: contact.lastActivityTime.call,
+    videoNote: contact.lastActivityTime.videoNote,
+    voiceNote: contact.lastActivityTime.voiceNote,
+  };
+  
+  for (const [type, date] of Object.entries(activityMap)) {
+    if (date) {
+      interactions.push({ type, date });
+    }
+  }
+
+  const lastType = contact.lastActivityTime.lastType;
+  const lastTime = contact.lastActivityTime.lastTime;
+  if (lastType && lastTime) {
+    const normalized = lastType.toLowerCase();
+    const exists = interactions.some(interaction => interaction.type.toLowerCase() === normalized && interaction.date === lastTime);
+    if (!exists) {
+      interactions.push({ type: lastType, date: lastTime });
+    }
+  }
+  
+  return interactions;
+}
+
+function getStageIndicator(contact: Contact) {
+  const lastTime = contact.lastActivityTime?.lastTime;
+  if (!lastTime) {
+    return { color: null, title: '' };
+  }
+  const days = differenceInDays(new Date(), new Date(lastTime));
+  if (days < 3) return { color: COLORS.STATUS.SUCCESS, title: 'Active' };
+  if (days <= 7) return { color: COLORS.STATUS.WARNING, title: 'Warm' };
+  return { color: COLORS.STATUS.ERROR, title: 'Cold' };
+}
+
+function getInteractionTimeInfo(dateString: string) {
+  const dateObj = new Date(dateString);
+  const relativeLabel = formatDistanceToNow(dateObj, { addSuffix: true }).replace(/^about /, '').replace('less than a minute ago', '1 minute ago');
+  const hoursDifference = Math.abs(differenceInHours(new Date(), dateObj));
+  const showExactTime = hoursDifference < 24;
+  const exactLabel = showExactTime ? format(dateObj, 'hh:mm a') : format(dateObj, 'MMM d, yyyy');
+  return { relativeLabel, exactLabel, showExactTime };
+}
+
+// Returns green/yellow/red based on how long ago the interaction occurred
+function getInteractionRecencyColor(dateString: string): string {
+  const days = differenceInDays(new Date(), new Date(dateString));
+  if (days < 3) return '#10B981';  // green  – < 3 days
+  if (days <= 7) return '#F59E0B'; // yellow – 3–7 days
+  return '#EF4444';                // red    – > 7 days
+}
+
+function getChannelInteractions(contact: Contact): Array<{ type: InteractionChannel; date: string }> {
+  if (!contact.lastActivityTime) return [];
+  const entries: Array<{ type: InteractionChannel; date: string }> = [];
+  CHANNEL_ORDER.forEach((channel) => {
+    const timestamp = contact.lastActivityTime?.[channel];
+    if (timestamp) {
+      entries.push({ type: channel, date: timestamp });
+    }
+  });
+  return entries;
+}
+
 type SecondaryNavProps = {
   handleGroupClick: (groupName: string) => void;
   selectedContact: string;
@@ -61,8 +195,13 @@ type SecondaryNavProps = {
   onIndustryFilterChange?: (industry: string | null) => void;
   onStageFilterChange?: (stage: string | null) => void; // New prop for stage filtering
   onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
+  onViewFilterChange?: (viewFilter: "alphabetical" | "mydeals") => void; // New prop for view filter (All Contacts / My Deals)
   selectedIndustryFilter?: string | null; // Controlled industry filter from parent
   selectedStageFilter?: 'green' | 'yellow' | 'red' | null; // Controlled stage filter from parent
+  selectedViewFilter?: 'all' | 'mydeals'; // Controlled view filter from parent
+  roleFilters?: RoleFilterItem[];
+  selectedRoleFilterId?: string | null;
+  onRoleFilterChange?: (filterId: string | null) => void;
 };
 
 export default function ContactListSimple({
@@ -88,8 +227,13 @@ export default function ContactListSimple({
   onIndustryFilterChange,
   onStageFilterChange,
   onSortChange,
+  onViewFilterChange,
   selectedIndustryFilter,
   selectedStageFilter,
+  selectedViewFilter,
+  roleFilters,
+  selectedRoleFilterId,
+  onRoleFilterChange,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -98,6 +242,9 @@ export default function ContactListSimple({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [roleFilterExpanded, setRoleFilterExpanded] = useState(false);
+  const [stageFilterExpanded, setStageFilterExpanded] = useState(false);
+  const [industryFilterExpanded, setIndustryFilterExpanded] = useState(false);
   const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -130,8 +277,26 @@ export default function ContactListSimple({
   const [industrySearchEdit, setIndustrySearchEdit] = useState('');
   const [industryPopoverAddOpen, setIndustryPopoverAddOpen] = useState(false);
   const [industryPopoverEditOpen, setIndustryPopoverEditOpen] = useState(false);
+  const [hoveredInteractionId, setHoveredInteractionId] = useState<string | null>(null);
+  const [interactionPanelPosition, setInteractionPanelPosition] = useState<{ x: number; y: number } | null>(null);
   const [filteredIndustriesAdd, setFilteredIndustriesAdd] = useState<Industry[]>([]);
   const [filteredIndustriesEdit, setFilteredIndustriesEdit] = useState<Industry[]>([]);
+
+  const handleRealtimeContactUpdate = useCallback(async (updatedContact: Contact) => {
+    if (onContactUpdated) {
+      onContactUpdated(updatedContact);
+    }
+
+    if (refreshContacts) {
+      try {
+        await refreshContacts(1, true);
+      } catch (error) {
+        console.error("[ContactListSimple] Failed to refresh contacts after WebSocket update", error);
+      }
+    }
+  }, [onContactUpdated, refreshContacts]);
+
+  useWebSocket({ onContactUpdated: handleRealtimeContactUpdate });
 
   // Debug logging for industries state
   useEffect(() => {
@@ -445,8 +610,8 @@ export default function ContactListSimple({
   }, [showFilters, showSorting]);
 
   const validateForm = () => {
-    if (!newContact.firstName && !newContact.lastName && !newContact.email && !newContact.linkedin) {
-      setError('At least one of First Name, Last Name, Email, or LinkedIn is required');
+    if (!newContact.firstName.trim()) {
+      setError('First Name is required');
       return false;
     }
     return true;
@@ -626,12 +791,12 @@ export default function ContactListSimple({
               <button
                 ref={filterButtonRef}
                 onClick={() => setShowFilters(!showFilters)}
-                className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedStage) ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
+                className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${(selectedIndustry || selectedStage || selectedRoleFilterId) ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'
                   }`}
                 title="Filter contacts"
               >
                 <Filter className="w-5 h-5" />
-                {(selectedIndustry || selectedStage) && (
+                {(selectedIndustry || selectedStage || selectedRoleFilterId) && (
                   <div
                     className="absolute -top-1 -right-1 w-3 h-3 rounded-full border border-white"
                     style={{
@@ -733,118 +898,178 @@ export default function ContactListSimple({
             </button>
           </div>
 
+          {/* Role Filter Section - shown at top */}
+          {roleFilters && roleFilters.length > 0 && (
+            <div className="mb-1">
+              <button
+                onClick={() => setRoleFilterExpanded(!roleFilterExpanded)}
+                className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+              >
+                <span>By Role</span>
+                {roleFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+              {roleFilterExpanded && (
+                <div className="flex flex-col gap-1 mt-1 mb-2">
+                  <button
+                    onClick={() => onRoleFilterChange?.(null)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                      !selectedRoleFilterId
+                        ? 'bg-teams-icon-hover text-white'
+                        : 'bg-teams-hover hover:bg-teams-hover-darker'
+                    }`}
+                  >
+                    <span>All (No Filter)</span>
+                    {!selectedRoleFilterId && <Check className="w-4 h-4 flex-shrink-0" />}
+                  </button>
+                  {roleFilters.map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => onRoleFilterChange?.(f.id)}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                        selectedRoleFilterId === f.id
+                          ? 'bg-teams-icon-hover text-white'
+                          : 'bg-teams-hover hover:bg-teams-hover-darker'
+                      }`}
+                    >
+                      <span>{f.name}{f.isDefault ? ' (Default)' : ''}</span>
+                      {selectedRoleFilterId === f.id && <Check className="w-4 h-4 flex-shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Stage Filter Section */}
-          <div className="mb-3">
-            <div className="text-xs text-muted-foreground mb-2">By Stage</div>
-            <div className="flex flex-col gap-1">
-              {[
-                { value: 'green', label: 'Green', color: '#10B981' },
-                { value: 'yellow', label: 'Yellow', color: '#F59E0B' },
-                { value: 'red', label: 'Red', color: '#EF4444' },
-              ].map((stage) => (
-                <button
-                  key={stage.value}
-                  onClick={() => {
-                    console.log('Stage selected:', stage.value);
-                    // Clear industry filter when selecting stage (mutual exclusivity)
-                    if (selectedIndustry) {
+          <div className="mb-1">
+            <button
+              onClick={() => setStageFilterExpanded(!stageFilterExpanded)}
+              className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+            >
+              <span>By Stage</span>
+              {stageFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+            {stageFilterExpanded && (
+              <div className="flex flex-col gap-1 mt-1 mb-2">
+                {[
+                  { value: 'green', label: 'Green', color: '#10B981' },
+                  { value: 'yellow', label: 'Yellow', color: '#F59E0B' },
+                  { value: 'red', label: 'Red', color: '#EF4444' },
+                ].map((stage) => (
+                  <button
+                    key={stage.value}
+                    onClick={() => {
+                      console.log('Stage selected:', stage.value);
+                      if (selectedIndustry) {
+                        setSelectedIndustry(null);
+                        if (onIndustryFilterChange) {
+                          onIndustryFilterChange(null);
+                        }
+                      }
+                      setSelectedStage(stage.value);
+                      if (onStageFilterChange) {
+                        onStageFilterChange(stage.value);
+                      }
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${selectedStage === stage.value ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: stage.color }}
+                      />
+                      <span>{stage.label}</span>
+                    </div>
+                    {selectedStage === stage.value && <Check className="w-4 h-4 flex-shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Divider */}
+          <div className="border-t border-teams-border my-2" />
+
+          {/* Industry Filter Section */}
+          <div className="mb-1">
+            <button
+              onClick={() => setIndustryFilterExpanded(!industryFilterExpanded)}
+              className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+            >
+              <span>By Industry ({industries.length} available)</span>
+              {industryFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+            {industryFilterExpanded && (
+              <>
+                <div className="mb-2 mt-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
+                    <input
+                      type="text"
+                      placeholder="Search industries..."
+                      value={industryFilterSearch}
+                      onChange={(e) => setIndustryFilterSearch(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 bg-teams-secondary border border-teams-border rounded-md text-sm text-teams-foreground placeholder-teams-foreground/50 focus:outline-none focus:ring-2 focus:ring-teams-accent"
+                    />
+                  </div>
+                </div>
+                <div className="max-h-40 overflow-y-auto">
+                  <button
+                    onClick={() => {
+                      console.log('All Industries selected');
                       setSelectedIndustry(null);
                       if (onIndustryFilterChange) {
                         onIndustryFilterChange(null);
                       }
-                    }
-                    setSelectedStage(stage.value);
-                    if (onStageFilterChange) {
-                      onStageFilterChange(stage.value);
-                    }
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${selectedStage === stage.value ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-                >
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: stage.color }}
-                    />
-                    <span>{stage.label}</span>
-                  </div>
-                  {selectedStage === stage.value && <Check className="w-4 h-4 flex-shrink-0" />}
-                </button>
-              ))}
-            </div>
-          </div>
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry && !selectedStage ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                  >
+                    <span>All Industries</span>
+                    {!selectedIndustry && !selectedStage && <Check className="w-4 h-4" />}
+                  </button>
+                  {industries.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                      Loading industries...
+                    </div>
+                  ) : (() => {
+                    const filteredIndustries = industries.filter(industry =>
+                      industry.name.toLowerCase().includes(industryFilterSearch.toLowerCase())
+                    );
 
-          {/* Divider */}
-          <div className="border-t border-teams-border my-3" />
-
-          {/* Industry Filter Section */}
-          <div className="text-xs text-muted-foreground mb-2">By Industry ({industries.length} available)</div>
-          <div className="mb-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-teams-foreground/50" />
-              <input
-                type="text"
-                placeholder="Search industries..."
-                value={industryFilterSearch}
-                onChange={(e) => setIndustryFilterSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-teams-secondary border border-teams-border rounded-md text-sm text-teams-foreground placeholder-teams-foreground/50 focus:outline-none focus:ring-2 focus:ring-teams-accent"
-              />
-            </div>
-          </div>
-          <div className="max-h-40 overflow-y-auto">
-            <button
-              onClick={() => {
-                console.log('All Industries selected');
-                setSelectedIndustry(null);
-                if (onIndustryFilterChange) {
-                  onIndustryFilterChange(null);
-                }
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${!selectedIndustry && !selectedStage ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-            >
-              <span>All Industries</span>
-              {!selectedIndustry && !selectedStage && <Check className="w-4 h-4" />}
-            </button>
-            {industries.length === 0 ? (
-              <div className="px-3 py-2 text-xs text-muted-foreground italic">
-                Loading industries...
-              </div>
-            ) : (() => {
-              const filteredIndustries = industries.filter(industry =>
-                industry.name.toLowerCase().includes(industryFilterSearch.toLowerCase())
-              );
-
-              if (filteredIndustries.length === 0) {
-                return (
-                  <div className="px-3 py-2 text-xs text-muted-foreground italic">
-                    No industries found matching "{industryFilterSearch}"
-                  </div>
-                );
-              }
-
-              return filteredIndustries.map((industry) => (
-                <button
-                  key={industry.id}
-                  onClick={() => {
-                    console.log('Industry selected:', industry.name);
-                    // Clear stage filter when selecting industry (mutual exclusivity)
-                    if (selectedStage) {
-                      setSelectedStage(null);
-                      if (onStageFilterChange) {
-                        onStageFilterChange(null);
-                      }
+                    if (filteredIndustries.length === 0) {
+                      return (
+                        <div className="px-3 py-2 text-xs text-muted-foreground italic">
+                          No industries found matching "{industryFilterSearch}"
+                        </div>
+                      );
                     }
-                    setSelectedIndustry(industry.name);
-                    if (onIndustryFilterChange) {
-                      onIndustryFilterChange(industry.name);
-                    }
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
-                >
-                  <span className="truncate" title={industry.name}>{industry.name}</span>
-                  {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
-                </button>
-              ));
-            })()}
+
+                    return filteredIndustries.map((industry) => (
+                      <button
+                        key={industry.id}
+                        onClick={() => {
+                          console.log('Industry selected:', industry.name);
+                          if (selectedStage) {
+                            setSelectedStage(null);
+                            if (onStageFilterChange) {
+                              onStageFilterChange(null);
+                            }
+                          }
+                          setSelectedIndustry(industry.name);
+                          if (onIndustryFilterChange) {
+                            onIndustryFilterChange(industry.name);
+                          }
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm text-left ${selectedIndustry === industry.name ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover hover:bg-teams-hover-darker'}`}
+                      >
+                        <span className="truncate" title={industry.name}>{industry.name}</span>
+                        {selectedIndustry === industry.name && <Check className="w-4 h-4 flex-shrink-0" />}
+                      </button>
+                    ));
+                  })()}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -875,10 +1100,15 @@ export default function ContactListSimple({
               </button>
             )}
           </div>
-          {(selectedIndustry || selectedStage) && (
+          {(selectedIndustry || selectedStage || selectedViewFilter === 'mydeals' || selectedRoleFilterId) && (
             <div className="mt-2 flex items-center justify-between">
               <div className="flex items-center gap-1">
                 <span className="text-xs text-muted-foreground">Filtered by:</span>
+                {selectedViewFilter === 'mydeals' && (
+                  <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                    My Deals
+                  </span>
+                )}
                 {selectedIndustry && (
                   <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
                     {selectedIndustry}
@@ -891,9 +1121,17 @@ export default function ContactListSimple({
                     Stage: {selectedStage.charAt(0).toUpperCase() + selectedStage.slice(1)}
                   </span>
                 )}
+                {selectedRoleFilterId && (
+                  <span className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                    By Role: {roleFilters?.find(f => f.id === selectedRoleFilterId)?.name ?? 'Filter'}
+                  </span>
+                )}
               </div>
               <button
                 onClick={() => {
+                  if (selectedViewFilter === 'mydeals' && onViewFilterChange) {
+                    onViewFilterChange('alphabetical');
+                  }
                   if (selectedIndustry) {
                     setSelectedIndustry(null);
                     if (onIndustryFilterChange) {
@@ -905,6 +1143,9 @@ export default function ContactListSimple({
                     if (onStageFilterChange) {
                       onStageFilterChange(null);
                     }
+                  }
+                  if (selectedRoleFilterId) {
+                    onRoleFilterChange?.(null);
                   }
                 }}
                 className="text-xs text-muted-foreground hover:text-foreground teams-transition"
@@ -958,60 +1199,21 @@ export default function ContactListSimple({
                       <h3 className={cn("text-sm font-medium truncate")}>
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
-                      {(() => {
-                        // If stage filter is active, show the corresponding color for all contacts
-                        let priorityColor: string | null = null;
-                        let statusTitle = '';
-                        
-                        if (selectedStageFilter) {
-                          // Use the stage filter to determine color
-                          if (selectedStageFilter === 'green') {
-                            priorityColor = COLORS.STATUS.SUCCESS;
-                            statusTitle = 'Future';
-                          } else if (selectedStageFilter === 'yellow') {
-                            priorityColor = COLORS.STATUS.WARNING;
-                            statusTitle = 'Due Today';
-                          } else if (selectedStageFilter === 'red') {
-                            priorityColor = COLORS.STATUS.ERROR;
-                            statusTitle = 'Overdue';
-                          }
-                        } else {
-                          // No stage filter active, use contact's outreach cooldown
-                          const cooldown = getOutreachCooldownFromContact(contact);
-                          priorityColor = getOutreachPriorityColor(cooldown);
-                          statusTitle = priorityColor === COLORS.STATUS.ERROR ? 'Overdue' :
-                                       priorityColor === COLORS.STATUS.WARNING ? 'Due Today' :
-                                       'Future';
-                        }
-                        
-                        // Show status indicator if there's a priority color
-                        if (priorityColor) {
-                          return (
-                            <div
-                              className={cn(
-                                "w-2.5 h-2.5 rounded-full flex-shrink-0",
-                                priorityColor === COLORS.STATUS.WARNING ? "animate-pulse" : ""
-                              )}
-                              style={{
-                                backgroundColor: priorityColor,
-                                boxShadow: priorityColor === COLORS.STATUS.WARNING
-                                  ? '0 0 0 1px #ffffff, 0 0 6px 1.5px rgba(245, 158, 11, 0.85)'
-                                  : undefined
-                              }}
-                              title={statusTitle}
-                            />
-                          );
-                        }
-                        
-                        // Show LinkedIn icon separately if available
-                        if (contact.linkedin) {
-                          return (
-                            <Linkedin className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                          );
-                        }
-                        
-                        return null;
-                      })()}
+                      {contact.linkedin && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const linkedinUrl = contact.linkedin.startsWith('http') 
+                              ? contact.linkedin 
+                              : `https://linkedin.com/in/${contact.linkedin}`;
+                            window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
+                          }}
+                          className="p-0.5 rounded hover:bg-blue-50 transition-colors"
+                          title="View LinkedIn profile"
+                        >
+                          <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                        </button>
+                      )}
                     </div>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
@@ -1067,6 +1269,133 @@ export default function ContactListSimple({
                       </span>
                     )}
                   </p>
+                  {/* Interaction Indicators */}
+                  <div className="mt-2 flex items-center gap-2">
+                    {(() => {
+                      const stageIndicator = getStageIndicator(contact);
+                      const interactions = getContactInteractions(contact);
+                      const sortedInteractions = [...interactions].sort((a, b) =>
+                        new Date(b.date ?? 0).getTime() - new Date(a.date ?? 0).getTime()
+                      );
+                      const channelInteractions = getChannelInteractions(contact);
+                      const hasChannelData = channelInteractions.length > 0;
+
+                      const latestInteraction = sortedInteractions[0];
+
+                      if (!latestInteraction || !latestInteraction.date) {
+                        return stageIndicator.color ? (
+                          <div
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: stageIndicator.color }}
+                            title={stageIndicator.title}
+                          />
+                        ) : null;
+                      }
+
+                      const { Icon: LatestIcon, color, label } = getInteractionDetails(latestInteraction.type);
+                      const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.date);
+                      const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
+                      const recencyColor = getInteractionRecencyColor(latestInteraction.date);
+
+                      const stageDot = (
+                        <div
+                          className="w-3 h-3 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: recencyColor }}
+                        />
+                      );
+
+                      if (!hasChannelData) {
+                        return (
+                          <div className="flex items-center gap-2">
+                            {stageDot}
+                            <span className="text-xs text-muted-foreground">No interactions recorded yet</span>
+                          </div>
+                        );
+                      }
+
+                      const showPanel = hoveredInteractionId === contact.id;
+                      const panelHeight = INTERACTION_PANEL_BASE_HEIGHT + channelInteractions.length * INTERACTION_PANEL_ROW_HEIGHT;
+                      const handleHoverStart = (event: ReactMouseEvent<HTMLDivElement> | ReactFocusEvent<HTMLDivElement>) => {
+                        if (hasChannelData) {
+                          const rect = event.currentTarget.getBoundingClientRect();
+                          const position = getInteractionPanelPosition(rect, panelHeight);
+                          setInteractionPanelPosition(position);
+                          setHoveredInteractionId(contact.id);
+                        }
+                      };
+                      const handleHoverEnd = () => {
+                        if (hoveredInteractionId === contact.id) {
+                          setHoveredInteractionId(null);
+                          setInteractionPanelPosition(null);
+                        }
+                      };
+
+                      return (
+                        <div
+                          className="relative inline-flex items-center gap-2"
+                          onMouseEnter={handleHoverStart}
+                          onMouseLeave={handleHoverEnd}
+                          onFocus={handleHoverStart}
+                          onBlur={handleHoverEnd}
+                          tabIndex={0}
+                          role="group"
+                          style={{ overflow: 'visible' }}
+                        >
+                          {stageDot}
+                          <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-transparent">
+                            <span className="flex items-center gap-1 text-xs">
+                              <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
+                              <span className="sr-only">{label}</span>
+                            </span>
+                            <span className="text-xs whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
+                          </div>
+                          {showPanel && interactionPanelPosition && (
+                            <div
+                              className="rounded-lg border border-teams-border bg-teams shadow-xl p-3"
+                              role="dialog"
+                              aria-label={`Interaction history for ${contact.displayName}`}
+                              style={{
+                                position: 'fixed',
+                                left: interactionPanelPosition.x,
+                                top: interactionPanelPosition.y,
+                                width: INTERACTION_PANEL_WIDTH,
+                                maxWidth: 'calc(100vw - 32px)',
+                                zIndex: 1000
+                              }}
+                            >
+                              <div className="space-y-2 text-xs">
+                                <div className={`flex items-center justify-between py-1${channelInteractions.filter((entry) => entry.type !== latestInteraction.type).length > 0 ? ' border-b border-teams-border pb-2' : ''}`}>
+                                  <div className="flex items-center gap-2">
+                                    <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
+                                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
+                                    <span className="sr-only">Latest {label}</span>
+                                  </div>
+                                  <span className="whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
+                                </div>
+                                {[...channelInteractions]
+                                  .filter((entry) => entry.type !== latestInteraction.type)
+                                  .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                                  .map((entry) => {
+                                    const { Icon: ChannelIcon, label: channelLabel } = getInteractionDetails(entry.type);
+                                    const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.date);
+                                    const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
+                                    return (
+                                      <div key={`${entry.type}-${entry.date}`} className="flex items-center justify-between py-1">
+                                        <div className="flex items-center gap-2">
+                                          <ChannelIcon primaryFill="#10B981" className="w-4 h-4" aria-hidden="true" />
+                                          <span className="sr-only">{channelLabel}</span>
+                                        </div>
+                                        <span className="whitespace-nowrap" style={{ color: '#10B981' }}>{channelTimestamp}</span>
+                                      </div>
+                                    );
+                                  })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
               </div>
             )}
@@ -1121,7 +1450,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Add New Contact</h2>
+              <h2 className="text-xs font-semibold">Add New Contact</h2>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
@@ -1138,13 +1467,14 @@ export default function ContactListSimple({
             <form onSubmit={handleSubmit}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">First Name</label>
+                  <label className="block text-sm font-medium mb-1">First Name <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={newContact.firstName}
                     onChange={(e) => setNewContact({ ...newContact, firstName: e.target.value })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
+                    required
                   />
                 </div>
                 <div>
@@ -1206,8 +1536,7 @@ export default function ContactListSimple({
                       onClick={() => {
                         const fn = newContact.firstName?.includes('@') ? newContact.firstName.split('@')[0] : newContact.firstName;
                         const ln = newContact.lastName?.includes('@') ? newContact.lastName.split('@')[0] : newContact.lastName;
-                        const domain = newContact.email?.includes('@') ? newContact.email.split('@')[1] : '';
-                        const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                        const keywords = [fn, ln].filter(Boolean).join(' ');
                         if (keywords.trim()) {
                           window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
                         }
@@ -1329,7 +1658,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Edit Contact</h2>
+              <h2 className="text-xs font-semibold">Edit Contact</h2>
               <button
                 onClick={() => {
                   setShowEditModal(false);
@@ -1349,6 +1678,11 @@ export default function ContactListSimple({
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!selectedContactForAction) return;
+
+              if (!selectedContactForAction.firstName.trim()) {
+                setError('First Name is required');
+                return;
+              }
 
               setError(null);
               setIsSubmitting(true);
@@ -1438,7 +1772,7 @@ export default function ContactListSimple({
             }}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">First Name</label>
+                  <label className="block text-sm font-medium mb-1">First Name <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={selectedContactForAction.firstName}
@@ -1448,6 +1782,7 @@ export default function ContactListSimple({
                     })}
                     className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
                     disabled={isSubmitting}
+                    required
                   />
                 </div>
                 <div>
@@ -1524,8 +1859,7 @@ export default function ContactListSimple({
                       onClick={() => {
                         const fn = selectedContactForAction.firstName?.includes('@') ? selectedContactForAction.firstName.split('@')[0] : selectedContactForAction.firstName;
                         const ln = selectedContactForAction.lastName?.includes('@') ? selectedContactForAction.lastName.split('@')[0] : selectedContactForAction.lastName;
-                        const domain = selectedContactForAction.email?.includes('@') ? selectedContactForAction.email.split('@')[1] : '';
-                        const keywords = [fn, ln, domain].filter(Boolean).join(' ');
+                        const keywords = [fn, ln].filter(Boolean).join(' ');
                         if (keywords.trim()) {
                           window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
                         }
@@ -1663,7 +1997,7 @@ export default function ContactListSimple({
         >
           <div className="bg-teams rounded-lg w-full max-w-[95vw] sm:max-w-[480px] md:max-w-[640px] p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[20px] font-semibold">Delete Contact</h2>
+              <h2 className="text-xs font-semibold">Delete Contact</h2>
               <button
                 onClick={() => {
                   setShowDeleteConfirm(false);

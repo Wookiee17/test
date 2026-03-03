@@ -45,6 +45,7 @@ interface ContactTabWrapperProps {
         isContactListCollapsed: boolean;
         showContactDetailsPanel: boolean;
         isLoading: boolean;
+        contacts?: Contact[];
     };
 }
 

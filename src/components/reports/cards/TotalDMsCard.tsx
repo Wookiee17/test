@@ -131,7 +131,7 @@ const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
   const rangeDates = kpi?.From && kpi?.To ? `${formatUtc(kpi.From)} – ${formatUtc(kpi.To)} UTC` : undefined;
 
   return (
-    <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-all duration-300 hover:border-teams-accent/30" aria-live="polite">
+    <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-[box-shadow,border-color] duration-300 hover:border-teams-accent/30" aria-live="polite">
       <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-teams-accent/5 to-transparent rounded-full blur-2xl" />
       <div className="relative">
         <div className="mb-2 text-sm font-semibold text-teams-muted flex items-center gap-2">

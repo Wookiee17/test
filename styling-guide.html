@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saleslife - Complete Styling Guide</title>
+    <style>
+        :root {
+            --background: 0 0% 100%;
+            --foreground: 240 10% 3.9%;
+            --card: 0 0% 100%;
+            --card-foreground: 240 10% 3.9%;
+            --primary: 240 5.9% 10%;
+            --primary-foreground: 0 0% 98%;
+            --secondary: 240 4.8% 95.9%;
+            --muted: 240 4.8% 95.9%;
+            --muted-foreground: 240 3.8% 46.1%;
+            --border: 240 5.9% 90%;
+            --ring: 240 5.9% 10%;
+            --radius: 0.5rem;
+            
+            --teams-bg: #FFFFFF;
+            --teams-sidebar: #F5F5F5;
+            --teams-hover: #F5F5F5;
+            --teams-divider: #E1DFDD;
+            --teams-foreground: #242424;
+            --teams-icon: #6264A7;
+            --teams-icon-hover: #5558B6;
+        }
+
+        body.dark {
+            --background: 0 0% 12%;
+            --foreground: 0 0% 95%;
+            --card: 0 0% 16%;
+            --primary: 240 78% 49%;
+            --secondary: 240 3.7% 15.9%;
+            --muted: 240 3.7% 20%;
+            --muted-foreground: 240 5% 74.9%;
+            --border: 240 3.7% 25%;
+            
+            --teams-bg: #1F1F1F;
+            --teams-sidebar: #1B1A1F;
+            --teams-hover: #2D2C32;
+            --teams-divider: #2D2C32;
+            --teams-foreground: #FFFFFF;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: hsl(var(--background));
+            color: hsl(var(--foreground));
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Header */
+        header {
+            background-color: hsl(var(--card));
+            border-bottom: 1px solid hsl(var(--border));
+            padding: 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: hsl(var(--foreground));
+        }
+
+        .theme-toggle {
+            background-color: var(--teams-icon);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 200ms ease-in-out;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--teams-icon-hover);
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            left: 0;
+            top: 80px;
+            width: 280px;
+            height: calc(100vh - 80px);
+            background-color: hsl(var(--card));
+            border-right: 1px solid hsl(var(--border));
+            overflow-y: auto;
+            padding: 1.5rem 0;
+            z-index: 50;
+        }
+
+        nav ul {
+            list-style: none;
+        }
+
+        nav li {
+            margin: 0;
+        }
+
+        nav a {
+            display: block;
+            padding: 12px 20px;
+            color: hsl(var(--foreground));
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 200ms ease-in-out;
+            border-left: 3px solid transparent;
+        }
+
+        nav a:hover {
+            background-color: hsl(var(--muted));
+            border-left-color: var(--teams-icon);
+            color: var(--teams-icon);
+        }
+
+        nav a.active {
+            background-color: var(--teams-icon);
+            color: white;
+            border-left-color: var(--teams-icon);
+        }
+
+        /* Main Content */
+        main {
+            margin-left: 280px;
+            padding: 3rem 2rem;
+            max-width: 1200px;
+        }
+
+        section {
+            margin-bottom: 4rem;
+            scroll-margin-top: 100px;
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: hsl(var(--foreground));
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--teams-icon);
+        }
+
+        h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+            color: hsl(var(--foreground));
+        }
+
+        p {
+            color: hsl(var(--muted-foreground));
+            margin-bottom: 1rem;
+            font-size: 14px;
+        }
+
+        /* Color Grid */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .color-box {
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: hsl(var(--card));
+            border: 1px solid hsl(var(--border));
+            transition: transform 200ms ease-in-out;
+        }
+
+        .color-box:hover {
+            transform: translateY(-4px);
+        }
+
+        .color-sample {
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-info {
+            padding: 1rem;
+            font-size: 12px;
+        }
+
+        .color-name {
+            font-weight: 600;
+            color: hsl(var(--foreground));
+            margin-bottom: 0.5rem;
+        }
+
+        .color-value {
+            color: hsl(var(--muted-foreground));
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        /* Examples */
+        .example-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .example-card {
+            background-color: hsl(var(--card));
+            border: 1px solid hsl(var(--border));
+            border-radius: 8px;
+            padding: 1.5rem;
+            transition: all 200ms ease-in-out;
+        }
+
+        .example-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .example-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: hsl(var(--foreground));
+        }
+
+        .example-demo {
+            margin: 1rem 0;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 200ms ease-in-out;
+            display: inline-block;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--teams-icon);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--teams-icon-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--teams-hover);
+            color: hsl(var(--foreground));
+        }
+
+        .btn-secondary:hover {
+            background-color: hsl(var(--muted));
+        }
+
+        /* Code Block */
+        code {
+            background-color: hsl(var(--muted));
+            color: hsl(var(--foreground));
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        pre {
+            background-color: hsl(var(--muted));
+            color: hsl(var(--foreground));
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-size: 12px;
+        }
+
+        /* Input Styles */
+        .input-example {
+            margin: 1rem 0;
+        }
+
+        .input-example input,
+        .input-example textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid hsl(var(--border));
+            border-radius: 6px;
+            background-color: hsl(var(--card));
+            color: hsl(var(--foreground));
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 200ms ease-in-out;
+            margin-bottom: 1rem;
+        }
+
+        .input-example input:focus,
+        .input-example textarea:focus {
+            outline: none;
+            border-color: var(--teams-icon);
+            box-shadow: 0 0 0 3px rgba(98, 100, 167, 0.1);
+        }
+
+        /* Typography */
+        .typography-sample {
+            margin: 1rem 0;
+            padding: 1rem;
+            background-color: hsl(var(--muted));
+            border-radius: 6px;
+            border-left: 3px solid var(--teams-icon);
+        }
+
+        /* Animation Demo */
+        .animation-demo {
+            width: 60px;
+            height: 60px;
+            background-color: var(--teams-icon);
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-10px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Component Grid */
+        .components-grid {
+            display: grid;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .component-item {
+            padding: 1rem;
+            background-color: hsl(var(--muted));
+            border-radius: 6px;
+            border-left: 3px solid var(--teams-icon);
+            font-size: 14px;
+        }
+
+        /* Avatar */
+        .avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--teams-icon);
+            color: white;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background-color: var(--teams-icon);
+            color: white;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav {
+                width: 0;
+                display: none;
+            }
+
+            main {
+                margin-left: 0;
+                padding: 2rem 1rem;
+            }
+
+            header {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .color-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background-color: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background-color: hsl(var(--border));
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: hsl(var(--muted-foreground));
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🎨 Saleslife Styling Guide</h1>
+        <button class="theme-toggle" onclick="toggleTheme()">🌙 Dark Mode</button>
+    </header>
+
+    <nav id="sidebar">
+        <ul>
+            <li><a href="#colors" class="nav-link" onclick="setActive(event)">Colors</a></li>
+            <li><a href="#typography" class="nav-link" onclick="setActive(event)">Typography</a></li>
+            <li><a href="#spacing" class="nav-link" onclick="setActive(event)">Spacing</a></li>
+            <li><a href="#buttons" class="nav-link" onclick="setActive(event)">Buttons</a></li>
+            <li><a href="#inputs" class="nav-link" onclick="setActive(event)">Form Elements</a></li>
+            <li><a href="#cards" class="nav-link" onclick="setActive(event)">Cards</a></li>
+            <li><a href="#animations" class="nav-link" onclick="setActive(event)">Animations</a></li>
+            <li><a href="#components" class="nav-link" onclick="setActive(event)">Components</a></li>
+            <li><a href="#utilities" class="nav-link" onclick="setActive(event)">Utilities</a></li>
+            <li><a href="#images" class="nav-link" onclick="setActive(event)">Image Styling</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <!-- Colors Section -->
+        <section id="colors">
+            <h2>Color System</h2>
+            <p>The project uses CSS variables for theming with HSL format for better accessibility and dynamic theming.</p>
+
+            <h3>Primary Colors</h3>
+            <div class="color-grid">
+                <div class="color-box">
+                    <div class="color-sample" style="background: linear-gradient(135deg, #2F1B3C 0%, #1a0f2e 100%);">Primary</div>
+                    <div class="color-info">
+                        <div class="color-name">Primary</div>
+                        <div class="color-value">240 5.9% 10%</div>
+                    </div>
+                </div>
+                <div class="color-box">
+                    <div class="color-sample" style="background: #F8F7F6;">Foreground</div>
+                    <div class="color-info">
+                        <div class="color-name">Foreground</div>
+                        <div class="color-value">240 10% 3.9%</div>
+                    </div>
+                </div>
+                <div class="color-box">
+                    <div class="color-sample" style="background: #FFFFFF; color: #242424; border: 1px solid #E1DFDD;">Card</div>
+                    <div class="color-info">
+                        <div class="color-name">Card</div>
+                        <div class="color-value">0 0% 100%</div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Teams Theme Colors</h3>
+            <div class="color-grid">
+                <div class="color-box">
+                    <div class="color-sample" style="background: #FFFFFF; color: #242424; border: 1px solid #E1DFDD;">Teams Bg</div>
+                    <div class="color-info">
+                        <div class="color-name">Teams Background</div>
+                        <div class="color-value">#FFFFFF</div>
+                    </div>
+                </div>
+                <div class="color-box">
+                    <div class="color-sample" style="background: #F5F5F5; color: #242424;">Teams Hover</div>
+                    <div class="color-info">
+                        <div class="color-name">Teams Hover</div>
+                        <div class="color-value">#F5F5F5</div>
+                    </div>
+                </div>
+                <div class="color-box">
+                    <div class="color-sample" style="background: #6264A7;">Teams Icon</div>
+                    <div class="color-info">
+                        <div class="color-name">Teams Icon</div>
+                        <div class="color-value">#6264A7</div>
+                    </div>
+                </div>
+                <div class="color-box">
+                    <div class="color-sample" style="background: #5558B6;">Teams Icon Hover</div>
+                    <div class="color-info">
+                        <div class="color-name">Teams Icon Hover</div>
+                        <div class="color-value">#5558B6</div>
+                    </div>
+                </div>
+                <div class="color-box">
+                    <div class="color-sample" style="background: #E1DFDD; color: #242424;">Teams Divider</div>
+                    <div class="color-info">
+                        <div class="color-name">Teams Divider</div>
+                        <div class="color-value">#E1DFDD</div>
+                    </div>
+                </div>
+                <div class="color-box">
+                    <div class="color-sample" style="background: #242424;">Teams Foreground</div>
+                    <div class="color-info">
+                        <div class="color-name">Teams Foreground</div>
+                        <div class="color-value">#242424</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Typography Section -->
+        <section id="typography">
+            <h2>Typography</h2>
+            <p>Font sizing and weight scales for consistent text styling.</p>
+
+            <h3>Font Sizes</h3>
+            <div class="typography-sample" style="font-size: 36px; font-weight: 700;">Heading 1 - 36px (text-4xl)</div>
+            <div class="typography-sample" style="font-size: 30px; font-weight: 700;">Heading 2 - 30px (text-3xl)</div>
+            <div class="typography-sample" style="font-size: 24px; font-weight: 700;">Heading 3 - 24px (text-2xl)</div>
+            <div class="typography-sample" style="font-size: 20px; font-weight: 600;">Heading 4 - 20px (text-xl)</div>
+            <div class="typography-sample" style="font-size: 16px; font-weight: 600;">Body Large - 16px (text-base)</div>
+            <div class="typography-sample" style="font-size: 14px; font-weight: 500;">Body - 14px (text-sm)</div>
+            <div class="typography-sample" style="font-size: 12px; font-weight: 400;">Small - 12px (text-xs)</div>
+
+            <h3>Font Weights</h3>
+            <div class="example-grid">
+                <div class="example-card">
+                    <div class="example-title">Normal (400)</div>
+                    <div style="font-weight: 400;">Regular text weight</div>
+                </div>
+                <div class="example-card">
+                    <div class="example-title">Medium (500)</div>
+                    <div style="font-weight: 500;">Medium text weight</div>
+                </div>
+                <div class="example-card">
+                    <div class="example-title">Semibold (600)</div>
+                    <div style="font-weight: 600;">Semibold text weight</div>
+                </div>
+                <div class="example-card">
+                    <div class="example-title">Bold (700)</div>
+                    <div style="font-weight: 700;">Bold text weight</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Spacing Section -->
+        <section id="spacing">
+            <h2>Spacing System</h2>
+            <p>Tailwind CSS spacing scale for consistent padding and margins.</p>
+
+            <h3>Spacing Scale</h3>
+            <div class="component-item">
+                <strong>p-1:</strong> 4px | <strong>p-2:</strong> 8px | <strong>p-3:</strong> 12px | <strong>p-4:</strong> 16px
+            </div>
+            <div class="component-item">
+                <strong>p-6:</strong> 24px | <strong>p-8:</strong> 32px | <strong>p-12:</strong> 48px
+            </div>
+            <div class="component-item">
+                <strong>gap-1:</strong> 4px | <strong>gap-2:</strong> 8px | <strong>gap-3:</strong> 12px | <strong>gap-4:</strong> 16px
+            </div>
+
+            <h3>Visual Example</h3>
+            <div style="display: grid; gap: 2rem; margin-top: 1rem;">
+                <div style="background: var(--teams-icon); height: 40px; border-radius: 4px; color: white; display: flex; align-items: center; padding: 0 1rem;">p-4 = 1rem (16px)</div>
+                <div style="background: var(--teams-icon); height: 60px; border-radius: 4px; color: white; display: flex; align-items: center; padding: 0 1rem;">p-6 = 1.5rem (24px)</div>
+                <div style="background: var(--teams-icon); height: 80px; border-radius: 4px; color: white; display: flex; align-items: center; padding: 0 1rem;">p-8 = 2rem (32px)</div>
+            </div>
+        </section>
+
+        <!-- Buttons Section -->
+        <section id="buttons">
+            <h2>Buttons</h2>
+
+            <h3>Button Variants</h3>
+            <div class="example-demo">
+                <button class="btn btn-primary">Primary Button</button>
+                <button class="btn btn-secondary">Secondary Button</button>
+                <button class="btn" style="background: white; border: 1px solid hsl(var(--border)); color: hsl(var(--foreground));">Outline Button</button>
+            </div>
+
+            <h3>Button Sizes</h3>
+            <div class="example-demo">
+                <button class="btn btn-primary" style="padding: 8px 16px; font-size: 12px;">Small</button>
+                <button class="btn btn-primary" style="padding: 10px 20px; font-size: 14px;">Medium</button>
+                <button class="btn btn-primary" style="padding: 12px 24px; font-size: 16px;">Large</button>
+            </div>
+
+            <h3>Icon Buttons</h3>
+            <div class="example-demo">
+                <button class="btn" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background-color: var(--teams-hover); border-radius: 6px;">📋</button>
+                <button class="btn" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background-color: var(--teams-hover); border-radius: 6px;">❌</button>
+                <button class="btn" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background-color: var(--teams-hover); border-radius: 6px;">⚙️</button>
+            </div>
+        </section>
+
+        <!-- Form Elements Section -->
+        <section id="inputs">
+            <h2>Form Elements</h2>
+
+            <h3>Input Fields</h3>
+            <div class="input-example">
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Text Input</label>
+                <input type="text" placeholder="Enter text...">
+            </div>
+
+            <div class="input-example">
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Textarea</label>
+                <textarea placeholder="Enter your message..." rows="4"></textarea>
+            </div>
+
+            <h3>Checkboxes & Radios</h3>
+            <div class="example-demo">
+                <label style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <input type="checkbox"> Checkbox Option
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <input type="checkbox" checked> Checked Option
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="radio" name="demo"> Radio Option
+                </label>
+            </div>
+        </section>
+
+        <!-- Cards Section -->
+        <section id="cards">
+            <h2>Card Components</h2>
+
+            <h3>Basic Card</h3>
+            <div class="example-card">
+                <div class="example-title">Card Title</div>
+                <p>This is a card with header, content, and footer. Cards are used for grouping related content.</p>
+                <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid hsl(var(--border)); display: flex; gap: 0.5rem;">
+                    <button class="btn btn-primary" style="font-size: 12px;">Learn More</button>
+                    <button class="btn btn-secondary" style="font-size: 12px;">Dismiss</button>
+                </div>
+            </div>
+
+            <h3>Card Grid</h3>
+            <div class="example-grid">
+                <div class="example-card">
+                    <div class="example-title">Card 1</div>
+                    <p>Featured content goes here with relevant information.</p>
+                </div>
+                <div class="example-card">
+                    <div class="example-title">Card 2</div>
+                    <p>Another card in the grid layout with consistent styling.</p>
+                </div>
+                <div class="example-card">
+                    <div class="example-title">Card 3</div>
+                    <p>Card components adapt to different screen sizes.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Animations Section -->
+        <section id="animations">
+            <h2>Animations</h2>
+
+            <h3>Animation Examples</h3>
+            <div class="example-grid">
+                <div class="example-card">
+                    <div class="example-title">Fade In</div>
+                    <div class="animation-demo fade-in"></div>
+                    <code>fadeIn 0.3s ease-out</code>
+                </div>
+                <div class="example-card">
+                    <div class="example-title">Slide In</div>
+                    <div class="animation-demo slide-in"></div>
+                    <code>slideIn 0.3s ease-out</code>
+                </div>
+                <div class="example-card">
+                    <div class="example-title">Pulse</div>
+                    <div class="animation-demo pulse"></div>
+                    <code>pulse 2s infinite</code>
+                </div>
+            </div>
+
+            <h3>Animation Timing</h3>
+            <div class="components-grid">
+                <div class="component-item"><strong>duration-200:</strong> 200ms (default team transition)</div>
+                <div class="component-item"><strong>duration-300:</strong> 300ms (standard fade)</div>
+                <div class="component-item"><strong>ease-in-out:</strong> Standard easing</div>
+                <div class="component-item"><strong>ease-out:</strong> Animation exit easing</div>
+            </div>
+        </section>
+
+        <!-- Components Section -->
+        <section id="components">
+            <h2>Available Components</h2>
+
+            <h3>Primitives</h3>
+            <div class="components-grid">
+                <div class="component-item">Button, Input, Textarea, Label, Checkbox, Radio, Switch, Badge, Separator</div>
+            </div>
+
+            <h3>Layout</h3>
+            <div class="components-grid">
+                <div class="component-item">Card, Accordion, Tabs, Sidebar, ResizablePanel</div>
+            </div>
+
+            <h3>Overlays</h3>
+            <div class="components-grid">
+                <div class="component-item">Dialog, AlertDialog, Drawer, Popover, Tooltip, HoverCard, Sheet, ContextMenu, DropdownMenu</div>
+            </div>
+
+            <h3>Display</h3>
+            <div class="components-grid">
+                <div class="component-item">Avatar, Table, Carousel, Chart, Skeleton, Progress, PieChart, ScrollArea, AspectRatio, Alert</div>
+            </div>
+        </section>
+
+        <!-- Utilities Section -->
+        <section id="utilities">
+            <h2>Custom Utilities</h2>
+
+            <h3>Avatar</h3>
+            <div class="example-demo" style="margin: 1rem 0;">
+                <div class="avatar">AB</div>
+                <div class="avatar" style="background: #E1DFDD; color: #242424;">CD</div>
+                <div class="avatar" style="background: var(--teams-icon);">EF</div>
+            </div>
+
+            <h3>Badges</h3>
+            <div class="example-demo" style="margin: 1rem 0;">
+                <span class="badge">New</span>
+                <span class="badge" style="background: #6264A7;">Feature</span>
+                <span class="badge" style="background: #E1DFDD; color: #242424;">Info</span>
+            </div>
+
+            <h3>Custom Classes</h3>
+            <div class="components-grid">
+                <div class="component-item"><strong>teams-transition:</strong> transition all 200ms ease-in-out</div>
+                <div class="component-item"><strong>teams-sidebar-icon:</strong> Icon styling for sidebar</div>
+                <div class="component-item"><strong>teams-avatar:</strong> Avatar circle styling</div>
+                <div class="component-item"><strong>scrollbar-none:</strong> Hide scrollbar across browsers</div>
+            </div>
+        </section>
+
+        <!-- Images Section -->
+        <section id="images">
+            <h2>Image Styling for Shared Content</h2>
+            <p>Use these patterns for consistent image display in the "image shared" feature.</p>
+
+            <h3>Image Container Pattern</h3>
+            <div class="example-card" style="overflow: hidden;">
+                <div style="background: linear-gradient(135deg, #E1DFDD 0%, #F5F5F5 100%); height: 200px; display: flex; align-items: center; justify-content: center; color: #666; font-size: 12px;">
+                    Image Content (16:9 Aspect Ratio)
+                </div>
+                <div style="padding: 1rem;">
+                    <h3 style="margin-top: 0; font-size: 16px; font-weight: 600;">Image Title</h3>
+                    <p style="margin: 0.5rem 0 0; font-size: 13px; color: hsl(var(--muted-foreground));">Image description or metadata</p>
+                </div>
+            </div>
+
+            <h3>Required Classes</h3>
+            <pre><code>&lt;div class="relative rounded-xl overflow-hidden border border-border bg-card shadow-sm hover:shadow-md transition-shadow duration-300"&gt;
+  &lt;img src="image.png" alt="alt" class="w-full h-full object-cover" /&gt;
+  &lt;div class="p-4 bg-card border-t border-border"&gt;
+    &lt;h3 class="text-sm font-semibold text-foreground"&gt;Title&lt;/h3&gt;
+    &lt;p class="text-xs text-muted-foreground mt-1"&gt;Description&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+            <h3>Image with Hover Effect</h3>
+            <div style="position: relative; overflow: hidden; border-radius: 8px; height: 200px; background: linear-gradient(135deg, #E1DFDD 0%, #F5F5F5 100%); margin: 1rem 0; cursor: pointer; group: true;" onmouseenter="this.style.opacity='0.8'" onmouseleave="this.style.opacity='1'" style="transition: opacity 300ms;">
+                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #999; font-size: 12px;">
+                    Hover for effect
+                </div>
+            </div>
+
+            <h3>Image Sizing Classes</h3>
+            <div class="components-grid">
+                <div class="component-item"><code>w-full h-auto:</code> Responsive width with auto height</div>
+                <div class="component-item"><code>object-cover:</code> Image covers container, may crop</div>
+                <div class="component-item"><code>object-contain:</code> Image fits inside container</div>
+                <div class="component-item"><code>rounded-lg:</code> 8px border radius</div>
+                <div class="component-item"><code>shadow-sm:</code> Subtle shadow</div>
+                <div class="component-item"><code>border border-border:</code> Subtle border</div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <section style="border-top: 1px solid hsl(var(--border)); padding-top: 2rem; margin-top: 4rem;">
+            <h3>Quick Reference: Most Common Classes</h3>
+            <pre><code>// Layout
+"flex flex-col gap-4"
+"grid grid-cols-3 gap-2"
+"rounded-lg"
+"p-4"
+"w-full h-full"
+
+// Colors
+"bg-primary"
+"text-foreground"
+"border border-border"
+
+// Typography
+"text-sm font-semibold"
+"text-xs text-muted-foreground"
+
+// Interactive
+"hover:opacity-80"
+"transition-all duration-300 ease-in-out"
+
+// Utilities
+"overflow-hidden"
+"shadow-sm"
+"opacity-50 disabled:cursor-not-allowed"</code></pre>
+        </section>
+    </main>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            const btn = document.querySelector('.theme-toggle');
+            if (document.body.classList.contains('dark')) {
+                btn.textContent = '☀️ Light Mode';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                btn.textContent = '🌙 Dark Mode';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        function setActive(event) {
+            event.preventDefault();
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        // Load saved theme
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                document.querySelector('.theme-toggle').textContent = '☀️ Light Mode';
+            }
+
+            // Set first nav link as active
+            document.querySelector('.nav-link').classList.add('active');
+        });
+
+        // Highlight active section on scroll
+        window.addEventListener('scroll', () => {
+            let current = '';
+            document.querySelectorAll('section').forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 200) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === '#' + current) {
+                    link.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

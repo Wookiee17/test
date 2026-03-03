@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback } from "react";
+import { MessageSquare } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DMTemplate, DMPayload } from "@/types";
 import { DMForm } from "./DMForm";
@@ -278,7 +279,7 @@ export function DMManager({ selectedMenu, selectedDmId }: DMManagerProps) {
       <div className="w-full min-h-[80vh] flex items-center justify-center p-6">
         <div className="text-center max-w-xl mx-auto">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-teams-hover flex items-center justify-center">
-            <span className="text-xs">ðŸ“§</span>
+            <MessageSquare className="w-8 h-8 text-muted-foreground" />
           </div>
           <h3 className="text-xs font-medium mb-2">DM Templates</h3>
           <p className="text-xs text-muted-foreground">

@@ -213,7 +213,7 @@ const CopyButton = ({ text, className }: { text: string; className?: string }) =
   );
 };
 
-const buildAssistantCopyText = (message: Message): string | null => {
+const buildAssistantCopyText = (message: Message, includeCrmSection: boolean): string | null => {
   // User messages should be copyable - return their text directly
   if (message.isUser) {
     return message.text?.trim() && message.text.length > 0 ? message.text.trim() : null;
@@ -223,6 +223,7 @@ const buildAssistantCopyText = (message: Message): string | null => {
   const viviText = message.viviAgentResponse?.trim() ?? "";
   const hasFileAnswer = message.fileSearchAnswerFound === true && fileText.length > 0;
   const hasViviAnswer = message.viviAgentAnswerFound === true && viviText.length > 0;
+  const shouldShowCrmSection = includeCrmSection && hasViviAnswer;
 
   // Legacy responses without viviAgentResponse should still be copyable when we have text
   if (message.viviAgentResponse === undefined && fileText.length > 0) {
@@ -239,7 +240,7 @@ const buildAssistantCopyText = (message: Message): string | null => {
     return null;
   }
 
-  if (hasFileAnswer && hasViviAnswer) {
+  if (hasFileAnswer && shouldShowCrmSection) {
     return [`From your files:`, fileText, "", "From your CRM:", viviText].filter(Boolean).join("\n");
   }
 
@@ -247,7 +248,7 @@ const buildAssistantCopyText = (message: Message): string | null => {
     return fileText;
   }
 
-  if (viviText.length > 0) {
+  if (shouldShowCrmSection) {
     return viviText;
   }
 
@@ -267,6 +268,17 @@ export function AskVivi() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isLoadingCards, setIsLoadingCards] = useState(false);
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+  const [hasCrmChatCard, setHasCrmChatCard] = useState(false);
+
+  const computeHasCrmChatCard = useCallback((cardsFromApi?: Card[]): boolean => {
+    try {
+      const cardsSource = cardsFromApi ?? JSON.parse(localStorage.getItem("askViviCards") || "[]");
+      if (!Array.isArray(cardsSource)) return false;
+      return cardsSource.some((card) => card?.name?.trim().toLowerCase() === "crm chat");
+    } catch {
+      return false;
+    }
+  }, []);
 
   // Saved Prompts State
   type SavedPrompt = {
@@ -346,7 +358,7 @@ export function AskVivi() {
     };
 
     fetchSavedPrompts();
-  }, []);
+  }, [computeHasCrmChatCard]);
 
   const toggleSavedPromptFavourite = async (promptId: string, isFavourite: boolean) => {
     const authToken = localStorage.getItem("authToken") || "";
@@ -521,6 +533,26 @@ export function AskVivi() {
   const [showAttachMenu, setShowAttachMenu] = useState(false);
   const [showFilesSidebar, setShowFilesSidebar] = useState(false);
   const [showHistorySidebar, setShowHistorySidebar] = useState(true);
+  const lastSessionIdRef = useRef<string | null>(null);
+  const preSessionSidebarStateRef = useRef(true);
+  const sidebarStateRef = useRef(true);
+
+  useEffect(() => {
+    sidebarStateRef.current = showHistorySidebar;
+  }, [showHistorySidebar]);
+
+  useEffect(() => {
+    const previousSessionId = lastSessionIdRef.current;
+
+    if (currentSessionId && currentSessionId !== previousSessionId) {
+      preSessionSidebarStateRef.current = sidebarStateRef.current;
+      setShowHistorySidebar(false);
+      lastSessionIdRef.current = currentSessionId;
+    } else if (!currentSessionId && previousSessionId) {
+      setShowHistorySidebar(preSessionSidebarStateRef.current);
+      lastSessionIdRef.current = null;
+    }
+  }, [currentSessionId]);
 
   // New Features State
   const [showScrollBottom, setShowScrollBottom] = useState(false);
@@ -1022,6 +1054,8 @@ export function AskVivi() {
       // Store cards in localStorage
       localStorage.setItem("askViviCards", JSON.stringify(cards));
 
+      setHasCrmChatCard(computeHasCrmChatCard(cards));
+
       console.log("Cards fetched and stored in localStorage:", cards.length);
     } catch (err) {
       console.error("Error fetching cards:", err);
@@ -1035,12 +1069,13 @@ export function AskVivi() {
     adjustTextareaHeight();
     fetchEvents();
     fetchCards(); // Fetch cards when component mounts
+    setHasCrmChatCard((prev) => computeHasCrmChatCard() || prev);
     adjustContentToScreen();
     window.addEventListener("resize", adjustContentToScreen);
     return () => {
       window.removeEventListener("resize", adjustContentToScreen);
     };
-  }, [fetchEvents, fetchCards, adjustContentToScreen]);
+  }, [fetchEvents, fetchCards, adjustContentToScreen, computeHasCrmChatCard]);
 
   // Format date for display
   const formatDate = (dateString?: Date) => {
@@ -1163,6 +1198,10 @@ export function AskVivi() {
 
   // Legacy local storage effect removed
 
+  const handleSidebarToggle = useCallback(() => {
+    setShowHistorySidebar((prev) => !prev);
+  }, []);
+
   const handleNewChat = () => {
     navigate('/vivi');
   };
@@ -1247,6 +1286,8 @@ export function AskVivi() {
 
       const authToken = localStorage.getItem("authToken") || "";
 
+      const shouldCallCrmChat = hasCrmChatCard;
+
       // Prepare Vivi Agent API URL
       const viviAgentApiUrl = `${ViviAgent_API_URL}/BB176C3D`;
       const messageId = generateMessageId();
@@ -1256,30 +1297,35 @@ export function AskVivi() {
 
       console.log("Making parallel API requests:", {
         fileSearch: { query: trimmed, sessionId: activeSessionId },
-        viviAgentApi: { url: viviAgentApiUrl, body: viviAgentRequestBody },
+        viviAgentApi: shouldCallCrmChat ? { url: viviAgentApiUrl, body: viviAgentRequestBody } : "skipped",
       });
 
-      // Call both APIs in parallel with same messageId
+      const fileSearchPromise = chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId);
+      const viviAgentPromise = shouldCallCrmChat
+        ? fetch(viviAgentApiUrl, {
+            method: "POST",
+            headers: {
+              accept: "application/json",
+              authToken: authToken,
+              "Content-Type": "application/json",
+              "X-Session-Id": activeSessionId,
+              "X-Message-Id": messageId,
+            },
+            body: JSON.stringify(viviAgentRequestBody),
+          }).then(async (res) => {
+            if (!res.ok) {
+              const errorText = await res.text();
+              console.error("Vivi Agent API error response:", errorText);
+              throw new Error(`Failed to get response: ${res.status}`);
+            }
+            return res.json();
+          })
+        : Promise.resolve(null);
+
+      // Call APIs in parallel with same messageId, conditionally skipping Vivi Agent
       const [fileSearchResult, viviAgentApiResult] = await Promise.allSettled([
-        chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId),
-        fetch(viviAgentApiUrl, {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-            "X-Session-Id": activeSessionId,
-            "X-Message-Id": messageId,
-          },
-          body: JSON.stringify(viviAgentRequestBody),
-        }).then(async (res) => {
-          if (!res.ok) {
-            const errorText = await res.text();
-            console.error("Vivi Agent API error response:", errorText);
-            throw new Error(`Failed to get response: ${res.status}`);
-          }
-          return res.json();
-        }),
+        fileSearchPromise,
+        viviAgentPromise,
       ]);
 
       // Extract File Search response
@@ -1307,7 +1353,7 @@ export function AskVivi() {
       let viviAgentResponseText: string | undefined = undefined;
       let viviAgentAnswerFound = false;
 
-      if (viviAgentApiResult.status === "fulfilled") {
+      if (shouldCallCrmChat && viviAgentApiResult.status === "fulfilled" && viviAgentApiResult.value) {
         const viviData = viviAgentApiResult.value;
         console.log("Vivi Agent API response:", viviData);
 
@@ -1342,7 +1388,7 @@ export function AskVivi() {
             viviAgentResponseText = rawContent;
           }
         }
-      } else {
+      } else if (shouldCallCrmChat && viviAgentApiResult.status === "rejected") {
         console.error("Vivi Agent API failed:", viviAgentApiResult.reason);
         viviAgentResponseText = "Vivi Agent is temporarily unavailable.";
       }
@@ -1368,7 +1414,7 @@ export function AskVivi() {
       trackEvent("ask_vivi_response", {
         response_length: aiMessage.text.length,
         has_answer: !!responseText,
-        has_vivi_agent: !!viviAgentResponseText,
+        has_vivi_agent: shouldCallCrmChat && !!viviAgentResponseText,
         response_time_ms:
           Date.now() - new Date(userMessage.timestamp).getTime(),
         timestamp: new Date().toISOString(),
@@ -1409,8 +1455,14 @@ export function AskVivi() {
       ref={mainContainerRef}
       className="flex w-full h-full max-h-full bg-background text-foreground overflow-hidden"
     >
-      {/* Left Sidebar - Chat History */}
-      {showHistorySidebar && (
+      {/* Left Sidebar - Chat History with animated collapse */}
+      <div
+        className={cn(
+          "h-full transition-[width,opacity] duration-300 ease-in-out overflow-hidden flex-shrink-0",
+          showHistorySidebar ? "w-[250px] opacity-100" : "w-0 opacity-0 pointer-events-none"
+        )}
+        aria-hidden={!showHistorySidebar}
+      >
         <ChatHistorySidebar
           sessions={chatSessions}
           currentSessionId={currentSessionId}
@@ -1422,17 +1474,17 @@ export function AskVivi() {
           hasMore={sessionsHasMore}
           isLoading={isSessionsLoading}
         />
-      )}
+      </div>
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col overflow-hidden h-full">
         {showPrompts ? (
           /* Welcome Screen - Centered Layout */
-          <div className="flex-1 flex flex-col items-center px-3 sm:px-4 py-6 animate-in fade-in duration-300 relative overflow-y-auto w-full">
+          <div className="flex-1 flex flex-col items-center px-3 sm:px-4 py-6 animate-in fade-in relative overflow-y-auto w-full">
             {/* Sidebar Toggles */}
             <div className="absolute top-4 left-4 z-10">
               <button
-                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                onClick={handleSidebarToggle}
                 className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm"
                 title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
               >
@@ -1708,7 +1760,7 @@ export function AskVivi() {
             {/* Chat Title Header */}
             <div className="flex-shrink-0 px-3 sm:px-4 py-4 border-b border-border bg-background flex items-center justify-between gap-4">
               <button
-                onClick={() => setShowHistorySidebar(!showHistorySidebar)}
+                onClick={handleSidebarToggle}
                 className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                 title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
               >
@@ -1759,7 +1811,7 @@ export function AskVivi() {
                 )}
 
                 {messages.map((message) => {
-                  const copyableText = buildAssistantCopyText(message);
+                  const copyableText = buildAssistantCopyText(message, hasCrmChatCard);
 
                   return (
                     <div key={message.id} className="space-y-2">
@@ -1800,9 +1852,10 @@ export function AskVivi() {
                                 {(() => {
                                   const hasFileSearchData = message.fileSearchAnswerFound === true;
                                   const hasViviAgentData = message.viviAgentAnswerFound === true;
+                                  const hasCrmSection = hasCrmChatCard && hasViviAgentData;
 
                                   // If both have no data, show single appropriate message
-                                  if (!hasFileSearchData && !hasViviAgentData) {
+                                  if (!hasFileSearchData && !hasCrmSection) {
                                     return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -1818,7 +1871,7 @@ export function AskVivi() {
                                   }
 
                                   // If only one has data, show that one
-                                  if (hasFileSearchData && !hasViviAgentData) {
+                                  if (hasFileSearchData && !hasCrmSection) {
                                     return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -1833,7 +1886,7 @@ export function AskVivi() {
                                     );
                                   }
 
-                                  if (!hasFileSearchData && hasViviAgentData) {
+                                  if (!hasFileSearchData && hasCrmSection) {
                                     return (
                                       <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -1848,37 +1901,40 @@ export function AskVivi() {
                                     );
                                   }
 
-                                  // If both have data, show combined results
-                                  return (
-                                    <div className="space-y-4">
-                                      <div>
-                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
-                                        <ReactMarkdown
-                                          remarkPlugins={[remarkGfm]}
-                                          components={{
-                                            a: ({ node, ...props }) => (
-                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                            )
-                                          }}
-                                        >
-                                          {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                        </ReactMarkdown>
+                                  if (hasFileSearchData && hasCrmSection) {
+                                    return (
+                                      <div className="space-y-4">
+                                        <div>
+                                          <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your files</h4>
+                                          <ReactMarkdown
+                                            remarkPlugins={[remarkGfm]}
+                                            components={{
+                                              a: ({ node, ...props }) => (
+                                                <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                              )
+                                            }}
+                                          >
+                                            {message.text.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                          </ReactMarkdown>
+                                        </div>
+                                        <div className="border-t pt-4">
+                                          <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
+                                          <ReactMarkdown
+                                            remarkPlugins={[remarkGfm]}
+                                            components={{
+                                              a: ({ node, ...props }) => (
+                                                <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
+                                              )
+                                            }}
+                                          >
+                                            {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
+                                          </ReactMarkdown>
+                                        </div>
                                       </div>
-                                      <div className="border-t pt-4">
-                                        <h4 className="font-medium mb-2 text-xs text-muted-foreground uppercase tracking-wide">From your CRM</h4>
-                                        <ReactMarkdown
-                                          remarkPlugins={[remarkGfm]}
-                                          components={{
-                                            a: ({ node, ...props }) => (
-                                              <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline break-all" />
-                                            )
-                                          }}
-                                        >
-                                          {message.viviAgentResponse?.replace(/\(URL:\s*(https?:\/\/[^\s)\n]+)\s*\)/g, '(URL: [$1]($1))')}
-                                        </ReactMarkdown>
-                                      </div>
-                                    </div>
-                                  );
+                                    );
+                                  }
+
+                                  return null;
                                 })()}
                               </div>
                             </div>
