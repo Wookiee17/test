@@ -1,6 +1,7 @@
 ﻿import { User } from "@/types";
 import { format } from "date-fns";
-import { User as UserIcon } from "lucide-react";
+import { User as UserIcon, ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import ChatHeader from "@/components/ChatHeader";
 import { getStatusBadgeClasses } from "@/lib/colors";
 
@@ -10,6 +11,7 @@ interface UserDetailViewProps {
 }
 
 export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
+  const navigate = useNavigate();
   // If no user is selected, display a message
   if (!user) {
     return (
@@ -35,6 +37,16 @@ export default function UserDetailView({ user, onEdit }: UserDetailViewProps) {
     <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
       <ChatHeader
         chatName={user.firstName + " " + user.lastName}
+        leftContent={
+          <button
+            onClick={() => navigate('/u')}
+            className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:bg-teams-hover transition-colors whitespace-nowrap"
+            title="Back to users list"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+        }
         rightContent={
           <button
             onClick={onEdit}

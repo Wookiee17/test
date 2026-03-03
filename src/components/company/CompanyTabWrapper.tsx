@@ -29,6 +29,16 @@ interface CompanyTabWrapperProps {
     onAddContact: (contact: Personnel) => Promise<void>;
     isNewCompanyLoading?: boolean;
     onNewCompanyLoadingComplete?: () => void;
+    companyApiErrors?: {
+      setA: boolean;
+      setB: boolean;
+      setC: boolean;
+      setD: boolean;
+      setE: boolean;
+      setF: boolean;
+      keyPersonnel: boolean;
+      peopleYouKnow: boolean;
+    };
   };
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;
   fetchContactData?: (contactData: Contact, refreshData: boolean) => Promise<void>;

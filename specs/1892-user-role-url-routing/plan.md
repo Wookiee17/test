@@ -1,207 +1,68 @@
-# Implementation Plan: User & Role URL Routing
+# Implementation Plan: Role URL State Sync
 
-## Overview
+**Branch**: `1892-user-role-url-routing` | **Date**: March 3, 2026 | **Spec**: [/specs/1892-user-role-url-routing/spec.md](./spec.md)
+**Input**: Feature specification from `/specs/1892-user-role-url-routing/spec.md`
 
-This plan details how to implement URL routing for user and role entities, making them consistent with existing patterns in the application (e.g., `/c/:contactId`, `/a/:companyId`).
+**Note**: Generated via /speckit.plan workflow steps.
 
-## Phases & Milestones
+## Summary
 
-### Phase 1: Route Setup (Current Dashboard implementation)
+Ensure the Roles page keeps `roleId`, `pipelineId`, and optional `dealId` synchronized with the URL query string so that refreshing, bookmarking, and sharing deep links always restores the same context. Implementation will extend the `useRolesUrlState` hook plus Roles page event handlers to write/read params, and will harden selection logic against invalid IDs while emitting analytics hooks.
 
-**Goal**: Add URL routes in App.tsx for users and roles
+## Technical Context
 
-**Tasks**:
-1. Add `/u` route → Dashboard with initialMenu="users"
-2. Add `/u/:userId` route → Dashboard with initialMenu="users"
-3. Add `/r` route → Dashboard with initialMenu="roles"
-4. Add `/r/:roleId` route → Dashboard with initialMenu="roles"
-5. Update Dashboard to extract `userId` and `roleId` from URL params
-6. Store these IDs in state so components can access them
+**Language/Version**: TypeScript 5.5 + React 18.3 (Vite 5)  
+**Primary Dependencies**: react-router-dom 6 (search params), TanStack React Query (data), internal tracking utilities, Tailwind/Shadcn UI components  
+**Storage**: N/A (client-side state + remote APIs)  
+**Testing**: Vitest + React Testing Library (repo standard; add focused tests around hook logic)  
+**Target Platform**: Modern evergreen browsers (desktop web app)  
+**Project Type**: SPA frontend  
+**Performance Goals**: URL updates and deep-link rehydration < 200 ms so UI feels instant  
+**Constraints**: Avoid pushing extra history entries; rely on `replace` updates. Maintain backwards compatibility with existing URLs lacking params.  
+**Scale/Scope**: Applies to single Roles page surface but impacts every user editing handoffs.
 
-**Deliverables**:
-- Routes defined in App.tsx
-- Dashboard extracts and stores userId/roleId from URL params
+## Constitution Check
 
----
+The project constitution file is currently a placeholder with no enforceable gates. No blocking governance issues identified for this feature.
 
-### Phase 2: User Component Updates
+## Project Structure
 
-**Goal**: Make UserList and UserDetailView URL-aware
+### Documentation (this feature)
 
-**Tasks**:
-1. Update UserList to handle row clicks → navigate to `/u/:userId` using useNavigate
-2. Update UserDetailView to accept userId prop and load user data
-3. Add visual feedback when a user is selected (highlight in list)
-4. Add "Back" button or close button in detail view to navigate to `/u`
-5. Ensure UserDetailView loads data on mount or when userId changes
-
-**File Changes**:
-- src/components/userManagement/UserList.tsx
-- src/components/userManagement/UserDetailView.tsx
-- src/pages/Dashboard.tsx (pass userId to components)
-
-**Deliverables**:
-- Clicking a user updates the URL
-- UserDetailView displays correct user when accessed directly
-
----
-
-### Phase 3: Role Component Updates
-
-**Goal**: Make RoleList and RoleDetailView URL-aware
-
-**Tasks**:
-1. Update RoleList to handle row clicks → navigate to `/r/:roleId` using useNavigate
-2. Update RoleDetailView to accept roleId prop and load role data
-3. Add visual feedback when a role is selected (highlight in list)
-4. Add "Back" button or close button in detail view to navigate to `/r`
-5. Ensure RoleDetailView loads data on mount or when roleId changes
-
-**File Changes**:
-- src/components/roleManagement/RoleList.tsx
-- src/components/roleManagement/RoleDetailView.tsx
-- src/pages/Dashboard.tsx (pass roleId to components)
-
-**Deliverables**:
-- Clicking a role updates the URL
-- RoleDetailView displays correct role when accessed directly
-
----
-
-### Phase 4: Testing & Validation
-
-**Goal**: Verify all routing behavior works correctly
-
-**Tasks**:
-1. Create Playwright tests for user routing
-2. Create Playwright tests for role routing
-3. Test browser history navigation
-4. Test direct URL access
-5. Test edge cases (invalid IDs, missing data)
-6. Run TypeScript type check
-7. Run build verification
-
-**Deliverables**:
-- All tests passing
-- No type errors
-- Build successful
-
----
-
-## Implementation Strategy
-
-### Routing Pattern (consistent with existing app)
-
-Following established patterns:
-- `/u` → Users list
-- `/u/:userId` → User detail view
-- `/r` → Roles list
-- `/r/:roleId` → Role detail view
-
-This matches:
-- `/c` → Contacts list, `/c/:contactId` → Contact detail
-- `/a` → Companies list, `/a/:companyId` → Company detail
-- `/d` → Deals list, `/d/:dealId` → Deal detail
-
-### State Management
-
-The Dashboard component will:
-1. Extract `userId` and `roleId` from URL params using `useParams()`
-2. Pass these IDs to UserList, UserDetailView, RoleList, and RoleDetailView
-3. Components will use these IDs to:
-   - Highlight selected row in lists
-   - Load and display detail data
-   - Navigate when user clicks on a row
-
-### Navigation Approach
-
-Use React Router's `useNavigate` hook:
-```typescript
-const navigate = useNavigate();
-const handleUserSelect = (userId: string) => {
-  navigate(`/u/${userId}`);
-};
+```text
+specs/1892-user-role-url-routing/
+├── plan.md
+├── research.md          # (to be produced in Phase 0 if needed)
+├── data-model.md        # (Phase 1 output)
+├── quickstart.md        # (Phase 1 output)
+├── contracts/           # (Phase 1 output)
+└── tasks.md             # (Phase 2 via /speckit.tasks)
 ```
 
-### Data Loading
+### Source Code (repository root)
 
-UserDetailView and RoleDetailView should:
-1. Accept ID via prop (from Dashboard which gets it from URL)
-2. Use useEffect to fetch data when ID changes
-3. Handle loading and error states
-4. Display data or error message accordingly
+```text
+src/
+├── components/
+│   └── roles/
+│       ├── RoleListSimple.tsx
+│       ├── RoleDetailView.tsx
+│       └── RolesPageView.tsx
+├── hooks/
+│   └── useRolesUrlState.ts
+├── pages/
+│   └── Dashboard.tsx
+├── lib/
+│   └── utils.ts
+└── utils/
+    └── tracking.ts
 
----
+tests/
+└── (add new file e.g., src/hooks/__tests__/useRolesUrlState.test.tsx)
+```
 
-## Files to Modify
+**Structure Decision**: Single-frontend SPA; work lives in `src/hooks` and `src/components/roles`. No backend/services touched. Add hook unit tests under `src/hooks/__tests__` to cover serialization edge cases.
 
-1. **src/App.tsx**
-   - Add routes: /u, /u/:userId, /r, /r/:roleId
+## Complexity Tracking
 
-2. **src/pages/Dashboard.tsx**
-   - Extract userId and roleId from useParams()
-   - Pass to components
-
-3. **src/components/userManagement/UserList.tsx**
-   - Add row click handlers
-   - Highlight selected user
-   - Navigate to /u/:userId on click
-
-4. **src/components/userManagement/UserDetailView.tsx**
-   - Accept userId prop
-   - Load user data based on ID
-   - Add back button
-
-5. **src/components/roleManagement/RoleList.tsx**
-   - Add row click handlers
-   - Highlight selected role
-   - Navigate to /r/:roleId on click
-
-6. **src/components/roleManagement/RoleDetailView.tsx**
-   - Accept roleId prop
-   - Load role data based on ID
-   - Add back button
-
----
-
-## Testing Plan
-
-### Unit & Component Tests (Playwright)
-
-1. **User Routing Tests**
-   - Navigate to /u, verify list loads
-   - Click user row, verify URL changes to /u/:userId
-   - Verify user detail displays
-   - Verify refresh loads correct detail
-   - Test back button returns to /u
-
-2. **Role Routing Tests**
-   - Navigate to /r, verify list loads
-   - Click role row, verify URL changes to /r/:roleId
-   - Verify role detail displays
-   - Verify refresh loads correct detail
-   - Test back button returns to /r
-
-3. **Edge Cases**
-   - Invalid userId → display error
-   - Invalid roleId → display error
-   - Navigate between users without returning to list
-   - Navigate between roles without returning to list
-
-### Integration Tests
-
-- Type checking passes (npx tsc --noEmit)
-- Build succeeds (npm run build)
-- No console errors or warnings
-
----
-
-## Success Metrics
-
-- All Playwright tests pass
-- TypeScript compilation clean
-- Build completes without errors
-- Users can navigate and share detail page URLs
-- Roles can navigate and share detail page URLs
-- List highlights correctly reflect selected item
-- Back button works as expected
+No constitution violations expected; additional section not required.

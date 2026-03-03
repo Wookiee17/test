@@ -40,9 +40,16 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
 
   const showMore = (cityFacts && cityKeys.length > 1) || (collegeFacts && collegeKeys.length > 1);
 
+  // Prevent duplicate fetching for the same contact
+  const lastFetchedContactRef = useRef<string | null>(null);
+
   useEffect(() => {
+    let active = true;
     const fetchConversationStarters = async () => {
       if (!contactId) return;
+      if (lastFetchedContactRef.current === contactId) return;
+
+      lastFetchedContactRef.current = contactId;
       setLoadingCS(true);
       setErrorCS(null);
       try {
@@ -57,6 +64,9 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
             authToken,
           },
         });
+
+        if (!active) return;
+
         if (!resp.ok) {
           const text = await resp.text();
           throw new Error(text || `Request failed: ${resp.status}`);
@@ -65,25 +75,54 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
         const list: string[] = json?.data?.summary || [];
         setConversationStarters(Array.isArray(list) ? list : []);
       } catch (e: unknown) {
+        if (!active) return;
         const message = e instanceof Error ? e.message : "Failed to load conversation starters";
         setErrorCS(message);
         setConversationStarters([]);
       } finally {
-        setLoadingCS(false);
+        if (active) {
+          setLoadingCS(false);
+        }
       }
     };
 
     fetchConversationStarters();
+
+    return () => {
+      active = false;
+    };
   }, [contactId]);
+
+  if (loadingCS) {
+    return (
+      <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4 animate-pulse">
+        <div className="flex items-center mb-4">
+          <div className="h-5 w-5 bg-teams-skeleton rounded mr-2"></div>
+          <div className="h-4 w-1/4 bg-teams-skeleton rounded"></div>
+        </div>
+        <div className="space-y-3">
+          <div className="h-3 w-3/4 bg-teams-skeleton rounded"></div>
+          <div className="h-3 w-5/6 bg-teams-skeleton rounded"></div>
+          <div className="h-3 w-2/3 bg-teams-skeleton rounded"></div>
+        </div>
+      </div>
+    );
+  }
 
   if (!hasAnyFunFacts && conversationStarters.length === 0 && !loadingCS) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <div className="flex items-center mb-3">
-        <Pickaxe className="h-5 w-5 text-teams-primary mr-2" />
-        <h3 className="text-xs font-semibold">Icebreakers</h3>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center">
+          <Pickaxe className="h-5 w-5 text-teams-primary mr-2" />
+          <h3 className="text-xs font-semibold">Icebreakers</h3>
+        </div>
       </div>
+
+      {errorCS && (
+        <div className="text-xs text-red-500 mb-3">{errorCS}</div>
+      )}
 
       {/* Conversation starters - show only when we have items (placed above fun facts) */}
       {conversationStarters.length > 0 && (
@@ -133,7 +172,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
         </div>
       )}
 
-      
+
 
       {/* Actions and More */}
       <div className="mt-4 flex justify-between items-center">

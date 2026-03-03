@@ -1,111 +1,87 @@
-# Feature Specification: User & Role URL Routing
+# Feature Specification: Role URL State Sync
 
-**Feature Branch**: `1892-user-role-url-routing`
-**Created**: 2026-03-03
-**Status**: Draft
-**Input**: User description: "Add URL routing for selected user and role IDs, similar to other entities (/c/:contactId, /a/:companyId). Routes needed: /u for users list, /u/:userId for selected user, /r for roles list, /r/:roleId for selected role."
+**Feature Branch**: `1892-user-role-url-routing`  
+**Created**: March 3, 2026  
+**Status**: Draft  
+**Input**: User description: "For role and user page id not coming in url for the selected one"
 
----
+## User Scenarios & Testing *(mandatory)*
 
-## User Scenarios & Testing
+### User Story 1 - Preserve selected role in URL (Priority: P1)
 
-### User Story 1 - Users List and Detail Page URL Routing (Priority: P1)
+Sales managers viewing the Roles page can copy/bookmark/share a link that re-opens the same role detail pane because the role id is encoded in the URL search params when they select it.
 
-A user navigates to `/u` to see the users list. When they click on a user from the list, the URL changes to `/u/:userId` and the user detail view appears. The page refreshes or sharing the URL directly loads the correct user detail view.
+**Why this priority**: Without deep links, managers repeatedly search for the same role, slowing reviews and creating support issues.
 
-**Why this priority**: URL routing is the foundation for bookmarkable, shareable user detail pages.
-
-**Independent Test**: Can be fully tested by navigating to `/u`, selecting a user, verifying the URL updates to `/u/:userId`, then refreshing the page and confirming the user detail loads correctly.
+**Independent Test**: Manually navigate to Roles page, select a role, refresh or open copied URL in new tab, and confirm the same role detail auto-loads without additional clicks.
 
 **Acceptance Scenarios**:
 
-1. **Given** the user is on the users list page, **When** they navigate to `/u`, **Then** the users list view is displayed with all users
-2. **Given** a list of users is visible, **When** the user clicks on a user row, **Then** the URL changes to `/u/:userId` where userId is the selected user's ID
-3. **Given** the URL is `/u/:userId`, **When** the page loads or refreshes, **Then** the user detail panel displays the correct user information
-4. **Given** the user is viewing a user detail at `/u/:userId`, **When** they navigate to another user by clicking on a different user row, **Then** the URL updates to the new `/u/:newUserId` and the detail panel updates
-5. **Given** a user detail page is open, **When** the user clicks a "Back" or "Close" button, **Then** the URL reverts to `/u` and the list view is displayed
-6. **Given** a user detail URL exists, **When** the user shares the URL or opens it in a new tab, **Then** the detail view renders immediately with the correct user data
+1. **Given** I am on the Roles page with no role selected, **When** I click a role entry, **Then** the browser URL updates with `roleId=<selected>` and the detail panel shows that role.
+2. **Given** a URL containing `roleId=<existing>`, **When** I load the Roles page, **Then** the matching role is auto-selected and scrolled into view if necessary.
 
 ---
 
-### User Story 2 - Roles List and Detail Page URL Routing (Priority: P1)
+### User Story 2 - Persist pipeline context per role (Priority: P2)
 
-A user navigates to `/r` to see the roles list. When they click on a role from the list, the URL changes to `/r/:roleId` and the role detail view appears. The page refreshes or sharing the URL directly loads the correct role detail view.
+Implementation specialists reviewing role-to-pipeline mappings can refresh or share the Role detail view and land on the same pipeline tab because `pipelineId` persists in the query string whenever they switch pipelines for the selected role.
 
-**Why this priority**: URL routing is the foundation for bookmarkable, shareable role detail pages.
+**Why this priority**: Pipeline-stage configuration is the most common editing step; losing context increases risk of editing the wrong pipeline.
 
-**Independent Test**: Can be fully tested by navigating to `/r`, selecting a role, verifying the URL updates to `/r/:roleId`, then refreshing the page and confirming the role detail loads correctly.
+**Independent Test**: Select role, pick a pipeline from dropdown, refresh page, and validate pipeline selection persists via URL.
 
 **Acceptance Scenarios**:
 
-1. **Given** the user is on the roles list page, **When** they navigate to `/r`, **Then** the roles list view is displayed with all roles
-2. **Given** a list of roles is visible, **When** the user clicks on a role row, **Then** the URL changes to `/r/:roleId` where roleId is the selected role's ID
-3. **Given** the URL is `/r/:roleId`, **When** the page loads or refreshes, **Then** the role detail panel displays the correct role information
-4. **Given** the user is viewing a role detail at `/r/:roleId`, **When** they navigate to another role by clicking on a different role row, **Then** the URL updates to the new `/r/:newRoleId` and the detail panel updates
-5. **Given** a role detail page is open, **When** the user clicks a "Back" or "Close" button, **Then** the URL reverts to `/r` and the list view is displayed
-6. **Given** a role detail URL exists, **When** the user shares the URL or opens it in a new tab, **Then** the detail view renders immediately with the correct role data
+1. **Given** a selected role and visible pipeline dropdown, **When** I pick a pipeline, **Then** `pipelineId` appears in the URL and the config form shows that pipeline.
+2. **Given** a URL with both `roleId` and `pipelineId`, **When** I open the Roles page, **Then** the app fetches that pipeline configuration without additional clicks.
 
 ---
 
-### User Story 3 - URL State Persistence Across Page Navigation (Priority: P2)
+### User Story 3 - Include deal handoff context (Priority: P3)
 
-When a user navigates between different menu sections while on a specific user or role detail page (e.g., from `/u/:userId` to `/c` for contacts), and then returns to `/u`, the previously selected user ID is preserved in the URL.
+Support staff investigating specific deal escalations can share URLs that include `dealId`, ensuring the details panel opens with the connected deal context (if provided) so the recipient sees the exact handoff in question.
 
-**Why this priority**: Preserves user context when navigating away and returning, improving UX.
+**Why this priority**: Deal-specific troubleshooting is less frequent but critical for incident resolution and audit trails.
 
-**Independent Test**: Can be tested by opening a user detail page, navigating to another section, then clicking back in browser history or navigating to `/u` and verifying the URL includes the previous user ID.
+**Independent Test**: Append `dealId=<value>` to an existing URL with role/pipeline, load the page, and confirm UI displays the referenced deal context (or gracefully ignores if invalid).
 
 **Acceptance Scenarios**:
 
-1. **Given** a user is viewing `/u/:userId`, **When** they navigate to another section like `/c`, **Then** the user ID is not lost in browser history
-2. **Given** the user navigates between sections and uses browser back button, **When** they return to the users section, **Then** the URL correctly shows `/u/:userId` if that was their last state
-3. **Given** a user detail page is open, **When** they navigate to a different section and manually navigate back to `/u`, **Then** they return to the users list (not the detail page) because the URL is `/u` without an ID
+1. **Given** I have a selected role and pipeline, **When** I open a related deal record from the Roles module, **Then** the resulting URL includes `dealId`.
+2. **Given** a URL containing `dealId` that no longer maps to a valid deal, **When** I load the page, **Then** the UI surfaces a neutral warning and continues to show the role without blocking workflow.
 
 ---
 
-### Edge Cases & Error Handling
+### Edge Cases
 
-1. **Given** a user navigates to `/u/:userId` with an invalid userId, **When** the page loads, **Then** an error message is displayed or a "User not found" state is shown
-2. **Given** a user navigates to `/r/:roleId` with an invalid roleId, **When** the page loads, **Then** an error message is displayed or a "Role not found" state is shown
-3. **Given** a user is on `/u/:userId` and the list updates externally, **When** the user is still on the detail page, **Then** the detail view continues to show the user's information unless explicitly refreshed
-4. **Given** a user detail edit form is open with unsaved changes, **When** the user navigates away via URL change, **Then** a confirmation dialog appears asking if they want to save or discard changes
+- What happens when the URL references a role that the authenticated user no longer has access to? System should clear invalid params and show an unobtrusive notice.
+- How does system handle unknown pipeline IDs (e.g., deleted pipeline) present in the URL? Default to first available pipeline for the selected role and update the URL accordingly.
+- When the query string exceeds allowed length due to future params, ensure updates debounce and only push minimal required params (`roleId`, `pipelineId`, `dealId`, `search`, `filter`, `department`).
 
----
+## Requirements *(mandatory)*
 
-## Implementation Tasks
+### Functional Requirements
 
-### Phase 1: Route Setup
-- [ ] Add `/u` and `/u/:userId` routes in App.tsx
-- [ ] Add `/r` and `/r/:roleId` routes in App.tsx
-- [ ] Pass `userId` and `roleId` to Dashboard component via route parameters
+- **FR-001**: System MUST synchronize `roleId` in the URL search params whenever a role row is selected from the Roles list.
+- **FR-002**: System MUST read `roleId` from the URL on initial load and auto-select the matching role, focusing its list row and loading details.
+- **FR-003**: System MUST synchronize `pipelineId` in the URL search params whenever the pipeline dropdown changes for the currently selected role.
+- **FR-004**: System MUST read `pipelineId` from the URL on load; if valid for the selected role, immediately fetch and display that pipeline configuration.
+- **FR-005**: System MUST synchronize optional `dealId` in the URL whenever contextual navigation (e.g., from Deal view) specifies it, and respect it during load to display related handoff info.
+- **FR-006**: System MUST debounce URL updates to avoid excessive history entries, replacing history entries instead of pushing new ones for intra-page state changes.
+- **FR-007**: System MUST gracefully handle invalid or missing params by clearing them from the URL to maintain shareable links that reflect real state.
+- **FR-008**: Users MUST be able to clear selection; when no role is selected, the URL MUST omit `roleId`, `pipelineId`, and `dealId`.
+- **FR-009**: System MUST emit tracking events whenever URL-driven selections occur so analytics maintain parity between click-based and deep-linked sessions.
 
-### Phase 2: User Component Updates
-- [ ] Update UserList to handle row clicks and navigate to `/u/:userId`
-- [ ] Update UserDetailView to read `userId` from URL params and load data
-- [ ] Add back/close button to return to `/u`
+### Key Entities *(include if feature involves data)*
 
-### Phase 3: Role Component Updates
-- [ ] Update RoleList to handle row clicks and navigate to `/r/:roleId`
-- [ ] Update RoleDetailView to read `roleId` from URL params and load data
-- [ ] Add back/close button to return to `/r`
+- **RoleUrlState**: Projection of `roleId`, `pipelineId`, `dealId`, `search`, `filter`, and `department` parameters stored in the URL query string. Drives selection + detail context.
+- **RoleDetailContext**: Combines `RoleUrlState` with fetched role metadata and stage configurations to render the detail pane.
 
-### Phase 4: Testing & Validation
-- [ ] Write Playwright tests for user routing
-- [ ] Write Playwright tests for role routing
-- [ ] Test browser history and back button functionality
-- [ ] Test URL sharing and direct navigation
-- [ ] Test edge cases: invalid IDs, missing data, etc.
+## Success Criteria *(mandatory)*
 
----
+### Measurable Outcomes
 
-## Success Criteria
-
-- [ ] Users can navigate to `/u` to see the list
-- [ ] Clicking a user updates URL to `/u/:userId` and displays detail
-- [ ] Direct navigation to `/u/:userId` loads the correct user detail
-- [ ] Roles can navigate to `/r` to see the list
-- [ ] Clicking a role updates URL to `/r/:roleId` and displays detail
-- [ ] Direct navigation to `/r/:roleId` loads the correct role detail
-- [ ] All Playwright tests pass
-- [ ] No compilation errors (TypeScript strict mode pass)
-- [ ] Build completes successfully
+- **SC-001**: 95% of refreshes while a role is selected reopen with the same role and pipeline without additional clicks (validated via analytics events).
+- **SC-002**: Support tickets related to “Roles page loses my selection” decrease by 80% within one month of release.
+- **SC-003**: Copying and opening a Roles page URL reproduces the same role/pipeline context in under 2 seconds on broadband connections.
+- **SC-004**: At least 70% of shared Roles URLs (detected via tracking) include both `roleId` and `pipelineId`, demonstrating that users can reliably deep link.

@@ -221,6 +221,16 @@ interface CompanyTabularViewProps {
     location?: string;
     description?: string;
   }) => void;
+  companyApiErrors?: {
+    setA: boolean;
+    setB: boolean;
+    setC: boolean;
+    setD: boolean;
+    setE: boolean;
+    setF: boolean;
+    keyPersonnel: boolean;
+    peopleYouKnow: boolean;
+  };
 }
 
 // Custom implementation of KeyPersonnelCard that directly handles tab navigation
@@ -362,6 +372,20 @@ const CustomKeyPersonnelCard = ({
   );
 };
 
+// No Data Error Card Component
+const NoDataCard = ({ title, errorMessage }: { title: string; errorMessage?: string }) => {
+  return (
+    <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md">
+      <h2 className="text-xs font-semibold text-teams-foreground flex items-center">
+        {title}
+      </h2>
+      <p className="text-xs text-teams-foreground-muted mt-2">
+        {errorMessage || "Unable to load data. Please try again later."}
+      </p>
+    </div>
+  );
+};
+
 export default function CompanyTabularView({
   onToggleDetails,
   companyApiResponse,
@@ -388,6 +412,7 @@ export default function CompanyTabularView({
   isNewCompanyLoading = false,
   initialOrgView: propInitialOrgView,
   onMeetingClick,
+  companyApiErrors,
 }: CompanyTabularViewProps & { isNewCompanyLoading?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1000,16 +1025,49 @@ export default function CompanyTabularView({
 
   // Define cards for each category
 
+  // Helper function to render error state for cards whose APIs have failed
+  const renderApiErrorCard = (cardName: string, apiErrors: typeof companyApiErrors) => {
+    if (!apiErrors) return null;
+    
+    // Map which API errors affect which cards
+    const apiErrorMap: { [key: string]: keyof typeof apiErrors } = {
+      'company overview': 'setA',
+      'branding': 'setA',
+      'history & timeline': 'setA',
+      'locations': 'setA',
+      'industries & specialties': 'setA',
+      'news': 'setC',
+      'x (twitter) news': 'setC',
+      'linkedin news': 'setC',
+      'digital presence': 'setB',
+      'stock price': 'setA',
+      'stock news': 'setA',
+      'stock information': 'setD',
+      'summary of annual reports': 'setE',
+      'ceo outlook/strategic plans': 'setF',
+      'recent organizational changes': 'setE',
+      'people you know': 'peopleYouKnow',
+    };
+
+    const errorKey = apiErrorMap[cardName.toLowerCase()];
+    if (errorKey && apiErrors[errorKey]) {
+      return <NoDataCard title={cardName} errorMessage="Unable to load data for this section. Please try again later." />;
+    }
+    return null;
+  };
+
   const getCorporateIntelligenceCards = () => {
     const cards = [
       companyCards &&
       companyCards.some((card) => card.name === "Company Overview") &&
-      setAData?.company_overview && (
+      setAData?.company_overview ? (
         <CompanyOverviewCard
           key="company-overview"
           data={setAData.company_overview}
         />
-      ),
+      ) : companyCards && companyCards.some((card) => card.name === "Company Overview") && companyApiErrors?.setA ? (
+        renderApiErrorCard("Company Overview", companyApiErrors)
+      ) : null,
       // History card - if it exists in the API
       companyCards &&
       companyCards.some((card) => card.name === "History & Timeline") &&
@@ -1107,23 +1165,29 @@ export default function CompanyTabularView({
 
       companyCards &&
       companyCards.some((card) => card.name === "Products") &&
-      setBData?.products && (
+      setBData?.products ? (
         <ProductsCard key="products" data={setBData.products} />
-      ),
+      ) : companyCards && companyCards.some((card) => card.name === "Products") && companyApiErrors?.setB ? (
+        renderApiErrorCard("Products", companyApiErrors)
+      ) : null,
       companyCards &&
       companyCards.some((card) => card.name === "Services") &&
-      setBData?.services && (
+      setBData?.services ? (
         <ServicesCard key="services" data={setBData.services} />
-      ),
+      ) : companyCards && companyCards.some((card) => card.name === "Services") && companyApiErrors?.setB ? (
+        renderApiErrorCard("Services", companyApiErrors)
+      ) : null,
 
       companyCards &&
       companyCards.some((card) => card.name === "Tech stack") &&
-      setBData?.technographics && (
+      setBData?.technographics ? (
         <TechnographicsCard
           key="technographics"
           data={setBData.technographics}
         />
-      ),
+      ) : companyCards && companyCards.some((card) => card.name === "Tech stack") && companyApiErrors?.setB ? (
+        renderApiErrorCard("Tech stack", companyApiErrors)
+      ) : null,
       companyCards &&
       companyCards.some((card) => card.name === "Partners") &&
       setCData?.business_ecosystem && (
@@ -1498,48 +1562,66 @@ export default function CompanyTabularView({
   const getSocialCards = () => {
     const cards = [
       companyCards &&
-      companyCards.some((card) => card.name === "Digital Presence") &&
-      setBData?.digital_presence && (
-        <DigitalPresenceCard key="digital" data={setBData.digital_presence} />
-      ),
+      companyCards.some((card) => card.name === "Digital Presence") ? (
+        setBData?.digital_presence ? (
+          <DigitalPresenceCard key="digital" data={setBData.digital_presence} />
+        ) : companyApiErrors?.setB ? (
+          renderApiErrorCard("Digital Presence", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "News") &&
-      (setCData?.company_news || setCData?.industry_news) && (
-        <NewsCard
-          key="news"
-          companyNews={setCData?.company_news || []}
-          industryNews={setCData?.industry_news || []}
-        />
-      ),
+      companyCards.some((card) => card.name === "News") ? (
+        (setCData?.company_news || setCData?.industry_news) ? (
+          <NewsCard
+            key="news"
+            companyNews={setCData?.company_news || []}
+            industryNews={setCData?.industry_news || []}
+          />
+        ) : companyApiErrors?.setC ? (
+          renderApiErrorCard("News", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "X (Twitter) News") &&
-      setCData?.x_news &&
-      setCData.x_news.length > 0 &&
-      setCData.x_news[0].news_title !== "" && (
-        <XNewsCard key="x-news" data={setCData.x_news} />
-      ),
+      companyCards.some((card) => card.name === "X (Twitter) News") ? (
+        setCData?.x_news &&
+        setCData.x_news.length > 0 &&
+        setCData.x_news[0].news_title !== "" ? (
+          <XNewsCard key="x-news" data={setCData.x_news} />
+        ) : companyApiErrors?.setC ? (
+          renderApiErrorCard("X (Twitter) News", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "Media Updates") &&
-      setBData &&
-      setBData.media_update && (
-        <MediaUpdateCard key="media" data={setBData.media_update} />
-      ),
+      companyCards.some((card) => card.name === "Media Updates") ? (
+        setBData &&
+        setBData.media_update ? (
+          <MediaUpdateCard key="media" data={setBData.media_update} />
+        ) : companyApiErrors?.setB ? (
+          renderApiErrorCard("Media Updates", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "LinkedIn News") &&
-      setCData?.linkedin_news &&
-      setCData.linkedin_news.length > 0 &&
-      setCData.linkedin_news[0].news_title !== "" && (
-        <LinkedInNewsCard key="linkedin-news" data={setCData.linkedin_news} />
-      ),
+      companyCards.some((card) => card.name === "LinkedIn News") ? (
+        setCData?.linkedin_news &&
+        setCData.linkedin_news.length > 0 &&
+        setCData.linkedin_news[0].news_title !== "" ? (
+          <LinkedInNewsCard key="linkedin-news" data={setCData.linkedin_news} />
+        ) : companyApiErrors?.setC ? (
+          renderApiErrorCard("LinkedIn News", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "Community Events") &&
-      setEData?.community_events &&
-      setEData.community_events.length > 0 && (
-        <CommunityEventsCard
-          key="community-events"
-          events={setEData.community_events}
-        />
-      ),
+      companyCards.some((card) => card.name === "Community Events") ? (
+        setEData?.community_events &&
+        setEData.community_events.length > 0 ? (
+          <CommunityEventsCard
+            key="community-events"
+            events={setEData.community_events}
+          />
+        ) : companyApiErrors?.setE ? (
+          renderApiErrorCard("Community Events", companyApiErrors)
+        ) : null
+      ) : null,
     ].filter(Boolean);
 
     return cards.map((card, index) => {
@@ -1609,49 +1691,64 @@ export default function CompanyTabularView({
   const getIndustryLandscapeCards = () => {
     const cards = [
       companyCards &&
-      companyCards.some((card) => card.name === "Industry insights") &&
-      setCData?.market_analysis &&
-      (setCData.market_analysis.target_market !== "" ||
-        setCData.market_analysis.industry_reports_research !== "" ||
-        setCData.market_analysis.citations.length > 0 ||
-        setCData.market_analysis.market_challenges !== "" ||
-        setCData.market_analysis.market_opportunities !== "" ||
-        setCData.market_analysis.market_share_analysis !== "") && (
-        <MarketAnalysisCard key="market" data={setCData.market_analysis} />
-      ),
+      companyCards.some((card) => card.name === "Industry insights") ? (
+        setCData?.market_analysis &&
+        (setCData.market_analysis.target_market !== "" ||
+          setCData.market_analysis.industry_reports_research !== "" ||
+          setCData.market_analysis.citations.length > 0 ||
+          setCData.market_analysis.market_challenges !== "" ||
+          setCData.market_analysis.market_opportunities !== "" ||
+          setCData.market_analysis.market_share_analysis !== "") ? (
+          <MarketAnalysisCard key="market" data={setCData.market_analysis} />
+        ) : companyApiErrors?.setC ? (
+          renderApiErrorCard("Industry Insights", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "Competitors") &&
-      setCData?.competitors && (
-        <CompetitorsCard key="competitors" data={setCData.competitors} />
-      ),
+      companyCards.some((card) => card.name === "Competitors") ? (
+        setCData?.competitors ? (
+          <CompetitorsCard key="competitors" data={setCData.competitors} />
+        ) : companyApiErrors?.setC ? (
+          renderApiErrorCard("Competitors", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "Reputation Analysis") &&
-      setCData?.reputation_analysis &&
-      (setCData.reputation_analysis.google_reviews.length > 0 ||
-        setCData.reputation_analysis.analyst_ratings !== "" ||
-        setCData.reputation_analysis.forecasts !== "" ||
-        setCData.reputation_analysis.glassdoor_reviews.length > 0 ||
-        setCData.reputation_analysis.g2_reviews.length > 0) && (
-        <ReputationAnalysisCard
-          key="reputation"
-          data={setCData.reputation_analysis}
-        />
-      ),
+      companyCards.some((card) => card.name === "Reputation Analysis") ? (
+        setCData?.reputation_analysis &&
+        (setCData.reputation_analysis.google_reviews.length > 0 ||
+          setCData.reputation_analysis.analyst_ratings !== "" ||
+          setCData.reputation_analysis.forecasts !== "" ||
+          setCData.reputation_analysis.glassdoor_reviews.length > 0 ||
+          setCData.reputation_analysis.g2_reviews.length > 0) ? (
+          <ReputationAnalysisCard
+            key="reputation"
+            data={setCData.reputation_analysis}
+          />
+        ) : companyApiErrors?.setC ? (
+          renderApiErrorCard("Reputation Analysis", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "Customer Testimonials") &&
-      setBData?.customer_insights && (
-        <TestimonialsCard
-          key="testimonials"
-          data={setBData.customer_insights}
-        />
-      ),
+      companyCards.some((card) => card.name === "Customer Testimonials") ? (
+        setBData?.customer_insights ? (
+          <TestimonialsCard
+            key="testimonials"
+            data={setBData.customer_insights}
+          />
+        ) : companyApiErrors?.setB ? (
+          renderApiErrorCard("Customer Testimonials", companyApiErrors)
+        ) : null
+      ) : null,
       companyCards &&
-      companyCards.some((card) => card.name === "Key Influencers") &&
-      setFData?.influencers &&
-      setFData.influencers.length > 0 &&
-      setFData.influencers[0].name !== "" && (
-        <InfluencersCard key="influencers" data={setFData.influencers} />
-      ),
+      companyCards.some((card) => card.name === "Key Influencers") ? (
+        setFData?.influencers &&
+        setFData.influencers.length > 0 &&
+        setFData.influencers[0].name !== "" ? (
+          <InfluencersCard key="influencers" data={setFData.influencers} />
+        ) : companyApiErrors?.setF ? (
+          renderApiErrorCard("Key Influencers", companyApiErrors)
+        ) : null
+      ) : null,
     ].filter(Boolean);
 
     // Ensure all cards have keys

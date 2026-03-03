@@ -1,110 +1,167 @@
-# Development Tasks: User & Role URL Routing
+# Tasks: Role URL State Sync
 
-## Phase 1: Route Setup
+**Input**: Design documents from `/specs/1892-user-role-url-routing/`
+**Prerequisites**: plan.md, spec.md
 
-### Task 1.1: Add Routes to App.tsx
-- [ ] Add `/u` route with initialMenu="users"
-- [ ] Add `/u/:userId` route with initialMenu="users"
-- [ ] Add `/r` route with initialMenu="roles"
-- [ ] Add `/r/:roleId` route with initialMenu="roles"
-- [ ] Verify routes are placed before wildcard `*` route
+**Tests**: Add targeted hook + component tests where noted.
 
-### Task 1.2: Update Dashboard to Extract URL Params
-- [ ] Add `userId` and `roleId` to useParams destructuring
-- [ ] Store extracted IDs in component state or pass directly to child components
-- [ ] Verify type safety with TypeScript
+**Organization**: Tasks grouped by user story to enable independent delivery.
 
----
+## Format: `[ID] [P?] [Story] Description`
 
-## Phase 2: User Component Updates
-
-### Task 2.1: Update UserList Component
-- [ ] Add useNavigate hook
-- [ ] Add onClick handler to user rows
-- [ ] Navigate to `/u/:userId` on row click
-- [ ] Add visual selection highlight (backgroundColor or border change)
-- [ ] Verify keyboard navigation still works
-- [ ] Update types if needed
-
-### Task 2.2: Update UserDetailView Component
-- [ ] Accept `userId` prop from Dashboard
-- [ ] Add useEffect to load user data when userId changes
-- [ ] Handle loading state (show skeleton or spinner)
-- [ ] Handle error state (show error message if user not found)
-- [ ] Add "Back" button that navigates to `/u`
-- [ ] Update types if needed
-
-### Task 2.3: Update Dashboard for User Components
-- [ ] Pass `userId` param to UserList component (for highlighting)
-- [ ] Pass `userId` param to UserDetailView component (for loading data)
-- [ ] Ensure both components receive ID consistently
+- **[P]**: Parallelizable (different files, no blocking deps)
+- **[Story]**: User story label (US1, US2, US3)
+- Include exact file paths in descriptions
 
 ---
 
-## Phase 3: Role Component Updates
+## Phase 1: Setup (Shared Infrastructure)
 
-### Task 3.1: Update RoleList Component
-- [ ] Add useNavigate hook
-- [ ] Add onClick handler to role rows
-- [ ] Navigate to `/r/:roleId` on row click
-- [ ] Add visual selection highlight (backgroundColor or border change)
-- [ ] Verify keyboard navigation still works
-- [ ] Update types if needed
+**Purpose**: Confirm baseline context + testing scaffolding before modifications.
 
-### Task 3.2: Update RoleDetailView Component
-- [ ] Accept `roleId` prop from Dashboard
-- [ ] Add useEffect to load role data when roleId changes
-- [ ] Handle loading state (show skeleton or spinner)
-- [ ] Handle error state (show error message if role not found)
-- [ ] Add "Back" button that navigates to `/r`
-- [ ] Update types if needed
-
-### Task 3.3: Update Dashboard for Role Components
-- [ ] Pass `roleId` param to RoleList component (for highlighting)
-- [ ] Pass `roleId` param to RoleDetailView component (for loading data)
-- [ ] Ensure both components receive ID consistently
+- [ ] T001 Review existing URL state handling in `src/hooks/useRolesUrlState.ts` and `src/components/roles/RolesPageView.tsx`; capture gaps versus spec in plan notes.
+- [ ] T002 [P] Create testing scaffold for hooks at `src/hooks/__tests__/useRolesUrlState.test.tsx` (Vitest + RTL setup import).
 
 ---
 
-## Phase 4: Testing & Validation
+## Phase 2: Foundational (Blocking Prerequisites)
 
-### Task 4.1: Component Tests
-- [ ] Test user list navigates on row click
-- [ ] Test user detail loads when accessed via URL
-- [ ] Test refresh on user detail URL loads correct data
-- [ ] Test back button returns to user list
-- [ ] Test invalid userId shows error
-- [ ] Test role list navigates on row click
-- [ ] Test role detail loads when accessed via URL
-- [ ] Test refresh on role detail URL loads correct data
-- [ ] Test back button returns to role list
-- [ ] Test invalid roleId shows error
+**Purpose**: Core utilities needed across all user stories.
 
-### Task 4.2: Build & Type Check
-- [ ] Run `npx tsc --noEmit` - no errors
-- [ ] Run `npm run build` - succeeds
-- [ ] Run `npm run lint` - no blocking errors
+- [ ] T003 Implement shared query-param serialization helpers inside `src/hooks/useRolesUrlState.ts` (handles string defaults, removal when empty).
+- [ ] T004 [P] Expose helper typings so Roles components can type-safe `RolesUrlState` updates (export type + setter signature docs in hook file).
 
-### Task 4.3: Browser Testing
-- [ ] Open /u - users list loads
-- [ ] Click user - URL updates to /u/:userId, detail displays
-- [ ] Refresh /u/:userId - correct user detail loads
-- [ ] Share /u/:userId URL - loads correctly in new tab
-- [ ] Click back button - returns to /u
-- [ ] Open /r - roles list loads
-- [ ] Click role - URL updates to /r/:roleId, detail displays
-- [ ] Refresh /r/:roleId - correct role detail loads
-- [ ] Share /r/:roleId URL - loads correctly in new tab
-- [ ] Click back button - returns to /r
+**Checkpoint**: Hook utilities ready; user stories can now rely on consistent state shape.
 
 ---
 
-## Checklist for Completion
+## Phase 3: User Story 1 - Preserve selected role in URL (Priority: P1) 🎯 MVP
 
-- [ ] All code changes committed to feature branch
-- [ ] All tests passing
-- [ ] TypeScript compilation clean
-- [ ] Build successful
-- [ ] Feature branch ready for merge to develop
-- [ ] Code review completed
-- [ ] Spec marked as Complete
+**Goal**: Selecting a role updates `roleId` in URL; loading with `roleId` auto-selects role.
+
+**Independent Test**: Select role, refresh page, confirm same role auto-loads; direct navigation with `?roleId=...` focuses correct role.
+
+### Implementation
+
+- [ ] T005 [P] [US1] Update `useRolesUrlState` setter to always `replace` search params when `roleId` changes (avoid history spam) in `src/hooks/useRolesUrlState.ts`.
+- [ ] T006 [US1] In `src/components/roles/RolesPageView.tsx`, hydrate `selectedRoleId` from `urlState.roleId` on mount and when URL changes, ensuring list scrolls to selection.
+- [ ] T007 [US1] Ensure `RoleListSimple` receives a stable `selectedRoleId` prop and visually reflects URL-driven selection in `src/components/roles/RoleListSimple.tsx`.
+- [ ] T008 [US1] Emit `trackEvent` when selection occurs due to URL load vs. user click in `src/components/roles/RolesPageView.tsx`.
+
+### Tests
+
+- [ ] T009 [P] [US1] Add unit tests covering `setState({ roleId })` behavior (adds param when present, removes when empty) in `src/hooks/__tests__/useRolesUrlState.test.tsx`.
+
+---
+
+## Phase 4: User Story 2 - Persist pipeline context per role (Priority: P2)
+
+**Goal**: Pipeline dropdown changes sync `pipelineId` to URL; deep links load same pipeline config.
+
+**Independent Test**: Select role, change pipeline, refresh page, confirm same pipeline config loads.
+
+### Implementation
+
+- [ ] T010 [P] [US2] Extend `useRolesUrlState` to debounce simultaneous `roleId` + `pipelineId` updates to a single `replace` call (e.g., via `requestAnimationFrame`) in `src/hooks/useRolesUrlState.ts`.
+- [ ] T011 [US2] When `handlePipelineSelection` runs in `src/components/roles/RolesPageView.tsx`, persist `pipelineId` (clearing `dealId` if pipeline invalid) and guard against stale role selection.
+- [ ] T012 [US2] On initial render, when both `roleId` and `pipelineId` exist, fetch config immediately and guard against mismatched combos in `src/components/roles/RolesPageView.tsx`.
+- [ ] T013 [US2] Render subtle warning badge in `RoleDetailView` when URL pipeline is invalid or missing for that role (clears URL afterward) in `src/components/roles/RoleDetailView.tsx`.
+
+### Tests
+
+- [ ] T014 [P] [US2] Add integration-style test validating pipeline param round-trip using jsdom history (mock search params) in `src/hooks/__tests__/useRolesUrlState.test.tsx`.
+
+---
+
+## Phase 5: User Story 3 - Include deal handoff context (Priority: P3)
+
+**Goal**: Optional `dealId` flows through URL so shared links retain deal context.
+
+**Independent Test**: Append `dealId` to URL with valid role/pipeline, load page, ensure deal context loads or warns gracefully.
+
+### Implementation
+
+- [ ] T015 [P] [US3] Add `dealId` setters/getters to `useRolesUrlState` ensuring removal when falsy in `src/hooks/useRolesUrlState.ts`.
+- [ ] T016 [US3] Wire deal context loaders in `src/components/roles/RolesPageView.tsx` so that when `dealId` exists it triggers appropriate data fetch/display, with fallback notice on failures.
+- [ ] T017 [US3] Provide clear UI copy (alert/banner) in `RoleDetailView` when `dealId` no longer maps to a record and auto-clears the param in `src/components/roles/RoleDetailView.tsx`.
+- [ ] T018 [US3] Fire analytics event when a session enters via `dealId` deep link in `src/utils/tracking.ts` (or dedicated tracking helper).
+
+### Tests
+
+- [ ] T019 [P] [US3] Add regression test ensuring `dealId` param persists independently of `roleId`/`pipelineId` updates in `src/hooks/__tests__/useRolesUrlState.test.tsx`.
+
+---
+
+## Phase 6: Polish & Cross-Cutting
+
+**Purpose**: Improve usability and documentation.
+
+- [ ] T020 [P] Document deep-link behavior in `src/components/roles/README.md` (create file if absent) including example URLs.
+- [ ] T021 Add QA checklist describing how to verify URL params in `specs/1892-user-role-url-routing/quickstart.md` (new section).
+- [ ] T022 Run `npm run lint && npm run test` ensuring new hook/component tests pass; fix any formatting issues touched files.
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+1. **Phase 1 → Phase 2**: Foundational helpers rely on initial auditing + test harness.
+2. **Phase 2 → Phases 3-5**: User stories require stable hook serialization utilities.
+3. **Phase 3 (US1)** is MVP; Phase 4 depends on US1 selection plumbing; Phase 5 depends on both to guarantee role/pipeline context before layering dealId.
+4. **Phase 6** occurs after desired user stories complete.
+
+### User Story Dependencies
+
+- **US1**: Depends on Foundational phase only.
+- **US2**: Depends on US1 (needs reliable role selection) and Foundational helpers.
+- **US3**: Depends on US1 + US2 (deal context assumes role/pipeline already sync correctly).
+
+### Parallel Opportunities
+
+- Tasks marked [P] within a phase target distinct files (`useRolesUrlState.ts` vs component files) and can run concurrently.
+- Testing tasks (T009, T014, T019) can run in parallel after corresponding implementation tasks expose APIs.
+- Phases 3-5 could be parallelized by different devs once dependent portions completed, though recommended order is priority-driven.
+
+---
+
+## Parallel Example: User Story 1
+
+```bash
+# After T003-T004 complete:
+# Developer A
+Task T005: Update setState replace behavior in src/hooks/useRolesUrlState.ts
+
+# Developer B
+Task T006: Hydrate selectedRoleId in RolesPageView.tsx
+
+# Developer C
+Task T009: Write hook unit tests ensuring roleId param add/remove
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First (User Story 1)
+1. Complete Phase 1 + Phase 2
+2. Deliver Phase 3 (US1) and validate deep-link persistence
+3. Ship as hotfix if urgent; roles now survive refresh
+
+### Incremental Delivery
+1. After MVP, implement Phase 4 to lock pipeline context
+2. Finish Phase 5 for deal-specific deep links
+3. Apply Phase 6 polish + docs and run full lint/test suite
+
+### Parallel Team Strategy
+- Developer A owns hook changes/tests (T002–T005–T015)
+- Developer B handles RolesPageView + RoleDetailView wiring (T006, T011, T012, T016, T017)
+- Developer C focuses on analytics + documentation (T008, T018, T020–T022)
+
+---
+
+## Notes
+
+- [P] tasks touch separate files to avoid conflicts.
+- Tests ensure URL state regression protection.
+- Each user story is independently testable per acceptance definitions.
