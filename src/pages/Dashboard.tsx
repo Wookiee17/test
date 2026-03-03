@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { differenceInDays } from "date-fns";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
 import { useTimezoneCheck } from "@/hooks/useTimezoneCheck";
@@ -254,13 +254,13 @@ interface DashboardProps {
 }
 
 // Returns the activity stage for a contact based on lastActivityTime.lastTime
-// Green: < 3 days, Yellow: 3–14 days, Red: > 14 days. Null if no lastTime data.
+// Green: < 3 days, Yellow: 3–7 days, Red: > 7 days. Null if no lastTime data.
 function getContactActivityStage(contact: Contact): 'green' | 'yellow' | 'red' | null {
   const lastTime = contact.lastActivityTime?.lastTime;
   if (!lastTime) return null;
   const days = differenceInDays(new Date(), new Date(lastTime));
   if (days < 3) return 'green';
-  if (days <= 14) return 'yellow';
+  if (days <= 7) return 'yellow';
   return 'red';
 }
 
@@ -279,6 +279,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
 
   // Timezone check hook
@@ -399,6 +400,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchCustomers();
     }
   }, [selectedMenu]);
+
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [actions, setActions] = useState<Action[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupQuestionModel | null>(
@@ -653,6 +655,30 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Refs to track the current contact/company ID being fetched to prevent race conditions
   const currentContactIdRef = useRef<string | null>(null);
   const currentCompanyIdRef = useRef<string | null>(null);
+
+  // Auto-select role from URL params after roles load
+  useEffect(() => {
+    const urlRoleId = searchParams.get("roleId");
+    if (urlRoleId && roles.length > 0 && !selectedRole) {
+      const matchedRole = roles.find((r) => r.id === urlRoleId);
+      if (matchedRole) {
+        setSelectedRole(matchedRole);
+        setSelectedSecondaryItem("details");
+      }
+    }
+  }, [roles, searchParams]);
+
+  // Auto-select user from URL params after users load
+  useEffect(() => {
+    const urlUserId = searchParams.get("userId");
+    if (urlUserId && users.length > 0 && !selectedUser) {
+      const matchedUser = users.find((u) => u.id === urlUserId);
+      if (matchedUser) {
+        setSelectedUser(matchedUser);
+        setSelectedSecondaryItem("details");
+      }
+    }
+  }, [users, searchParams]);
 
   useEffect(() => {
     if (!playbookId) return;
@@ -2021,6 +2047,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleUserClick = (user: User) => {
     setSelectedUser(user);
     setSelectedSecondaryItem("details");
+
+    // Sync userId to URL
+    if (user.id) {
+      const params = new URLSearchParams(searchParams);
+      params.set("userId", user.id);
+      setSearchParams(params, { replace: true });
+    }
   };
 
   // Function to fetch deals with pagination support
@@ -2777,6 +2810,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (userToEdit) {
         setSelectedUser(userToEdit);
         setSelectedSecondaryItem("edit");
+        // Sync userId to URL
+        const params = new URLSearchParams(searchParams);
+        params.set("userId", userData.id);
+        setSearchParams(params, { replace: true });
       }
       return;
     }
@@ -3201,6 +3238,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     setSelectedRole(role);
     setSelectedSecondaryItem("details");
+
+    // Sync roleId to URL
+    if (role.id) {
+      const params = new URLSearchParams(searchParams);
+      params.set("roleId", role.id);
+      setSearchParams(params, { replace: true });
+    }
   };
 
   const handleEditRoleClick = (role: RoleResponseModel) => {
@@ -3213,6 +3257,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     setSelectedRole(role);
     setSelectedSecondaryItem("edit");
+
+    // Sync roleId to URL
+    if (role.id) {
+      const params = new URLSearchParams(searchParams);
+      params.set("roleId", role.id);
+      setSearchParams(params, { replace: true });
+    }
   };
 
   useEffect(() => {
@@ -10032,6 +10083,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     const userObj = user as User;
                     setSelectedUser(userObj);
                     setSelectedSecondaryItem("edit");
+                    // Sync userId to URL
+                    if (userObj.id) {
+                      const params = new URLSearchParams(searchParams);
+                      params.set("userId", userObj.id);
+                      setSearchParams(params, { replace: true });
+                    }
                   }}
                   users={users}
                   onAddUser={handleAddUser}
