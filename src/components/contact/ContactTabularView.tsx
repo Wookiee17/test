@@ -8,6 +8,7 @@ import {
   getContact,
   getContactApiCache,
   clearExpiredContactApiCache,
+  deleteContactCardCache,
 } from "@/utils/indexedDB";
 import {
   Command,
@@ -961,12 +962,11 @@ export default function ContactTabularView({
         description: "Refreshing contact data...",
         variant: "default",
       });
-      // Pass the selectedContactId to ensure the parent can find the contact
-      // even if name-based lookup fails (e.g., due to case sensitivity or stale data)
+      // Clear per-card caches so cards refetch fresh data
       if (selectedContactId) {
+        deleteContactCardCache(selectedContactId).catch(() => {});
         onRefreshContact(true, { id: selectedContactId });
       } else {
-        // Fallback to old behavior if no ID available
         onRefreshContact(true);
       }
     }
@@ -1244,6 +1244,9 @@ export default function ContactTabularView({
 
       // Close the edit popup
       handleCloseEditContact();
+
+      // Clear per-card caches so cards refetch fresh data after edit
+      deleteContactCardCache(selectedContactId).catch(() => {});
 
       // Try to parse the response as JSON, but don't fail if it's empty or not JSON
       let updatedContactData = null;
