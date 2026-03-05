@@ -78,6 +78,7 @@ export default function ContactDMsCard({
   const { data: items, isLoading, error } = useContactCardData<LinkedinOutreach[]>({
     contactId: contactId || "",
     cardType: "dms",
+    cardLabel: "DMs",
     enabled: !!contactId && !apisHaveFailed,
     fetchFn: async (signal) => {
       const res = await fetch(

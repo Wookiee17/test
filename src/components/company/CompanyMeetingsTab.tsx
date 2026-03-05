@@ -62,6 +62,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
     const { data: page1Data, isLoading: page1Loading, error: hookError } = useContactCardData<MeetingsCacheData>({
         contactId: cacheKey,
         cardType: "companyMeetings",
+        cardLabel: "Meetings",
         enabled: !!(domain || emailId),
         fetchFn: async (signal) => {
             let apiUrl = "";

@@ -3,12 +3,14 @@ import {
   getContactCardCache,
   saveContactCardCache,
 } from "@/utils/indexedDB";
+import { toast } from "@/components/ui/use-toast";
 
 interface UseContactCardDataOptions<T> {
   contactId: string;
   cardType: string;
   fetchFn: (signal: AbortSignal) => Promise<T>;
   enabled?: boolean;
+  cardLabel?: string;
   onSuccess?: (data: T) => void;
   onError?: (error: Error) => void;
 }
@@ -27,6 +29,7 @@ export function useContactCardData<T>({
   cardType,
   fetchFn,
   enabled = true,
+  cardLabel,
   onSuccess,
   onError,
 }: UseContactCardDataOptions<T>): UseContactCardDataReturn<T> {
@@ -41,11 +44,14 @@ export function useContactCardData<T>({
   const onSuccessRef = useRef(onSuccess);
   const onErrorRef = useRef(onError);
   const fetchFnRef = useRef(fetchFn);
+  const cardLabelRef = useRef(cardLabel);
+  const servedCacheRef = useRef(false);
 
   // Keep refs updated
   onSuccessRef.current = onSuccess;
   onErrorRef.current = onError;
   fetchFnRef.current = fetchFn;
+  cardLabelRef.current = cardLabel;
 
   const fetchData = useCallback(
     async (forContactId: string, forceRefresh = false) => {
@@ -69,6 +75,7 @@ export function useContactCardData<T>({
             setIsCacheHit(true);
             setIsLoading(false);
             setIsRefreshing(true);
+            servedCacheRef.current = true;
             onSuccessRef.current?.(cached);
           }
         } catch {
@@ -90,6 +97,12 @@ export function useContactCardData<T>({
         setIsCacheHit(false);
         setError(null);
         onSuccessRef.current?.(freshData);
+
+        // Notify user when background refresh brings new data
+        if (servedCacheRef.current && cardLabelRef.current) {
+          toast({ description: `${cardLabelRef.current} updated` });
+        }
+        servedCacheRef.current = false;
 
         // Save to cache (fire and forget)
         saveContactCardCache(forContactId, cardType, freshData).catch(() => {});
@@ -136,6 +149,7 @@ export function useContactCardData<T>({
     setIsCacheHit(false);
     setIsRefreshing(false);
     setError(null);
+    servedCacheRef.current = false;
 
     fetchData(contactId);
 

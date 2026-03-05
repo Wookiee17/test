@@ -46,6 +46,7 @@ export default function EmailPersonalizationCard({
   const { data: cachedEmailTypes, isLoading: loadingTypes, error: typesError } = useContactCardData<EmailType[]>({
     contactId: "global",
     cardType: "emailPersonalization",
+    cardLabel: "Email Personalization",
     enabled: true,
     fetchFn: async (signal) => {
       const response = await fetch(`${API_BASE_URL}/B681F284`, {

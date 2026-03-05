@@ -31,6 +31,7 @@ export const InvestorsCard = ({ domain }: InvestorsCardProps) => {
     const { data, isLoading: loading, error } = useContactCardData<Investor[]>({
         contactId: domain,
         cardType: "investors",
+        cardLabel: "Investors",
         enabled: !!domain,
         fetchFn: async (signal) => {
             const authToken = localStorage.getItem("authToken") || "";
