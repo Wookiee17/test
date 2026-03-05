@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Mail, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
+import { useContactCardData } from "../hooks/useContactCardData";
 import {
   Dialog,
   DialogContent,
@@ -432,25 +433,24 @@ function EmailThreadItem({
   );
 }
 
-// ---- session cache (persists across React remounts within the same browser tab) ----
-type CacheEntry = { emails: RawEmail[]; page: number; hasMore: boolean };
-const contactEmailCache = new Map<string, CacheEntry>();
+interface EmailsCacheData {
+  emails: RawEmail[];
+  hasMore: boolean;
+}
 
 export default function ContactEmailsCard({
   contactEmail,
   contactEmails,
 }: ContactEmailsCardProps) {
   // ---- refs (avoid stale closures in the scroll handler) ----
-  const pageRef = useRef(1);
+  const pageRef = useRef(2);
   const hasMoreRef = useRef(true);
   const isFetchingRef = useRef(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  // Always points to the latest fetchPage so the scroll handler never captures a stale version
   const fetchPageRef = useRef<(pageNum: number) => void>(() => {});
 
-  // ---- pagination state (drives rendering) ----
-  const [allEmails, setAllEmails] = useState<RawEmail[]>([]);
-  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  // ---- state for pages 2+ (infinite scroll) ----
+  const [moreEmails, setMoreEmails] = useState<RawEmail[]>([]);
   const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -477,6 +477,72 @@ export default function ContactEmailsCard({
     return `${contactEmail}|${deduped.sort().join(",")}`;
   }, [contactEmail, contactEmailsKey]);
 
+  // ---- Hook for page 1 with IndexedDB caching ----
+  const { data: page1Data, isLoading: isInitialLoading, error: hookError } = useContactCardData<EmailsCacheData>({
+    contactId: cacheKey,
+    cardType: "emails",
+    enabled: !!contactEmail,
+    fetchFn: async (signal) => {
+      const additional = (contactEmails ?? [])
+        .map((e) => (typeof e === "string" ? e.trim() : ""))
+        .filter(Boolean)
+        .filter((e) => e.toLowerCase() !== contactEmail!.toLowerCase());
+      const deduped = Array.from(new Set(additional.map((e) => e.toLowerCase()))).map(
+        (lower) => additional.find((e) => e.toLowerCase() === lower) as string
+      );
+      const emailsParam = deduped.length
+        ? `&contactEmails=${encodeURIComponent(deduped.join(","))}`
+        : "";
+      const url = `${API_BASE_URL}/F9F0A1B2?contactEmail=${encodeURIComponent(
+        contactEmail!
+      )}${emailsParam}&page=1&pageSize=20`;
+      const resp = await fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+        signal,
+      });
+      if (!resp.ok) throw new Error(`Failed to fetch emails: ${resp.status}`);
+      const raw = await resp.json();
+      const incoming: RawEmail[] = Array.isArray(raw.emails)
+        ? (raw.emails as RawEmail[])
+        : normalizeEmailResponse(raw);
+      const newHasMore =
+        typeof raw.hasMore === "boolean" ? raw.hasMore : incoming.length >= 20;
+      return { emails: incoming, hasMore: newHasMore };
+    },
+  });
+
+  // ---- Combined email list (page 1 from hook + pages 2+ from scroll) ----
+  const allEmails = useMemo(() => {
+    const base = page1Data?.emails || [];
+    if (moreEmails.length === 0) return base;
+    const ids = new Set(base.map((e) => String(e.id ?? e.Id ?? e.microsoft_mail_id ?? "")));
+    return [...base, ...moreEmails.filter((e) => !ids.has(String(e.id ?? e.Id ?? e.microsoft_mail_id ?? "")))];
+  }, [page1Data, moreEmails]);
+
+  // ---- Sync refs when page1 data arrives ----
+  useEffect(() => {
+    if (page1Data) {
+      hasMoreRef.current = page1Data.hasMore;
+      setHasMore(page1Data.hasMore);
+      pageRef.current = 2;
+    }
+  }, [page1Data]);
+
+  // ---- Reset pagination on contact change ----
+  useEffect(() => {
+    setMoreEmails([]);
+    setIsFetchingNextPage(false);
+    setFetchError(null);
+    setHasMore(true);
+    pageRef.current = 2;
+    hasMoreRef.current = true;
+    isFetchingRef.current = false;
+  }, [contactEmail, contactEmailsKey]);
+
   const selectedEmailKey = useMemo(() => {
     if (!selectedEmail) return null;
     const id = selectedEmail.id ?? selectedEmail.Id ?? selectedEmail.microsoft_mail_id ?? null;
@@ -494,13 +560,11 @@ export default function ContactEmailsCard({
     return attachmentsByEmail[selectedEmailKey] ?? null;
   }, [attachmentsByEmail, selectedEmailKey]);
 
-  // ---- fetch function ----
+  // ---- fetch function for pages 2+ ----
   const fetchPage = async (pageNum: number) => {
-    if (isFetchingRef.current || !contactEmail) return;
+    if (isFetchingRef.current || !contactEmail || pageNum < 2) return;
     isFetchingRef.current = true;
-
-    if (pageNum === 1) setIsInitialLoading(true);
-    else setIsFetchingNextPage(true);
+    setIsFetchingNextPage(true);
     setFetchError(null);
 
     try {
@@ -537,22 +601,15 @@ export default function ContactEmailsCard({
       const newHasMore =
         typeof raw.hasMore === "boolean" ? raw.hasMore : incoming.length >= 20;
 
-      setAllEmails((prev) => {
+      setMoreEmails((prev) => {
+        const allExisting = [...(page1Data?.emails || []), ...prev];
         const seenIds = new Set(
-          prev.map((e) => String(e.id ?? e.Id ?? e.microsoft_mail_id ?? ""))
+          allExisting.map((e) => String(e.id ?? e.Id ?? e.microsoft_mail_id ?? ""))
         );
         const unique = incoming.filter(
           (e) => !seenIds.has(String(e.id ?? e.Id ?? e.microsoft_mail_id ?? ""))
         );
-        const merged = [...prev, ...unique];
-        if (cacheKey) {
-          contactEmailCache.set(cacheKey, {
-            emails: merged,
-            page: pageNum + 1,
-            hasMore: newHasMore,
-          });
-        }
-        return merged;
+        return [...prev, ...unique];
       });
 
       setHasMore(newHasMore);
@@ -565,40 +622,12 @@ export default function ContactEmailsCard({
       );
     } finally {
       isFetchingRef.current = false;
-      setIsInitialLoading(false);
       setIsFetchingNextPage(false);
     }
   };
 
   // Keep ref up-to-date every render so scroll handler always calls the latest version
   fetchPageRef.current = fetchPage;
-
-  // ---- effect 1: reset state and load page 1 on contact change ----
-  useEffect(() => {
-    setAllEmails([]);
-    setIsInitialLoading(false);
-    setIsFetchingNextPage(false);
-    setFetchError(null);
-    setHasMore(true);
-    pageRef.current = 1;
-    hasMoreRef.current = true;
-    isFetchingRef.current = false;
-
-    if (!contactEmail) return;
-
-    // Restore from session cache if available
-    const cached = contactEmailCache.get(cacheKey);
-    if (cached) {
-      setAllEmails(cached.emails);
-      setHasMore(cached.hasMore);
-      hasMoreRef.current = cached.hasMore;
-      pageRef.current = cached.page;
-      return;
-    }
-
-    fetchPageRef.current(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contactEmail, contactEmailsKey]);
 
   // ---- effect 2: attach scroll listener (scroll container is always in DOM) ----
   useEffect(() => {
@@ -630,7 +659,7 @@ export default function ContactEmailsCard({
   };
 
   // ---- badge ----
-  const showBadge = !isInitialLoading && (allEmails.length > 0 || !!fetchError);
+  const showBadge = !isInitialLoading && (allEmails.length > 0 || !!hookError || !!fetchError);
   const emailCount = allEmails.length;
 
   // ---- load attachments ----
@@ -746,12 +775,12 @@ export default function ContactEmailsCard({
       )}
 
       {/* Initial error (no emails loaded yet) */}
-      {!isInitialLoading && fetchError && allEmails.length === 0 && (
-        <div className="text-xs text-red-500 py-3">{fetchError}</div>
+      {!isInitialLoading && hookError && allEmails.length === 0 && (
+        <div className="text-xs text-red-500 py-3">{hookError}</div>
       )}
 
       {/* Empty state */}
-      {!isInitialLoading && !fetchError && allEmails.length === 0 && (
+      {!isInitialLoading && !hookError && allEmails.length === 0 && (
         <div className="text-xs text-teams-foreground-muted py-3">
           {contactEmail
             ? "No emails found for this contact yet."

@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect, useRef, useCallback } from "react";
+﻿import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Calendar, Clock, Users, X } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { MeetingDetailsPopup } from "../meetings/MeetingDetailsPopup";
+import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 
 interface EventAttendee {
     id: string;
@@ -48,56 +49,112 @@ interface CompanyMeetingsTabProps {
     }) => void;
 }
 
+interface MeetingsCacheData {
+    meetings: Meeting[];
+    totalEvents: number;
+    hasMore: boolean;
+}
+
 export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: CompanyMeetingsTabProps) {
-    const [meetings, setMeetings] = useState<Meeting[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [hasMore, setHasMore] = useState(true);
-    const [totalEvents, setTotalEvents] = useState(0);
-    const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
-    const observerRef = useRef<IntersectionObserver | null>(null);
-    const loadingRef = useRef<HTMLDivElement>(null);
+    const cacheKey = domain || emailId || "";
 
-    const fetchMeetings = useCallback(async (page: number) => {
-        // Return early if neither domain nor emailId is provided
-        if (!domain && !emailId) return;
-
-        try {
-            setLoading(true);
-
-            // Determine which API endpoint to use based on available parameters
+    // Hook for page 1 with IndexedDB caching
+    const { data: page1Data, isLoading: page1Loading, error: hookError } = useContactCardData<MeetingsCacheData>({
+        contactId: cacheKey,
+        cardType: "companyMeetings",
+        enabled: !!(domain || emailId),
+        fetchFn: async (signal) => {
             let apiUrl = "";
             if (domain) {
-                apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=${page}&pageSize=10`;
+                apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=1&pageSize=10`;
             } else if (emailId) {
-                apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=${page}&pageSize=10`;
+                apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=1&pageSize=10`;
             }
 
-            const response = await fetch(
-                apiUrl,
-                {
-                    headers: {
-                        authtoken: localStorage.getItem("authToken") || "",
-                        "content-type": "application/json",
-                    },
-                }
-            );
+            const response = await fetch(apiUrl, {
+                headers: {
+                    authtoken: localStorage.getItem("authToken") || "",
+                    "content-type": "application/json",
+                },
+                signal,
+            });
 
             if (!response.ok) {
                 throw new Error(`Error fetching meetings: ${response.status}`);
             }
 
             const data: MeetingsResponse = await response.json();
+            return {
+                meetings: data.events || [],
+                totalEvents: data.totalEvents || 0,
+                hasMore: data.hasMore || false,
+            };
+        },
+    });
 
-            if (page === 1) {
-                setMeetings(data.events || []);
-            } else {
-                setMeetings((prev) => [...prev, ...(data.events || [])]);
+    // State for pages 2+
+    const [moreMeetings, setMoreMeetings] = useState<Meeting[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [hasMore, setHasMore] = useState(true);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
+    const observerRef = useRef<IntersectionObserver | null>(null);
+    const loadingRef = useRef<HTMLDivElement>(null);
+
+    const totalEvents = page1Data?.totalEvents || 0;
+
+    // Combined meetings list
+    const meetings = useMemo(() => {
+        const base = page1Data?.meetings || [];
+        if (moreMeetings.length === 0) return base;
+        return [...base, ...moreMeetings];
+    }, [page1Data, moreMeetings]);
+
+    // Sync page1Data hasMore
+    useEffect(() => {
+        if (page1Data) {
+            setHasMore(page1Data.hasMore);
+            setCurrentPage(1);
+        }
+    }, [page1Data]);
+
+    // Reset on identifier change
+    useEffect(() => {
+        setMoreMeetings([]);
+        setCurrentPage(1);
+        setHasMore(true);
+        setError(null);
+    }, [domain, emailId]);
+
+    const fetchMoreMeetings = useCallback(async () => {
+        if (!hasMore || loading || page1Loading) return;
+        if (!domain && !emailId) return;
+
+        const nextPage = currentPage + 1;
+
+        try {
+            setLoading(true);
+            let apiUrl = "";
+            if (domain) {
+                apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=${nextPage}&pageSize=10`;
+            } else if (emailId) {
+                apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=${nextPage}&pageSize=10`;
             }
 
-            setTotalEvents(data.totalEvents || 0);
+            const response = await fetch(apiUrl, {
+                headers: {
+                    authtoken: localStorage.getItem("authToken") || "",
+                    "content-type": "application/json",
+                },
+            });
+
+            if (!response.ok) throw new Error(`Error fetching meetings: ${response.status}`);
+
+            const data: MeetingsResponse = await response.json();
+            setMoreMeetings((prev) => [...prev, ...(data.events || [])]);
             setHasMore(data.hasMore || false);
+            setCurrentPage(nextPage);
             setError(null);
         } catch (err) {
             console.error("Failed to fetch meetings:", err);
@@ -105,22 +162,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
         } finally {
             setLoading(false);
         }
-    }, [domain, emailId]);
-
-    const fetchMoreMeetings = useCallback(() => {
-        if (hasMore && !loading) {
-            const nextPage = currentPage + 1;
-            setCurrentPage(nextPage);
-            fetchMeetings(nextPage);
-        }
-    }, [hasMore, loading, currentPage, fetchMeetings]);
-
-    useEffect(() => {
-        setMeetings([]);
-        setCurrentPage(1);
-        setHasMore(true);
-        fetchMeetings(1);
-    }, [domain, emailId, fetchMeetings]);
+    }, [hasMore, loading, page1Loading, currentPage, domain, emailId]);
 
     useEffect(() => {
         const options = {
@@ -131,7 +173,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
 
         const handleObserver = (entries: IntersectionObserverEntry[]) => {
             const [entry] = entries;
-            if (entry.isIntersecting && hasMore && !loading) {
+            if (entry.isIntersecting && hasMore && !loading && !page1Loading) {
                 fetchMoreMeetings();
             }
         };
@@ -147,7 +189,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
                 observerRef.current.disconnect();
             }
         };
-    }, [hasMore, loading, fetchMoreMeetings]);
+    }, [hasMore, loading, page1Loading, fetchMoreMeetings]);
 
     // Format date to display in a more readable format
     const formatDate = (dateString: string) => {
@@ -217,9 +259,9 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
-                {error ? (
-                    <div className="text-red-500 p-3 text-center">{error}</div>
-                ) : meetings.length === 0 && !loading ? (
+                {(hookError || error) ? (
+                    <div className="text-red-500 p-3 text-center">{hookError || error}</div>
+                ) : meetings.length === 0 && !loading && !page1Loading ? (
                     <div className="text-teams-foreground-muted p-3 text-center">
                         No meetings found
                     </div>
@@ -258,7 +300,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
                 )}
 
                 <div ref={loadingRef} className="h-10 flex items-center justify-center mt-4">
-                    {loading && (
+                    {(loading || page1Loading) && (
                         <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teams-primary"></div>
                     )}
                 </div>

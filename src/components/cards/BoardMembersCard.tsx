@@ -1,10 +1,11 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useState } from "react";
 import { Users, Linkedin, MoreHorizontal } from "lucide-react";
 import { GoLang_Company_Url } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import CardActions from "../ui/CardActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 
 interface BoardMember {
     id: string;
@@ -47,48 +48,34 @@ const getRoleBadgeColor = (role: string) => {
 };
 
 export const BoardMembersCard = ({ domain }: BoardMembersCardProps) => {
-    const [members, setMembers] = useState<BoardMember[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
     const [showAllDialog, setShowAllDialog] = useState(false);
     const INITIAL_DISPLAY_COUNT = 3;
 
-    useEffect(() => {
-        if (!domain) return;
+    const { data, isLoading: loading, error } = useContactCardData<BoardMember[]>({
+        contactId: domain,
+        cardType: "boardMembers",
+        enabled: !!domain,
+        fetchFn: async (signal) => {
+            const authToken = localStorage.getItem("authToken") || "";
+            if (!authToken) throw new Error("Not authenticated");
 
-        const controller = new AbortController();
-        const fetchData = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const authToken = localStorage.getItem("authToken") || "";
-                if (!authToken) throw new Error("Not authenticated");
+            const url = `${GoLang_Company_Url}/api/v1/A288CA8E?x-client=saleslife-dev&domain=${encodeURIComponent(domain)}`;
+            const res = await fetch(url, {
+                method: "GET",
+                headers: { accept: "application/json", authToken },
+                signal,
+            });
 
-                const url = `${GoLang_Company_Url}/api/v1/A288CA8E?x-client=saleslife-dev&domain=${encodeURIComponent(domain)}`;
-                const res = await fetch(url, {
-                    method: "GET",
-                    headers: { accept: "application/json", authToken },
-                    signal: controller.signal,
-                });
-
-                if (!res.ok) throw new Error(`API failed: ${res.status}`);
-                const json = await res.json();
-                if (json.success && json.data?.response) {
-                    setMembers(json.data.response);
-                } else {
-                    setMembers([]);
-                }
-            } catch (err: unknown) {
-                if (err instanceof DOMException && err.name === "AbortError") return;
-                setError(err instanceof Error ? err.message : "Failed to load data");
-            } finally {
-                setLoading(false);
+            if (!res.ok) throw new Error(`API failed: ${res.status}`);
+            const json = await res.json();
+            if (json.success && json.data?.response) {
+                return json.data.response;
             }
-        };
+            return [];
+        },
+    });
 
-        fetchData();
-        return () => controller.abort();
-    }, [domain]);
+    const members = data || [];
 
     // Card item with border
     const MemberItem = ({ member }: { member: BoardMember }) => (

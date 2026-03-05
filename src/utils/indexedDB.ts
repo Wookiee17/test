@@ -1,5 +1,5 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 7; // Increment version to trigger upgrade
+const DB_VERSION = 8; // Increment version to trigger upgrade
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
@@ -8,6 +8,7 @@ const CONTACT_LIST_CACHE_STORE = "contact_list_cache"; // New store for contact 
 const COMPANY_LIST_CACHE_STORE = "company_list_cache"; // New store for company list pagination caching
 const EMAIL_TEMPLATES_CACHE_STORE = "email_templates_cache";
 const EMAIL_TEMPLATE_TYPES_CACHE_STORE = "email_template_types_cache";
+const CONTACT_CARD_CACHE_STORE = "contact_card_cache"; // Per-card API data cache
 
 // Cache expiry duration: 1 month in milliseconds
 const CACHE_EXPIRY_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -18,6 +19,28 @@ const COMPANY_LIST_CACHE_EXPIRY = 60 * 60 * 1000; // 1 hour
 
 // Email templates cache expiry: 30 minutes
 const EMAIL_TEMPLATES_CACHE_EXPIRY = 30 * 60 * 1000; // 30 minutes
+
+// Per-card cache TTLs
+const CONTACT_CARD_CACHE_TTL: Record<string, number> = {
+  dms: 60 * 60 * 1000,                    // 1 hour
+  emails: 30 * 60 * 1000,                 // 30 minutes
+  events: 30 * 60 * 1000,                 // 30 minutes
+  icebreakers: 6 * 60 * 60 * 1000,        // 6 hours
+  conversationStarters: 6 * 60 * 60 * 1000, // 6 hours
+  pastMeetings: 30 * 60 * 1000,           // 30 minutes
+  emailPersonalization: 60 * 60 * 1000,   // 1 hour
+};
+// Per-card cache TTLs for company cards
+const COMPANY_CARD_CACHE_TTL: Record<string, number> = {
+  boardMembers: 6 * 60 * 60 * 1000,           // 6 hours
+  investors: 6 * 60 * 60 * 1000,              // 6 hours
+  companyEmails: 30 * 60 * 1000,              // 30 minutes
+  orgChart: 6 * 60 * 60 * 1000,              // 6 hours
+  companyPastMeetings: 30 * 60 * 1000,        // 30 minutes
+  companyMeetings: 30 * 60 * 1000,            // 30 minutes
+  companyInsights: 12 * 60 * 60 * 1000,       // 12 hours
+};
+const DEFAULT_CARD_CACHE_TTL = 30 * 60 * 1000; // 30 min fallback
 
 import {
   ContactApiResponse,
@@ -73,6 +96,21 @@ interface ContactCache {
 interface DBContactObject {
   id: string;
   data: Contact;
+  timestamp: number;
+}
+
+// Per-card cache data for individual card API responses
+interface ContactCardCacheData {
+  cardType: string;
+  contactId: string;
+  data: unknown;
+  timestamp: number;
+  expiryDate: number;
+}
+
+interface DBContactCardCache {
+  id: string; // composite: `${contactId}_${cardType}`
+  data: ContactCardCacheData;
   timestamp: number;
 }
 
@@ -514,6 +552,13 @@ export const initDB = (): Promise<void> => {
         store.createIndex("timestamp", "timestamp");
         store.createIndex("expiryDate", "data.expiryDate");
       }
+
+      if (!db.objectStoreNames.contains(CONTACT_CARD_CACHE_STORE)) {
+        const store = db.createObjectStore(CONTACT_CARD_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
     };
   });
 };
@@ -586,6 +631,13 @@ export const getDB = (): Promise<IDBDatabase> => {
         });
         store.createIndex("timestamp", "timestamp");
         store.createIndex("expiryDate", "data.expiryDate");
+      }
+
+      if (!db.objectStoreNames.contains(CONTACT_CARD_CACHE_STORE)) {
+        const store = db.createObjectStore(CONTACT_CARD_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
       }
     };
   });
@@ -812,11 +864,12 @@ export const clearDB = async (): Promise<void> => {
           CONTACT_LIST_CACHE_STORE,
           COMPANY_LIST_CACHE_STORE,
           EMAIL_TEMPLATES_CACHE_STORE,
-          EMAIL_TEMPLATE_TYPES_CACHE_STORE
+          EMAIL_TEMPLATE_TYPES_CACHE_STORE,
+          CONTACT_CARD_CACHE_STORE
         ],
         "readwrite"
       );
-      
+
       const contactStore = transaction.objectStore(CONTACT_STORE);
       const companyStore = transaction.objectStore(COMPANY_STORE);
       const keyPersonnelStore = transaction.objectStore(KEY_PERSONNEL_STORE);
@@ -825,6 +878,7 @@ export const clearDB = async (): Promise<void> => {
       const companyListCacheStore = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
       const emailTemplatesCacheStore = transaction.objectStore(EMAIL_TEMPLATES_CACHE_STORE);
       const emailTemplateTypesCacheStore = transaction.objectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE);
+      const contactCardCacheStore = transaction.objectStore(CONTACT_CARD_CACHE_STORE);
 
       contactStore.clear();
       companyStore.clear();
@@ -834,6 +888,7 @@ export const clearDB = async (): Promise<void> => {
       companyListCacheStore.clear();
       emailTemplatesCacheStore.clear();
       emailTemplateTypesCacheStore.clear();
+      contactCardCacheStore.clear();
 
       transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => {
@@ -1688,6 +1743,139 @@ export const clearExpiredCompanyListCache = async (): Promise<void> => {
   } catch (error) {
     console.error('Error clearing expired company list cache:', error);
     throw error;
+  }
+};
+
+// ===== CONTACT CARD CACHE FUNCTIONS =====
+
+/**
+ * Save per-card API data to IndexedDB with card-type-specific TTL
+ */
+export const saveContactCardCache = async <T = unknown>(
+  contactId: string,
+  cardType: string,
+  data: T
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const ttl = CONTACT_CARD_CACHE_TTL[cardType] || COMPANY_CARD_CACHE_TTL[cardType] || DEFAULT_CARD_CACHE_TTL;
+    const expiryDate = now + ttl;
+    const cacheId = `${contactId}_${cardType}`;
+
+    const cacheData: ContactCardCacheData = {
+      cardType,
+      contactId,
+      data,
+      timestamp: now,
+      expiryDate,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_CARD_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_CARD_CACHE_STORE);
+      const request = store.put({
+        id: cacheId,
+        data: cacheData,
+        timestamp: now,
+      });
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve();
+    });
+  } catch (error) {
+    console.error(`Error saving card cache for ${cardType}:`, error);
+  }
+};
+
+/**
+ * Get per-card cached data from IndexedDB (returns null if expired or missing)
+ */
+export const getContactCardCache = async <T = unknown>(
+  contactId: string,
+  cardType: string
+): Promise<T | null> => {
+  try {
+    const db = await getDB();
+    const cacheId = `${contactId}_${cardType}`;
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_CARD_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(CONTACT_CARD_CACHE_STORE);
+      const request = store.get(cacheId);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBContactCardCache | undefined;
+
+        if (!result) {
+          resolve(null);
+          return;
+        }
+
+        // Check if cache is still valid
+        if (!isCacheValid(result.data.timestamp, result.data.expiryDate)) {
+          // Remove expired cache
+          const deleteTransaction = db.transaction([CONTACT_CARD_CACHE_STORE], "readwrite");
+          const deleteStore = deleteTransaction.objectStore(CONTACT_CARD_CACHE_STORE);
+          deleteStore.delete(cacheId);
+          resolve(null);
+          return;
+        }
+
+        resolve(result.data.data as T);
+      };
+    });
+  } catch (error) {
+    console.error(`Error getting card cache for ${cardType}:`, error);
+    return null;
+  }
+};
+
+/**
+ * Delete per-card cache. If cardType is omitted, deletes ALL card caches for the contact.
+ */
+export const deleteContactCardCache = async (
+  contactId: string,
+  cardType?: string
+): Promise<void> => {
+  try {
+    const db = await getDB();
+
+    if (cardType) {
+      // Delete a specific card cache
+      const cacheId = `${contactId}_${cardType}`;
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction([CONTACT_CARD_CACHE_STORE], "readwrite");
+        const store = transaction.objectStore(CONTACT_CARD_CACHE_STORE);
+        const request = store.delete(cacheId);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve();
+      });
+    }
+
+    // Delete ALL card caches for this contact
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([CONTACT_CARD_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(CONTACT_CARD_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allEntries = request.result as DBContactCardCache[];
+        const prefix = `${contactId}_`;
+        allEntries.forEach((entry) => {
+          if (entry.id.startsWith(prefix)) {
+            const delTx = db.transaction([CONTACT_CARD_CACHE_STORE], "readwrite");
+            const delStore = delTx.objectStore(CONTACT_CARD_CACHE_STORE);
+            delStore.delete(entry.id);
+          }
+        });
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error(`Error deleting card cache for ${contactId}:`, error);
   }
 };
 
