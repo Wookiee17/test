@@ -1079,7 +1079,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedContactEmail(contact.email);
           setSelectedContactPhone(contact.phone);
-          fetchContactData(contact, false);
+          // Only fetch if this is a different contact than what's already loaded.
+          // Tab switches update location.pathname but keep the same contact ID,
+          // so we skip the API call to avoid re-triggering 74683A13 unnecessarily.
+          if (currentContactIdRef.current !== contact.id) {
+            fetchContactData(contact, false);
+          }
 
           // If we have a search parameter and need to show search results,
           // fetch contacts only after setting up the contact view
