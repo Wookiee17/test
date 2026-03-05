@@ -1,7 +1,8 @@
-﻿import { useEffect, useState, useMemo } from "react";
+﻿import { useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoLang_Company_Url } from "@/lib/utils";
+import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 import {
     LineChart,
     Line,
@@ -198,45 +199,31 @@ const GrowthBadge = ({ value, label }: { value: string; label: string }) => {
 };
 
 export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyInsightsTabProps) {
-    const [data, setData] = useState<CompanyInsightsData | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const { data, isLoading: loading, error } = useContactCardData<CompanyInsightsData>({
+        contactId: linkedinUrl || "",
+        cardType: "companyInsights",
+        enabled: !!linkedinUrl,
+        fetchFn: async (signal) => {
+            const authToken = localStorage.getItem("authToken") || "";
+            if (!authToken) throw new Error("Not authenticated");
 
-    useEffect(() => {
-        if (!linkedinUrl) return;
-        const controller = new AbortController();
-        const fetchData = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const authToken = localStorage.getItem("authToken") || "";
-                if (!authToken) throw new Error("Not authenticated");
+            const clientEnv = typeof window !== 'undefined'
+                ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+                    ? 'saleslife-dev'
+                    : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+                : 'saleslife';
 
-                const clientEnv = typeof window !== 'undefined'
-                    ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
-                        ? 'saleslife-dev'
-                        : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
-                    : 'saleslife';
-
-                let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(linkedinUrl)}`;
-                if (companyId) {
-                    url += `&company_id=${encodeURIComponent(companyId)}`;
-                }
-                const res = await fetch(url, { method: "GET", headers: { accept: "application/json", authToken }, signal: controller.signal });
-                if (!res.ok) throw new Error(`API failed: ${res.status}`);
-                const json = await res.json();
-                if (json.success && json.data) setData(json.data);
-                else throw new Error("Invalid response format");
-            } catch (err: unknown) {
-                if (err instanceof DOMException && err.name === "AbortError") return;
-                setError(err instanceof Error ? err.message : "Failed to load data");
-            } finally {
-                setLoading(false);
+            let url = `${GoLang_Company_Url}/api/v1/9D389C91?x-client=${clientEnv}&linkedin_url=${encodeURIComponent(linkedinUrl!)}`;
+            if (companyId) {
+                url += `&company_id=${encodeURIComponent(companyId)}`;
             }
-        };
-        fetchData();
-        return () => controller.abort();
-    }, [linkedinUrl, companyId]);
+            const res = await fetch(url, { method: "GET", headers: { accept: "application/json", authToken }, signal });
+            if (!res.ok) throw new Error(`API failed: ${res.status}`);
+            const json = await res.json();
+            if (json.success && json.data) return json.data;
+            throw new Error("Invalid response format");
+        },
+    });
 
     const getGrowthByMonths = (periods: GrowthPeriod[] | undefined, months: number) => periods?.find((p) => p.monthDifference === months);
 

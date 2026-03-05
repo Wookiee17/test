@@ -8,6 +8,7 @@ import {
   getContact,
   getContactApiCache,
   clearExpiredContactApiCache,
+  deleteContactCardCache,
 } from "@/utils/indexedDB";
 import {
   Command,
@@ -961,12 +962,11 @@ export default function ContactTabularView({
         description: "Refreshing contact data...",
         variant: "default",
       });
-      // Pass the selectedContactId to ensure the parent can find the contact
-      // even if name-based lookup fails (e.g., due to case sensitivity or stale data)
+      // Clear per-card caches so cards refetch fresh data
       if (selectedContactId) {
+        deleteContactCardCache(selectedContactId).catch(() => {});
         onRefreshContact(true, { id: selectedContactId });
       } else {
-        // Fallback to old behavior if no ID available
         onRefreshContact(true);
       }
     }
@@ -1244,6 +1244,9 @@ export default function ContactTabularView({
 
       // Close the edit popup
       handleCloseEditContact();
+
+      // Clear per-card caches so cards refetch fresh data after edit
+      deleteContactCardCache(selectedContactId).catch(() => {});
 
       // Try to parse the response as JSON, but don't fail if it's empty or not JSON
       let updatedContactData = null;
@@ -2109,7 +2112,11 @@ export default function ContactTabularView({
   // Check if cards should show skeletons (loading but want to show tab structure)
   // isNewContactLoading is a data-driven flag that stays true until contactData?.data
   // actually arrives, regardless of Dashboard's shared loading state timing issues.
-  const shouldShowSkeletons = (isNewContactLoading || loading || externalLoading || isEnrichmentLoading || waitForEnrichmentApi || isWaitingForEnrichmentData) && !isSubmittingEdit && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence";
+  // IMPORTANT: Once contactData?.data is available (74683A13 responded), do NOT show
+  // full-page skeletons. Individual card functions already handle per-card skeleton
+  // loading for 391ECA2F-dependent cards (personality, communication, etc.).
+  const hasContactData = !!contactData?.data;
+  const shouldShowSkeletons = (isNewContactLoading || loading || externalLoading) && !hasContactData && !isSubmittingEdit && !apisHaveFailed && !showOnlyPersonalIntelligence && activeTab !== "prospecting intelligence";
 
   // Show skeleton immediately when navigating to a new contact from any path
   // (e.g. org chart, ELT, deal contacts). isNewContactLoading stays true until
@@ -2317,14 +2324,14 @@ export default function ContactTabularView({
                       : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                     }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
+                ${(loading || externalLoading || isSubmittingEdit) && !hasContactData ? 'opacity-50 cursor-not-allowed' : ''}
               `}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     handleTabChange(tabName);
                   }}
-                  disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
+                  disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
                 >
                   <span
                     className={`
@@ -2875,14 +2882,14 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
               focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-              ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
+              ${(loading || externalLoading || isSubmittingEdit) && !hasContactData ? 'opacity-50 cursor-not-allowed' : ''}
             `}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   handleTabChange(tabName);
                 }}
-                disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
+                disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
               >
                 {/* Tab text with scale animation on active */}
                 <span

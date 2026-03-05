@@ -1,69 +1,38 @@
-﻿import React from "react";
+import React from "react";
 import { MessageSquare } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
 import { Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
+import { useContactCardData } from "../hooks/useContactCardData";
 
 type Props = {
   contactId: string;
 };
 
 export default function ContactConversationStartersCard({ contactId }: Props) {
-  const [summary, setSummary] = useState<string[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Prevent duplicate fetching for the same contact
-  const lastFetchedContactRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const fetchConversationStarters = async () => {
-      if (!contactId) return;
-      if (lastFetchedContactRef.current === contactId) return;
-
-      lastFetchedContactRef.current = contactId;
-      setLoading(true);
-      setError(null);
-      try {
-        const authToken = localStorage.getItem("authToken") || "";
-        const url = `${Person_enrichment_GoLang_API_BASE_URL}/773F2795?contact_id=${encodeURIComponent(
-          contactId
-        )}&x-client=saleslife`;
-        const resp = await fetch(url, {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken,
-          },
-        });
-
-        if (!active) return;
-
-        if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error(text || `Request failed: ${resp.status}`);
-        }
-        const json = await resp.json();
-        const list: string[] = json?.data?.summary || [];
-        setSummary(Array.isArray(list) ? list : []);
-      } catch (e: unknown) {
-        if (!active) return;
-        const message = e instanceof Error ? e.message : "Failed to load conversation starters";
-        setError(message);
-        setSummary([]);
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+  const { data: summary, isLoading: loading, error } = useContactCardData<string[]>({
+    contactId,
+    cardType: "conversationStarters",
+    enabled: !!contactId,
+    fetchFn: async (signal) => {
+      const authToken = localStorage.getItem("authToken") || "";
+      const url = `${Person_enrichment_GoLang_API_BASE_URL}/773F2795?contact_id=${encodeURIComponent(
+        contactId
+      )}&x-client=saleslife`;
+      const resp = await fetch(url, {
+        method: "GET",
+        headers: { accept: "application/json", authToken },
+        signal,
+      });
+      if (!resp.ok) {
+        const text = await resp.text();
+        throw new Error(text || `Request failed: ${resp.status}`);
       }
-    };
+      const json = await resp.json();
+      const list: string[] = json?.data?.summary || [];
+      return Array.isArray(list) ? list : [];
+    },
+  });
 
-    fetchConversationStarters();
-
-    return () => {
-      active = false;
-    };
-  }, [contactId]);
+  const items = summary || [];
 
   if (!contactId) return null;
   if (error) return null; // Do not show any message if API failed
@@ -91,11 +60,11 @@ export default function ContactConversationStartersCard({ contactId }: Props) {
         <h3 className="text-xs font-semibold">Conversation starters</h3>
       </div>
 
-      {summary.length === 0 ? (
+      {items.length === 0 ? (
         <div className="text-xs text-muted-foreground">No conversation starters available.</div>
       ) : (
         <ul className="list-disc pl-5 space-y-2">
-          {summary.map((item, idx) => (
+          {items.map((item, idx) => (
             <li key={idx} className="text-xs text-teams-foreground">
               {item}
             </li>
@@ -105,4 +74,3 @@ export default function ContactConversationStartersCard({ contactId }: Props) {
     </div>
   );
 }
-

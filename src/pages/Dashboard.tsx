@@ -43,6 +43,7 @@ import {
   getAllContactObjects,
   YahooFinanceStockData,
   YahooFinanceNewsData,
+  deleteContactCardCache,
 } from "@/utils/indexedDB";
 import DashboardView from "@/components/dashboard/DashboardView";
 import Sidebar from "@/components/Sidebar";
@@ -1078,7 +1079,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedContactEmail(contact.email);
           setSelectedContactPhone(contact.phone);
-          fetchContactData(contact, options?.refreshData ?? false);
+          // Only fetch if this is a different contact than what's already loaded.
+          // Tab switches update location.pathname but keep the same contact ID,
+          // so we skip the API call to avoid re-triggering 74683A13 unnecessarily.
+          if (currentContactIdRef.current !== contact.id) {
+            fetchContactData(contact, false);
+          }
 
           // If we have a search parameter and need to show search results,
           // fetch contacts only after setting up the contact view
@@ -4005,6 +4011,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const controller = new AbortController();
     pendingCompanyFetchRef.current = controller;
     const signal = controller.signal;
+
+    // Clear per-card cache when force-refreshing or switching to a new company
+    if (forceRefresh || isNewCompany) {
+      deleteContactCardCache(website).catch(() => {});
+    }
 
     // Set loading states
     setLoading(true);

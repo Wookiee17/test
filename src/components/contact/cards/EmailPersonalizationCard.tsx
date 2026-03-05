@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from "react";
 import { Loader2, Mail, Copy, Check } from "lucide-react";
+import { useContactCardData } from "../hooks/useContactCardData";
 import {
   Select,
   SelectContent,
@@ -41,60 +42,46 @@ interface EmailPersonalizationCardProps {
 export default function EmailPersonalizationCard({
   contactId,
 }: EmailPersonalizationCardProps) {
-  const [emailTypes, setEmailTypes] = useState<EmailType[]>([]);
+  // Cache email types metadata (global, not per-contact)
+  const { data: cachedEmailTypes, isLoading: loadingTypes, error: typesError } = useContactCardData<EmailType[]>({
+    contactId: "global",
+    cardType: "emailPersonalization",
+    enabled: true,
+    fetchFn: async (signal) => {
+      const response = await fetch(`${API_BASE_URL}/B681F284`, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        signal,
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch email types: ${response.status}`);
+      }
+      const data = (await response.json()) as unknown;
+      if (!data || typeof data !== "object") return [];
+      const model = data as { EmailTypes?: unknown; emailTypes?: unknown };
+      const list =
+        (Array.isArray(model.EmailTypes) && model.EmailTypes) ||
+        (Array.isArray(model.emailTypes) && model.emailTypes) ||
+        [];
+      return list as EmailType[];
+    },
+  });
+  const emailTypes = cachedEmailTypes || [];
+
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [selectedEmailType, setSelectedEmailType] = useState<string | null>(
     null
   );
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [emailContent, setEmailContent] = useState<EmailContent | null>(null);
-  const [loadingTypes, setLoadingTypes] = useState(false);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [loadingContent, setLoadingContent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedSubject, setCopiedSubject] = useState(false);
   const [copiedBody, setCopiedBody] = useState(false);
-
-  // Fetch email types
-  useEffect(() => {
-    const fetchEmailTypes = async () => {
-      setLoadingTypes(true);
-      setError(null);
-      try {
-        const response = await fetch(`${API_BASE_URL}/B681F284`, {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch email types: ${response.status}`);
-        }
-
-        const data = (await response.json()) as unknown;
-        if (!data || typeof data !== "object") {
-          setEmailTypes([]);
-          return;
-        }
-
-        const model = data as { EmailTypes?: unknown; emailTypes?: unknown };
-        const list =
-          (Array.isArray(model.EmailTypes) && model.EmailTypes) ||
-          (Array.isArray(model.emailTypes) && model.emailTypes) ||
-          [];
-        setEmailTypes(list as EmailType[]);
-      } catch (err) {
-        console.error("Error fetching email types:", err);
-        setError("Failed to load email types. Please try again later.");
-      } finally {
-        setLoadingTypes(false);
-      }
-    };
-
-    fetchEmailTypes();
-  }, []);
 
   // Fetch templates when email type is selected
   useEffect(() => {
@@ -248,7 +235,7 @@ export default function EmailPersonalizationCard({
         Email Personalization
       </h2>
 
-      {error && <div className="text-red-500 text-sm mb-3">{error}</div>}
+      {(typesError || error) && <div className="text-red-500 text-sm mb-3">{typesError || error}</div>}
 
       <div className="space-y-4">
         <div>
