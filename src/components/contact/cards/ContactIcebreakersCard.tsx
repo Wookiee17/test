@@ -16,7 +16,6 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
   const { data: conversationStarters, isLoading: loadingCS, error: errorCS } = useContactCardData<string[]>({
     contactId,
     cardType: "icebreakers",
-    cardLabel: "Icebreakers",
     enabled: !!contactId,
     fetchFn: async (signal) => {
       const authToken = localStorage.getItem("authToken") || "";

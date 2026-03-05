@@ -188,7 +188,6 @@ export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
   const { data: page1Data, isLoading: isInitialLoading, error: hookError } = useContactCardData<EmailsCacheData>({
     contactId: domain || "",
     cardType: "companyEmails",
-    cardLabel: "Company Emails",
     enabled: !!domain,
     fetchFn: async (signal) => {
       const url = `${API_BASE_URL}/C0A9B1D2?domain=${encodeURIComponent(domain!)}&page=1&pageSize=20`;

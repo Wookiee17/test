@@ -42,7 +42,6 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
   const { data: hookPositions, isLoading: loading, error } = useContactCardData<OrgChartPosition[]>({
     contactId: domain || "",
     cardType: "orgChart",
-    cardLabel: "Org Chart",
     enabled: !!domain,
     fetchFn: async (signal) => {
       const clientEnv = typeof window !== 'undefined' ?

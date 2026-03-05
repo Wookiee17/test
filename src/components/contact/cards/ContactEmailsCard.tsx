@@ -481,7 +481,6 @@ export default function ContactEmailsCard({
   const { data: page1Data, isLoading: isInitialLoading, error: hookError } = useContactCardData<EmailsCacheData>({
     contactId: cacheKey,
     cardType: "emails",
-    cardLabel: "Emails",
     enabled: !!contactEmail,
     fetchFn: async (signal) => {
       const additional = (contactEmails ?? [])

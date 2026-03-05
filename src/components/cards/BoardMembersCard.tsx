@@ -54,7 +54,6 @@ export const BoardMembersCard = ({ domain }: BoardMembersCardProps) => {
     const { data, isLoading: loading, error } = useContactCardData<BoardMember[]>({
         contactId: domain,
         cardType: "boardMembers",
-        cardLabel: "Board Members",
         enabled: !!domain,
         fetchFn: async (signal) => {
             const authToken = localStorage.getItem("authToken") || "";

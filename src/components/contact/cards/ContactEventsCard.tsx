@@ -45,7 +45,6 @@ const ContactEventsCard: React.FC<ContactEventsCardProps> = ({ email }) => {
   const { data, isLoading: loading, error } = useContactCardData<EventsCacheData>({
     contactId: email,
     cardType: "events",
-    cardLabel: "Events",
     enabled: !!email,
     fetchFn: async (signal) => {
       const authToken = localStorage.getItem("authToken") || "";

@@ -63,7 +63,6 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
     contactId: domain || "",
     cardType: "companyPastMeetings",
-    cardLabel: "Past Meetings",
     enabled: !!domain,
     fetchFn: async (signal) => {
       const apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=1&pageSize=3`;

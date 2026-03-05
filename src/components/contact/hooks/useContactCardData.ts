@@ -5,12 +5,21 @@ import {
 } from "@/utils/indexedDB";
 import { toast } from "@/components/ui/use-toast";
 
+// Module-level debounce: coalesce multiple card refreshes into one toast
+let refreshToastTimer: ReturnType<typeof setTimeout> | null = null;
+function notifyRefreshComplete() {
+  if (refreshToastTimer) clearTimeout(refreshToastTimer);
+  refreshToastTimer = setTimeout(() => {
+    toast({ description: "Prospecting updated" });
+    refreshToastTimer = null;
+  }, 800);
+}
+
 interface UseContactCardDataOptions<T> {
   contactId: string;
   cardType: string;
   fetchFn: (signal: AbortSignal) => Promise<T>;
   enabled?: boolean;
-  cardLabel?: string;
   onSuccess?: (data: T) => void;
   onError?: (error: Error) => void;
 }
@@ -29,7 +38,6 @@ export function useContactCardData<T>({
   cardType,
   fetchFn,
   enabled = true,
-  cardLabel,
   onSuccess,
   onError,
 }: UseContactCardDataOptions<T>): UseContactCardDataReturn<T> {
@@ -44,14 +52,12 @@ export function useContactCardData<T>({
   const onSuccessRef = useRef(onSuccess);
   const onErrorRef = useRef(onError);
   const fetchFnRef = useRef(fetchFn);
-  const cardLabelRef = useRef(cardLabel);
   const servedCacheRef = useRef(false);
 
   // Keep refs updated
   onSuccessRef.current = onSuccess;
   onErrorRef.current = onError;
   fetchFnRef.current = fetchFn;
-  cardLabelRef.current = cardLabel;
 
   const fetchData = useCallback(
     async (forContactId: string, forceRefresh = false) => {
@@ -99,8 +105,8 @@ export function useContactCardData<T>({
         onSuccessRef.current?.(freshData);
 
         // Notify user when background refresh brings new data
-        if (servedCacheRef.current && cardLabelRef.current) {
-          toast({ description: `${cardLabelRef.current} updated` });
+        if (servedCacheRef.current) {
+          notifyRefreshComplete();
         }
         servedCacheRef.current = false;
 

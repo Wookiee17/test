@@ -11,7 +11,6 @@ export default function ContactConversationStartersCard({ contactId }: Props) {
   const { data: summary, isLoading: loading, error } = useContactCardData<string[]>({
     contactId,
     cardType: "conversationStarters",
-    cardLabel: "Conversation Starters",
     enabled: !!contactId,
     fetchFn: async (signal) => {
       const authToken = localStorage.getItem("authToken") || "";

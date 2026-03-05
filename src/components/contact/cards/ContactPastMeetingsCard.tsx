@@ -54,7 +54,6 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
     contactId: emailId,
     cardType: "pastMeetings",
-    cardLabel: "Past Meetings",
     enabled: !!emailId,
     fetchFn: async (signal) => {
       const apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=1&pageSize=3`;

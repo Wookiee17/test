@@ -202,7 +202,6 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
     const { data, isLoading: loading, error } = useContactCardData<CompanyInsightsData>({
         contactId: linkedinUrl || "",
         cardType: "companyInsights",
-        cardLabel: "Company Insights",
         enabled: !!linkedinUrl,
         fetchFn: async (signal) => {
             const authToken = localStorage.getItem("authToken") || "";
