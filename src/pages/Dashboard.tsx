@@ -1079,7 +1079,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedContact(contact.firstName + " " + contact.lastName);
           setSelectedContactEmail(contact.email);
           setSelectedContactPhone(contact.phone);
-          fetchContactData(contact, false);
+          fetchContactData(contact, options?.refreshData ?? false);
 
           // If we have a search parameter and need to show search results,
           // fetch contacts only after setting up the contact view
