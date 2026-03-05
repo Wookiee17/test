@@ -30,6 +30,16 @@ const CONTACT_CARD_CACHE_TTL: Record<string, number> = {
   pastMeetings: 30 * 60 * 1000,           // 30 minutes
   emailPersonalization: 60 * 60 * 1000,   // 1 hour
 };
+// Per-card cache TTLs for company cards
+const COMPANY_CARD_CACHE_TTL: Record<string, number> = {
+  boardMembers: 6 * 60 * 60 * 1000,           // 6 hours
+  investors: 6 * 60 * 60 * 1000,              // 6 hours
+  companyEmails: 30 * 60 * 1000,              // 30 minutes
+  orgChart: 6 * 60 * 60 * 1000,              // 6 hours
+  companyPastMeetings: 30 * 60 * 1000,        // 30 minutes
+  companyMeetings: 30 * 60 * 1000,            // 30 minutes
+  companyInsights: 12 * 60 * 60 * 1000,       // 12 hours
+};
 const DEFAULT_CARD_CACHE_TTL = 30 * 60 * 1000; // 30 min fallback
 
 import {
@@ -1749,7 +1759,7 @@ export const saveContactCardCache = async <T = unknown>(
   try {
     const db = await getDB();
     const now = Date.now();
-    const ttl = CONTACT_CARD_CACHE_TTL[cardType] || DEFAULT_CARD_CACHE_TTL;
+    const ttl = CONTACT_CARD_CACHE_TTL[cardType] || COMPANY_CARD_CACHE_TTL[cardType] || DEFAULT_CARD_CACHE_TTL;
     const expiryDate = now + ttl;
     const cacheId = `${contactId}_${cardType}`;
 

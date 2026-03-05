@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { Mail, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
+import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 
 interface CompanyEmailsCardProps {
   domain?: string;
@@ -170,22 +171,46 @@ function getEmailProviderIconUrl(email: RawEmail): string | null {
   return `https://wcst01.blob.core.windows.net/provider/${providerId}.png`;
 }
 
-// ---- session cache (persists across React remounts within the same browser tab) ----
-type CacheEntry = { emails: RawEmail[]; page: number; hasMore: boolean };
-const companyEmailCache = new Map<string, CacheEntry>();
+interface EmailsCacheData {
+  emails: RawEmail[];
+  hasMore: boolean;
+}
 
 export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
   // ---- refs (avoid stale closures in the scroll handler) ----
-  const pageRef = useRef(1);
+  const pageRef = useRef(2);
   const hasMoreRef = useRef(true);
   const isFetchingRef = useRef(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  // Always points to the latest fetchPage so the scroll handler never captures a stale version
   const fetchPageRef = useRef<(pageNum: number) => void>(() => {});
 
-  // ---- pagination state (drives rendering) ----
-  const [allEmails, setAllEmails] = useState<RawEmail[]>([]);
-  const [isInitialLoading, setIsInitialLoading] = useState(false);
+  // ---- Hook for page 1 with IndexedDB caching ----
+  const { data: page1Data, isLoading: isInitialLoading, error: hookError } = useContactCardData<EmailsCacheData>({
+    contactId: domain || "",
+    cardType: "companyEmails",
+    enabled: !!domain,
+    fetchFn: async (signal) => {
+      const url = `${API_BASE_URL}/C0A9B1D2?domain=${encodeURIComponent(domain!)}&page=1&pageSize=20`;
+      const resp = await fetch(url, {
+        method: "GET",
+        headers: {
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+        signal,
+      });
+      if (!resp.ok) throw new Error(`Failed to fetch emails: ${resp.status}`);
+      const raw = await resp.json();
+      const incoming: RawEmail[] = Array.isArray(raw.emails)
+        ? (raw.emails as RawEmail[])
+        : normalizeEmailResponse(raw);
+      const newHasMore = typeof raw.hasMore === "boolean" ? raw.hasMore : incoming.length >= 20;
+      return { emails: incoming, hasMore: newHasMore };
+    },
+  });
+
+  // ---- State for pages 2+ ----
+  const [moreEmails, setMoreEmails] = useState<RawEmail[]>([]);
   const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -195,20 +220,52 @@ export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
     Record<string, { loading: boolean; error: string | null; items: unknown[] | null }>
   >({});
 
-  // ---- fetch function ----
-  const fetchPage = async (pageNum: number) => {
-    if (isFetchingRef.current || !domain) return;
-    isFetchingRef.current = true;
+  // Sync when page1Data arrives
+  useEffect(() => {
+    if (page1Data) {
+      hasMoreRef.current = page1Data.hasMore;
+      setHasMore(page1Data.hasMore);
+      pageRef.current = 2;
+    }
+  }, [page1Data]);
 
-    if (pageNum === 1) setIsInitialLoading(true);
-    else setIsFetchingNextPage(true);
+  // Reset on domain change
+  useEffect(() => {
+    setMoreEmails([]);
+    setFetchError(null);
+    setHasMore(true);
+    pageRef.current = 2;
+    hasMoreRef.current = true;
+    isFetchingRef.current = false;
+  }, [domain]);
+
+  // Combined email list
+  const allEmails = useMemo(() => {
+    const base = page1Data?.emails || [];
+    if (moreEmails.length === 0) return base;
+    const seenIds = new Set(
+      base.map((e) => {
+        const rec = asRecord(e);
+        return toStringOrEmpty(rec.id) || toStringOrEmpty(rec.microsoft_mail_id);
+      })
+    );
+    const unique = moreEmails.filter((e) => {
+      const rec = asRecord(e);
+      const id = toStringOrEmpty(rec.id) || toStringOrEmpty(rec.microsoft_mail_id);
+      return !seenIds.has(id);
+    });
+    return [...base, ...unique];
+  }, [page1Data, moreEmails]);
+
+  // ---- fetch function (pages 2+) ----
+  const fetchPage = async (pageNum: number) => {
+    if (isFetchingRef.current || !domain || pageNum < 2) return;
+    isFetchingRef.current = true;
+    setIsFetchingNextPage(true);
     setFetchError(null);
 
     try {
-      const url = `${API_BASE_URL}/C0A9B1D2?domain=${encodeURIComponent(
-        domain
-      )}&page=${pageNum}&pageSize=20`;
-
+      const url = `${API_BASE_URL}/C0A9B1D2?domain=${encodeURIComponent(domain)}&page=${pageNum}&pageSize=20`;
       const resp = await fetch(url, {
         method: "GET",
         headers: {
@@ -216,83 +273,28 @@ export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
           "Content-Type": "application/json",
         },
       });
-
       if (!resp.ok) throw new Error(`Failed to fetch emails: ${resp.status}`);
 
       const raw = await resp.json();
       const incoming: RawEmail[] = Array.isArray(raw.emails)
         ? (raw.emails as RawEmail[])
         : normalizeEmailResponse(raw);
-      const newHasMore =
-        typeof raw.hasMore === "boolean" ? raw.hasMore : incoming.length >= 20;
+      const newHasMore = typeof raw.hasMore === "boolean" ? raw.hasMore : incoming.length >= 20;
 
-      setAllEmails((prev) => {
-        const seenIds = new Set(
-          prev.map((e) => {
-            const rec = asRecord(e);
-            return toStringOrEmpty(rec.id) || toStringOrEmpty(rec.microsoft_mail_id);
-          })
-        );
-        const unique = incoming.filter((e) => {
-          const rec = asRecord(e);
-          const id = toStringOrEmpty(rec.id) || toStringOrEmpty(rec.microsoft_mail_id);
-          return !seenIds.has(id);
-        });
-        const merged = [...prev, ...unique];
-        if (domain) {
-          companyEmailCache.set(domain, {
-            emails: merged,
-            page: pageNum + 1,
-            hasMore: newHasMore,
-          });
-        }
-        return merged;
-      });
-
+      setMoreEmails((prev) => [...prev, ...incoming]);
       setHasMore(newHasMore);
       hasMoreRef.current = newHasMore;
       pageRef.current = pageNum + 1;
     } catch (e) {
       console.error("Error fetching company emails:", e);
-      setFetchError(
-        e instanceof Error ? e.message : "Failed to load emails. Please try again."
-      );
+      setFetchError(e instanceof Error ? e.message : "Failed to load emails. Please try again.");
     } finally {
       isFetchingRef.current = false;
-      setIsInitialLoading(false);
       setIsFetchingNextPage(false);
     }
   };
 
-  // Keep ref up-to-date every render so scroll handler always calls the latest version
   fetchPageRef.current = fetchPage;
-
-  // ---- effect 1: reset state and load page 1 on domain change ----
-  useEffect(() => {
-    setAllEmails([]);
-    setIsInitialLoading(false);
-    setIsFetchingNextPage(false);
-    setFetchError(null);
-    setHasMore(true);
-    pageRef.current = 1;
-    hasMoreRef.current = true;
-    isFetchingRef.current = false;
-
-    if (!domain) return;
-
-    // Restore from session cache if available
-    const cached = companyEmailCache.get(domain);
-    if (cached) {
-      setAllEmails(cached.emails);
-      setHasMore(cached.hasMore);
-      hasMoreRef.current = cached.hasMore;
-      pageRef.current = cached.page;
-      return;
-    }
-
-    fetchPageRef.current(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [domain]);
 
   // ---- effect 2: attach scroll listener (scroll container is always in DOM) ----
   useEffect(() => {
@@ -420,12 +422,12 @@ export default function CompanyEmailsCard({ domain }: CompanyEmailsCardProps) {
       )}
 
       {/* Initial error (no emails loaded yet) */}
-      {!isInitialLoading && fetchError && allEmails.length === 0 && (
-        <div className="text-xs text-red-500 py-3">{fetchError}</div>
+      {!isInitialLoading && (hookError || fetchError) && allEmails.length === 0 && (
+        <div className="text-xs text-red-500 py-3">{hookError || fetchError}</div>
       )}
 
       {/* Empty state */}
-      {!isInitialLoading && !fetchError && allEmails.length === 0 && (
+      {!isInitialLoading && !hookError && !fetchError && allEmails.length === 0 && (
         <div className="text-xs text-teams-foreground-muted py-3">
           {domain ? "No emails found for this company yet." : "No company domain available."}
         </div>
