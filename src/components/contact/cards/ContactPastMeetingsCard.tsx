@@ -1,9 +1,10 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+﻿import React, { useState } from "react";
 import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../../modals/MeetingsModal";
 import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import CardActions from "@/components/ui/CardActions";
+import { useContactCardData } from "../hooks/useContactCardData";
 
 interface EventAttendee {
   id: string;
@@ -40,105 +41,44 @@ interface ContactPastMeetingsCardProps {
   emailId: string;
 }
 
-// Session cache for avoiding duplicate fetches during component remounts
-type MeetingsCacheEntry = {
+interface PastMeetingsCacheData {
   meetings: Meeting[];
   totalEvents: number;
   hasMore: boolean;
-  timestamp: number;
-};
-const pastMeetingsCache = new Map<string, MeetingsCacheEntry>();
+}
 
 export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetingsCardProps) {
-  const [meetings, setMeetings] = useState<Meeting[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [totalEvents, setTotalEvents] = useState<number>(0);
-  const [hasMore, setHasMore] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
-  // Prevent duplicate fetching for the same email
-  const isFetchingRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    let active = true;
-
-    const fetchPastMeetings = async () => {
-      if (!emailId || isFetchingRef.current) {
-        if (!emailId) setLoading(false);
-        return;
+  const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
+    contactId: emailId,
+    cardType: "pastMeetings",
+    enabled: !!emailId,
+    fetchFn: async (signal) => {
+      const apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=1&pageSize=3`;
+      const response = await fetch(apiUrl, {
+        headers: {
+          authtoken: localStorage.getItem("authToken") || "",
+          "content-type": "application/json",
+        },
+        signal,
+      });
+      if (!response.ok) {
+        throw new Error(`Error fetching past meetings: ${response.status}`);
       }
+      const respData: MeetingsResponse = await response.json();
+      return {
+        meetings: respData.events || [],
+        totalEvents: respData.totalEvents || 0,
+        hasMore: respData.hasMore || false,
+      };
+    },
+  });
 
-      // Check cache first (valid for 5 minutes)
-      const cacheKey = emailId;
-      const cached = pastMeetingsCache.get(cacheKey);
-      if (cached && Date.now() - cached.timestamp < 5 * 60 * 1000) {
-        setMeetings(cached.meetings);
-        setTotalEvents(cached.totalEvents);
-        setHasMore(cached.hasMore);
-        setLoading(false);
-        setError(null);
-        return;
-      }
-
-      isFetchingRef.current = true;
-      try {
-        setLoading(true);
-        const apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=1&pageSize=3`;
-
-        const response = await fetch(
-          apiUrl,
-          {
-            headers: {
-              authtoken: localStorage.getItem("authToken") || "",
-              "content-type": "application/json",
-            },
-          }
-        );
-
-        if (!active) return;
-
-        if (!response.ok) {
-          throw new Error(`Error fetching past meetings: ${response.status}`);
-        }
-
-        const data: MeetingsResponse = await response.json();
-
-        const fetchedMeetings = data.events || [];
-        const fetchedTotalEvents = data.totalEvents || 0;
-        const fetchedHasMore = data.hasMore || false;
-
-        setMeetings(fetchedMeetings);
-        setTotalEvents(fetchedTotalEvents);
-        setHasMore(fetchedHasMore);
-        setError(null);
-
-        // Update cache
-        pastMeetingsCache.set(cacheKey, {
-          meetings: fetchedMeetings,
-          totalEvents: fetchedTotalEvents,
-          hasMore: fetchedHasMore,
-          timestamp: Date.now()
-        });
-      } catch (err) {
-        if (!active) return;
-        console.error("Failed to fetch past meetings:", err);
-        // setError("Failed to load past meetings");
-      } finally {
-        if (active) {
-          setLoading(false);
-          isFetchingRef.current = false;
-        }
-      }
-    };
-
-    fetchPastMeetings();
-
-    return () => {
-      active = false;
-    };
-  }, [emailId]);
+  const meetings = data?.meetings || [];
+  const totalEvents = data?.totalEvents || 0;
+  const hasMore = data?.hasMore || false;
 
   // Format date to display in a more readable format
   const formatDate = (dateString: string) => {

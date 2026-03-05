@@ -1,9 +1,10 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import React, { useState } from "react";
 import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../modals/MeetingsModal";
 import { MeetingDetailsPopup } from "../meetings/MeetingDetailsPopup";
 import CardActions from "../ui/CardActions";
+import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 
 interface EventAttendee {
   id: string;
@@ -49,55 +50,46 @@ interface PastMeetingsCardProps {
   }) => void;
 }
 
+interface PastMeetingsCacheData {
+  meetings: Meeting[];
+  totalEvents: number;
+  hasMore: boolean;
+}
+
 export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: PastMeetingsCardProps) {
-  const [meetings, setMeetings] = useState<Meeting[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [totalEvents, setTotalEvents] = useState<number>(0);
-  const [hasMore, setHasMore] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
-  useEffect(() => {
-    const fetchPastMeetings = async () => {
-      if (!domain) {
-        setLoading(false);
-        return;
+  const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
+    contactId: domain || "",
+    cardType: "companyPastMeetings",
+    enabled: !!domain,
+    fetchFn: async (signal) => {
+      const apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=1&pageSize=3`;
+      const response = await fetch(apiUrl, {
+        headers: {
+          authtoken: localStorage.getItem("authToken") || "",
+          "content-type": "application/json",
+        },
+        signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error fetching past meetings: ${response.status}`);
       }
 
-      try {
-        setLoading(true);
-        const apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=1&pageSize=3`;
+      const respData: MeetingsResponse = await response.json();
+      return {
+        meetings: respData.events || [],
+        totalEvents: respData.totalEvents || 0,
+        hasMore: respData.hasMore || false,
+      };
+    },
+  });
 
-        const response = await fetch(
-          apiUrl,
-          {
-            headers: {
-              authtoken: localStorage.getItem("authToken") || "",
-              "content-type": "application/json",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(`Error fetching past meetings: ${response.status}`);
-        }
-
-        const data: MeetingsResponse = await response.json();
-        setMeetings(data.events || []);
-        setTotalEvents(data.totalEvents || 0);
-        setHasMore(data.hasMore || false);
-        setError(null);
-      } catch (err) {
-        console.error("Failed to fetch past meetings:", err);
-        // setError("Failed to load past meetings");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchPastMeetings();
-  }, [domain]);
+  const meetings = data?.meetings || [];
+  const totalEvents = data?.totalEvents || 0;
+  const hasMore = data?.hasMore || false;
 
   // Format date to display in a more readable format
   const formatDate = (dateString: string) => {

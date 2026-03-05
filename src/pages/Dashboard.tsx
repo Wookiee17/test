@@ -43,6 +43,7 @@ import {
   getAllContactObjects,
   YahooFinanceStockData,
   YahooFinanceNewsData,
+  deleteContactCardCache,
 } from "@/utils/indexedDB";
 import DashboardView from "@/components/dashboard/DashboardView";
 import Sidebar from "@/components/Sidebar";
@@ -4005,6 +4006,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const controller = new AbortController();
     pendingCompanyFetchRef.current = controller;
     const signal = controller.signal;
+
+    // Clear per-card cache when force-refreshing or switching to a new company
+    if (forceRefresh || isNewCompany) {
+      deleteContactCardCache(website).catch(() => {});
+    }
 
     // Set loading states
     setLoading(true);

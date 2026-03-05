@@ -1,7 +1,8 @@
-﻿import React, { useEffect, useState } from "react";
+﻿import React, { useState } from "react";
 import { Calendar, Clock } from "lucide-react";
 import { GoLang_API_BASE_URL } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
+import { useContactCardData } from "../hooks/useContactCardData";
 
 interface ContactEvent {
   id?: string;
@@ -33,61 +34,43 @@ interface ContactEventsCardProps {
   email: string;
 }
 
+interface EventsCacheData {
+  events: ContactEvent[];
+  totalCount: number;
+}
+
 const ContactEventsCard: React.FC<ContactEventsCardProps> = ({ email }) => {
-  const [events, setEvents] = useState<ContactEvent[]>([]);
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState<number>(0);
 
-  useEffect(() => {
-    const fetchEvents = async () => {
-      if (!email) {
-        setLoading(false);
-        return;
+  const { data, isLoading: loading, error } = useContactCardData<EventsCacheData>({
+    contactId: email,
+    cardType: "events",
+    enabled: !!email,
+    fetchFn: async (signal) => {
+      const authToken = localStorage.getItem("authToken") || "";
+      const url = `${GoLang_API_BASE_URL}/44F2B16A?x-client=saleslife&email=${encodeURIComponent(
+        email
+      )}`;
+      const response = await fetch(url, {
+        method: "GET",
+        headers: { accept: "application/json", authToken },
+        signal,
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch events: ${response.status}`);
       }
+      const json: EventsResponse = await response.json();
+      const eventsData = json?.data?.events || [];
+      const count =
+        typeof json?.data?.count === "number"
+          ? json.data.count
+          : eventsData.length;
+      return { events: eventsData, totalCount: count };
+    },
+  });
 
-      try {
-        setLoading(true);
-        setError(null);
-
-        const authToken = localStorage.getItem("authToken") || "";
-        const url = `${GoLang_API_BASE_URL}/44F2B16A?x-client=saleslife&email=${encodeURIComponent(
-          email
-        )}`;
-
-        const response = await fetch(url, {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch events: ${response.status}`);
-        }
-
-        const json: EventsResponse = await response.json();
-        const eventsData = json?.data?.events || [];
-        const count =
-          typeof json?.data?.count === "number"
-            ? json.data.count
-            : eventsData.length;
-
-        setEvents(eventsData);
-        setTotalCount(count);
-        setPageIndex(0);
-      } catch (err) {
-        console.error("Error fetching events:", err);
-        setError("Failed to load events");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEvents();
-  }, [email]);
+  const events = data?.events || [];
+  const totalCount = data?.totalCount || 0;
 
   const getEventTitle = (event: ContactEvent): string => {
     return (

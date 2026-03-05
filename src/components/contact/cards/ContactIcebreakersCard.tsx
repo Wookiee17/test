@@ -1,10 +1,11 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useMemo } from "react";
 import { Pickaxe, GraduationCap, MapPin, MessageSquare, MoreHorizontal } from "lucide-react";
-import { ContactData, Education, Place } from "@/types";
+import { ContactData } from "@/types";
 import CardActions from "@/components/ui/CardActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
+import { useContactCardData } from "../hooks/useContactCardData";
 
 interface Props {
   data: ContactData;
@@ -12,23 +13,43 @@ interface Props {
 }
 
 export default function ContactIcebreakersCard({ data, contactId }: Props) {
-  const [conversationStarters, setConversationStarters] = useState<string[]>([]);
-  const [loadingCS, setLoadingCS] = useState<boolean>(false);
-  const [errorCS, setErrorCS] = useState<string | null>(null);
+  const { data: conversationStarters, isLoading: loadingCS, error: errorCS } = useContactCardData<string[]>({
+    contactId,
+    cardType: "icebreakers",
+    enabled: !!contactId,
+    fetchFn: async (signal) => {
+      const authToken = localStorage.getItem("authToken") || "";
+      const url = `${Person_enrichment_GoLang_API_BASE_URL}/773F2795?contact_id=${encodeURIComponent(
+        contactId
+      )}&x-client=saleslife`;
+      const resp = await fetch(url, {
+        method: "GET",
+        headers: { accept: "application/json", authToken },
+        signal,
+      });
+      if (!resp.ok) {
+        const text = await resp.text();
+        throw new Error(text || `Request failed: ${resp.status}`);
+      }
+      const json = await resp.json();
+      const list: string[] = json?.data?.summary || [];
+      return Array.isArray(list) ? list : [];
+    },
+  });
+
+  const starters = conversationStarters || [];
 
   const cityFacts = (data as ContactData & { fun_fact_city?: Record<string, string> }).fun_fact_city;
   const collegeFacts = (data as ContactData & { fun_fact_college?: Record<string, string> }).fun_fact_college;
 
   const cityKeys: string[] = useMemo(() => {
     if (!cityFacts) return [];
-    // Use only fun_fact_city keys; filter out empties and dedupe
     const keys = Object.keys(cityFacts).filter((k) => Boolean(cityFacts[k]));
     return Array.from(new Set(keys));
   }, [cityFacts]);
 
   const collegeKeys: string[] = useMemo(() => {
     if (!collegeFacts) return [];
-    // Use only fun_fact_college keys; filter out empties and dedupe
     const keys = Object.keys(collegeFacts).filter((k) => Boolean(collegeFacts[k]));
     return Array.from(new Set(keys));
   }, [collegeFacts]);
@@ -39,59 +60,6 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
   const hasAnyFunFacts = (cityFacts && cityKeys.length > 0) || (collegeFacts && collegeKeys.length > 0);
 
   const showMore = (cityFacts && cityKeys.length > 1) || (collegeFacts && collegeKeys.length > 1);
-
-  // Prevent duplicate fetching for the same contact
-  const lastFetchedContactRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const fetchConversationStarters = async () => {
-      if (!contactId) return;
-      if (lastFetchedContactRef.current === contactId) return;
-
-      lastFetchedContactRef.current = contactId;
-      setLoadingCS(true);
-      setErrorCS(null);
-      try {
-        const authToken = localStorage.getItem("authToken") || "";
-        const url = `${Person_enrichment_GoLang_API_BASE_URL}/773F2795?contact_id=${encodeURIComponent(
-          contactId
-        )}&x-client=saleslife`;
-        const resp = await fetch(url, {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken,
-          },
-        });
-
-        if (!active) return;
-
-        if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error(text || `Request failed: ${resp.status}`);
-        }
-        const json = await resp.json();
-        const list: string[] = json?.data?.summary || [];
-        setConversationStarters(Array.isArray(list) ? list : []);
-      } catch (e: unknown) {
-        if (!active) return;
-        const message = e instanceof Error ? e.message : "Failed to load conversation starters";
-        setErrorCS(message);
-        setConversationStarters([]);
-      } finally {
-        if (active) {
-          setLoadingCS(false);
-        }
-      }
-    };
-
-    fetchConversationStarters();
-
-    return () => {
-      active = false;
-    };
-  }, [contactId]);
 
   if (loadingCS) {
     return (
@@ -109,7 +77,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
     );
   }
 
-  if (!hasAnyFunFacts && conversationStarters.length === 0 && !loadingCS) return null;
+  if (!hasAnyFunFacts && starters.length === 0 && !loadingCS) return null;
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
@@ -125,14 +93,14 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
       )}
 
       {/* Conversation starters - show only when we have items (placed above fun facts) */}
-      {conversationStarters.length > 0 && (
+      {starters.length > 0 && (
         <div className="mt-2 mb-4">
           <div className="flex items-center gap-2 mb-2 text-teams-foreground/90">
             <MessageSquare className="h-4 w-4 text-teams-muted" />
             <span className="font-medium">Conversation starters</span>
           </div>
           <ul className="list-disc pl-5 space-y-2">
-            {conversationStarters.map((item, idx) => (
+            {starters.map((item, idx) => (
               <li key={idx} className="text-xs text-teams-foreground">
                 {item}
               </li>
@@ -190,14 +158,14 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                 <DialogTitle>Icebreakers</DialogTitle>
               </DialogHeader>
               <div className="max-h-[60vh] overflow-y-auto pr-2 space-y-6">
-                {conversationStarters.length > 0 && (
+                {starters.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-2 text-teams-foreground/90">
                       <MessageSquare className="h-4 w-4 text-teams-muted" />
                       <span className="font-medium">Conversation starters</span>
                     </div>
                     <ul className="list-disc pl-5 space-y-2">
-                      {conversationStarters.map((item, idx) => (
+                      {starters.map((item, idx) => (
                         <li key={`cs-${idx}`} className="text-xs text-teams-foreground">
                           {item}
                         </li>

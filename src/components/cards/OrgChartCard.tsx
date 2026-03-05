@@ -6,6 +6,7 @@ import { toast } from '@/components/ui/use-toast';
 import { API_BASE_URL, GoLang_Company_Url, GoLang_Person_Url, GoLang_Stock_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
 import CardActions from "../ui/CardActions";
 import { trackEvent } from '@/utils/tracking';
+import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 
 interface OrgChartPosition {
   id: string;
@@ -23,9 +24,6 @@ interface OrgChartCardProps {
 
 const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode => {
   const navigate = useNavigate();
-  const [positions, setPositions] = useState<OrgChartPosition[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [showPopup, setShowPopup] = useState(false);
   const [scale, setScale] = useState(1);
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -40,6 +38,36 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
   const [searchTerm, setSearchTerm] = useState('');
   const [navigatingToContact, setNavigatingToContact] = useState(false);
   const orgOpenStartRef = useRef<number | null>(null);
+
+  const { data: hookPositions, isLoading: loading, error } = useContactCardData<OrgChartPosition[]>({
+    contactId: domain || "",
+    cardType: "orgChart",
+    enabled: !!domain,
+    fetchFn: async (signal) => {
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+
+      const cleanedDomain = domain!.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+
+      const response = await fetch(`${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, {
+        headers: {
+          authToken: localStorage.getItem('authToken') || ''
+        },
+        signal,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to fetch organization chart');
+      }
+
+      const data = await response.json();
+      return data.data.data || [];
+    },
+  });
+
+  const positions = hookPositions || [];
 
   // Function to extract unique roles from position titles
   const extractUniqueRoles = (positions: OrgChartPosition[]): string[] => {
@@ -164,49 +192,6 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
     return false;
   };
 
-  useEffect(() => {
-    const fetchOrgChart = async () => {
-      if (!domain) return;
-      
-      setLoading(true);
-      setError(null);
-      
-      // Extract base domain (remove www. if present)
-      const clientEnv = typeof window !== 'undefined' ? 
-        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' : 
-         window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
-      
-      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
-      
-      try {
-        const response = await fetch(`${GoLang_Company_Url}/api/v1/739D87F5?domain=${cleanedDomain}&x-client=${clientEnv}`, {
-          headers: {
-            authToken: localStorage.getItem('authToken') || ''
-          }
-        });
-        
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || 'Failed to fetch organization chart');
-        }
-        
-        const data = await response.json();
-        setPositions(data.data.data || []);
-      } catch (err) {
-        console.error('Error fetching org chart:', err);
-        const errorMessage = err instanceof Error ? 
-          (err.message || 'Unable to load organization data. Please try again later.') : 
-          'An unexpected error occurred while fetching organization data.';
-        setError(errorMessage);
-        setPositions([]); // Clear any existing positions on error
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    fetchOrgChart();
-  }, [domain]);
-  
   // Initialize all departments and managers as expanded by default
   useEffect(() => {
     if (positions.length > 0) {
