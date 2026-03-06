@@ -299,6 +299,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
       );
 
       if (!response.ok) {
+        if (response.status === 404) { setPastRolePlays([]); return; }
         throw new Error(`Failed to fetch past role plays: ${response.status}`);
       }
 
@@ -416,6 +417,7 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
         });
 
         if (!response.ok) {
+          if (response.status === 404) { setMoods([]); return; }
           throw new Error(`Failed to fetch moods: ${response.status}`);
         }
 

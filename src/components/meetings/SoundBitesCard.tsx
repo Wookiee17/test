@@ -213,6 +213,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       });
 
       if (!response.ok) {
+        if (response.status === 404) { setCompanySoundBites([]); setActiveSoundBites([]); setInactiveSoundBites([]); setIsLoadingCompanySoundBites(false); return; }
         throw new Error(`Failed to fetch company sound bites: ${response.status} ${response.statusText}`);
       }
 
@@ -274,6 +275,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       });
 
       if (!response.ok) {
+        if (response.status === 404) { setSoundBites([]); setIsLoadingSoundBites(false); return; }
         throw new Error(`Failed to fetch sound bites: ${response.status} ${response.statusText}`);
       }
 
@@ -369,6 +371,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       });
 
       if (!response.ok) {
+        if (response.status === 404) { setAllPhrases([]); setIsLoading(false); return; }
         throw new Error(`Failed to fetch phrases: ${response.status} ${response.statusText}`);
       }
 

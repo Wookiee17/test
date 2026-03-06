@@ -279,6 +279,7 @@ export async function getCoreLlmModels(xClient: string): Promise<CoreLlmModelsRe
     });
 
     if (!response.ok) {
+        if (response.status === 404) return { success: false, status_code: 404 };
         throw new Error(`Failed to fetch LLM models: ${response.status}`);
     }
 
@@ -319,6 +320,7 @@ export async function getPrompts(): Promise<GetPromptsResponse> {
     });
 
     if (!response.ok) {
+        if (response.status === 404) return { promptGroups: [], totalGroups: 0, totalPrompts: 0 };
         await throwApiError(response, "Failed to fetch prompts");
     }
 
@@ -339,6 +341,7 @@ export async function getPromptById(id: string): Promise<ApiPrompt | null> {
     );
 
     if (!response.ok) {
+        if (response.status === 404) return null;
         await throwApiError(response, "Failed to fetch prompt");
     }
 
@@ -417,6 +420,7 @@ export async function getPromptVersions(promptId: string): Promise<ApiPromptVers
     );
 
     if (!response.ok) {
+        if (response.status === 404) return [];
         await throwApiError(response, "Failed to fetch prompt versions");
     }
 
@@ -440,6 +444,7 @@ export async function getPromptHistory(promptId: string): Promise<ApiPromptHisto
     );
 
     if (!response.ok) {
+        if (response.status === 404) return [];
         await throwApiError(response, "Failed to fetch prompt history");
     }
 
