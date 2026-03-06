@@ -21,7 +21,8 @@
       "Bash(node -e:*)",
       "Bash(npm install:*)",
       "Bash(npx vitest:*)",
-      "Bash(test:*)"
+      "Bash(test:*)",
+      "Bash(git stash:*)"
     ]
   }
 }
