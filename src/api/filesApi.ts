@@ -139,7 +139,6 @@ export const getFileStatuses = async (): Promise<string[]> => {
         });
 
         if (!response.ok) {
-            if (response.status === 404) return [];
             let errorMessage = "Failed to fetch file statuses";
             try {
                 const errorData = await response.json();
@@ -202,7 +201,6 @@ export const getFiles = async (
         });
 
         if (!response.ok) {
-            if (response.status === 404) return { items: [], count: 0 };
             let errorMessage = "Failed to fetch files";
             try {
                 const errorData = await response.json();
@@ -249,7 +247,6 @@ export const getFileProgress = async (fileIds: string[]): Promise<FileProgress[]
         });
 
         if (!response.ok) {
-            if (response.status === 404) return [];
             let errorMessage = "Failed to fetch file progress";
             try {
                 const errorData = await response.json();
