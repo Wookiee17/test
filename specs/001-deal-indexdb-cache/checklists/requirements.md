@@ -1,7 +1,8 @@
-# Specification Quality Checklist: Deal Page IndexedDB Caching
+# Specification Quality Checklist: IndexedDB Listing Page Cache (All Pages)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-03-06
+**Updated**: 2026-03-06
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -31,6 +32,8 @@
 
 ## Notes
 
-- All items pass validation. Spec is ready for `/clarify` or `/plan`.
-- Spec covers both cached and uncached flows, progressive loading, toast notifications, cache invalidation, and graceful degradation.
+- All items pass validation. Spec is ready for `/speckit.clarify` or `/speckit.plan`.
+- Spec expanded from Deal-only to cover all 5 areas: Deal listing, Meeting listing, Contact listing, Company listing, and Sidebar.
+- The spec references IndexedDB and toast as user requirements (existing infrastructure), not implementation details.
+- Sidebar caching scope may need clarification during `/clarify` — the sidebar component receives menu items as props, so caching may target the parent API that provides this data.
 - No [NEEDS CLARIFICATION] markers — reasonable defaults used for all decision points (documented in Assumptions section).

@@ -1,22 +1,18 @@
-# Quickstart: Deal Page IndexedDB Caching
+# Quickstart: IndexedDB Listing Page Cache (All Pages)
 
 **Date**: 2026-03-06 | **Branch**: `001-deal-indexdb-cache`
 
 ## Overview
 
-This feature adds a stale-while-revalidate caching layer to the Deal page using IndexedDB. Three files are involved:
-
-1. **`src/utils/indexedDB.ts`** — Add `deal_cache` store + save/get functions
-2. **`src/components/deal/hooks/useDealCache.ts`** — New hook for cache-aware data loading
-3. **`src/components/deal/DealView.tsx`** — Integrate the hook, remove inline fetch logic
+This feature adds a stale-while-revalidate caching layer using IndexedDB to all listing pages: Deals, Meetings, Contacts, Companies, and Sidebar. The deal detail and meeting detail views already have caching implemented via `useDealCache` and `useMeetingCache` hooks.
 
 ## Architecture
 
 ```
-User navigates to Deal page
+User navigates to any listing page
          │
          ▼
-   useDealCache(dealId)
+   useXxxListCache(params)
          │
     ┌────┴────┐
     ▼         ▼
@@ -27,33 +23,59 @@ User navigates to Deal page
   Cached?   Each response:
   YES → show  1. Update state
   NO  → skeleton 2. Write to IndexedDB
+    │         3. LRU evict if over limit
     │         │
     │    All done?
     │         │
     │         ▼
-    │    Show toast
-    │    "Deal data updated"
+    │    Show toast (if cached visit)
+    │    "[Page] updated"
     └─────────┘
 ```
+
+## Scope by Page
+
+| Page | Hook | Store | Status |
+|------|------|-------|--------|
+| Deal detail | `useDealCache` | `deal_cache` | DONE |
+| Meeting detail | `useMeetingCache` | `meeting_cache` | DONE |
+| Deal listing | `useDealListCache` | `deal_cache` (or new) | TODO |
+| Meeting listing | `useMeetingListCache` | `meeting_cache` | TODO |
+| Contact listing | `useContactListCache` | `contact_list_cache` | TODO (enhance existing) |
+| Company listing | `useCompanyListCache` | `company_list_cache` | TODO (enhance existing) |
+| Sidebar | `useSidebarCache` | `sidebar_cache` (new) | TODO |
 
 ## Key Design Decisions
 
 | Decision | Choice | Why |
 |----------|--------|-----|
-| Cache granularity | Per-section (7 records per deal) | Enables progressive cache display |
-| Cache expiry | Never expires | Spec clarification: always show cached data |
-| UI update on refresh | Silent in-place | Spec clarification: toast is sole indicator |
-| Hook pattern | Single `useDealCache` hook | Avoids 2,680-line component getting larger |
-| Store key format | `${dealId}_${sectionType}` | Matches existing `contact_card_cache` pattern |
-| Request cancellation | AbortController in useEffect cleanup | Prevents stale updates on rapid navigation |
+| Cache granularity | Per-section for details, per-page for lists | Progressive loading + pagination support |
+| Cache expiry | Never expires for display | Spec: always show cached data |
+| LRU eviction | Per-store limits, evict oldest by timestamp | Prevent unbounded IndexedDB growth |
+| UI update on refresh | Silent in-place | Toast is sole indicator of fresh data |
+| Hook pattern | Per-page cache hooks | Type-safe, co-located, follows existing pattern |
+| Sidebar caching | Cache parent API response | Sidebar gets data as props from Dashboard |
+| Toast timing | Only on cached visits | First visits don't need "updated" toast |
 
-## Files Modified
+## Files to Modify/Create
 
-| File | Change | Lines Affected (approx) |
-|------|--------|------------------------|
-| `src/utils/indexedDB.ts` | Add `deal_cache` store, bump version 8→9, add save/get/delete functions | ~80 new lines |
-| `src/components/deal/hooks/useDealCache.ts` | NEW FILE: cache-aware hook | ~250 lines |
-| `src/components/deal/DealView.tsx` | Replace inline fetch logic with `useDealCache` hook, remove redundant state | ~200 lines modified |
+### New Files
+| File | Purpose |
+|------|---------|
+| `src/components/meetings/hooks/useMeetingListCache.ts` | Meeting listing cache hook |
+| `src/components/contact/hooks/useContactListCache.ts` | Contact listing cache hook |
+| `src/components/company/hooks/useCompanyListCache.ts` | Company listing cache hook |
+| `src/hooks/useSidebarCache.ts` | Sidebar cache hook (global) |
+
+### Modified Files
+| File | Change |
+|------|--------|
+| `src/utils/indexedDB.ts` | Add `sidebar_cache` store, bump version 10→11, add LRU eviction helper, add sidebar save/get functions, add meeting list save/get functions |
+| `src/components/meetings/MeetingList.tsx` | Integrate `useMeetingListCache` hook |
+| `src/components/contact/ContactListSimple.tsx` | Integrate `useContactListCache` hook |
+| `src/components/company/CompanyListSimple.tsx` | Integrate `useCompanyListCache` hook |
+| `src/pages/Dashboard.tsx` | Integrate `useSidebarCache` for menu items |
+| `src/components/deal/DealList.tsx` | Integrate deal listing cache (if separate from detail) |
 
 ## Development Setup
 
@@ -76,8 +98,18 @@ npm run build
 
 ## Testing Approach
 
-1. **First visit**: Clear IndexedDB (DevTools → Application → IndexedDB → saleslife → delete), navigate to a deal — verify skeletons appear and data loads progressively
-2. **Cached visit**: Navigate away and back to same deal — verify instant data display, no skeletons, then toast appears
-3. **Rapid navigation**: Click between multiple deals quickly — verify no stale data appears
-4. **Cache unavailable**: Use incognito/private mode or block IndexedDB — verify app works normally without caching
-5. **Partial failure**: Throttle network to simulate API failures — verify cached sections remain, no error toasts for background refresh failures
+### Per Page
+1. **First visit**: Clear IndexedDB, navigate to page — verify skeletons appear and data loads
+2. **Cached visit**: Navigate away and back — verify instant data display, then toast appears
+3. **Rapid navigation**: Switch pages quickly — verify no stale data or race conditions
+4. **Cache unavailable**: Private browsing mode — verify app works normally
+5. **Partial failure**: Throttle network — verify cached sections remain, no error toasts
+
+### LRU Eviction
+1. Visit enough pages to exceed store limit
+2. Verify oldest entries are evicted
+3. Verify most recent entries remain accessible
+
+### Sidebar
+1. Load app — sidebar renders from cache instantly on reload
+2. Change user module access — sidebar updates after background refresh

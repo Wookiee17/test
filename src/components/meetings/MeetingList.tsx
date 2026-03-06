@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback, useRef } from "react";
 import { Search, Filter, Plus, FileEdit, Calendar, RefreshCw } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
@@ -10,6 +10,7 @@ import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { getMeetingListCache, saveMeetingListCache, enforceLRU } from "@/utils/indexedDB";
 
 interface MeetingSummaryResponse {
   success: boolean;
@@ -179,30 +180,68 @@ export function MeetingList({
     }
   }, [location.pathname, localUpcomingMeetings, localPastMeetings, selectedMeeting, handleMeetingClick]);
 
-  // Function to fetch events from the API
+  // Track whether this is a cached visit for toast notification
+  const isCachedVisitRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Function to fetch events from the API with cache-first SWR pattern
   const fetchEvents = useCallback(async (forceOnline = false) => {
-    setIsLoading(true);
     setError(null);
 
+    // Cancel any previous pending request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
+    // STEP 1: Check cache first (skip on forced refresh)
+    if (!forceOnline) {
+      try {
+        const cached = await getMeetingListCache();
+        if (cached) {
+          console.log('MeetingList - Found cached meeting list data');
+          const { nowList, todayList, tomorrowList, reminderList, pastEventList } = cached as any;
+
+          const allCachedEvents = [
+            ...(nowList || []),
+            ...(todayList || []),
+            ...(tomorrowList || []),
+            ...(reminderList || [])
+          ];
+
+          setLocalUpcomingMeetings(allCachedEvents);
+          setLocalPastMeetings(pastEventList || []);
+          setIsLoading(false);
+          isCachedVisitRef.current = true;
+        } else {
+          setIsLoading(true);
+        }
+      } catch (cacheError) {
+        console.log('MeetingList - Cache read failed, proceeding with API:', cacheError);
+        setIsLoading(true);
+      }
+    } else {
+      setIsLoading(true);
+    }
+
+    // STEP 2: Always fetch fresh data in background
     try {
-      // Get authToken from localStorage
-      const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150'; // Default token as fallback
+      const authToken = localStorage.getItem('authToken') || '4105eac7-99f6-4133-8a98-4bdb9ac6e150';
 
       console.log(`MeetingList - Fetching events from API${forceOnline ? ' (forced online)' : ''}`);
 
-      // Use the utility function to get the API URL with appropriate fetchOnline parameter
-      // If forceOnline is true, directly construct the URL with fetchOnline=true
       const apiUrl = forceOnline
         ? `${API_BASE_URL}/CD2B5156?fetchOnline=${forceOnline}`
         : getEventsApiUrl(API_BASE_URL);
 
-      // Make the API call
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'authToken': authToken,
           'Content-Type': 'application/json'
-        }
+        },
+        signal: abortController.signal,
       });
 
       if (!response.ok) {
@@ -214,17 +253,17 @@ export function MeetingList({
 
       const data: EventReturnModel = await response.json();
 
+      // Don't update state if this request was aborted
+      if (abortController.signal.aborted) return;
+
       console.log('API Response data:', data);
 
-      // Combine all events from different lists
       const allEvents = [
         ...(data.nowList || []),
         ...(data.todayList || []),
         ...(data.tomorrowList || []),
         ...(data.reminderList || [])
       ];
-
-      console.log('Combined events:', allEvents.length);
 
       // Convert events to MeetingModel format
       const upcomingMeetings = allEvents
@@ -235,46 +274,66 @@ export function MeetingList({
         .filter(event => event && typeof event === 'object')
         .map(event => convertEventToMeetingModel(event));
 
-      // Update state with all meetings
+      // STEP 3: Update state with fresh data
       setLocalUpcomingMeetings(upcomingMeetings);
       setLocalPastMeetings(pastMeetings);
+
+      // STEP 4: Update cache
+      try {
+        await saveMeetingListCache({
+          nowList: upcomingMeetings,
+          todayList: [],
+          tomorrowList: [],
+          reminderList: [],
+          pastEventList: pastMeetings,
+        });
+        await enforceLRU('meeting_cache', 200);
+      } catch (cacheError) {
+        console.error('MeetingList - Cache write failed:', cacheError);
+      }
+
+      // STEP 5: Toast if this was a cached visit (not first load)
+      if (isCachedVisitRef.current && !abortController.signal.aborted) {
+        toast({
+          title: "Meetings updated",
+          description: "Latest meeting data has been loaded.",
+        });
+      }
     } catch (err) {
+      if ((err as any)?.name === 'AbortError') return;
+
       console.error('Error fetching events:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch meetings');
 
-      // If API fails with 400 error, show the error message
       if (err instanceof Error && err.message === "Unexpected error occurred. Please contact administrator.") {
         toast({
           title: "Error",
           description: err.message,
           variant: "destructive",
         });
-      } else if (meetings.length > 0) {
-        // For other errors, use provided meetings as fallback if available
+      } else if (!isCachedVisitRef.current && meetings.length > 0) {
         setLocalUpcomingMeetings(meetings);
         setLocalPastMeetings([]);
       }
     } finally {
       setIsLoading(false);
     }
-    // We're intentionally not including meetings in the dependency array
-    // to prevent it from being called when meetings prop changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Fetch events only once when the component is first mounted
   useEffect(() => {
-    // Always fetch events on first mount, regardless of previous state
     console.log('MeetingList - First mount, fetching events from API');
 
-    // Clear any previous session storage
     sessionStorage.removeItem('hasFetchedEventsInSession');
-
-    // Fetch events from API
     fetchEvents(false);
 
-    // We're intentionally not including fetchEvents in the dependency array
-    // to prevent it from being called on re-renders
+    // Cleanup: abort pending requests on unmount
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
