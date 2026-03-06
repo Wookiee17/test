@@ -80,7 +80,6 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
             });
 
             if (!response.ok) {
-                if (response.status === 404) return { meetings: [], totalEvents: 0, hasMore: false };
                 throw new Error(`Error fetching meetings: ${response.status}`);
             }
 
@@ -150,10 +149,7 @@ export default function CompanyMeetingsTab({ domain, emailId, onMeetingClick }: 
                 },
             });
 
-            if (!response.ok) {
-                if (response.status === 404) { setHasMore(false); return; }
-                throw new Error(`Error fetching meetings: ${response.status}`);
-            }
+            if (!response.ok) throw new Error(`Error fetching meetings: ${response.status}`);
 
             const data: MeetingsResponse = await response.json();
             setMoreMeetings((prev) => [...prev, ...(data.events || [])]);

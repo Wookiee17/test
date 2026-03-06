@@ -188,10 +188,6 @@ export function PlaybookAnswersCard({
         );
 
         if (!response.ok) {
-          if (response.status === 404) {
-            setAnalysisData([]);
-            return;
-          }
           console.error(
             `Playbook analysis API failed: ${response.status} ${response.statusText}`
           );
