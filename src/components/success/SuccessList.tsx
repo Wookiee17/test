@@ -343,7 +343,7 @@ export function SuccessList({
             className="py-4 flex flex-col items-center justify-center"
             style={{ minHeight: '80px' }}
           >
-            {isLoading && (
+            {isLoading && successes.length > 0 && (
               <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                 <SyncLoader color="#4F46E5" size={8} margin={2} />
                 <span>Loading more stories...</span>

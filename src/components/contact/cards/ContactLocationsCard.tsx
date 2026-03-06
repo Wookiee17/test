@@ -91,9 +91,9 @@ export default function ContactLocationsCard({ data }: ContactLocationsCardProps
                   {getIconFor(weatherForCity.icon)}
                   {(typeof temp === "number" || typeof tempF === "number") && (
                     <span>
-                      {typeof temp === "number" && `${temp.toFixed(1)}Â°C`}
+                      {typeof temp === "number" && `${temp.toFixed(1)}°C`}
                       {typeof temp === "number" && typeof tempF === "number" && " / "}
-                      {typeof tempF === "number" && `${tempF.toFixed(1)}Â°F`}
+                      {typeof tempF === "number" && `${tempF.toFixed(1)}°F`}
                     </span>
                   )}
                 </div>
