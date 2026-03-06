@@ -301,6 +301,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const { roleId: currentUserRoleId } = useCurrentUserRole();
   const { filters: roleFilters } = useRoleFiltersForList(currentUserRoleId);
 
+  // Check if handover feature is present in sidebar menu
+  const hasHandoverFeature = menuGroups.some(group =>
+    group.items.some(item => {
+      const name = item.name?.trim().toLowerCase();
+      return name === 'handover' || name === 'handovers';
+    })
+  );
+
   // Parse query parameters
   const queryParams = new URLSearchParams(location.search);
   const searchParam = queryParams.get("search");
@@ -517,10 +525,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         },
       }
     );
-    if (!response.ok)
+    if (!response.ok) {
+      if (response.status === 404) return null;
       throw new Error(
         `Stock graph data HTTP error! status: ${response.status}`
       );
+    }
     return await response.json();
   };
 
@@ -8841,9 +8851,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     onSortChange={handleCompanySortChange}
                     sortBy={companiesSortBy}
                     sortOrder={companiesSortOrder}
-                    roleFilters={roleFilters}
-                    selectedRoleFilterId={companiesRoleFilterId}
-                    onRoleFilterChange={handleCompanyRoleFilterChange}
+                    roleFilters={hasHandoverFeature ? roleFilters : undefined}
+                    selectedRoleFilterId={hasHandoverFeature ? companiesRoleFilterId : null}
+                    onRoleFilterChange={hasHandoverFeature ? handleCompanyRoleFilterChange : undefined}
                   />
                 </div>
                 {/* CompanyTabWrapper with overflow handling */}
@@ -9219,9 +9229,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   selectedViewFilter={contactsFilter === "mydeals" ? "mydeals" : "all"}
                   sortBy={contactsSortBy}
                   sortOrder={contactsSortOrder}
-                  roleFilters={roleFilters}
-                  selectedRoleFilterId={contactsRoleFilterId}
-                  onRoleFilterChange={handleContactRoleFilterChange}
+                  roleFilters={hasHandoverFeature ? roleFilters : undefined}
+                  selectedRoleFilterId={hasHandoverFeature ? contactsRoleFilterId : null}
+                  onRoleFilterChange={hasHandoverFeature ? handleContactRoleFilterChange : undefined}
                 />
                 <div className="flex-1 min-w-0 overflow-hidden">
                   <ContactTabWrapper

@@ -37,6 +37,7 @@ export const fetchLiveVersion = async (
   });
 
   if (!response.ok) {
+    if (response.status === 404) return null;
     throw new Error(`Failed to fetch live version (${response.status})`);
   }
 
