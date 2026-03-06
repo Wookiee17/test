@@ -1,5 +1,5 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 8; // Increment version to trigger upgrade
+const DB_VERSION = 9; // Increment version to trigger upgrade
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
@@ -9,6 +9,7 @@ const COMPANY_LIST_CACHE_STORE = "company_list_cache"; // New store for company 
 const EMAIL_TEMPLATES_CACHE_STORE = "email_templates_cache";
 const EMAIL_TEMPLATE_TYPES_CACHE_STORE = "email_template_types_cache";
 const CONTACT_CARD_CACHE_STORE = "contact_card_cache"; // Per-card API data cache
+const DEAL_CACHE_STORE = "deal_cache"; // Per-section deal page cache
 
 // Cache expiry duration: 1 month in milliseconds
 const CACHE_EXPIRY_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -111,6 +112,29 @@ interface ContactCardCacheData {
 interface DBContactCardCache {
   id: string; // composite: `${contactId}_${cardType}`
   data: ContactCardCacheData;
+  timestamp: number;
+}
+
+// Deal page per-section cache types
+export type DealCacheSectionType =
+  | "deal_details"
+  | "deal_activities"
+  | "deal_events"
+  | "people_you_know"
+  | "people_you_should_know"
+  | "suggested_people_from_org"
+  | "contact_activities";
+
+interface DealSectionCacheData {
+  dealId: string;
+  sectionType: DealCacheSectionType;
+  payload: unknown;
+  timestamp: number;
+}
+
+interface DBDealCache {
+  id: string; // composite: `${dealId}_${sectionType}`
+  data: DealSectionCacheData;
   timestamp: number;
 }
 
@@ -559,6 +583,13 @@ export const initDB = (): Promise<void> => {
         });
         store.createIndex("timestamp", "timestamp");
       }
+
+      if (!db.objectStoreNames.contains(DEAL_CACHE_STORE)) {
+        const store = db.createObjectStore(DEAL_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
     };
   });
 };
@@ -635,6 +666,13 @@ export const getDB = (): Promise<IDBDatabase> => {
 
       if (!db.objectStoreNames.contains(CONTACT_CARD_CACHE_STORE)) {
         const store = db.createObjectStore(CONTACT_CARD_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
+
+      if (!db.objectStoreNames.contains(DEAL_CACHE_STORE)) {
+        const store = db.createObjectStore(DEAL_CACHE_STORE, {
           keyPath: "id",
         });
         store.createIndex("timestamp", "timestamp");
@@ -1876,6 +1914,146 @@ export const deleteContactCardCache = async (
     });
   } catch (error) {
     console.error(`Error deleting card cache for ${contactId}:`, error);
+  }
+};
+
+// ===== Deal Page Cache Functions =====
+
+const DEAL_CACHE_SECTION_TYPES: DealCacheSectionType[] = [
+  "deal_details",
+  "deal_activities",
+  "deal_events",
+  "people_you_know",
+  "people_you_should_know",
+  "suggested_people_from_org",
+  "contact_activities",
+];
+
+export const saveDealSectionCache = async (
+  dealId: string,
+  sectionType: DealCacheSectionType,
+  payload: unknown
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const cacheId = `${dealId}_${sectionType}`;
+
+    const cacheData: DealSectionCacheData = {
+      dealId,
+      sectionType,
+      payload,
+      timestamp: now,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.put({
+        id: cacheId,
+        data: cacheData,
+        timestamp: now,
+      } as DBDealCache);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve();
+    });
+  } catch (error) {
+    console.error(`Error saving deal cache for ${sectionType}:`, error);
+  }
+};
+
+export const getDealSectionCache = async <T = unknown>(
+  dealId: string,
+  sectionType: DealCacheSectionType
+): Promise<T | null> => {
+  try {
+    const db = await getDB();
+    const cacheId = `${dealId}_${sectionType}`;
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.get(cacheId);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBDealCache | undefined;
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        resolve(result.data.payload as T);
+      };
+    });
+  } catch (error) {
+    console.error(`Error getting deal cache for ${sectionType}:`, error);
+    return null;
+  }
+};
+
+export const getAllDealSectionCaches = async (
+  dealId: string
+): Promise<Partial<Record<DealCacheSectionType, unknown>>> => {
+  try {
+    const db = await getDB();
+    const result: Partial<Record<DealCacheSectionType, unknown>> = {};
+
+    const promises = DEAL_CACHE_SECTION_TYPES.map((sectionType) => {
+      const cacheId = `${dealId}_${sectionType}`;
+      return new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction([DEAL_CACHE_STORE], "readonly");
+        const store = transaction.objectStore(DEAL_CACHE_STORE);
+        const request = store.get(cacheId);
+
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const entry = request.result as DBDealCache | undefined;
+          if (entry) {
+            result[sectionType] = entry.data.payload;
+          }
+          resolve();
+        };
+      });
+    });
+
+    await Promise.all(promises);
+    return result;
+  } catch (error) {
+    console.error(`Error getting all deal caches for ${dealId}:`, error);
+    return {};
+  }
+};
+
+export const deleteDealCache = async (dealId: string): Promise<void> => {
+  try {
+    const db = await getDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allEntries = request.result as DBDealCache[];
+        const prefix = `${dealId}_`;
+        const deletePromises = allEntries
+          .filter((entry) => entry.id.startsWith(prefix))
+          .map((entry) => {
+            return new Promise<void>((res, rej) => {
+              const delTx = db.transaction([DEAL_CACHE_STORE], "readwrite");
+              const delStore = delTx.objectStore(DEAL_CACHE_STORE);
+              const delReq = delStore.delete(entry.id);
+              delReq.onerror = () => rej(delReq.error);
+              delReq.onsuccess = () => res();
+            });
+          });
+        Promise.all(deletePromises).then(() => resolve()).catch(reject);
+      };
+    });
+  } catch (error) {
+    console.error(`Error deleting deal cache for ${dealId}:`, error);
   }
 };
 
