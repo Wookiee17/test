@@ -1,6 +1,15 @@
 ﻿import { useState, useEffect, useCallback, useMemo, useContext } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
+  useMeetingCache,
+  CompanyModel,
+  PastMeetingEvent,
+  PastPlaybook,
+  MeetingDealInfo,
+  MeetingSummaryData,
+  ExtendedMeetingModel,
+} from "./hooks/useMeetingCache";
+import {
   AlertCircle,
   ArrowLeft,
   X,
@@ -73,42 +82,6 @@ interface PlaybookOption {
   description: string;
 }
 
-// Add interface for company data
-interface CompanyModel {
-  id: string;
-  name: string;
-  domain?: string;
-  hasDeal?: boolean;
-  isDealSyncedToCrm?: boolean;
-}
-
-// Interface for past meeting events
-interface PastMeetingEvent {
-  id: string;
-  eventid: string;
-  start: string;
-  end: string;
-  subject: string;
-  location: string | null;
-  eventAttendees: {
-    id: string;
-    name: string | null;
-    email: string;
-    profileimage: string | null;
-    linkedinurl?: string;
-    contactid?: string;
-  }[];
-}
-
-// Interface for past playbooks
-interface PastPlaybook {
-  eventId: string;
-  playbookId: string;
-  eventDate: string;
-  playbookName: string;
-  eventName: string;
-}
-
 interface PlaybookAnalysisItem {
   question_id: string;
   answer_id: string;
@@ -117,7 +90,7 @@ interface PlaybookAnalysisItem {
   answer_found: boolean;
   question_asked: boolean;
   sentiment: string;
-  playbookName?: string; // added to group answers by playbook
+  playbookName?: string;
 }
 
 interface PlaybookAnalysisResponse {
@@ -127,138 +100,11 @@ interface PlaybookAnalysisResponse {
   data: PlaybookAnalysisItem[];
 }
 
-// Meetingâ€“Deal association types (local to MeetingDetail)
-interface MeetingDealInfo {
-  id: string;
-  name?: string | null;
-  crmDealId?: string | null;
-}
-
-interface MeetingDealAssociationResponse {
-  hasDeal: boolean;
-  hasMultipleDeals: boolean;
-  dealCrmIds: string[];
-  deals: MeetingDealInfo[];
-}
-
-// Meeting Summary interfaces
-interface MeetingPurpose {
-  objective: string;
-  type: string;
-}
-
-interface PainPointsAndOutcomes {
-  pain_points: string[];
-  desired_outcomes: string[];
-}
-
-interface TimelineAndUrgency {
-  timeline: string;
-  urgency: string;
-}
-
-interface AttendeeInitialReaction {
-  liked_most: string[];
-  concerns: string[];
-}
-
-interface NextSteps {
-  [key: string]: string;
-}
-
-interface Stakeholder {
-  name: string;
-  role: string;
-  organization?: string;
-}
-
-interface ActionItem {
-  task: string;
-  sentence: string;
-}
-
-interface SmallTalk {
-  topic: string;
-  question: string;
-  answer: string;
-  sentiment: string;
-}
-
-interface SentimentAnalysis {
-  sentiment: string;
-  emotion_level: string;
-  details: string;
-}
-
-interface CompetitorTalk {
-  competitor_id: string;
-  competitor_name: string;
-  summary: string;
-  talk: string;
-}
-
-interface MeetingSummaryData {
-  meeting_purpose: MeetingPurpose;
-  key_takeaways: string[];
-  topics_discussed: string[];
-  pain_points_and_outcomes: PainPointsAndOutcomes;
-  timeline_and_urgency: TimelineAndUrgency;
-  meeting_demo_highlights: string[];
-  attendee_initial_reaction: AttendeeInitialReaction;
-  feedback: string[];
-  next_steps: NextSteps;
-  stakeholders: Stakeholder[];
-  action_item: ActionItem[];
-  small_talk: SmallTalk[];
-  sentiment_analysis: SentimentAnalysis;
-  overview: string;
-  unanswered_questions: string[];
-  competitor_talks?: CompetitorTalk[];
-  stakeholder_analysis?: string;
-}
-
 interface MeetingSummaryResponse {
   success: boolean;
   status_code: number;
   message: string;
   data: MeetingSummaryData;
-}
-
-const hasMeaningfulMeetingSummary = (data: MeetingSummaryData | null): boolean => {
-  if (!data) return false;
-
-  const hasNonEmptyString = (v: unknown) => typeof v === "string" && v.trim().length > 0;
-  const hasNonEmptyArray = (v: unknown) => Array.isArray(v) && v.length > 0;
-  const hasNonEmptyObject = (v: unknown) =>
-    v && typeof v === "object" && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0;
-
-  return (
-    hasNonEmptyString(data.overview) ||
-    hasNonEmptyString(data.meeting_purpose?.objective) ||
-    hasNonEmptyString(data.meeting_purpose?.type) ||
-    hasNonEmptyArray(data.key_takeaways) ||
-    hasNonEmptyArray(data.topics_discussed) ||
-    hasNonEmptyArray(data.pain_points_and_outcomes?.pain_points) ||
-    hasNonEmptyArray(data.pain_points_and_outcomes?.desired_outcomes) ||
-    hasNonEmptyString(data.timeline_and_urgency?.timeline) ||
-    hasNonEmptyString(data.timeline_and_urgency?.urgency) ||
-    hasNonEmptyArray(data.meeting_demo_highlights) ||
-    hasNonEmptyArray(data.attendee_initial_reaction?.liked_most) ||
-    hasNonEmptyArray(data.attendee_initial_reaction?.concerns) ||
-    hasNonEmptyArray(data.feedback) ||
-    hasNonEmptyObject(data.next_steps) ||
-    hasNonEmptyArray(data.stakeholders) ||
-    hasNonEmptyArray(data.action_item) ||
-    hasNonEmptyArray(data.small_talk) ||
-    hasNonEmptyString(data.sentiment_analysis?.details) ||
-    hasNonEmptyArray(data.unanswered_questions)
-  );
-};
-
-// Extend the MeetingModel type to include companies and meeting summary
-interface ExtendedMeetingModel extends MeetingModel {
-  companies?: CompanyModel[];
-  // Include meetingSummary from the MeetingModel type
 }
 
 interface CardFeature {
@@ -587,54 +433,44 @@ export function MeetingDetail({
   onCompanyClick,
   onContactClick,
 }: MeetingDetailProps): JSX.Element {
-  // Log whether we have a selectedMeeting prop or not
-  console.log(
-    `MeetingDetail - selectedMeeting prop: ${selectedMeeting ? "provided" : "not provided"
-    }`
-  );
-  // State for filtered meeting cards
   const [meetingCards, setMeetingCards] = useState<Card[]>([]);
   const navigate = useNavigate();
   const { meetingId: routeMeetingId } = useParams();
   const meetingId = meetingIdOverride || routeMeetingId;
 
+  // ===== Cache hook =====
+  const {
+    meetingDetails: meetingDetailsState,
+    meetingSummary: meetingSummaryState,
+    meetingDeals: meetingDealsState,
+    selectedDealId,
+    companies: companiesState,
+    pastMeetings: pastMeetingsState,
+    pastPlaybooks: pastPlaybooksState,
+    isCachedVisit,
+    refreshMeetingSection,
+  } = useMeetingCache(meetingId, selectedMeeting);
+
+  // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
+  const meetingData = meetingDetailsState.data;
+  const loading = meetingDetailsState.loading && !meetingDetailsState.data;
+  const companies = useMemo(() => companiesState.data || [], [companiesState.data]);
+  const meetingSummaryData = meetingSummaryState.data;
+  const summaryLoading = meetingSummaryState.loading && !meetingSummaryState.data;
+  const meetingDeals = useMemo(() => meetingDealsState.data || [], [meetingDealsState.data]);
+  const meetingDealsLoading = meetingDealsState.loading && !meetingDealsState.data;
+  const pastMeetings = useMemo(() => pastMeetingsState.data || [], [pastMeetingsState.data]);
+  const pastPlaybooks = useMemo(() => pastPlaybooksState.data || [], [pastPlaybooksState.data]);
+  const pastPlaybooksLoading = pastPlaybooksState.loading && !pastPlaybooksState.data;
+
   const [playbookAnswersDirty, setPlaybookAnswersDirty] = useState(false);
   const [showPlaybookAnswerErrors, setShowPlaybookAnswerErrors] = useState(false);
   const navigationContext = useContext(UNSAFE_NavigationContext);
 
-  // Log the available meeting ID sources
-  console.log(
-    `MeetingDetail - Available ID sources: selectedMeeting.id=${selectedMeeting?.id || "undefined"
-    }, meetingId from params=${meetingId || "undefined"}`
-  );
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
-  // Loading state is controlled by the parent component
-  const [companies, setCompanies] = useState<CompanyModel[]>(
-    selectedMeeting?.companies || []
-  );
 
-  // Update companies state when selectedMeeting changes
-  useEffect(() => {
-    if (selectedMeeting) {
-      const nextCompanies = selectedMeeting.companies || [];
-      setCompanies(nextCompanies);
-      console.log(
-        "Companies updated from selectedMeeting:",
-        nextCompanies
-      );
-    } else {
-      // No meeting selected â€“ clear companies to avoid showing stale data
-      setCompanies([]);
-      console.log("Companies cleared â€“ no selectedMeeting");
-    }
-  }, [selectedMeeting]);
-
-  const [pastMeetings, setPastMeetings] = useState<PastMeetingEvent[]>([]);
-  // State for past playbooks (keeping the original type for compatibility)
-  const [pastPlaybooks, setPastPlaybooks] = useState<PastPlaybook[]>([]);
-  const [pastPlaybooksLoading, setPastPlaybooksLoading] = useState(false);
   const [showAllPlaybooks, setShowAllPlaybooks] = useState(false);
   const [localPlaybooks, setLocalPlaybooks] = useState<PlaybookModel[] | null>(
     null
@@ -664,12 +500,12 @@ export function MeetingDetail({
     // Nothing to save
     if (Object.keys(editingAnswers).length === 0) return;
 
-    // Retrieve auth token once â€“ abort if missing
+    // Retrieve auth token once  - abort if missing
     const authToken = localStorage.getItem("authToken");
     if (!authToken) {
       toast({
         title: "Auth error",
-        description: "Auth token not found â€“ please login again.",
+        description: "Auth token not found  - please login again.",
         variant: "destructive",
       });
       return;
@@ -748,14 +584,6 @@ export function MeetingDetail({
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [showAnalysisPopup, setShowAnalysisPopup] = useState(false);
   const [showAllPastMeetings, setShowAllPastMeetings] = useState(false);
-  const [loading, setLoading] = useState(!selectedMeeting && !!meetingId);
-  const [meetingData, setMeetingData] = useState<ExtendedMeetingModel | null>(
-    selectedMeeting || null
-  );
-  // State for meeting summary data
-  const [meetingSummaryData, setMeetingSummaryData] =
-    useState<MeetingSummaryData | null>(null);
-  const [summaryLoading, setSummaryLoading] = useState(false);
   // State for selected past meeting to display in popup
   const [selectedPastMeeting, setSelectedPastMeeting] =
     useState<PastMeetingEvent | null>(null);
@@ -765,10 +593,6 @@ export function MeetingDetail({
   // State for past meeting summary loading
   const [pastMeetingSummaryLoading, setPastMeetingSummaryLoading] =
     useState(false);
-  // State for meetingâ€“deal association
-  const [meetingDeals, setMeetingDeals] = useState<MeetingDealInfo[]>([]);
-  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
-  const [meetingDealsLoading, setMeetingDealsLoading] = useState(false);
   // State for deal creation modal
   const [showDealModal, setShowDealModal] = useState(false);
   const [dealFormData, setDealFormData] = useState({
@@ -878,107 +702,7 @@ export function MeetingDetail({
     }
   }, []);
 
-  // Fetch deals associated with the current meeting
-  const fetchMeetingDeals = useCallback(async () => {
-    const meetingIdForApi = selectedMeeting?.id || meetingId;
-    if (!meetingIdForApi) {
-      return;
-    }
-
-    try {
-      setMeetingDealsLoading(true);
-
-      const authToken = localStorage.getItem("authToken") || "";
-      if (!authToken) {
-        console.warn("No auth token found when fetching meeting deals");
-        setMeetingDeals([]);
-        setSelectedDealId(null);
-        return;
-      }
-
-      const response = await fetch(
-        `${API_BASE_URL}/9F4D1C23?meetingId=${encodeURIComponent(
-          meetingIdForApi
-        )}`,
-        {
-          method: "GET",
-          headers: {
-            authToken,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        console.error(
-          "Failed to fetch meetingâ€“deal association:",
-          response.status,
-          response.statusText
-        );
-        setMeetingDeals([]);
-        setSelectedDealId(null);
-        return;
-      }
-
-      const raw = await response.json();
-      console.log("Meeting deals API response:", raw);
-
-      // Map API response - handle both camelCase and PascalCase
-      const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
-      const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
-      const dealsRaw: unknown[] = Array.isArray(raw?.deals)
-        ? raw.deals
-        : Array.isArray(raw?.Deals)
-          ? raw.Deals
-          : [];
-
-      const deals: MeetingDealInfo[] = dealsRaw.map((d) => {
-        const deal = d as Record<string, unknown>;
-        return {
-          id: (deal.id as string) || (deal.Id as string),
-          name: (deal.name as string) || (deal.Name as string),
-          crmDealId: (deal.crmDealId as string) || (deal.CrmDealId as string),
-        };
-      });
-
-      const association: MeetingDealAssociationResponse = {
-        hasDeal,
-        hasMultipleDeals,
-        dealCrmIds: Array.isArray(raw?.dealCrmIds)
-          ? raw.dealCrmIds
-          : Array.isArray(raw?.DealCrmIds)
-            ? raw.DealCrmIds
-            : [],
-        deals,
-      };
-
-      setMeetingDeals(association.deals || []);
-
-      if (association.hasDeal && association.deals.length > 0) {
-        if (association.hasMultipleDeals) {
-          // Multiple deals â€“ require explicit user selection
-          setSelectedDealId(null);
-        } else {
-          // Single deal â€“ auto-select it
-          setSelectedDealId(association.deals[0].id);
-        }
-      } else {
-        // No deals linked
-        setSelectedDealId(null);
-      }
-    } catch (error) {
-      console.error("Error fetching meetingâ€“deal association:", error);
-      setMeetingDeals([]);
-      setSelectedDealId(null);
-    } finally {
-      setMeetingDealsLoading(false);
-    }
-  }, [selectedMeeting?.id, meetingId]);
-
-  // Load meetingâ€“deal association whenever the meeting changes
-  useEffect(() => {
-    fetchMeetingDeals();
-  }, [fetchMeetingDeals]);
+  // Meeting deals are now fetched by useMeetingCache hook
 
   // Function to handle opening deal creation modal
   const handleOpenDealModal = () => {
@@ -1015,7 +739,7 @@ export function MeetingDetail({
     if (!authToken) {
       toast({
         title: "Auth error",
-        description: "Auth token not found â€“ please login again.",
+        description: "Auth token not found  - please login again.",
         variant: "destructive",
       });
       return;
@@ -1128,9 +852,9 @@ export function MeetingDetail({
         description: "A new deal has been created from this meeting.",
       });
 
-      // Close modal and refresh meetingâ€“deal association
+      // Close modal and refresh meeting -deal association via cache hook
       setShowDealModal(false);
-      await fetchMeetingDeals();
+      await refreshMeetingSection("meeting_deals", null);
     } catch (error) {
       console.error("Error creating deal from meeting:", error);
       toast({
@@ -1149,7 +873,7 @@ export function MeetingDetail({
     if (!authToken) {
       toast({
         title: "Auth error",
-        description: "Auth token not found â€“ please login again.",
+        description: "Auth token not found  - please login again.",
         variant: "destructive",
       });
       return;
@@ -1353,185 +1077,7 @@ export function MeetingDetail({
     return unblock;
   }, [playbookAnswersDirty, navigationContext]);
 
-  // Fetch meeting summary when meeting data changes
-
-  // Function to fetch meeting summary when meeting data changes
-  useEffect(() => {
-    if (meetingData && meetingId) {
-      // Set loading state
-      setSummaryLoading(true);
-
-      // Define the async function to fetch summary
-      const fetchMeetingSummary = async () => {
-        try {
-          console.log("Fetching meeting summary for meeting ID:", meetingId);
-
-          // Get token from localStorage
-          const token = localStorage.getItem("authToken");
-          if (!token) {
-            console.error("No auth token found");
-            setSummaryLoading(false);
-            return;
-          }
-
-          // Use the meetingId for the API call
-          const meetingIdForApi = meetingId;
-          console.log("Using meeting ID for API call:", meetingIdForApi);
-
-          const summaryResponse = await fetch(
-            `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingIdForApi}`,
-            {
-              method: "POST",
-              headers: {
-                accept: "application/json",
-                authToken: `${token}`,
-                "Content-Type": "application/json",
-              },
-            }
-          );
-
-          console.log(
-            "Meeting Summary API response status:",
-            summaryResponse.status
-          );
-
-          if (summaryResponse.ok) {
-            const summaryData: MeetingSummaryResponse =
-              await summaryResponse.json();
-            console.log("Meeting Summary API response:", summaryData);
-
-            if (summaryData.success && summaryData.data) {
-              console.log("Setting meeting summary data:", summaryData.data);
-              // Ensure all required properties exist to prevent UI errors
-              const processedData = {
-                ...summaryData.data,
-                meeting_purpose: summaryData.data.meeting_purpose || {
-                  objective: "",
-                  type: "",
-                },
-                key_takeaways: summaryData.data.key_takeaways || [],
-                topics_discussed: summaryData.data.topics_discussed || [],
-                pain_points_and_outcomes: summaryData.data
-                  .pain_points_and_outcomes || {
-                  pain_points: [],
-                  desired_outcomes: [],
-                },
-                timeline_and_urgency: summaryData.data.timeline_and_urgency || {
-                  timeline: "",
-                  urgency: "",
-                },
-                meeting_demo_highlights:
-                  summaryData.data.meeting_demo_highlights || [],
-                attendee_initial_reaction: summaryData.data
-                  .attendee_initial_reaction || {
-                  liked_most: [],
-                  concerns: [],
-                },
-                feedback: summaryData.data.feedback || [],
-                next_steps: summaryData.data.next_steps || {},
-                stakeholders: summaryData.data.stakeholders || [],
-                action_item: summaryData.data.action_item || [],
-                small_talk: summaryData.data.small_talk || [],
-                sentiment_analysis: summaryData.data.sentiment_analysis || {
-                  sentiment: "neutral",
-                  emotion_level: "0",
-                  details: "",
-                },
-                overview: summaryData.data.overview || "",
-                unanswered_questions:
-                  summaryData.data.unanswered_questions || [],
-              };
-              setMeetingSummaryData(
-                hasMeaningfulMeetingSummary(processedData)
-                  ? processedData
-                  : null
-              );
-
-              // Show success toast
-              // toast({
-              //   title: "Meeting summary generated",
-              //   description:
-              //     "The meeting summary has been successfully generated.",
-              //   duration: 3000,
-              // });
-            } else {
-              console.error(
-                "Meeting summary API returned success=false or no data"
-              );
-              // toast({
-              //   title: "Error generating summary",
-              //   description: "Could not generate meeting summary. Please try again.",
-              //   variant: "destructive",
-              //   duration: 3000
-              // });
-            }
-          } else {
-            // console.error(
-            //   "Failed to fetch meeting summary:",
-            //   summaryResponse.statusText
-            // );
-            // toast({
-            //   title: "Error generating summary",
-            //   description: "Failed to fetch meeting summary. Please try again.",
-            //   variant: "destructive",
-            //   duration: 3000
-            // });
-          }
-        } catch (error) {
-          console.error("Error fetching meeting summary:", error);
-          // toast({
-          //   title: "Error generating summary",
-          //   description: "An unexpected error occurred. Please try again.",
-          //   variant: "destructive",
-          //   duration: 3000
-          // });
-        } finally {
-          setSummaryLoading(false);
-        }
-      };
-
-      // Execute the fetch function without awaiting it
-      // This allows the component to render without waiting for the API response
-      fetchMeetingSummary();
-    }
-  }, [meetingData, meetingId]);
-
-  // Log when meeting data or summary data changes
-  useEffect(() => {
-    if (meetingData) {
-      console.log("MeetingDetail - Current meeting data:", meetingData);
-    }
-
-    if (meetingSummaryData) {
-      console.log("MeetingDetail - Meeting summary data:", meetingSummaryData);
-
-      // Validate the meeting summary structure
-      try {
-        // Check for required properties
-        const requiredProps = [
-          "meeting_purpose",
-          "key_takeaways",
-          "topics_discussed",
-          "pain_points_and_outcomes",
-          "timeline_and_urgency",
-          "next_steps",
-        ];
-
-        const missingProps = requiredProps.filter(
-          (prop) => !meetingSummaryData || !meetingSummaryData[prop]
-        );
-
-        if (missingProps.length > 0) {
-          console.warn(
-            "Meeting summary is missing required properties:",
-            missingProps
-          );
-        }
-      } catch (error) {
-        console.error("Error validating meeting summary:", error);
-      }
-    }
-  }, [meetingData, meetingSummaryData]);
+  // Meeting summary is now fetched by useMeetingCache hook
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
@@ -1584,7 +1130,7 @@ export function MeetingDetail({
   // When no playbooks are provided via props (tab context), fetch them locally
   useEffect(() => {
     if (playbooks && playbooks.length > 0) {
-      // Props already supply playbooks (meetings page) â€“ no need to fetch
+      // Props already supply playbooks (meetings page)  - no need to fetch
       return;
     }
 
@@ -1629,249 +1175,7 @@ export function MeetingDetail({
     fetchLocalPlaybooks();
   }, [playbooks, localPlaybooks, localPlaybooksLoading]);
 
-  // Listen for URL changes (browser back/forward buttons)
-  useEffect(() => {
-    // This effect will run whenever the URL changes
-    console.log(
-      `MeetingDetail - URL changed, meetingId from params: ${meetingId}`
-    );
-
-    // If we have a meetingId from the URL and it doesn't match the current selectedMeeting
-    if (meetingId && (!selectedMeeting || selectedMeeting.id !== meetingId)) {
-      console.log(
-        `MeetingDetail - Need to fetch new meeting data for ID: ${meetingId}`
-      );
-      // Reset meeting data and fetch new data
-      setMeetingData(null);
-      setLoading(true);
-    }
-  }, [meetingId, selectedMeeting]);
-
-  // Meeting summary is now passed from MeetingList component through the selectedMeeting prop
-  // No need to fetch it separately in this component
-
-  // Fetch meeting data if loaded directly from URL or when meetingId changes
-  useEffect(() => {
-    console.log(
-      `MeetingDetail useEffect - meetingId: ${meetingId}, selectedMeeting: ${selectedMeeting ? "exists" : "null"
-      }`
-    );
-
-    const fetchMeetingData = async () => {
-      // Fetch data if we have a meetingId and either:
-      // 1. We don't have a selectedMeeting, or
-      // 2. The selectedMeeting doesn't match the current meetingId
-      if (meetingId && (!selectedMeeting || selectedMeeting.id !== meetingId)) {
-        console.log(`Starting to fetch meeting data for ID: ${meetingId}`);
-        setLoading(true);
-        try {
-          const authToken = localStorage.getItem("authToken") || "";
-
-          console.log(`Fetching meeting data for ID: ${meetingId}`);
-
-          // Ensure the meetingId is a valid GUID for the API call
-          let meetingIdForApi = meetingId;
-
-          // Check if the ID is numeric or not in GUID format
-          if (/^\d+$/.test(meetingIdForApi) || !meetingIdForApi.includes("-")) {
-            // Use a default GUID if needed
-            meetingIdForApi = crypto.randomUUID();
-            console.log(
-              `Converting numeric ID ${meetingId} to GUID for API call: ${meetingIdForApi}`
-            );
-          }
-
-          // Fetch meeting data
-          const response = await fetch(
-            `${API_BASE_URL}/B32B822F?id=${meetingIdForApi}`,
-            {
-              method: "POST",
-              headers: {
-                authToken: authToken,
-                "Content-Type": "application/json",
-              },
-            }
-          );
-
-          if (!response.ok) {
-            throw new Error(`API error: ${response.status}`);
-          }
-
-          const data = await response.json();
-          console.log("MeetingDetail - API response:", data);
-
-          // After successfully fetching meeting details, fetch the meeting summary
-          try {
-            console.log("Fetching meeting summary after meeting details");
-            const summaryResponse = await fetch(
-              `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingIdForApi}`,
-              {
-                method: "POST",
-                headers: {
-                  accept: "application/json",
-                  authToken: `${authToken}`,
-                  "Content-Type": "application/json",
-                },
-              }
-            );
-
-            console.log(
-              "Meeting Summary API response status:",
-              summaryResponse.status
-            );
-
-            if (summaryResponse.ok) {
-              const summaryData = await summaryResponse.json();
-              console.log("Meeting Summary API response:", summaryData);
-
-              setMeetingSummaryData(summaryData.data);
-            }
-          } catch (summaryError) {
-            console.error("Error fetching meeting summary:", summaryError);
-          }
-
-          if (data && data.eventData) {
-            console.log(
-              "MeetingDetail - Found event data, creating meeting object"
-            );
-            const eventData = data.eventData as {
-              id?: string;
-              subject?: string;
-              description?: string | null;
-              start?: string;
-              end?: string;
-              starttime?: string;
-              endtime?: string;
-              eventid?: string;
-              location?: string | null;
-              htmlbody?: string | null;
-              onlinemeetinglink?: string | null;
-              notes?: string | null;
-              eventAttendees?: {
-                id: string;
-                name?: string | null;
-                email: string;
-                isorganizer?: boolean | null;
-                contactid?: string | null;
-                linkedinurl?: string | null;
-              }[];
-              attendees?: {
-                id: string;
-                name?: string;
-                email: string;
-                isorganizer?: boolean;
-                contactid?: string | null;
-              }[];
-            };
-
-            // Ensure proper date format handling
-            const formatDateString = (dateStr: string | undefined | null) => {
-              if (!dateStr) return new Date().toISOString();
-
-              try {
-                const date = new Date(dateStr);
-                if (isNaN(date.getTime())) {
-                  console.warn("Invalid date format:", dateStr);
-                  return new Date().toISOString();
-                }
-                return date.toISOString();
-              } catch (error) {
-                console.error("Error formatting date:", error, dateStr);
-                return new Date().toISOString();
-              }
-            };
-
-            const rawAttendees =
-              eventData.eventAttendees && eventData.eventAttendees.length > 0
-                ? eventData.eventAttendees
-                : eventData.attendees || [];
-
-            const meeting: ExtendedMeetingModel = {
-              id: eventData.id || meetingId,
-              subject: eventData.subject || "Untitled Meeting",
-              description: (eventData.description as string | null) || "",
-              starttime: formatDateString(eventData.start || eventData.starttime),
-              endtime: formatDateString(eventData.end || eventData.endtime),
-              attendees:
-                rawAttendees.map(
-                  (a: {
-                    id: string;
-                    name?: string | null;
-                    email: string;
-                    isorganizer?: boolean | null;
-                    contactid?: string | null;
-                    linkedinurl?: string | null;
-                  }) => {
-                    const rawName = a.name || a.email?.split("@")[0] || "";
-                    const titleCaseName = rawName
-                      .split(" ")
-                      .map(
-                        (word) =>
-                          word.charAt(0).toUpperCase() +
-                          word.slice(1).toLowerCase()
-                      )
-                      .join(" ");
-
-                    return {
-                      attendeeId: a.id,
-                      attendeeName: titleCaseName,
-                      attendeeEmail: a.email,
-                      attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
-                      contactId: a.contactid || undefined,
-                      linkedinUrl: a.linkedinurl || undefined,
-                    };
-                  }
-                ) || [],
-              eventid: eventData.eventid,
-              location: eventData.location || undefined,
-              onlineMeetingLink: eventData.onlinemeetinglink || undefined,
-              notes: eventData.notes || undefined,
-              companies: data.companies || [],
-            };
-
-            // Persist LinkedIn URLs for contacts referenced in this meeting
-            meeting.attendees.forEach((attendee) => {
-              if (attendee.contactId && attendee.linkedinUrl) {
-                const key = `contactLinkedinOverride:${attendee.contactId}`;
-                localStorage.setItem(key, attendee.linkedinUrl.trim());
-              }
-            });
-
-            console.log("MeetingDetail - Created meeting object:", meeting);
-            setMeetingData(meeting);
-            setCompanies(data.companies || []);
-          } else {
-            console.log("MeetingDetail - No event data found in API response");
-
-            // If we don't have event data, create a dummy meeting object
-            // This ensures we show something even if the API doesn't return data
-            const dummyMeeting: ExtendedMeetingModel = {
-              id: meetingId,
-              subject: "Meeting Details",
-              description: "Meeting details are not available.",
-              starttime: new Date().toISOString(),
-              endtime: new Date().toISOString(),
-              attendees: [],
-              eventid: "",
-              companies: [],
-            };
-
-            console.log(
-              "MeetingDetail - Created dummy meeting object:",
-              dummyMeeting
-            );
-            setMeetingData(dummyMeeting);
-          }
-        } catch (error) {
-          console.error("Error fetching meeting data:", error);
-        } finally {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchMeetingData();
-  }, [meetingId, selectedMeeting]);
+  // Meeting data and URL change detection are now handled by useMeetingCache hook
 
   // Function to fetch playbook analysis
   // The existing fetchPlaybookAnalysis mutates component state. We need a pure helper
@@ -1973,48 +1277,24 @@ export function MeetingDetail({
    * 3. Collate all the Q/A data into a single flat array and push it into the
    *    `playbookAnalysis` state which the UI components are already bound to.
    *
-   * The helper `getPlaybookAnalysisForEvent` is kept completely side-effect free â€“ it just
+   * The helper `getPlaybookAnalysisForEvent` is kept completely side-effect free  - it just
    * returns the parsed `PlaybookAnalysisItem[]` so we can compose the data easily.
    */
-  const fetchPastPlaybooks = useCallback(async (domains?: string[]) => {
-    try {
-      setPastPlaybooksLoading(true);
+  // Past playbooks data & company data are now fetched by useMeetingCache hook.
+  // When pastPlaybooks arrive, fetch per-event analysis for the UI.
+  useEffect(() => {
+    if (!pastPlaybooks || pastPlaybooks.length === 0) {
+      return;
+    }
 
-      // Optional: auth token if the endpoint is protected
-      const authToken = localStorage.getItem("authToken");
+    let cancelled = false;
 
-      // 1. Fetch all past meeting events
-      const eventsResp = await fetch(`${API_BASE_URL}/245A97D9`, {
-        method: "POST",
-        headers: {
-          ...(authToken ? { authToken } : {}),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          Domains: domains,
-        }),
-      });
-
-      if (!eventsResp.ok) {
-        throw new Error(`Failed to fetch past events: ${eventsResp.status}`);
-      }
-
-      const eventsData: PastPlaybook[] = await eventsResp.json();
-      console.log("Past events fetched successfully:", eventsData);
-
-      if (!Array.isArray(eventsData) || eventsData.length === 0) {
-        setPlaybookAnalysis([]);
-        setPastPlaybooks([]);
-        return;
-      }
-
-      // 2. For each event, fetch the analysis in parallel
+    const fetchAllAnalysis = async () => {
       const allAnswers = (
         await Promise.all(
-          eventsData.map(async (event) => {
+          pastPlaybooks.map(async (event) => {
             try {
               const result = await getPlaybookAnalysisForEvent(event.eventId);
-              // attach playbookName for grouping in UI
               return result.map((qa) => ({
                 ...qa,
                 playbookName: event.playbookName,
@@ -2030,78 +1310,17 @@ export function MeetingDetail({
         )
       ).flat();
 
-      // 3. Push into state for UI consumption
-      setPlaybookAnalysis(allAnswers);
-      setPastPlaybooks(eventsData);
-    } catch (error) {
-      console.error("Error fetching past playbooks:", error);
-      // toast({
-      //   title: "Error",
-      //   description: "Failed to fetch playbook answers",
-      //   variant: "destructive",
-      // });
-    } finally {
-      setPastPlaybooksLoading(false);
-    }
-  }, []);
-
-  // Function to fetch company data using domains - wrapped in useCallback to prevent recreation on each render
-  const fetchCompanyData = useCallback(
-    async (domains: string[]) => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/E31A81AF`, {
-          method: "POST",
-          headers: {
-            authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            Domains: domains,
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch company data");
-        }
-
-        const data = await response.json();
-        console.log("Company data fetched successfully:", data);
-
-        // Update past meetings state if data contains events
-        if (Array.isArray(data)) {
-          setPastMeetings(data);
-        }
-
-        // Also fetch past playbooks when we have domains
-        fetchPastPlaybooks(domains);
-      } catch (error) {
-        console.error("Error fetching company data:", error);
-        // toast({
-        //   title: "Error",
-        //   description: "Failed to fetch company data",
-        //   variant: "destructive",
-        // });
+      if (!cancelled) {
+        setPlaybookAnalysis(allAnswers);
       }
-    },
-    [fetchPastPlaybooks]
-  );
+    };
 
-  // Fetch companies associated with the meeting
-  useEffect(() => {
-    // Update companies when selectedMeeting changes
-    if (selectedMeeting && selectedMeeting.companies) {
-      setCompanies(selectedMeeting.companies);
+    fetchAllAnalysis();
 
-      // Call the API with domains when companies are available
-      const domains = selectedMeeting.companies
-        .filter((company) => company.domain)
-        .map((company) => company.domain as string);
-
-      if (domains.length > 0) {
-        fetchCompanyData(domains);
-      }
-    }
-  }, [selectedMeeting, fetchCompanyData]);
+    return () => {
+      cancelled = true;
+    };
+  }, [pastPlaybooks]);
 
   const handleRecordClick = async () => {
     const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
@@ -2261,46 +1480,10 @@ export function MeetingDetail({
         if (id) {
           localStorage.setItem(`recording_${id}`, "false");
 
-          // Set loading state for summary
-          setSummaryLoading(true);
-
-          try {
-            // Call the Meeting summary API after stopping recording
-            const summaryResponse = await fetch(
-              `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${id}`,
-              {
-                method: "POST",
-                headers: {
-                  accept: "application/json",
-                  authToken: `${localStorage.getItem("authToken")}`,
-                  "Content-Type": "application/json",
-                },
-              }
-            );
-
-            const summaryData = await summaryResponse.json();
-
-            if (summaryData.success) {
-              // Update the meeting data with summary information
-              if (summaryData.data) {
-                console.log("Meeting summary data loaded:", summaryData.data);
-                // Update the cards with the summary data
-                setMeetingSummaryData(summaryData.data);
-              }
-            } else {
-              console.error(
-                "Meeting summary API error:",
-                summaryData.message
-              );
-              throw new Error(
-                summaryData.message || "Failed to generate meeting summary"
-              );
-            }
-          } catch (error) {
-            console.error("Error fetching meeting summary:", error);
-          } finally {
-            setSummaryLoading(false);
-          }
+          // Refresh meeting summary via the cache hook after stopping recording
+          refreshMeetingSection("meeting_summary", null).catch((error) => {
+            console.error("Error refreshing meeting summary:", error);
+          });
         }
       } catch (e) {
         console.error("Error stopping recording:", e);
