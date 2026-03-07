@@ -844,6 +844,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const pathLower = path.toLowerCase();
       const isNewCompanyRoute = pathLower.startsWith("/a/") || pathLower.startsWith("/companies/");
       const isMainCompanyRoute = pathLower === "/a" || pathLower === "/companies";
+      const isMainContactRoute = pathLower === "/c" || pathLower === "/contacts";
       const isNewContactRoute = pathLower.startsWith("/c/") || pathLower.startsWith("/contacts/");
       const isNewMeetingRoute = pathLower.startsWith("/m/") || pathLower.startsWith("/meetings/");
       const isSuccessRoute = pathLower.startsWith("/s/") || pathLower === "/s" || pathLower.startsWith("/success/") || pathLower === "/success";
@@ -1006,6 +1007,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedCompanyObject(null);
           setSelectedSecondaryItem(null);
         }
+      } else if (isMainContactRoute) {
+        // Clear contact state when navigating to base /c route (mirrors isMainCompanyRoute pattern)
+        setSelectedMenu("contacts");
+        setSelectedContact(null);
+        setSelectedContactId(null);
+        setSelectedContactEmail(null);
+        setSelectedContactPhone(null);
+        setSelectedSecondaryItem(null);
       } else if (contactId || isNewContactRoute) {
         // Set the menu to contacts
         setSelectedMenu("contacts");
