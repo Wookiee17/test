@@ -117,15 +117,21 @@ const formatFileSize = (bytes: number): string => {
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 };
 
-const formatDate = (dateString: string): string => {
-    if (!dateString) return "-";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "-";
-    return new Intl.DateTimeFormat('en-US', {
+const formatDate = (dateString: string): { date: string; time: string } => {
+    if (!dateString) return { date: "-", time: "" };
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return { date: "-", time: "" };
+    const date = new Intl.DateTimeFormat('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
-    }).format(date);
+    }).format(d);
+    const time = new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+    }).format(d);
+    return { date, time };
 };
 
 export default function FilesPageView({ mode }: FilesPageViewProps) {
@@ -724,7 +730,12 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                 </div>
                                             </TableCell>
                                             <TableCell className="hidden md:table-cell text-sm">
-                                                <span className="text-muted-foreground">{formatDate(file.createdAt)}</span>
+                                                <div className="flex flex-col">
+                                                    <span className="text-muted-foreground">{formatDate(file.createdAt).date}</span>
+                                                    {formatDate(file.createdAt).time && (
+                                                        <span className="text-muted-foreground/70 text-xs">{formatDate(file.createdAt).time}</span>
+                                                    )}
+                                                </div>
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1">
