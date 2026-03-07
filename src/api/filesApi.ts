@@ -266,6 +266,48 @@ export const getFileProgress = async (fileIds: string[]): Promise<FileProgress[]
 };
 
 /**
+ * Fetches the download URL for a specific file.
+ * Endpoint: GET /D4E5F6A7/{file_id}
+ * @param fileId - ID of the file to get the download URL for
+ * @returns The download URL string
+ */
+export const getFileDownloadUrl = async (fileId: string): Promise<string> => {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+        throw new Error("No authentication token found");
+    }
+
+    const url = `${getBaseUrl()}/D4E5F6A7/${fileId}`;
+
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            headers: {
+                authToken: token,
+                accept: "application/json",
+            },
+        });
+
+        if (!response.ok) {
+            let errorMessage = "Failed to get download URL";
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.message || errorData.error || errorMessage;
+            } catch (e) {
+                // Ignore JSON parsing error
+            }
+            throw new ApiError(errorMessage, { status: response.status });
+        }
+
+        const data = await response.json();
+        return data.download_url;
+    } catch (error) {
+        console.error("Error fetching download URL:", error);
+        throw error;
+    }
+};
+
+/**
  * Retries file processing for a file stuck in processing state.
  * Endpoint: POST /F3A7B9C2/{file_id}
  * @param fileId - ID of the file to retry processing

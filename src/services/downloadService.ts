@@ -261,26 +261,18 @@ class DownloadService {
    */
   private async fallbackDownload(url: string, filename: string): Promise<void> {
     try {
-      // Tier 2: Try window.open
+      // Fallback: Try window.open
       const newWindow = window.open(url, "_blank");
       if (newWindow) {
         return;
       }
     } catch (error) {
-      // Continue to next fallback
+      // Continue to error
     }
 
-    // Tier 3: Copy link to clipboard
-    try {
-      await navigator.clipboard.writeText(url);
-      throw new Error(
-        `Download failed. Link copied to clipboard. You can paste it in your browser.`
-      );
-    } catch (error) {
-      throw new Error(
-        `Download failed. Please try again or contact support. Error: ${error instanceof Error ? error.message : "Unknown error"}`
-      );
-    }
+    throw new Error(
+      "Download failed. Please try again or contact support."
+    );
   }
 
   /**

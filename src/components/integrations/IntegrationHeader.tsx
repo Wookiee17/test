@@ -56,18 +56,30 @@ export default function IntegrationHeader({ title, onBack }: IntegrationHeaderPr
       setSettingSaving(true);
       const authToken = localStorage.getItem('authToken');
 
-      const response = await fetch(
-        `${API_BASE_URL}/AB490B16?settingId=03e93a40-cf15-404b-8786-a4720b27c7b5&settingValue=${enabled}`,
-        {
-          method: 'POST',
-          headers: {
-            'authToken': authToken,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+      const [response, forcedResponse] = await Promise.all([
+        fetch(
+          `${API_BASE_URL}/AB490B16?settingId=03e93a40-cf15-404b-8786-a4720b27c7b5&settingValue=${enabled}`,
+          {
+            method: 'POST',
+            headers: {
+              'authToken': authToken,
+              'Content-Type': 'application/json',
+            },
+          }
+        ),
+        fetch(
+          `${API_BASE_URL}/AB490B16?settingId=03e93a40-cf15-404b-8786-a4720b27c7b5&settingValue=${enabled}&isForced=true`,
+          {
+            method: 'POST',
+            headers: {
+              'authToken': authToken,
+              'Content-Type': 'application/json',
+            },
+          }
+        ),
+      ]);
 
-      if (!response.ok) {
+      if (!response.ok || !forcedResponse.ok) {
         throw new Error('Failed to save setting value');
       }
 

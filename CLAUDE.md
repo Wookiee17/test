@@ -1,21 +1,61 @@
-# SalesLife v2.1 — Project Rules for Claude Code
+# SalesLife v2.1 — Unified Session Rules
 
-## Session Startup Checklist
+> **This is the single source of truth for every Claude Code session.** It merges project rules, team roles, and the Spec Kit workflow into one file. Follow it exactly.
 
-**At the start of every new session, run these checks before doing any work:**
+---
+
+## 1. Session Startup Checklist
+
+**Run these checks at the start of every new session before doing any work:**
 
 1. `git status` — Report current branch, uncommitted changes, and untracked files
 2. `git log --oneline -5` — Show last 5 commits so we know where we left off
 3. `npx tsc --noEmit` — Type check the project; report any existing errors
 4. `npm run build` — Verify the project builds cleanly; report any failures
-5. **Summarize findings** — Tell the user: current branch, any dirty state, any build/type errors, and what was last worked on
+5. **Summarize findings** — Tell the user: current branch, dirty state, build/type errors, and what was last worked on
 6. **Ask before proceeding** — Do not start any new work until the user confirms the task
 
 If any check fails, flag it immediately and ask the user how to proceed before doing anything else.
 
 ---
 
-## Tech Stack
+## 2. Spec Kit Workflow (Mandatory for Every Feature)
+
+Every feature follows this two-step flow: **Architect with Spec Kit, then Execute.**
+
+### Step 1 — Architect with Spec Kit
+
+Use Spec Kit's structured commands to build the project foundation **before writing any code.**
+
+| Order | Command | Purpose |
+|-------|---------|---------|
+| 1 | `/specify` | Create or update `spec.md` from a natural-language feature description |
+| 2 | `/clarify` | Ask up to 5 targeted clarification questions; encode answers back into the spec |
+| 3 | `/plan` | Generate `plan.md` design artifacts from the spec |
+| 4 | `/tasks` | Generate dependency-ordered `tasks.md` from the plan |
+| 5 | `/analyze` | Cross-artifact consistency check across `spec.md`, `plan.md`, and `tasks.md` |
+| 6 | `/checklist` | Generate a custom checklist for the feature |
+
+**Rules:**
+- Always run `/clarify` before `/plan` — no skipping.
+- Commit `spec.md` to the feature branch before starting implementation.
+- If `constitution.md` exists, all specs and plans must conform to it. Create or update it with `/constitution` when project-wide principles change.
+
+### Step 2 — Execute Implementation
+
+| Order | Command | Purpose |
+|-------|---------|---------|
+| 1 | `/implement` | Process and execute all tasks from `tasks.md` |
+| 2 | `/taskstoissues` | (Optional) Convert tasks into GitHub issues |
+
+**Execution rules:**
+- Create a dedicated git branch for each phase defined in a spec.
+- After each spec creation, commit to the spec branch before starting implementation.
+- Follow the phase gate checklist (Section 6) before marking any phase complete.
+
+---
+
+## 3. Tech Stack
 
 - **Framework:** React 18 + TypeScript 5 (strict: false)
 - **Build:** Vite 5 with SWC plugin (`@vitejs/plugin-react-swc`)
@@ -31,7 +71,9 @@ If any check fails, flag it immediately and ask the user how to proceed before d
 - **API:** Native `fetch` (no axios) — auth via custom `authToken` header
 - **Package Manager:** npm
 
-## Project Structure
+---
+
+## 4. Project Structure
 
 ```
 src/
@@ -57,7 +99,11 @@ src/
 └── assets/          — Static assets
 ```
 
-## Naming Conventions
+---
+
+## 5. Coding Standards
+
+### Naming Conventions
 
 - **Components:** PascalCase files (`ContactListSimple.tsx`, `RoleDetailView.tsx`)
 - **Hooks:** `use` prefix, camelCase (`useWebSocket.ts`, `useDownload.ts`)
@@ -67,18 +113,7 @@ src/
 - **Context providers:** PascalCase with `Provider` suffix (`TagsProvider`, `SoundbitesProvider`)
 - **Path alias:** `@/` maps to `src/` (configured in vite + tsconfig)
 
-## Common Commands
-
-```bash
-npm run dev              # Start dev server (port 3000)
-npm run dev:staging      # Dev server with staging env
-npm run build            # Production build
-npm run build:staging    # Staging build
-npm run lint             # ESLint check
-npx tsc --noEmit         # Type check (no output)
-```
-
-## Coding Patterns — Do's
+### Do's
 
 - Use `cn()` from `@/lib/utils` for conditional classNames (clsx + tailwind-merge)
 - Use `fetch` with `authToken` header for API calls — follow patterns in `src/api/`
@@ -90,7 +125,7 @@ npx tsc --noEmit         # Type check (no output)
 - Follow existing barrel export patterns where they exist (`index.ts` re-exports)
 - Prefer composition: break large components into smaller sub-components with cards/
 
-## Coding Patterns — Don'ts
+### Don'ts
 
 - Don't use axios — this project uses native `fetch`
 - Don't create new Context providers unless absolutely necessary — prefer TanStack Query
@@ -101,7 +136,43 @@ npx tsc --noEmit         # Type check (no output)
 - Don't create global CSS — use Tailwind utilities or Emotion styled components
 - Don't bypass the `authToken` pattern — always include it in API request headers
 
-## Security Guardrails
+---
+
+## 6. Team Roles & Phase Gate
+
+### Team Roster
+
+| Role | Focus |
+|------|-------|
+| DevOps | Docker setup (.NET + Python), Redis/pgvector provisioning, CDN for widget, CI/CD pipelines, monitoring/alerting |
+| QA Manager | E2E test suite ownership, bug triage, phase sign-off authority, cross-team QA coordination, release gate decisions |
+| QA Tester | E2E conversation testing, multi-language validation, cross-browser widget testing, regression execution, bug reproduction/verification |
+| Security Engineer (VPAT/OWASP) | OWASP Top 10 audit every build, WCAG 2.1 AA certification (VPAT), pen testing, CSP/CORS/XSS/injection hardening, security sign-off before production |
+
+### Workflow Responsibilities
+
+**DevOps:** Docker Compose + production containers, Redis + pgvector infrastructure, CDN for widget JS/assets, CI/CD pipeline gates, monitoring + alerting + logs.
+
+**QA Manager:** Define test coverage strategy, triage + track phase bugs, hold phase sign-off authority, coordinate QA across the team, make release gate decisions.
+
+**QA Tester:** Execute E2E test scenarios per feature, validate multi-language + cross-browser, run regression suites after fixes, reproduce + document bugs, verify fixes + close issues.
+
+**Security Engineer:** OWASP Top 10 audit per build, WCAG 2.1 AA / VPAT certification, pen test auth flows + API endpoints + data inputs, harden CSP/CORS/XSS/injection, provide security sign-off (blocks production without it).
+
+### Phase Gate Checklist
+
+Before any phase is considered complete:
+
+1. [ ] All feature functionality implemented and passing developer tests
+2. [ ] QA Tester has executed the full test suite for the phase
+3. [ ] All bugs reported by QA Tester are fixed by the dev team
+4. [ ] QA Tester has verified all fixes and closed the bugs
+5. [ ] QA Manager has reviewed results and granted phase sign-off
+6. [ ] Security Engineer has reviewed for OWASP/VPAT concerns (required before production)
+
+---
+
+## 7. Security Guardrails
 
 - **Never commit** `.env`, `.env.development`, `.env.staging`, `.env.production` files
 - **Never expose** `VITE_POSTHOG_KEY`, `VITE_SENTRY_DSN`, or any API keys in code
@@ -109,7 +180,22 @@ npx tsc --noEmit         # Type check (no output)
 - All API calls must include the `authToken` header — no unauthenticated endpoints
 - Sanitize user input before rendering (especially in RichTextEditor and markdown views)
 
-## Commit Message Format
+---
+
+## 8. Git & Commit Conventions
+
+### Common Commands
+
+```bash
+npm run dev              # Start dev server (port 3000)
+npm run dev:staging      # Dev server with staging env
+npm run build            # Production build
+npm run build:staging    # Staging build
+npm run lint             # ESLint check
+npx tsc --noEmit         # Type check (no output)
+```
+
+### Commit Message Format
 
 ```
 [author] short lowercase description
@@ -119,40 +205,18 @@ Examples: `[subir] roles fixes`, `[subir] crm chat enable disable`, `[subir] new
 
 PR merges follow: `Merged in {branch-name} (pull request #{number})`
 
----
+### Branching Strategy
 
-## Development Workflow Rules
-
-Follow these rules for every session in this project:
-
-1. **Spec-Kit Adherence:** Follow all conventions at https://github.com/github/spec-kit.
-2. **Git Initialization:** Initialize git at the very beginning of the project.
-3. **Branching Strategy:**
-   - Create a dedicated git branch for each phase defined in a spec.
-   - After each spec creation, commit to the spec branch before starting implementation.
-4. **Pre-Planning:** Always run `speckit.clarify` before beginning the planning phase.
-5. **Testing & CI:**
-   - Test with Playwright at the end of each phase.
-   - Commit and push to the spec branch after successful tests.
-   - Once all phases are complete, run a final Playwright test suite.
-   - Upon success, merge/commit and push to the `main` branch.
-6. **Code Quality:** Always follow strict coding guidelines and standards recommended by the specific language or framework being used.
-
-## Team & Implementation Workflow
-
-7. **Team Setup:** Create a team as defined in `/Users/pooran/Downloads/Com/L/sales-agent/requirements/team.md` and start implementing.
-8. **Implementation Guide:** Follow `/Users/pooran/Downloads/Com/L/sales-agent/docs/04-implementation-guide.md` — start with the next phase.
-9. **End-to-End QA Process:**
-   - Create an end-to-end test suite with a QA Manager and QA Tester.
-   - Execute the test suite after each phase.
-   - All reported bugs must be fixed by the dev team and closed by the QA team before shutdown.
-   - No phase is considered complete until all bugs are resolved and verified.
+- Create a dedicated git branch for each phase defined in a spec
+- After each spec creation, commit to the spec branch before starting implementation
+- Test with Playwright at the end of each phase
+- Commit and push to the spec branch after successful tests
+- Once all phases are complete, run a final Playwright test suite
+- Upon success, merge/commit and push to the `main` branch
 
 ## Active Technologies
-- TypeScript 5 (strict: false), React 18 + React Router v6, TanStack Query v5, shadcn/ui, Tailwind CSS 3 (1887-sidebar-access-control)
-- N/A (client-side routing check; no database changes) (1887-sidebar-access-control)
-- TypeScript 5 (strict: false), React 18 + React 18, shadcn/ui (Button, toast), Tailwind CSS 3, Lucide React (ArrowRight, Save, AlertTriangle, Pencil), native `fetch` (1890-handoff-config-tabs)
-- N/A — all state is ephemeral UI state or API-backed (1890-handoff-config-tabs)
+- TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system (001-deal-indexdb-cache)
+- IndexedDB database "saleslife" (currently version 8 with 9 stores → will become version 9 with 10 stores) (001-deal-indexdb-cache)
 
 ## Recent Changes
-- 1887-sidebar-access-control: Added TypeScript 5 (strict: false), React 18 + React Router v6, TanStack Query v5, shadcn/ui, Tailwind CSS 3
+- 001-deal-indexdb-cache: Added TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system

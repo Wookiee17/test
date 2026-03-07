@@ -27,7 +27,7 @@ import {
     DocumentRegular,
 } from "@fluentui/react-icons";
 import { cn } from "@/lib/utils";
-import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
+import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing, getFileDownloadUrl } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
 import { useDownload } from "@/hooks/useDownload";
@@ -117,15 +117,21 @@ const formatFileSize = (bytes: number): string => {
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 };
 
-const formatDate = (dateString: string): string => {
-    if (!dateString) return "-";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "-";
-    return new Intl.DateTimeFormat('en-US', {
+const formatDate = (dateString: string): { date: string; time: string } => {
+    if (!dateString) return { date: "-", time: "" };
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return { date: "-", time: "" };
+    const date = new Intl.DateTimeFormat('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
-    }).format(date);
+    }).format(d);
+    const time = new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+    }).format(d);
+    return { date, time };
 };
 
 export default function FilesPageView({ mode }: FilesPageViewProps) {
@@ -362,17 +368,17 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     }, [toast]);
 
     const handleDownload = useCallback(async (file: FileItem) => {
-        if (!file.downloadUrl) {
-            toast({
-                title: "Wait",
-                description: "Download URL not available yet. Please try again later.",
-            });
-            return;
-        }
-
         setDownloadingFileId(file.id);
         try {
-            await download(file.downloadUrl, file.name);
+            const downloadUrl = await getFileDownloadUrl(file.id);
+            if (!downloadUrl) {
+                toast({
+                    title: "Wait",
+                    description: "Download URL not available yet. Please try again later.",
+                });
+                return;
+            }
+            await download(downloadUrl, file.name);
             toast({
                 title: "Success",
                 description: `File "${file.name}" downloaded successfully.`,
@@ -389,23 +395,33 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         }
     }, [download, toast]);
 
-    const handlePreview = useCallback((file: FileItem) => {
-        if (!file.downloadUrl) {
+    const handlePreview = useCallback(async (file: FileItem) => {
+        try {
+            const downloadUrl = await getFileDownloadUrl(file.id);
+            if (!downloadUrl) {
+                toast({
+                    title: "Preview unavailable",
+                    description: "File preview is still processing. Try again later.",
+                    variant: "destructive",
+                });
+                return;
+            }
+
+            const ext = file.name.split(".").pop()?.toLowerCase() || "";
+            setPreviewFile({
+                url: downloadUrl,
+                name: file.name,
+                type: ext,
+            });
+            setIsPreviewFullscreen(false);
+        } catch (error) {
+            console.error("Preview failed:", error);
             toast({
                 title: "Preview unavailable",
-                description: "File preview is still processing. Try again later.",
+                description: error instanceof Error ? error.message : "Failed to load preview. Please try again.",
                 variant: "destructive",
             });
-            return;
         }
-
-        const ext = file.name.split(".").pop()?.toLowerCase() || "";
-        setPreviewFile({
-            url: file.downloadUrl,
-            name: file.name,
-            type: ext,
-        });
-        setIsPreviewFullscreen(false);
     }, [toast]);
 
     const scrollToFile = useCallback((fileId: string, shouldHighlight = true) => {
@@ -714,7 +730,12 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                 </div>
                                             </TableCell>
                                             <TableCell className="hidden md:table-cell text-sm">
-                                                <span className="text-muted-foreground">{formatDate(file.createdAt)}</span>
+                                                <div className="flex flex-col">
+                                                    <span className="text-muted-foreground">{formatDate(file.createdAt).date}</span>
+                                                    {formatDate(file.createdAt).time && (
+                                                        <span className="text-muted-foreground/70 text-xs">{formatDate(file.createdAt).time}</span>
+                                                    )}
+                                                </div>
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1">
