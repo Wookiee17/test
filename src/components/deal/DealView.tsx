@@ -239,7 +239,9 @@ const DealView = ({
 
   // Map hook return values to existing variable names used by JSX
   const deal = dealDetailsState.data;
-  const isLoading = dealDetailsState.loading && !dealDetailsState.data;
+  // Show loading if hook is loading, or if deal data belongs to a different deal (stale data)
+  const isDealStale = deal && dealId && deal.id !== dealId && deal.crmdealid !== dealId;
+  const isLoading = (dealDetailsState.loading && !dealDetailsState.data) || !!isDealStale;
   const error = dealDetailsState.error && !dealDetailsState.data ? dealDetailsState.error : null;
   const activities = activitiesState.data || [];
   const isActivitiesLoading = activitiesState.loading && !activitiesState.data;

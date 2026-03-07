@@ -239,11 +239,13 @@ export function useDealCache(
     toastShownRef.current = false;
 
     // Reset all sections to loading
-    setDealDetails((prev) => ({
-      data: initialDeal || prev.data,
-      loading: !initialDeal,
+    // Only use initialDeal if it matches the current dealId to prevent stale data flash
+    const matchesCurrentDeal = initialDeal && (initialDeal.id === dealId || initialDeal.crmdealid === dealId);
+    setDealDetails({
+      data: matchesCurrentDeal ? initialDeal : null,
+      loading: !matchesCurrentDeal,
       error: null,
-    }));
+    });
     setActivities({ data: null, loading: true, error: null });
     setDealEvents({ data: null, loading: true, error: null });
     setDealEventsCount(0);
