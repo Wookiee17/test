@@ -1,5 +1,5 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 8; // Increment version to trigger upgrade
+const DB_VERSION = 13; // Increment version to trigger upgrade — must exceed any existing browser DB version
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
@@ -9,6 +9,17 @@ const COMPANY_LIST_CACHE_STORE = "company_list_cache"; // New store for company 
 const EMAIL_TEMPLATES_CACHE_STORE = "email_templates_cache";
 const EMAIL_TEMPLATE_TYPES_CACHE_STORE = "email_template_types_cache";
 const CONTACT_CARD_CACHE_STORE = "contact_card_cache"; // Per-card API data cache
+const DEAL_CACHE_STORE = "deal_cache"; // Per-section deal page cache
+const MEETING_CACHE_STORE = "meeting_cache"; // Per-section meeting page cache
+const SIDEBAR_CACHE_STORE = "sidebar_cache"; // Sidebar menu items cache
+
+// LRU eviction limits per store
+const DEAL_CACHE_MAX = 200;
+const MEETING_CACHE_MAX = 200;
+const CONTACT_LIST_CACHE_MAX = 50;
+const COMPANY_LIST_CACHE_MAX = 50;
+const CONTACT_CARD_CACHE_MAX = 500;
+const SIDEBAR_CACHE_MAX = 5;
 
 // Cache expiry duration: 1 month in milliseconds
 const CACHE_EXPIRY_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -111,6 +122,51 @@ interface ContactCardCacheData {
 interface DBContactCardCache {
   id: string; // composite: `${contactId}_${cardType}`
   data: ContactCardCacheData;
+  timestamp: number;
+}
+
+// Deal page per-section cache types
+export type DealCacheSectionType =
+  | "deal_details"
+  | "deal_activities"
+  | "deal_events"
+  | "people_you_know"
+  | "people_you_should_know"
+  | "suggested_people_from_org"
+  | "contact_activities";
+
+interface DealSectionCacheData {
+  dealId: string;
+  sectionType: DealCacheSectionType;
+  payload: unknown;
+  timestamp: number;
+}
+
+interface DBDealCache {
+  id: string; // composite: `${dealId}_${sectionType}`
+  data: DealSectionCacheData;
+  timestamp: number;
+}
+
+// Meeting page per-section cache types
+export type MeetingCacheSectionType =
+  | "meeting_details"
+  | "meeting_summary"
+  | "meeting_deals"
+  | "companies"
+  | "past_meetings"
+  | "past_playbooks";
+
+interface MeetingSectionCacheData {
+  meetingId: string;
+  sectionType: MeetingCacheSectionType;
+  payload: unknown;
+  timestamp: number;
+}
+
+interface DBMeetingCache {
+  id: string; // composite: `${meetingId}_${sectionType}`
+  data: MeetingSectionCacheData;
   timestamp: number;
 }
 
@@ -559,6 +615,27 @@ export const initDB = (): Promise<void> => {
         });
         store.createIndex("timestamp", "timestamp");
       }
+
+      if (!db.objectStoreNames.contains(DEAL_CACHE_STORE)) {
+        const store = db.createObjectStore(DEAL_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
+
+      if (!db.objectStoreNames.contains(MEETING_CACHE_STORE)) {
+        const store = db.createObjectStore(MEETING_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
+
+      if (!db.objectStoreNames.contains(SIDEBAR_CACHE_STORE)) {
+        const store = db.createObjectStore(SIDEBAR_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
     };
   });
 };
@@ -635,6 +712,27 @@ export const getDB = (): Promise<IDBDatabase> => {
 
       if (!db.objectStoreNames.contains(CONTACT_CARD_CACHE_STORE)) {
         const store = db.createObjectStore(CONTACT_CARD_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
+
+      if (!db.objectStoreNames.contains(DEAL_CACHE_STORE)) {
+        const store = db.createObjectStore(DEAL_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
+
+      if (!db.objectStoreNames.contains(MEETING_CACHE_STORE)) {
+        const store = db.createObjectStore(MEETING_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
+
+      if (!db.objectStoreNames.contains(SIDEBAR_CACHE_STORE)) {
+        const store = db.createObjectStore(SIDEBAR_CACHE_STORE, {
           keyPath: "id",
         });
         store.createIndex("timestamp", "timestamp");
@@ -855,40 +953,27 @@ export const clearDB = async (): Promise<void> => {
     const db = await getDB();
     
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(
-        [
-          CONTACT_STORE,
-          COMPANY_STORE,
-          KEY_PERSONNEL_STORE,
-          CONTACT_API_CACHE_STORE,
-          CONTACT_LIST_CACHE_STORE,
-          COMPANY_LIST_CACHE_STORE,
-          EMAIL_TEMPLATES_CACHE_STORE,
-          EMAIL_TEMPLATE_TYPES_CACHE_STORE,
-          CONTACT_CARD_CACHE_STORE
-        ],
-        "readwrite"
-      );
+      const storeNames = [
+        CONTACT_STORE,
+        COMPANY_STORE,
+        KEY_PERSONNEL_STORE,
+        CONTACT_API_CACHE_STORE,
+        CONTACT_LIST_CACHE_STORE,
+        COMPANY_LIST_CACHE_STORE,
+        EMAIL_TEMPLATES_CACHE_STORE,
+        EMAIL_TEMPLATE_TYPES_CACHE_STORE,
+        CONTACT_CARD_CACHE_STORE,
+        DEAL_CACHE_STORE,
+        MEETING_CACHE_STORE,
+        SIDEBAR_CACHE_STORE
+      ];
+      // Filter to only stores that exist (handles first run before upgrade)
+      const availableStores = storeNames.filter(name => db.objectStoreNames.contains(name));
+      const transaction = db.transaction(availableStores, "readwrite");
 
-      const contactStore = transaction.objectStore(CONTACT_STORE);
-      const companyStore = transaction.objectStore(COMPANY_STORE);
-      const keyPersonnelStore = transaction.objectStore(KEY_PERSONNEL_STORE);
-      const contactApiCacheStore = transaction.objectStore(CONTACT_API_CACHE_STORE);
-      const contactListCacheStore = transaction.objectStore(CONTACT_LIST_CACHE_STORE);
-      const companyListCacheStore = transaction.objectStore(COMPANY_LIST_CACHE_STORE);
-      const emailTemplatesCacheStore = transaction.objectStore(EMAIL_TEMPLATES_CACHE_STORE);
-      const emailTemplateTypesCacheStore = transaction.objectStore(EMAIL_TEMPLATE_TYPES_CACHE_STORE);
-      const contactCardCacheStore = transaction.objectStore(CONTACT_CARD_CACHE_STORE);
-
-      contactStore.clear();
-      companyStore.clear();
-      keyPersonnelStore.clear();
-      contactApiCacheStore.clear();
-      contactListCacheStore.clear();
-      companyListCacheStore.clear();
-      emailTemplatesCacheStore.clear();
-      emailTemplateTypesCacheStore.clear();
-      contactCardCacheStore.clear();
+      for (const name of availableStores) {
+        transaction.objectStore(name).clear();
+      }
 
       transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => {
@@ -1153,25 +1238,15 @@ export const getContactListCache = async (
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const result = request.result as DBContactListCache | undefined;
-        
+
         if (!result) {
           console.log(`No contact list cache found for page ${pageNum}`);
           resolve(null);
           return;
         }
 
-        // Check if cache is still valid
-        if (!isContactListCacheValid(result.data.timestamp, result.data.expiryDate)) {
-          console.log(`Contact list cache expired for page ${pageNum}, removing...`);
-          // Remove expired cache
-          const deleteTransaction = db.transaction([CONTACT_LIST_CACHE_STORE], "readwrite");
-          const deleteStore = deleteTransaction.objectStore(CONTACT_LIST_CACHE_STORE);
-          deleteStore.delete(cacheKey);
-          resolve(null);
-          return;
-        }
-
-        console.log(`Valid contact list cache found for page ${pageNum}, expires: ${new Date(result.data.expiryDate).toISOString()}`);
+        // Always return cached data regardless of expiry (stale-while-revalidate pattern)
+        console.log(`Contact list cache found for page ${pageNum}, timestamp: ${new Date(result.data.timestamp).toISOString()}`);
         resolve(result);
       };
     });
@@ -1501,25 +1576,15 @@ export const getCompanyListCache = async (
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const result = request.result as DBCompanyListCache | undefined;
-        
+
         if (!result) {
           console.log(`No company list cache found for page ${pageNum}`);
           resolve(null);
           return;
         }
 
-        // Check if cache is still valid
-        if (!isCompanyListCacheValid(result.data.timestamp, result.data.expiryDate)) {
-          console.log(`Company list cache expired for page ${pageNum}, removing...`);
-          // Remove expired cache
-          const deleteTransaction = db.transaction([COMPANY_LIST_CACHE_STORE], "readwrite");
-          const deleteStore = deleteTransaction.objectStore(COMPANY_LIST_CACHE_STORE);
-          deleteStore.delete(cacheKey);
-          resolve(null);
-          return;
-        }
-
-        console.log(`Valid company list cache found for page ${pageNum}, expires: ${new Date(result.data.expiryDate).toISOString()}`);
+        // Always return cached data regardless of expiry (stale-while-revalidate pattern)
+        console.log(`Company list cache found for page ${pageNum}, timestamp: ${new Date(result.data.timestamp).toISOString()}`);
         resolve(result);
       };
     });
@@ -1781,7 +1846,14 @@ export const saveContactCardCache = async <T = unknown>(
       });
 
       request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve();
+      request.onsuccess = async () => {
+        try {
+          await enforceLRU(CONTACT_CARD_CACHE_STORE, CONTACT_CARD_CACHE_MAX);
+        } catch (e) {
+          console.warn('LRU eviction failed for contact card cache:', e);
+        }
+        resolve();
+      };
     });
   } catch (error) {
     console.error(`Error saving card cache for ${cardType}:`, error);
@@ -1879,23 +1951,316 @@ export const deleteContactCardCache = async (
   }
 };
 
+// ===== Deal Page Cache Functions =====
+
+const DEAL_CACHE_SECTION_TYPES: DealCacheSectionType[] = [
+  "deal_details",
+  "deal_activities",
+  "deal_events",
+  "people_you_know",
+  "people_you_should_know",
+  "suggested_people_from_org",
+  "contact_activities",
+];
+
+export const saveDealSectionCache = async (
+  dealId: string,
+  sectionType: DealCacheSectionType,
+  payload: unknown
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const cacheId = `${dealId}_${sectionType}`;
+
+    const cacheData: DealSectionCacheData = {
+      dealId,
+      sectionType,
+      payload,
+      timestamp: now,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.put({
+        id: cacheId,
+        data: cacheData,
+        timestamp: now,
+      } as DBDealCache);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = async () => {
+        try {
+          await enforceLRU(DEAL_CACHE_STORE, DEAL_CACHE_MAX);
+        } catch (e) {
+          console.warn('LRU eviction failed for deal cache:', e);
+        }
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error(`Error saving deal cache for ${sectionType}:`, error);
+  }
+};
+
+export const getDealSectionCache = async <T = unknown>(
+  dealId: string,
+  sectionType: DealCacheSectionType
+): Promise<T | null> => {
+  try {
+    const db = await getDB();
+    const cacheId = `${dealId}_${sectionType}`;
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.get(cacheId);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBDealCache | undefined;
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        resolve(result.data.payload as T);
+      };
+    });
+  } catch (error) {
+    console.error(`Error getting deal cache for ${sectionType}:`, error);
+    return null;
+  }
+};
+
+export const getAllDealSectionCaches = async (
+  dealId: string
+): Promise<Partial<Record<DealCacheSectionType, unknown>>> => {
+  try {
+    const db = await getDB();
+    const result: Partial<Record<DealCacheSectionType, unknown>> = {};
+
+    const promises = DEAL_CACHE_SECTION_TYPES.map((sectionType) => {
+      const cacheId = `${dealId}_${sectionType}`;
+      return new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction([DEAL_CACHE_STORE], "readonly");
+        const store = transaction.objectStore(DEAL_CACHE_STORE);
+        const request = store.get(cacheId);
+
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const entry = request.result as DBDealCache | undefined;
+          if (entry) {
+            result[sectionType] = entry.data.payload;
+          }
+          resolve();
+        };
+      });
+    });
+
+    await Promise.all(promises);
+    return result;
+  } catch (error) {
+    console.error(`Error getting all deal caches for ${dealId}:`, error);
+    return {};
+  }
+};
+
+export const deleteDealCache = async (dealId: string): Promise<void> => {
+  try {
+    const db = await getDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allEntries = request.result as DBDealCache[];
+        const prefix = `${dealId}_`;
+        const deletePromises = allEntries
+          .filter((entry) => entry.id.startsWith(prefix))
+          .map((entry) => {
+            return new Promise<void>((res, rej) => {
+              const delTx = db.transaction([DEAL_CACHE_STORE], "readwrite");
+              const delStore = delTx.objectStore(DEAL_CACHE_STORE);
+              const delReq = delStore.delete(entry.id);
+              delReq.onerror = () => rej(delReq.error);
+              delReq.onsuccess = () => res();
+            });
+          });
+        Promise.all(deletePromises).then(() => resolve()).catch(reject);
+      };
+    });
+  } catch (error) {
+    console.error(`Error deleting deal cache for ${dealId}:`, error);
+  }
+};
+
+// ===== Meeting Page Cache Functions =====
+
+const MEETING_CACHE_SECTION_TYPES: MeetingCacheSectionType[] = [
+  "meeting_details",
+  "meeting_summary",
+  "meeting_deals",
+  "companies",
+  "past_meetings",
+  "past_playbooks",
+];
+
+export const saveMeetingSectionCache = async (
+  meetingId: string,
+  sectionType: MeetingCacheSectionType,
+  payload: unknown
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    const cacheId = `${meetingId}_${sectionType}`;
+
+    const cacheData: MeetingSectionCacheData = {
+      meetingId,
+      sectionType,
+      payload,
+      timestamp: now,
+    };
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([MEETING_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(MEETING_CACHE_STORE);
+      const request = store.put({
+        id: cacheId,
+        data: cacheData,
+        timestamp: now,
+      } as DBMeetingCache);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = async () => {
+        try {
+          await enforceLRU(MEETING_CACHE_STORE, MEETING_CACHE_MAX);
+        } catch (e) {
+          console.warn('LRU eviction failed for meeting cache:', e);
+        }
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error(`Error saving meeting cache for ${sectionType}:`, error);
+  }
+};
+
+export const getMeetingSectionCache = async <T = unknown>(
+  meetingId: string,
+  sectionType: MeetingCacheSectionType
+): Promise<T | null> => {
+  try {
+    const db = await getDB();
+    const cacheId = `${meetingId}_${sectionType}`;
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([MEETING_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(MEETING_CACHE_STORE);
+      const request = store.get(cacheId);
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBMeetingCache | undefined;
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        resolve(result.data.payload as T);
+      };
+    });
+  } catch (error) {
+    console.error(`Error getting meeting cache for ${sectionType}:`, error);
+    return null;
+  }
+};
+
+export const getAllMeetingSectionCaches = async (
+  meetingId: string
+): Promise<Partial<Record<MeetingCacheSectionType, unknown>>> => {
+  try {
+    const db = await getDB();
+    const result: Partial<Record<MeetingCacheSectionType, unknown>> = {};
+
+    const promises = MEETING_CACHE_SECTION_TYPES.map((sectionType) => {
+      const cacheId = `${meetingId}_${sectionType}`;
+      return new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction([MEETING_CACHE_STORE], "readonly");
+        const store = transaction.objectStore(MEETING_CACHE_STORE);
+        const request = store.get(cacheId);
+
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const entry = request.result as DBMeetingCache | undefined;
+          if (entry) {
+            result[sectionType] = entry.data.payload;
+          }
+          resolve();
+        };
+      });
+    });
+
+    await Promise.all(promises);
+    return result;
+  } catch (error) {
+    console.error(`Error getting all meeting caches for ${meetingId}:`, error);
+    return {};
+  }
+};
+
+export const deleteMeetingCache = async (meetingId: string): Promise<void> => {
+  try {
+    const db = await getDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([MEETING_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(MEETING_CACHE_STORE);
+      const request = store.getAll();
+
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const allEntries = request.result as DBMeetingCache[];
+        const prefix = `${meetingId}_`;
+        const deletePromises = allEntries
+          .filter((entry) => entry.id.startsWith(prefix))
+          .map((entry) => {
+            return new Promise<void>((res, rej) => {
+              const delTx = db.transaction([MEETING_CACHE_STORE], "readwrite");
+              const delStore = delTx.objectStore(MEETING_CACHE_STORE);
+              const delReq = delStore.delete(entry.id);
+              delReq.onerror = () => rej(delReq.error);
+              delReq.onsuccess = () => res();
+            });
+          });
+        Promise.all(deletePromises).then(() => resolve()).catch(reject);
+      };
+    });
+  } catch (error) {
+    console.error(`Error deleting meeting cache for ${meetingId}:`, error);
+  }
+};
+
 /**
  * Clear all user data on logout (IndexedDB, localStorage, sessionStorage)
  */
 export const clearAllUserData = async (): Promise<void> => {
   try {
     console.log('[IndexedDB] Starting complete user data cleanup on logout...');
-    
+
     // Clear all IndexedDB stores
     await clearDB();
-    
+
     // Clear all localStorage items (tokens, flags, cached metadata, etc.)
     // This ensures keys like timezoneDismissed, askViviCards, weeklyRefreshTracker, etc. are removed.
     localStorage.clear();
-    
+
     // Clear sessionStorage
     sessionStorage.clear();
-    
+
     console.log('[IndexedDB] Complete user data cleanup finished successfully');
   } catch (error) {
     console.error('[IndexedDB] Error during user data cleanup:', error);
@@ -1907,5 +2272,251 @@ export const clearAllUserData = async (): Promise<void> => {
       console.error('[IndexedDB] Error clearing storage manually:', storageError);
     }
     throw error;
+  }
+};
+
+// ============================================================
+// LRU Eviction
+// ============================================================
+
+/**
+ * Enforce LRU eviction on a store — deletes oldest entries by timestamp
+ * when the store exceeds maxEntries. Failures are silently caught.
+ */
+export const enforceLRU = async (
+  storeName: string,
+  maxEntries: number
+): Promise<void> => {
+  try {
+    const db = await getDB();
+
+    // Count entries
+    const count: number = await new Promise((resolve, reject) => {
+      const tx = db.transaction([storeName], "readonly");
+      const store = tx.objectStore(storeName);
+      const countReq = store.count();
+      countReq.onsuccess = () => resolve(countReq.result);
+      countReq.onerror = () => reject(countReq.error);
+    });
+
+    if (count <= maxEntries) return;
+
+    const toDelete = count - maxEntries;
+
+    // Open a cursor on the timestamp index (ascending = oldest first) and delete excess
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([storeName], "readwrite");
+      const store = tx.objectStore(storeName);
+      const index = store.index("timestamp");
+      const cursorReq = index.openCursor(null, "next"); // oldest first
+      let deleted = 0;
+
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (cursor && deleted < toDelete) {
+          cursor.delete();
+          deleted++;
+          cursor.continue();
+        }
+      };
+
+      tx.oncomplete = () => {
+        console.log(`[LRU] Evicted ${deleted} entries from ${storeName}`);
+        resolve();
+      };
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (error) {
+    // LRU eviction failure must not break the app
+    console.error(`[LRU] Eviction error for ${storeName}:`, error);
+  }
+};
+
+// ============================================================
+// Sidebar Cache
+// ============================================================
+
+/**
+ * Save sidebar menu groups to cache
+ */
+export const saveSidebarCache = async (menuGroups: unknown): Promise<void> => {
+  try {
+    const db = await getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([SIDEBAR_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(SIDEBAR_CACHE_STORE);
+      store.put({
+        id: "sidebar_menu",
+        data: {
+          menuGroups,
+          timestamp: Date.now(),
+        },
+      });
+      transaction.onerror = () => reject(transaction.error);
+      transaction.oncomplete = () => resolve();
+    });
+  } catch (error) {
+    console.error("Error saving sidebar cache:", error);
+  }
+};
+
+/**
+ * Get cached sidebar menu groups
+ */
+export const getSidebarCache = async (): Promise<unknown | null> => {
+  try {
+    const db = await getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([SIDEBAR_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(SIDEBAR_CACHE_STORE);
+      const request = store.get("sidebar_menu");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result;
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        console.log(`[Sidebar Cache] Found cached sidebar data, timestamp: ${new Date(result.data.timestamp).toISOString()}`);
+        resolve(result.data.menuGroups);
+      };
+    });
+  } catch (error) {
+    console.error("Error getting sidebar cache:", error);
+    return null;
+  }
+};
+
+// ============================================================
+// Meeting List Cache
+// ============================================================
+
+/**
+ * Save full meeting list response to cache
+ */
+export const saveMeetingListCache = async (data: {
+  nowList: unknown[];
+  todayList: unknown[];
+  tomorrowList: unknown[];
+  reminderList: unknown[];
+  pastEventList: unknown[];
+}): Promise<void> => {
+  try {
+    const db = await getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([MEETING_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(MEETING_CACHE_STORE);
+      store.put({
+        id: "meeting_list",
+        data: {
+          ...data,
+          timestamp: Date.now(),
+        },
+      });
+      transaction.onerror = () => reject(transaction.error);
+      transaction.oncomplete = () => resolve();
+    });
+  } catch (error) {
+    console.error("Error saving meeting list cache:", error);
+  }
+};
+
+/**
+ * Get cached meeting list data
+ */
+export const getMeetingListCache = async (): Promise<{
+  nowList: unknown[];
+  todayList: unknown[];
+  tomorrowList: unknown[];
+  reminderList: unknown[];
+  pastEventList: unknown[];
+} | null> => {
+  try {
+    const db = await getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([MEETING_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(MEETING_CACHE_STORE);
+      const request = store.get("meeting_list");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result;
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        console.log(`[Meeting List Cache] Found cached meeting list, timestamp: ${new Date(result.data.timestamp).toISOString()}`);
+        const { nowList, todayList, tomorrowList, reminderList, pastEventList } = result.data;
+        resolve({ nowList, todayList, tomorrowList, reminderList, pastEventList });
+      };
+    });
+  } catch (error) {
+    console.error("Error getting meeting list cache:", error);
+    return null;
+  }
+};
+
+// ============================================================
+// Deal List Cache
+// ============================================================
+
+/**
+ * Save deal list page to cache
+ */
+export const saveDealListCache = async (
+  pageNum: number,
+  deals: unknown[],
+  hasMore: boolean,
+  searchQuery?: string
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const cacheKey = `deal_list_page_${pageNum}_search_${searchQuery || ''}`;
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      store.put({
+        id: cacheKey,
+        data: {
+          deals,
+          hasMore,
+          timestamp: Date.now(),
+        },
+      });
+      transaction.onerror = () => reject(transaction.error);
+      transaction.oncomplete = () => resolve();
+    });
+  } catch (error) {
+    console.error("Error saving deal list cache:", error);
+  }
+};
+
+/**
+ * Get cached deal list page
+ */
+export const getDealListCache = async (
+  pageNum: number,
+  searchQuery?: string
+): Promise<{ deals: unknown[]; hasMore: boolean } | null> => {
+  try {
+    const db = await getDB();
+    const cacheKey = `deal_list_page_${pageNum}_search_${searchQuery || ''}`;
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.get(cacheKey);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result;
+        if (!result) {
+          resolve(null);
+          return;
+        }
+        console.log(`[Deal List Cache] Found cached deal list page ${pageNum}, timestamp: ${new Date(result.data.timestamp).toISOString()}`);
+        resolve({ deals: result.data.deals, hasMore: result.data.hasMore });
+      };
+    });
+  } catch (error) {
+    console.error("Error getting deal list cache:", error);
+    return null;
   }
 };

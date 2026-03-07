@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+﻿import React, { useState, useEffect, useMemo } from "react";
 import Masonry from "react-masonry-css";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
@@ -19,9 +19,8 @@ import {
   MessageSquare,
   Network,
 } from "lucide-react";
-import { API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
-import { trackEvent } from "@/utils/tracking";
-import { getFromLocalStorage, saveToLocalStorage } from "@/lib/storage";
+import { API_BASE_URL } from "@/lib/utils";
+import { useDealCache, DealActivity as DealActivityHook, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
 import { Deal } from "@/types";
 import {
   Card,
@@ -224,74 +223,57 @@ const DealView = ({
   const navigate = useNavigate();
   const dealId = propDealId || paramDealId;
 
-  // Track the latest dealId to avoid applying stale API responses
-  const latestDealIdRef = useRef<string | null>(dealId || null);
+  // ===== Deal Cache Hook =====
+  const {
+    dealDetails: dealDetailsState,
+    activities: activitiesState,
+    dealEvents: dealEventsState,
+    dealEventsCount,
+    peopleYouKnow: peopleYouKnowState,
+    peopleYouShouldKnow: peopleYouShouldKnowState,
+    suggestedPeopleFromOrg: suggestedPeopleFromOrgState,
+    contactActivities: contactActivitiesState,
+    isCachedVisit,
+    refreshDealSection,
+  } = useDealCache(dealId, initialDeal);
 
-  const [deal, setDeal] = useState<Deal | null>(initialDeal || null);
-  const [isLoading, setIsLoading] = useState(!initialDeal);
-  const [error, setError] = useState<string | null>(null);
+  // Map hook return values to existing variable names used by JSX
+  const deal = dealDetailsState.data;
+  // Show loading if hook is loading, or if deal data belongs to a different deal (stale data)
+  const isDealStale = deal && dealId && deal.id !== dealId && deal.crmdealid !== dealId;
+  const isLoading = (dealDetailsState.loading && !dealDetailsState.data) || !!isDealStale;
+  const error = dealDetailsState.error && !dealDetailsState.data ? dealDetailsState.error : null;
+  const activities = activitiesState.data || [];
+  const isActivitiesLoading = activitiesState.loading && !activitiesState.data;
+  const activitiesError = activitiesState.error;
+  const dealEvents = dealEventsState.data || [];
+  const isDealEventsLoading = dealEventsState.loading && !dealEventsState.data;
+  const dealEventsError = dealEventsState.error;
+  const peopleYouKnow = peopleYouKnowState.data || [];
+  const isPeopleYouKnowLoading = peopleYouKnowState.loading && !peopleYouKnowState.data;
+  const peopleError = peopleYouKnowState.error;
+  const peopleYouShouldKnow = peopleYouShouldKnowState.data || [];
+  const isPeopleYouShouldKnowLoading = peopleYouShouldKnowState.loading && !peopleYouShouldKnowState.data;
+  const peopleYouShouldKnowError = peopleYouShouldKnowState.error;
+  const suggestedPeopleFromOrg = suggestedPeopleFromOrgState.data || [];
+  const isSuggestedPeopleFromOrgLoading = suggestedPeopleFromOrgState.loading && !suggestedPeopleFromOrgState.data;
+  const suggestedPeopleFromOrgError = suggestedPeopleFromOrgState.error;
+  const contactActivities = contactActivitiesState.data || {};
 
   // Card configuration state
   const [dealCards, setDealCards] = useState<DealCard[]>([]);
 
-  // State for People You Know
-  const [peopleYouKnow, setPeopleYouKnow] = useState<PeopleYouKnowPerson[]>([]);
-  const [isPeopleYouKnowLoading, setIsPeopleYouKnowLoading] = useState(true);
-  const [peopleError, setPeopleError] = useState<string | null>(null);
-
-  // Deal Activities API state
-  const [activities, setActivities] = useState<DealActivity[]>([]);
-  const [isActivitiesLoading, setIsActivitiesLoading] = useState(true);
-  const [activitiesError, setActivitiesError] = useState<string | null>(null);
+  // UI-only state
   const [showAllActivities, setShowAllActivities] = useState(false);
-  const [selectedActivity, setSelectedActivity] = useState<DealActivity | null>(null);
+  const [selectedActivity, setSelectedActivity] = useState<DealActivityHook | null>(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
-
-  const [dealEvents, setDealEvents] = useState<DealEvent[]>([]);
-  const [isDealEventsLoading, setIsDealEventsLoading] = useState(false);
-  const [dealEventsError, setDealEventsError] = useState<string | null>(null);
-  const [dealEventsCount, setDealEventsCount] = useState<number>(0);
   const [dealEventsPageIndex, setDealEventsPageIndex] = useState<number>(0);
-
-  const [contactActivities, setContactActivities] = useState<
-    Record<
-      string,
-      {
-        email_count?: number;
-        incoming_email_count?: number;
-        dm_sent?: number;
-        event_count?: number;
-      }
-    >
-  >({});
-
-
-
-  // State for People You Should Know
-  interface KeyPersonnel {
-    id: string;
-    name: string;
-    title?: string;
-    email?: string;
-    linked_in?: string; // API returns linked_in instead of linkedin
-    profile_pic?: string;
-    is_contact?: boolean;
-    role?: string;
-    persona?: string;
-    isAlumni?: boolean | string;
-  }
-
-  type SuggestedPerson = KeyPersonnel;
-
-  const [peopleYouShouldKnow, setPeopleYouShouldKnow] = useState<
-    KeyPersonnel[]
-  >([]);
-  const [isPeopleYouShouldKnowLoading, setIsPeopleYouShouldKnowLoading] =
-    useState(true);
-  const [peopleYouShouldKnowError, setPeopleYouShouldKnowError] = useState<
-    string | null
-  >(null);
   const [showAllPeople, setShowAllPeople] = useState(false);
+  const [isCreatingContact, setIsCreatingContact] = useState(false);
+  const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
+
+
+
 
   // Load cards from localStorage when component mounts
   useEffect(() => {
@@ -316,37 +298,11 @@ const DealView = ({
     }
   }, []);
 
-  // Keep local deal state in sync when the parent passes a new deal
-  useEffect(() => {
-    if (initialDeal) {
-      setDeal(initialDeal);
-      setIsLoading(false);
-    } else {
-      setDeal(null);
-    }
-  }, [initialDeal]);
 
-  // Keep track of the most recent dealId
-  useEffect(() => {
-    latestDealIdRef.current = dealId || null;
-  }, [dealId]);
-  const [isCreatingContact, setIsCreatingContact] = useState(false);
 
-  const [suggestedPeopleFromOrg, setSuggestedPeopleFromOrg] = useState<
-    SuggestedPerson[]
-  >([]);
-  const [
-    isSuggestedPeopleFromOrgLoading,
-    setIsSuggestedPeopleFromOrgLoading,
-  ] = useState(false);
-  const [
-    suggestedPeopleFromOrgError,
-    setSuggestedPeopleFromOrgError,
-  ] = useState<string | null>(null);
-  const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
 
   // Function to handle click on a person in People You Should Know card
-  const handlePersonClick = async (person: KeyPersonnel) => {
+  const handlePersonClick = async (person: KeyPersonnelHook) => {
     try {
       console.log("person", person);
       setIsCreatingContact(true);
@@ -394,18 +350,20 @@ const DealView = ({
         data.linkedin || person.linked_in
       );
 
-
-      // Track event
-      // trackEvent('contact_created_from_people_you_should_know', {
-      //   contactId: data.contactId,
-      //   contactName: data.name || person.name
-      // });
-
-
-      // toast({
-      //   title: 'Contact Created',
-      //   description: `Successfully created contact for ${data.name || person.name}`,
-      // });
+      // Update people_you_know cache with the new contact
+      try {
+        const newContact = {
+          id: data.contactId,
+          name: person.name,
+          email: data.email || person.email || "",
+          title: person.title,
+          linkedin: data.linkedin || person.linked_in,
+        };
+        const updatedPeopleYouKnow = [...peopleYouKnow, newContact];
+        await refreshDealSection("people_you_know", updatedPeopleYouKnow);
+      } catch {
+        // Cache write failure is non-critical
+      }
     } catch (error) {
       console.error('Error creating contact:', error);
       toast({
@@ -418,786 +376,32 @@ const DealView = ({
     }
   };
 
-  // Function to fetch deal details
-  const fetchDealDetails = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
 
-    try {
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        throw new Error("No authentication token found");
-      }
 
-      const response = await fetch(`${API_BASE_URL}/59FB2AB1?id=${dealId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          authToken: authToken,
-        },
-      });
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch deal: ${response.status}`);
-      }
 
-      const data = await response.json();
 
-      // Merge new data with any existing deal so we:
-      // - Use detailed fields from the 59FB2AB1 response for rendering
-      // - Preserve companyId and companyDomain from the initial deal
-      //   when the detail response does not include them
 
-      // If this response is for an older dealId than the one currently
-      // selected, ignore it to avoid overwriting state with stale data.
-      if (!dealId || latestDealIdRef.current !== dealId) {
-        console.log("Ignoring stale deal details response", {
-          requestedId: dealId,
-          latestId: latestDealIdRef.current,
-        });
-        return;
-      }
 
-      setDeal((prev) => {
-        const detail = data as Deal;
-        if (!prev) {
-          return detail;
-        }
 
-        return {
-          ...prev,
-          ...detail,
-          companyId: detail.companyId ?? prev.companyId,
-          companyDomain: detail.companyDomain ?? prev.companyDomain,
-        };
-      });
 
-      // Track the event
-      await trackEvent({
-        page: "DealView",
-        element: "DealDetails",
-        pageAction: "Loaded",
-        dealId,
-        dealName: data.name,
-      });
-    } catch (err) {
-      console.error("Error fetching deal details:", err);
-      setError(
-        err instanceof Error ? err.message : "Failed to load deal details"
-      );
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load deal details. Please try again.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [dealId]);
 
-  // Function to fetch deal activities
-  const fetchDealActivities = useCallback(
-    async (id: string) => {
-      setIsActivitiesLoading(true);
-      setActivitiesError(null);
 
-      try {
-        const authToken = localStorage.getItem("authToken");
-        if (!authToken) {
-          throw new Error("No authentication token found");
-        }
 
-        const response = await fetch(`${API_BASE_URL}/8BDAE210?id=${id}`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            authToken: authToken,
-          },
-        });
 
-        if (!response.ok) {
-          if (response.status === 404) {
-            console.log("Deal activities not found (404), setting to empty");
-            setActivities([]);
-            return;
-          }
-          throw new Error(
-            `Failed to fetch deal activities: ${response.status}`
-          );
-        }
 
-        const data = await response.json();
-        const flattenedActivities = data
-          .flat()
-          .map((item: Partial<DealActivity>) => item as DealActivity);
-        setActivities(flattenedActivities);
 
-        // Track the event
-        await trackEvent({
-          page: "DealView",
-          element: "DealActivities",
-          pageAction: "Loaded",
-          dealId,
-        });
-      } catch (err) {
-        console.error("Error fetching deal activities:", err);
-        setActivitiesError(
-          err instanceof Error ? err.message : "Failed to load deal activities"
-        );
-      } finally {
-        setIsActivitiesLoading(false);
-      }
-    },
-    [dealId]
-  );
 
-  const fetchDealEvents = useCallback(async () => {
-    if (!deal) {
-      return;
-    }
-    // Resolve domain from deal companies (new and legacy shapes)
-    let domains: string[] = [];
-    if (Array.isArray((deal as any).companies) && (deal as any).companies.length > 0) {
-      domains = (deal as any).companies
-        .map((company: any) => company.companyDomain || company.domain || "")
-        .filter((d: string) => d && d.trim() !== "");
-    } else if (Array.isArray((deal as any).Companies) && (deal as any).Companies.length > 0) {
-      domains = (deal as any).Companies
-        .map((company: any) => company.companyDomain || company.CompanyDomain || "")
-        .filter((d: string) => d && d.trim() !== "");
-    }
 
-    const primaryDomain = domains[0];
 
-    console.log("DealView: fetchDealEvents called", {
-      dealId: deal.id,
-      primaryDomain,
-      domains,
-    });
 
-    // Always clear state but only call API if we have a domain
-    setIsDealEventsLoading(true);
-    setDealEventsError(null);
 
-    if (!primaryDomain) {
-      setDealEvents([]);
-      setDealEventsCount(0);
-      setIsDealEventsLoading(false);
-      console.log("DealView: No domain found for deal events", {
-        dealId: deal.id,
-      });
-      return;
-    }
 
-    try {
-      const authToken = localStorage.getItem("authToken") || "";
-      const url = `${GoLang_API_BASE_URL}/9680E076?x-client=saleslife&domain=${encodeURIComponent(
-        primaryDomain
-      )}`;
 
-      console.log("DealView: calling 9680E076 for events", { url, primaryDomain });
 
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          authToken,
-        },
-      });
 
-      console.log("DealView: 9680E076 response status", response.status);
 
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => "<no body>");
-        console.error("DealView: 9680E076 error response", {
-          status: response.status,
-          body: errorText,
-        });
-        throw new Error(`Failed to fetch events: ${response.status}`);
-      }
 
-      const data = await response.json();
-      const events: DealEvent[] = data?.data?.events || [];
-      const count: number =
-        typeof data?.data?.count === "number" ? data.data.count : events.length;
-
-      setDealEvents(events);
-      setDealEventsCount(count);
-      setDealEventsPageIndex(0);
-
-      console.log("DealView: Deal events fetched from 9680E076", {
-        dealId: deal.id,
-        primaryDomain,
-        count,
-        eventsLength: events.length,
-      });
-    } catch (err) {
-      console.error("Error fetching deal events:", err);
-      setDealEventsError(
-        err instanceof Error ? err.message : "Failed to load meetings"
-      );
-    } finally {
-      setIsDealEventsLoading(false);
-    }
-  }, [deal]);
-
-  const fetchDealContactActivities = useCallback(async () => {
-    if (!deal) {
-      return;
-    }
-
-    // Build a unified list of contacts for activity tracking
-    const baseContacts: { id: string; email: string | null }[] = [
-      // Deal contacts (new shape)
-      ...(deal.contacts?.map((c) => ({
-        id: c.contactId,
-        email: c.contactEmail || null,
-      })) || []),
-      // Deal contacts (legacy shape)
-      ...(deal.Contacts?.map((c) => ({
-        id: c.ContactId,
-        email: c.ContactEmail || null,
-      })) || []),
-      // People You Know (from 43EDAF7F) - only include entries that have a real id
-      ...(peopleYouKnow
-        .filter((p) => !!p.id)
-        .map((p) => ({
-          id: p.id as string,
-          email: p.email || null,
-        })) || []),
-    ].filter((c) => !!c.id);
-
-    // Deduplicate by id
-    const uniqueByIdMap = new Map<string, { id: string; email: string | null }>();
-    for (const c of baseContacts) {
-      if (!uniqueByIdMap.has(c.id)) {
-        uniqueByIdMap.set(c.id, c);
-      }
-    }
-
-    const uniqueContacts = Array.from(uniqueByIdMap.values());
-
-    const contactIds: string[] = uniqueContacts.map((c) => c.id);
-
-    if (contactIds.length === 0) {
-      setContactActivities({});
-      return;
-    }
-
-    try {
-      const authToken = localStorage.getItem("authToken") || "";
-      const url = `${GoLang_API_BASE_URL}/E15F0749?x-client=saleslife`;
-
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          accept: "application/json",
-          "Content-Type": "application/json",
-          authToken,
-        },
-        body: JSON.stringify({
-          contact_ids: contactIds,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch contact activities: ${response.status}`);
-      }
-
-      const data = await response.json();
-      const activities = (data?.data?.activities || {}) as Record<
-        string,
-        {
-          email_count?: number;
-          incoming_email_count?: number;
-          dm_sent?: number;
-          event_count?: number;
-        }
-      >;
-
-      setContactActivities(activities || {});
-    } catch (err) {
-      console.error("Error fetching contact activities:", err);
-    }
-  }, [deal, peopleYouKnow]);
-
-  // Function to fetch people you know
-  const fetchPeopleYouKnow = useCallback(async () => {
-    if (!deal) {
-      return;
-    }
-
-    console.log("fetchPeopleYouKnow: deal loaded, attempting to resolve domains", deal);
-
-    setIsPeopleYouKnowLoading(true);
-    setPeopleError(null);
-
-    // Get domains from companies (support both legacy `Companies` and new `companies` shapes)
-    let domains: string[] = [];
-
-    if (Array.isArray((deal as any).Companies) && (deal as any).Companies.length > 0) {
-      domains = (deal as any).Companies
-        .map((company: any) => company.CompanyDomain || "")
-        .filter((domain: string) => domain && domain.trim() !== "");
-    } else if (Array.isArray((deal as any).companies) && (deal as any).companies.length > 0) {
-      domains = (deal as any).companies
-        .map((company: any) => company.companyDomain || company.domain || "")
-        .filter((domain: string) => domain && domain.trim() !== "");
-    }
-
-    console.log("fetchPeopleYouKnow: resolved domains for 43EDAF7F", domains);
-
-    if (domains.length === 0) {
-      console.warn("fetchPeopleYouKnow: no valid domains found, skipping 43EDAF7F call");
-      setPeopleYouKnow([]);
-      setIsPeopleYouKnowLoading(false);
-      return;
-    }
-
-    // Always fetch from API (no caching)
-    try {
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        throw new Error("No authentication token found");
-      }
-
-      const url = `${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(
-        domains[0]
-      )}&x-client=saleslife`;
-      console.log("fetchPeopleYouKnow: calling 43EDAF7F", { url, domains });
-
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          authToken: authToken,
-        },
-      });
-
-      console.log(
-        "fetchPeopleYouKnow: 43EDAF7F response status",
-        response.status
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          `People You Know HTTP error! status: ${response.status}`
-        );
-      }
-
-      const data = await response.json();
-
-      // Support both legacy array response and typed PeopleYouKnowResponse shape
-      const contactsArray: any[] = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.data?.contacts)
-          ? data.data.contacts
-          : [];
-
-      const people: PeopleYouKnowPerson[] = contactsArray.map(
-        (person: {
-          id?: string;
-          name?: string;
-          email?: string;
-          title?: string;
-          company?: string;
-          linkedin?: string;
-          linked_in?: string;
-          twitter?: string;
-          phone?: string;
-          location?: string;
-          profile_pic?: string;
-          avatar?: string;
-        }) => ({
-          id: person.id,
-          name: person.name || "Unknown",
-          email: person.email || "",
-          title: person.title,
-          company: person.company,
-          linkedin: person.linkedin || person.linked_in,
-          twitter: person.twitter,
-          phone: person.phone,
-          location: person.location,
-          avatar: person.avatar || person.profile_pic,
-        })
-      );
-
-      setPeopleYouKnow(people);
-    } catch (err) {
-      console.error("Error fetching people you know:", err);
-      setPeopleError(
-        err instanceof Error ? err.message : "Failed to load people you know"
-      );
-    } finally {
-      setIsPeopleYouKnowLoading(false);
-    }
-  }, [deal]);
-
-  // Function to fetch people you should know
-  const fetchPeopleYouShouldKnow = useCallback(async (domains: string[]) => {
-    setIsPeopleYouShouldKnowLoading(true);
-    setPeopleYouShouldKnowError(null);
-
-    // Filter out empty domains and sort for consistent cache key
-    const validDomains = domains
-      .filter(domain => domain && domain.trim() !== "")
-      .sort();
-
-    if (validDomains.length === 0) {
-      console.warn("No valid domains provided to fetchPeopleYouShouldKnow");
-      setPeopleYouShouldKnow([]);
-      setIsPeopleYouShouldKnowLoading(false);
-      return;
-    }
-
-    // Generate a unique cache key based on domains
-    const cacheKey = `people_you_should_know_${validDomains.join('_')}`;
-
-
-    // Try to get data from local storage first
-    const cachedData = getFromLocalStorage<KeyPersonnel[]>(cacheKey);
-    if (cachedData) {
-      console.log('Using cached people you should know data');
-      setPeopleYouShouldKnow(cachedData);
-      setIsPeopleYouShouldKnowLoading(false);
-      return;
-    }
-
-    try {
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        throw new Error("No authentication token found");
-      }
-
-      console.log(`Fetching people you should know for domains:`, validDomains);
-
-      const response = await fetch(
-        `${GoLang_API_BASE_URL}/87D072DB?x-client=saleslife`,
-        {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            domains: validDomains,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Key Personnel HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      if (
-        data &&
-        data.data &&
-        data.data.personnel &&
-        Array.isArray(data.data.personnel)
-      ) {
-        console.log(
-          `Found ${data.data.personnel.length} people you should know`
-        );
-        // Save to local storage for future use
-        saveToLocalStorage(cacheKey, data.data.personnel);
-        setPeopleYouShouldKnow(data.data.personnel);
-      } else {
-        console.log("No people you should know data found in response");
-        setPeopleYouShouldKnow([]);
-      }
-    } catch (err) {
-      console.error("Error fetching people you should know:", err);
-      setPeopleYouShouldKnowError(
-        err instanceof Error ? err.message : "Failed to load people data"
-      );
-    } finally {
-      setIsPeopleYouShouldKnowLoading(false);
-    }
-  }, []);
-
-  // Fetch deal details when dealId changes
-  useEffect(() => {
-    if (dealId) {
-      fetchDealDetails();
-    }
-  }, [dealId, fetchDealDetails]);
-
-  // Fetch deal activities when deal is loaded
-  useEffect(() => {
-    if (dealId) {
-      fetchDealActivities(dealId);
-    }
-  }, [dealId, fetchDealActivities]);
-
-  useEffect(() => {
-    if (deal) {
-      fetchDealEvents();
-    }
-  }, [deal, fetchDealEvents]);
-
-  // Fetch contact activities ONLY after peopleYouKnow has finished loading
-  // This ensures E15F0749 API is called once with the complete set of contact IDs
-  useEffect(() => {
-    if (deal && !isPeopleYouKnowLoading) {
-      fetchDealContactActivities();
-    }
-  }, [deal, isPeopleYouKnowLoading, fetchDealContactActivities]);
-
-  // Fetch people you know when deal is loaded
-  useEffect(() => {
-    if (deal?.id) {
-      fetchPeopleYouKnow();
-    }
-  }, [deal, fetchPeopleYouKnow]);
-
-  // Direct function to force API call for debugging
-  const forceFetchPeopleYouShouldKnow = useCallback(async () => {
-    console.log("FORCE FETCHING PEOPLE YOU SHOULD KNOW");
-    console.log("Deal structure:", deal);
-
-    // Show we're loading
-    setIsPeopleYouShouldKnowLoading(true);
-    setPeopleYouShouldKnowError(null);
-
-    try {
-      // Get auth token
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        throw new Error("No authentication token found");
-      }
-
-      // Extract domains from companies if available
-      let domains: string[] = [];
-
-      console.log(
-        "Full deal object for debugging:",
-        JSON.stringify(deal, null, 2)
-      );
-
-      if (deal?.companies && deal.companies.length > 0) {
-        console.log("Companies found in deal:", deal.companies.length);
-
-        // Debug each company in the deal
-        deal.companies.forEach((company, idx) => {
-          console.log(`Company ${idx + 1} details:`, {
-            id: company.companyId,
-            name: company.companyName,
-            domain: company.companyDomain || "MISSING DOMAIN",
-          });
-        });
-
-        domains = deal.companies
-          .map((company) => {
-            // Get domain from CompanyDomain property
-            const domain = company.companyDomain || "";
-            console.log(
-              `Mapped domain for company ${company.companyName || "Unknown"}: ${domain || "MISSING"}`
-            );
-            return domain;
-          })
-          .filter((domain) => {
-            const isValid = domain && domain.trim() !== "";
-            if (!isValid) {
-              console.warn("Filtered out empty domain");
-            }
-            return isValid;
-          });
-
-        console.log("Final extracted domains from deal companies:", domains);
-      } else {
-        console.warn("No companies found in deal object:", deal);
-      }
-
-      // Only proceed if we have domains
-      if (domains.length === 0) {
-        console.error(
-          "No valid domains available, cannot fetch people you should know"
-        );
-        setIsPeopleYouShouldKnowLoading(false);
-        setPeopleYouShouldKnow([]);
-        return;
-      }
-
-      // Log the API call
-      console.log(`Making direct API call to /87D072DB with domains:`, domains);
-
-      // Make the API call
-      const response = await fetch(
-        `${GoLang_API_BASE_URL}/87D072DB?x-client=saleslife`,
-        {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            domains: domains,
-          }),
-        }
-      );
-
-      // Check response
-      console.log("API response status:", response.status);
-
-      if (!response.ok) {
-        throw new Error(`Key Personnel HTTP error! status: ${response.status}`);
-      }
-
-      // Parse response
-      const data = await response.json();
-      console.log("API response data:", data);
-
-      // Update state with data
-      if (
-        data &&
-        data.data &&
-        data.data.personnel &&
-        Array.isArray(data.data.personnel)
-      ) {
-        setPeopleYouShouldKnow(data.data.personnel);
-      } else {
-        console.log("No people data found in response");
-        setPeopleYouShouldKnow([]);
-      }
-    } catch (err) {
-      console.error("Error in forceFetchPeopleYouShouldKnow:", err);
-      setPeopleYouShouldKnowError(
-        err instanceof Error ? err.message : "Failed to load people data"
-      );
-    } finally {
-      setIsPeopleYouShouldKnowLoading(false);
-    }
-  }, [
-    deal,
-    setPeopleYouShouldKnow,
-    setIsPeopleYouShouldKnowLoading,
-    setPeopleYouShouldKnowError,
-  ]);
-
-  const fetchSuggestedPeopleFromOrg = useCallback(async () => {
-    if (!deal) {
-      return;
-    }
-
-    console.log("Fetching Suggested People From Org for deal:", deal);
-
-    setIsSuggestedPeopleFromOrgLoading(true);
-    setSuggestedPeopleFromOrgError(null);
-
-    try {
-      const authToken = localStorage.getItem("authToken");
-      if (!authToken) {
-        throw new Error("No authentication token found");
-      }
-
-      let domains: string[] = [];
-
-      if (deal.companies && deal.companies.length > 0) {
-        domains = deal.companies
-          .map((company) => company.companyDomain || "")
-          .filter((domain) => domain && domain.trim() !== "");
-      } else if (deal.Companies && deal.Companies.length > 0) {
-        domains = deal.Companies
-          .map((company) => company.CompanyDomain || "")
-          .filter((domain) => domain && domain.trim() !== "");
-      }
-
-      console.log("Suggested People From Org domains:", domains);
-
-      if (domains.length === 0) {
-        setSuggestedPeopleFromOrg([]);
-        setIsSuggestedPeopleFromOrgLoading(false);
-        return;
-      }
-
-      const primaryDomain = domains[0];
-
-      const response = await fetch(
-        `${GoLang_API_BASE_URL}/746D8EEF?x-client=saleslife&domain=${encodeURIComponent(
-          primaryDomain
-        )}`,
-        {
-          method: "POST",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-            "Content-Type": "application/json",
-          },
-          body: "",
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          `Suggested people HTTP error! status: ${response.status}`
-        );
-      }
-
-      const data = await response.json();
-
-      let personnel = data?.data?.personnel;
-      if (!Array.isArray(personnel)) {
-        personnel = data?.personnel;
-      }
-
-      if (Array.isArray(personnel)) {
-        const mappedPersonnel: SuggestedPerson[] = (personnel as any[]).map(
-          (p) => ({
-            id: p.id || p.personId || "",
-            name: p.fullName || p.name || "",
-            title: p.title || "",
-            email: p.email || "",
-            linked_in: p.linkedInUrl || p.linked_in || "",
-            profile_pic: p.profile_pic || p.profilePic || "",
-            is_contact:
-              typeof p.is_contact === "boolean"
-                ? p.is_contact
-                : typeof p.isContact === "boolean"
-                  ? p.isContact
-                  : undefined,
-            role: p.role || "",
-            persona: p.persona || "",
-            isAlumni:
-              typeof p.isAlumni === "boolean"
-                ? p.isAlumni
-                : typeof p.is_alumni === "boolean"
-                  ? p.is_alumni
-                  : false,
-          })
-        );
-
-        setSuggestedPeopleFromOrg(mappedPersonnel);
-      } else {
-        setSuggestedPeopleFromOrg([]);
-      }
-    } catch (err) {
-      console.error("Error fetching Suggested People From Org:", err);
-      setSuggestedPeopleFromOrgError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load suggested people"
-      );
-    } finally {
-      setIsSuggestedPeopleFromOrgLoading(false);
-    }
-  }, [deal]);
-
-  // Fetch people you should know when deal is loaded
-  useEffect(() => {
-    if (deal) {
-      console.log("Deal data loaded, calling forceFetchPeopleYouShouldKnow");
-      forceFetchPeopleYouShouldKnow();
-    }
-  }, [deal, forceFetchPeopleYouShouldKnow]); // Include forceFetchPeopleYouShouldKnow to fix dependency warning
-
-  useEffect(() => {
-    if (deal) {
-      fetchSuggestedPeopleFromOrg();
-    }
-  }, [deal, fetchSuggestedPeopleFromOrg]);
 
   // Format currency
   const formatCurrency = (amount: string | number) => {

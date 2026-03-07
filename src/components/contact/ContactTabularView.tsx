@@ -254,6 +254,34 @@ export default function ContactTabularView({
   const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
+  // CRM Auto Sync setting — controls the `new` param in 74683A13 API
+  const crmAutoSyncRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    const fetchCrmAutoSync = async () => {
+      try {
+        const authToken = localStorage.getItem('authToken');
+        const response = await fetch(
+          `${API_BASE_URL}/2E552B02?settingId=03e93a40-cf15-404b-8786-a4720b27c7b5`,
+          {
+            method: 'GET',
+            headers: {
+              'authToken': authToken || '',
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          const value = data === true || data === 'true' || data === 1 || data === '1' || data?.value === true || data?.value === 'true' || data?.settingValue === true || data?.settingValue === 'true';
+          crmAutoSyncRef.current = value;
+        }
+      } catch (err) {
+        console.error('Error fetching CRM Auto Sync setting:', err);
+      }
+    };
+    fetchCrmAutoSync();
+  }, []);
   const navigate = useNavigate();
   const location = useLocation();
   const { tabPath } = useParams<{ tabPath?: string }>();
@@ -794,7 +822,7 @@ export default function ContactTabularView({
       // Call LinkedIn profile API (74683A13) with GET request
       console.log('Calling LinkedIn profile enrichment API...', { effectiveLinkedinUrl });
       const linkedinProfilePromise = fetch(
-        `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=true&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(effectiveLinkedinUrl)}`,
+        `${Person_enrichment_GoLang_API_BASE_URL}/74683A13?email=${encodeURIComponent(email)}&new=${crmAutoSyncRef.current ? "true" : "false"}&contact_id=${contactId}&x-client=${clientEnv}&ln=en&linkedin_url=${encodeURIComponent(effectiveLinkedinUrl)}`,
         {
           method: 'GET',
           headers: {

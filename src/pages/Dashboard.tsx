@@ -44,6 +44,11 @@ import {
   YahooFinanceStockData,
   YahooFinanceNewsData,
   deleteContactCardCache,
+  enforceLRU,
+  saveSidebarCache,
+  getSidebarCache,
+  saveDealListCache,
+  getDealListCache,
 } from "@/utils/indexedDB";
 import DashboardView from "@/components/dashboard/DashboardView";
 import Sidebar from "@/components/Sidebar";
@@ -653,6 +658,35 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
 
+  // CRM Auto Sync setting — controls the `new` param in 74683A13 API
+  const crmAutoSyncRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    const fetchCrmAutoSync = async () => {
+      try {
+        const authToken = localStorage.getItem('authToken');
+        const response = await fetch(
+          `${API_BASE_URL}/2E552B02?settingId=03e93a40-cf15-404b-8786-a4720b27c7b5`,
+          {
+            method: 'GET',
+            headers: {
+              'authToken': authToken || '',
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          const value = data === true || data === 'true' || data === 1 || data === '1' || data?.value === true || data?.value === 'true' || data?.settingValue === true || data?.settingValue === 'true';
+          crmAutoSyncRef.current = value;
+        }
+      } catch (err) {
+        console.error('Error fetching CRM Auto Sync setting:', err);
+      }
+    };
+    fetchCrmAutoSync();
+  }, []);
+
   // Refs to track the current contact/company ID being fetched to prevent race conditions
   const currentContactIdRef = useRef<string | null>(null);
   const currentCompanyIdRef = useRef<string | null>(null);
@@ -810,6 +844,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const pathLower = path.toLowerCase();
       const isNewCompanyRoute = pathLower.startsWith("/a/") || pathLower.startsWith("/companies/");
       const isMainCompanyRoute = pathLower === "/a" || pathLower === "/companies";
+      const isMainContactRoute = pathLower === "/c" || pathLower === "/contacts";
       const isNewContactRoute = pathLower.startsWith("/c/") || pathLower.startsWith("/contacts/");
       const isNewMeetingRoute = pathLower.startsWith("/m/") || pathLower.startsWith("/meetings/");
       const isSuccessRoute = pathLower.startsWith("/s/") || pathLower === "/s" || pathLower.startsWith("/success/") || pathLower === "/success";
@@ -972,6 +1007,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedCompanyObject(null);
           setSelectedSecondaryItem(null);
         }
+      } else if (isMainContactRoute) {
+        // Clear contact state when navigating to base /c route (mirrors isMainCompanyRoute pattern)
+        setSelectedMenu("contacts");
+        setSelectedContact(null);
+        setSelectedContactId(null);
+        setSelectedContactEmail(null);
+        setSelectedContactPhone(null);
+        setSelectedSecondaryItem(null);
       } else if (contactId || isNewContactRoute) {
         // Set the menu to contacts
         setSelectedMenu("contacts");
@@ -2071,25 +2114,46 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log('Deals already loading, skipping duplicate call');
         return;
       }
-      if (dealsIsLoading) {
-        console.log('Deals already loading, skipping duplicate call');
-        return;
-      }
 
       // If a previous attempt failed, avoid retrying repeatedly
       if (dealsFetchFailed) {
         console.warn('Previous deals fetch failed; skipping further calls to /368E0B86');
         return;
       }
-      // If a previous attempt failed, avoid retrying repeatedly
-      if (dealsFetchFailed) {
-        console.warn('Previous deals fetch failed; skipping further calls to /368E0B86');
-        return;
+
+      const searchQuery = dealsSearchValue || undefined;
+
+      // STEP 1: Check cache first
+      let cachedData: any = null;
+      let showLoadingIndicator = true;
+
+      try {
+        cachedData = await getDealListCache(pageNum, searchQuery);
+        if (cachedData && cachedData.deals.length > 0) {
+          console.log(`[fetchDeals] Found cached data for page ${pageNum}, ${cachedData.deals.length} deals`);
+
+          if (isInitialLoad) {
+            setDeals(cachedData.deals);
+          } else {
+            setDeals((prevDeals) => [...prevDeals, ...cachedData.deals]);
+          }
+          setDealsHasMore(cachedData.hasMore);
+          showLoadingIndicator = false;
+        }
+      } catch (cacheError) {
+        console.log('[fetchDeals] Cache check failed, proceeding with API call:', cacheError);
+      }
+
+      if (showLoadingIndicator) {
+        setDealsIsLoading(true);
+      }
+
+      // Set searching state if there's a search value
+      if (dealsSearchValue) {
+        setDealsIsSearching(true);
       }
 
       try {
-        setDealsIsLoading(true);
-
         // Get the auth token from localStorage
         const authToken = localStorage.getItem("authToken");
         if (!authToken) {
@@ -2097,51 +2161,58 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return;
         }
 
-        // Construct the API URL with pagination and filter
-        // Using the endpoint 368E0B86 as specified in the curl command
         const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical`;
-
-        // Add search parameter if available
         const searchUrl = dealsSearchValue
           ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
           : apiUrl;
-
-        // Set searching state if there's a search value
-        if (dealsSearchValue) {
-          setDealsIsSearching(true);
-        }
 
         const response = await fetch(searchUrl, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            authToken: authToken, // Using authToken header directly as specified in the curl command
+            authToken: authToken,
           },
         });
 
         if (!response.ok) {
-          throw new Error(`Error fetching deals: ${response.status}`);
+          if (!cachedData) {
+            throw new Error(`Error fetching deals: ${response.status}`);
+          }
+          console.log('[fetchDeals] API failed but using cached data');
+          return;
         }
 
         const data = await response.json();
-
-        // The API now returns { deals: Deal[], hasMore: boolean }
         console.log("Fetched deals response:", data);
 
         const dealsArray = data.deals || [];
         const hasMoreDeals = data.hasMore || false;
 
-        // Update state based on whether this is initial load or pagination
+        // STEP 2: Update state with fresh data
         if (isInitialLoad) {
           setDeals(dealsArray);
         } else {
           setDeals((prevDeals) => [...prevDeals, ...dealsArray]);
         }
-
-        // Update pagination state using hasMore from API response
         setDealsHasMore(hasMoreDeals);
 
-        // Track the event
+        // STEP 3: Update cache
+        try {
+          await saveDealListCache(pageNum, dealsArray, hasMoreDeals, searchQuery);
+          await enforceLRU('deal_cache', 200);
+          console.log(`[fetchDeals] Updated cache for page ${pageNum}`);
+        } catch (cacheError) {
+          console.error('[fetchDeals] Failed to update cache:', cacheError);
+        }
+
+        // STEP 4: Toast if cached visit
+        if (cachedData && pageNum === 1) {
+          toast({
+            title: "Deals updated",
+            description: "Latest deal data has been loaded.",
+          });
+        }
+
         await trackEvent("deals_fetched", {
           page: "Dashboard",
           element: "DealsFetched",
@@ -2151,14 +2222,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         });
       } catch (error) {
         console.error("Error fetching deals:", error);
-        // toast({
-        //   description: "Failed to load deals. Please try again.",
-        //   variant: "destructive",
-        // });
-        // Mark failure to avoid repeated calls for this session
-        setDealsFetchFailed(true);
-        // Stop pagination attempts since API is failing
-        setDealsHasMore(false);
+        if (!cachedData) {
+          setDealsFetchFailed(true);
+          setDealsHasMore(false);
+        }
       } finally {
         setDealsIsLoading(false);
         setDealsIsSearching(false);
@@ -3424,7 +3491,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               : 'saleslife')
           : 'saleslife';
         
-        contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
+        const newParam = refreshData && crmAutoSyncRef.current ? "true" : "false";
+        contactApiUrl += `new=${newParam}&contact_id=${contactData.id
           }&x-client=${clientEnv}&ln=en`;
 
         // Start background API calls
@@ -4017,6 +4085,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       deleteContactCardCache(website).catch(() => {});
     }
 
+    // Clear previous company data to prevent stale data flash
+    setCompanyApiResponse(null);
+    setCompanyApiResponseB(null);
+    setCompanyApiResponseC(null);
+    setCompanyApiResponseD(null);
+    setCompanyApiResponseE(null);
+    setCompanyApiResponseF(null);
+    setCompanyApiResponseKeyPersonnel(null);
+    setCompanyApiResponsePeopleYouKnow(null);
+
     // Set loading states
     setLoading(true);
     if (isNewCompany) {
@@ -4594,6 +4672,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchMenuItems = async () => {
+    // STEP 1: Check cache first
+    try {
+      const cachedMenuGroups = await getSidebarCache();
+      if (cachedMenuGroups && Array.isArray(cachedMenuGroups) && cachedMenuGroups.length > 0) {
+        console.log('[fetchMenuItems] Found cached sidebar data, showing immediately');
+        setMenuGroups(cachedMenuGroups as any);
+        setHasMenuLoaded(true);
+      }
+    } catch (cacheError) {
+      console.log('[fetchMenuItems] Cache read failed:', cacheError);
+    }
+
+    // STEP 2: Always fetch fresh data in background
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/${GetMenuItems}`, {
@@ -4611,12 +4702,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const rawData = await response.json();
       console.log("Raw menu data:", rawData);
 
-      // The new API returns a flat array of objects.
-      // We need to group them by moduleId to match the sidebar's expected structure.
-      // Or if the Sidebar expects groups, we should group them.
-      // Based on the user request, the response is a flat list.
-      // Let's grouping by 'moduleId' which seems to be the common key.
-
       type MenuResponseItem = {
         id: string;
         name: string;
@@ -4633,7 +4718,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       const items: MenuResponseItem[] = Array.isArray(rawData) ? rawData : [];
 
-      // Sort items by showSequence within groups if needed, but first let's group them.
       const groups: Record<string, MenuItem[]> = {};
 
       items.forEach(item => {
@@ -4646,11 +4730,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           description: item.description,
           hasSecondaryView: item.hasSecondaryView,
           sequence: item.showSequence,
-          // Map other fields if necessary for MenuItem type
-        } as unknown as MenuItem); // Casting to MenuItem, ensure types match or extend
+        } as unknown as MenuItem);
       });
 
-      // Convert groups object to array
       const menuGroupsArray = Object.keys(groups).map(moduleId => ({
         moduleId,
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
@@ -4659,9 +4741,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setMenuGroups(menuGroupsArray);
       setHasMenuLoaded(true);
 
+      // STEP 3: Update cache (no toast for sidebar)
+      try {
+        await saveSidebarCache(menuGroupsArray);
+        await enforceLRU('sidebar_cache', 5);
+        console.log('[fetchMenuItems] Updated sidebar cache');
+      } catch (cacheError) {
+        console.error('[fetchMenuItems] Failed to update sidebar cache:', cacheError);
+      }
+
     } catch (error) {
       console.error("Error fetching menu items:", error);
-      // Fallback or error handling
     }
   };
 
@@ -5050,6 +5140,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           sortBy,
           sortOrder
         );
+        await enforceLRU('company_list_cache', 50);
         console.log(`[fetchCompanies] Updated cache for page ${pageNum}`);
       } catch (cacheError) {
         console.error('[fetchCompanies] Failed to update cache:', cacheError);
@@ -5064,6 +5155,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
 
+      // STEP 5: Toast notification if this was a cached visit
+      if (cachedData && pageNum === 1) {
+        toast({
+          title: "Companies updated",
+          description: "Latest company data has been loaded.",
+        });
+      }
 
       return companiesArray;
     } catch (error) {
@@ -5502,6 +5600,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             sortBy,
             sortOrder
           );
+          await enforceLRU('contact_list_cache', 50);
           console.log(`[fetchContacts] Updated cache for page ${pageNum}`);
         } catch (cacheError) {
           console.error('[fetchContacts] Failed to update cache:', cacheError);
@@ -5530,6 +5629,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactsHasMore(hasMoreResults);
         setContactsPage(pageNum);
 
+        // STEP 5: Toast notification if this was a cached visit
+        if (cachedData && pageNum === 1) {
+          toast({
+            title: "Contacts updated",
+            description: "Latest contact data has been loaded.",
+          });
+        }
 
         return contactsArray;
       } catch (error) {

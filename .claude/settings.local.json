@@ -20,7 +20,9 @@
       "Bash(python3:*)",
       "Bash(node -e:*)",
       "Bash(npm install:*)",
-      "Bash(npx vitest:*)"
+      "Bash(npx vitest:*)",
+      "Bash(test:*)",
+      "Bash(git stash:*)"
     ]
   }
 }

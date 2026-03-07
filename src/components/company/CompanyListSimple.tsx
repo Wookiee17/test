@@ -919,7 +919,7 @@ export default function CompanyListSimple({
           body: JSON.stringify({
             Name: trimmedName,
             Website: formattedWebsite,
-            linkedin_url: ((companyForUpdate as any).linkedin_url || "").trim() || null,
+            linkedin_url: (companyForUpdate.linkedin || "").trim() || null,
             OtherDomains: companyForUpdate.otherDomains,
             Industry:
               selectedIndustryForEdit?.name ||
@@ -934,7 +934,7 @@ export default function CompanyListSimple({
         throw new Error("Failed to update company");
       }
 
-      const linkedinUrlEdit = ((companyForUpdate as any).linkedin_url || "").trim();
+      const linkedinUrlEdit = (companyForUpdate.linkedin || "").trim();
       if (linkedinUrlEdit) {
         try {
           const encodedLinkedinEdit = encodeURIComponent(linkedinUrlEdit);
@@ -1754,7 +1754,7 @@ export default function CompanyListSimple({
                           Name: selectedCompanyForAction.name,
                           Website: selectedCompanyForAction.website,
                           linkedin_url:
-                            ((selectedCompanyForAction as any).linkedin_url || "").trim() ||
+                            (selectedCompanyForAction.linkedin || "").trim() ||
                             null,
                           OtherDomains: selectedCompanyForAction.otherDomains,
                           Industry:
@@ -1772,7 +1772,7 @@ export default function CompanyListSimple({
                     }
 
                     // Call LinkedIn domain API if linkedin_url is present
-                    const linkedinUrlEdit = ((selectedCompanyForAction as any).linkedin_url || "").trim();
+                    const linkedinUrlEdit = (selectedCompanyForAction.linkedin || "").trim();
                     if (linkedinUrlEdit) {
                       try {
                         const encodedLinkedinEdit = encodeURIComponent(linkedinUrlEdit);
@@ -1894,11 +1894,11 @@ export default function CompanyListSimple({
                     </label>
                     <input
                       type="text"
-                      value={(selectedCompanyForAction as any).linkedin_url || ""}
+                      value={selectedCompanyForAction.linkedin || ""}
                       onChange={(e) =>
                         setSelectedCompanyForAction({
-                          ...(selectedCompanyForAction as any),
-                          linkedin_url: e.target.value,
+                          ...selectedCompanyForAction,
+                          linkedin: e.target.value,
                         })
                       }
                       className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
