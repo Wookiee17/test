@@ -27,7 +27,7 @@ import {
     DocumentRegular,
 } from "@fluentui/react-icons";
 import { cn } from "@/lib/utils";
-import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing } from "@/api/filesApi";
+import { getFiles, uploadFile, deleteFile, getFileStatuses, retryFileProcessing, getFileDownloadUrl } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import { useFileProgressPolling } from "@/hooks/useFileProgressPolling";
 import { useDownload } from "@/hooks/useDownload";
@@ -362,17 +362,17 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
     }, [toast]);
 
     const handleDownload = useCallback(async (file: FileItem) => {
-        if (!file.downloadUrl) {
-            toast({
-                title: "Wait",
-                description: "Download URL not available yet. Please try again later.",
-            });
-            return;
-        }
-
         setDownloadingFileId(file.id);
         try {
-            await download(file.downloadUrl, file.name);
+            const downloadUrl = await getFileDownloadUrl(file.id);
+            if (!downloadUrl) {
+                toast({
+                    title: "Wait",
+                    description: "Download URL not available yet. Please try again later.",
+                });
+                return;
+            }
+            await download(downloadUrl, file.name);
             toast({
                 title: "Success",
                 description: `File "${file.name}" downloaded successfully.`,
@@ -389,23 +389,33 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         }
     }, [download, toast]);
 
-    const handlePreview = useCallback((file: FileItem) => {
-        if (!file.downloadUrl) {
+    const handlePreview = useCallback(async (file: FileItem) => {
+        try {
+            const downloadUrl = await getFileDownloadUrl(file.id);
+            if (!downloadUrl) {
+                toast({
+                    title: "Preview unavailable",
+                    description: "File preview is still processing. Try again later.",
+                    variant: "destructive",
+                });
+                return;
+            }
+
+            const ext = file.name.split(".").pop()?.toLowerCase() || "";
+            setPreviewFile({
+                url: downloadUrl,
+                name: file.name,
+                type: ext,
+            });
+            setIsPreviewFullscreen(false);
+        } catch (error) {
+            console.error("Preview failed:", error);
             toast({
                 title: "Preview unavailable",
-                description: "File preview is still processing. Try again later.",
+                description: error instanceof Error ? error.message : "Failed to load preview. Please try again.",
                 variant: "destructive",
             });
-            return;
         }
-
-        const ext = file.name.split(".").pop()?.toLowerCase() || "";
-        setPreviewFile({
-            url: file.downloadUrl,
-            name: file.name,
-            type: ext,
-        });
-        setIsPreviewFullscreen(false);
     }, [toast]);
 
     const scrollToFile = useCallback((fileId: string, shouldHighlight = true) => {
