@@ -658,6 +658,35 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
 
+  // CRM Auto Sync setting — controls the `new` param in 74683A13 API
+  const crmAutoSyncRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    const fetchCrmAutoSync = async () => {
+      try {
+        const authToken = localStorage.getItem('authToken');
+        const response = await fetch(
+          `${API_BASE_URL}/2E552B02?settingId=03e93a40-cf15-404b-8786-a4720b27c7b5`,
+          {
+            method: 'GET',
+            headers: {
+              'authToken': authToken || '',
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          const value = data === true || data === 'true' || data === 1 || data === '1' || data?.value === true || data?.value === 'true' || data?.settingValue === true || data?.settingValue === 'true';
+          crmAutoSyncRef.current = value;
+        }
+      } catch (err) {
+        console.error('Error fetching CRM Auto Sync setting:', err);
+      }
+    };
+    fetchCrmAutoSync();
+  }, []);
+
   // Refs to track the current contact/company ID being fetched to prevent race conditions
   const currentContactIdRef = useRef<string | null>(null);
   const currentCompanyIdRef = useRef<string | null>(null);
@@ -3453,7 +3482,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               : 'saleslife')
           : 'saleslife';
         
-        contactApiUrl += `new=${refreshData ? "true" : "false"}&contact_id=${contactData.id
+        const newParam = refreshData && crmAutoSyncRef.current ? "true" : "false";
+        contactApiUrl += `new=${newParam}&contact_id=${contactData.id
           }&x-client=${clientEnv}&ln=en`;
 
         // Start background API calls

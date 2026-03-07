@@ -899,6 +899,9 @@ export function useDealCache(
           if (!isStale(currentDealId)) {
             fetchContactActivitiesAsync(dealForDomains, pyk);
           }
+        }).catch((err) => {
+          console.error("Error in contact activities chain:", err);
+          trackCompletion(hadCache);
         });
       } else {
         // No cached deal — wait for deal_details API to get domains
@@ -924,7 +927,21 @@ export function useDealCache(
             if (!isStale(currentDealId)) {
               fetchContactActivitiesAsync(freshDeal, pyk);
             }
+          }).catch((err) => {
+            console.error("Error in contact activities chain:", err);
+            trackCompletion(hadCache);
           });
+        }).catch((err) => {
+          console.error("Error in Phase B deal details chain:", err);
+          // Mark domain-dependent sections as done on error
+          if (!isStale(currentDealId)) {
+            setDealEvents({ data: [], loading: false, error: null });
+            setPeopleYouKnow({ data: [], loading: false, error: null });
+            setPeopleYouShouldKnow({ data: [], loading: false, error: null });
+            setSuggestedPeopleFromOrg({ data: [], loading: false, error: null });
+            setContactActivities({ data: {}, loading: false, error: null });
+          }
+          for (let i = 0; i < 5; i++) trackCompletion(hadCache);
         });
       }
     };

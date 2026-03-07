@@ -1,5 +1,5 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 11; // Increment version to trigger upgrade — added sidebar_cache store
+const DB_VERSION = 13; // Increment version to trigger upgrade — must exceed any existing browser DB version
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
