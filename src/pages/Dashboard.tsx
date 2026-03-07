@@ -4085,6 +4085,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       deleteContactCardCache(website).catch(() => {});
     }
 
+    // Clear previous company data to prevent stale data flash
+    setCompanyApiResponse(null);
+    setCompanyApiResponseB(null);
+    setCompanyApiResponseC(null);
+    setCompanyApiResponseD(null);
+    setCompanyApiResponseE(null);
+    setCompanyApiResponseF(null);
+    setCompanyApiResponseKeyPersonnel(null);
+    setCompanyApiResponsePeopleYouKnow(null);
+
     // Set loading states
     setLoading(true);
     if (isNewCompany) {
