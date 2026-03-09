@@ -916,14 +916,17 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                 <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-4">
                                     <FileText className="w-16 h-16 mb-4 opacity-20" />
                                     <p className="mb-2">Preview not available for this file type.</p>
-                                    <a
-                                        href={url}
-                                        target="_blank"
-                                        rel="noreferrer"
+                                    <button
+                                        onClick={() => {
+                                            if (previewFile) {
+                                                handleDownload(previewFile);
+                                                setPreviewFile(null);
+                                            }
+                                        }}
                                         className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
                                     >
                                         Download File
-                                    </a>
+                                    </button>
                                 </div>
                             );
                         })()}
