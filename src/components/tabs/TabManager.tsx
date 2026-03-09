@@ -61,12 +61,14 @@ interface TabManagerProps {
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;
   fetchContactData?: (contactData: Contact, refreshData: boolean) => Promise<void>;
   contactData?: ContactDataType | null;
+  onToggleMeetingList?: () => void;
+  isMeetingListCollapsed?: boolean;
 }
 
 /**
  * TabManager component that manages the Chrome-like tab system
  */
-const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData }) => {
+const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData, onToggleMeetingList, isMeetingListCollapsed }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [tabs, setTabs] = useState<Tab[]>([]);
@@ -763,6 +765,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           onOrgChartClick={handleOrgChartClick}
           onDealHealthClick={handleDealHealthClick}
           contactData={contactData || undefined}
+          onToggleMeetingList={onToggleMeetingList}
+          isMeetingListCollapsed={isMeetingListCollapsed}
         />
       ) : (
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">

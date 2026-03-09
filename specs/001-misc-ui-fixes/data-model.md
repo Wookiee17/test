@@ -1,4 +1,4 @@
-# Data Model: Miscellaneous UI Fixes
+# Data Model: Miscellaneous UI Fixes (Batch 2)
 
 **Feature**: 001-misc-ui-fixes
 **Date**: 2026-03-09
@@ -7,17 +7,11 @@
 
 No data model changes required. All fixes are purely presentational (UI-only).
 
-## Existing Entities Referenced (read-only)
+## New Component Props (Fix 8 - Meeting Collapse)
 
-### Person (OrgChart)
+The following props need to be threaded through the component chain:
 
-- `id`: Unique identifier
-- `fullName`: Display name
-- `title`: Job title
-- `managerId`: Reference to manager's Person id (used to compute `directReports`)
+- `onToggleMeetingList?: () => void` — Callback to toggle meeting list visibility
+- `isMeetingListCollapsed?: boolean` — Current collapsed state of the meeting list
 
-### DirectReports (derived)
-
-- Computed by filtering `orgChartData.data` where `managerId === person.id`
-- No persistence — calculated on each modal render
-- New UI state: `showAllReports` (boolean, local component state, defaults to `false`, resets on person change)
+These are transient UI state props, not persisted data.

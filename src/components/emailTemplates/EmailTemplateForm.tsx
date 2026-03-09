@@ -688,7 +688,7 @@ export function EmailTemplateForm({
                         href={c}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-primary hover:underline break-all"
+                        className="text-xs text-[#444791] hover:underline break-all"
                       >
                         {c}
                       </a>

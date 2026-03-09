@@ -5155,14 +5155,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompaniesHasMore(hasMoreResults);
       setCompaniesPage(pageNum);
 
-      // STEP 5: Toast notification if this was a cached visit
-      if (cachedData && pageNum === 1) {
-        toast({
-          title: "Companies updated",
-          description: "Latest company data has been loaded.",
-        });
-      }
-
       return companiesArray;
     } catch (error) {
       console.error("Dashboard - Error in fetchCompanies:", error);
@@ -5628,14 +5620,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         setContactsHasMore(hasMoreResults);
         setContactsPage(pageNum);
-
-        // STEP 5: Toast notification if this was a cached visit
-        if (cachedData && pageNum === 1) {
-          toast({
-            title: "Contacts updated",
-            description: "Latest contact data has been loaded.",
-          });
-        }
 
         return contactsArray;
       } catch (error) {
@@ -10161,6 +10145,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
                     }}
+                    onToggleMeetingList={() => setIsMeetingListCollapsed(prev => !prev)}
+                    isMeetingListCollapsed={isMeetingListCollapsed}
                   />
                   {showDetailsPanel && (
                     <MeetingPlaybookView
