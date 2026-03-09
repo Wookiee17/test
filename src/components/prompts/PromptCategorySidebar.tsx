@@ -68,9 +68,6 @@ export function PromptCategorySidebar({
                         <h2 className="font-bold text-foreground">Prompts</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">{totalPrompts} templates</p>
                     </div>
-                    <div className="w-10 h-10 rounded-xl bg-teams-hover flex items-center justify-center">
-                        <FileText className="w-5 h-5 text-foreground" />
-                    </div>
                 </div>
             </div>
 

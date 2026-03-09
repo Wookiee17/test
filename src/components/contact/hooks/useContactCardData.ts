@@ -3,11 +3,9 @@ import {
   getContactCardCache,
   saveContactCardCache,
 } from "@/utils/indexedDB";
-import { toast } from "@/components/ui/use-toast";
-
-// Module-level state: track in-flight background refreshes and show one toast when all complete.
+// Module-level state: track in-flight background refreshes.
 // Also track which contactId+cardType pairs have already refreshed so tab-switching
-// (which unmounts/remounts cards) does not re-trigger the toast.
+// (which unmounts/remounts cards) does not re-trigger unnecessary work.
 let pendingRefreshCount = 0;
 let refreshToastTimer: ReturnType<typeof setTimeout> | null = null;
 const refreshedKeys = new Set<string>();
@@ -32,12 +30,9 @@ function trackRefreshCompleted(contactId: string, cardType: string) {
   const key = `${contactId}:${cardType}`;
   refreshedKeys.add(key);
   pendingRefreshCount = Math.max(0, pendingRefreshCount - 1);
-  // Debounce the toast so we wait for any remaining in-flight refreshes to land
+  // Debounce so we wait for any remaining in-flight refreshes to land
   if (refreshToastTimer) clearTimeout(refreshToastTimer);
   refreshToastTimer = setTimeout(() => {
-    if (pendingRefreshCount === 0) {
-      toast({ description: "Prospecting updated" });
-    }
     refreshToastTimer = null;
   }, 1500);
 }
@@ -174,8 +169,7 @@ export function useContactCardData<T>({
     const prevContactId = mountedContactIdRef.current;
     mountedContactIdRef.current = contactId;
 
-    // When navigating to a different contact, clear the per-card refresh tracking
-    // so the toast can fire once for the new contact's first load.
+    // When navigating to a different contact, clear the per-card refresh tracking.
     if (contactId && contactId !== prevContactId) {
       resetRefreshTracking();
     }

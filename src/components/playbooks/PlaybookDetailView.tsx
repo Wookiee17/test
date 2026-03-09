@@ -258,7 +258,7 @@ export function PlaybookDetailView({
         <div className="flex-1 flex flex-col items-center justify-center p-8">
           <div className="text-center max-w-md">
             <div className="w-16 h-16 bg-teams-hover rounded-full flex items-center justify-center mx-auto mb-6">
-              <BookOpen className="w-8 h-8 text-primary/70" />
+              <BookOpen className="w-8 h-8 text-[#444791]" />
             </div>
             <h2 className="font-semibold mb-3">No Playbook Selected</h2>
             <p className="text-muted-foreground mb-6">
@@ -406,7 +406,7 @@ export function PlaybookDetailView({
                         ) : (
                           <ChevronDown className="w-5 h-5 text-primary transition-transform duration-200" />
                         )}
-                        <div className="w-3 h-3 bg-primary rounded-full shadow-sm"></div>
+                        <div className="w-3 h-3 bg-[#444791] rounded-full shadow-sm"></div>
                         <h2 className="font-semibold text-foreground">{stageName}</h2>
                         <div className="px-2 py-1 bg-muted/20 rounded-full">
                           <span className="text-xs font-medium text-foreground">

@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Miscellaneous UI Fixes
+# Specification Quality Checklist: Miscellaneous UI Fixes (Batch 2)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-03-09
@@ -31,5 +31,6 @@
 
 ## Notes
 
-- All items pass validation. Spec is ready for `/speckit.clarify` or `/speckit.plan`.
-- The #5558b6 color reference in FR-005 is a design specification (brand color), not an implementation detail.
+- All checklist items pass. Spec is ready for `/clarify` or `/plan`.
+- Color value #444791 is specified as the single brand accent color for all fixes.
+- 11 functional requirements covering 9 distinct UI fixes across 7 pages.

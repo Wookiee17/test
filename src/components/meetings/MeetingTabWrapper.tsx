@@ -43,6 +43,8 @@ interface MeetingTabWrapperProps {
     showContactDetailsPanel: boolean;
     isLoading: boolean;
   };
+  onToggleMeetingList?: () => void;
+  isMeetingListCollapsed?: boolean;
 }
 
 /**
@@ -57,6 +59,8 @@ const MeetingTabWrapper: React.FC<MeetingTabWrapperProps> = ({
   fetchCompanyData,
   fetchContactData,
   contactData,
+  onToggleMeetingList,
+  isMeetingListCollapsed,
 }) => {
   return (
     <div className="h-full flex-1 min-w-0 overflow-hidden pl-0">
@@ -68,6 +72,8 @@ const MeetingTabWrapper: React.FC<MeetingTabWrapperProps> = ({
         fetchCompanyData={fetchCompanyData}
         fetchContactData={fetchContactData}
         contactData={contactData}
+        onToggleMeetingList={onToggleMeetingList}
+        isMeetingListCollapsed={isMeetingListCollapsed}
       />
     </div>
   );

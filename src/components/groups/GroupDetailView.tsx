@@ -206,7 +206,7 @@ export const GroupDetailView = ({
                   </button>
                   <button
                     onClick={handleAddQuestion}
-                    className="px-3 py-1 rounded-md bg-primary text-white hover:bg-primary/90 teams-transition"
+                    className="px-3 py-1 rounded-md bg-[#444791] text-white hover:bg-[#444791]/90 teams-transition"
                     disabled={!newQuestion.question.trim()}
                   >
                     Add
@@ -244,7 +244,7 @@ export const GroupDetailView = ({
                         </button>
                         <button
                           onClick={() => handleUpdateQuestion(question.id)}
-                          className="px-3 py-1 rounded-md bg-primary text-white hover:bg-primary/90 teams-transition"
+                          className="px-3 py-1 rounded-md bg-[#444791] text-white hover:bg-[#444791]/90 teams-transition"
                         >
                           Save
                         </button>
