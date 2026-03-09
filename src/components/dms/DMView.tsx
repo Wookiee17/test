@@ -37,8 +37,8 @@ export function DMView({
       <div className="p-6 border-b border-teams-divider">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <Building2 className="w-5 h-5 text-primary" />
+            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(85, 88, 182, 0.15)' }}>
+              <Building2 className="w-5 h-5" style={{ color: '#5558b6' }} />
             </div>
             <div>
               <div className="flex items-center gap-3">
