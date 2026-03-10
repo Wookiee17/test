@@ -61,8 +61,9 @@ const SupportDialog = ({ open, onOpenChange, displayName, userEmail }: SupportDi
       }
     } else {
       // Revert URL when closing
-      if (window.location.pathname === '/support' && previousUrlRef.current && previousUrlRef.current !== '/support') {
-        window.history.replaceState(null, '', previousUrlRef.current);
+      if (window.location.pathname === '/support') {
+        const fallbackUrl = previousUrlRef.current && previousUrlRef.current !== '/support' ? previousUrlRef.current : '/';
+        window.history.replaceState(null, '', fallbackUrl);
       }
     }
   }, [open, name]);
