@@ -3374,7 +3374,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   }, []);
 
   const fetchContactData = useCallback(
-    async (contactData: Contact, refreshData: boolean = false) => {
+    async (contactData: Contact, refreshData: boolean = false, isExplicitRefresh: boolean = false) => {
       try {
         const email = contactData.email?.trim() || null;
         const linkedin = contactData.linkedin?.trim() || null;
@@ -3491,7 +3491,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               : 'saleslife')
           : 'saleslife';
         
-        const newParam = refreshData && crmAutoSyncRef.current ? "true" : "false";
+        const newParam = isExplicitRefresh && crmAutoSyncRef.current ? "true" : "false";
         contactApiUrl += `new=${newParam}&contact_id=${contactData.id
           }&x-client=${clientEnv}&ln=en`;
 
@@ -6733,7 +6733,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         console.log(
           `Dashboard - Force refreshing contact data for: ${existingContact.id}`
         );
-        fetchContactData(existingContact, true);
+        fetchContactData(existingContact, true, true);
 
         // Update URL to reflect the selected contact
         navigate(`/c/${existingContact.id}`);
@@ -6760,7 +6760,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               );
 
               // IMPORTANT: Force refresh the contact data
-              fetchContactData(fetchedContact, true);
+              fetchContactData(fetchedContact, true, true);
 
               // Update URL to reflect the selected contact
               navigate(`/c/${fetchedContact.id}`);
@@ -8986,7 +8986,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                             console.log(
                               `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                             );
-                            fetchContactData(contactToUse, refreshData);
+                            fetchContactData(contactToUse, refreshData, true);
                           }
                         }
                       },
@@ -9159,7 +9159,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                             console.log(
                               `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                             );
-                            fetchContactData(contactToUse, refreshData);
+                            fetchContactData(contactToUse, refreshData, true);
                           }
                         }
                       },
@@ -9316,8 +9316,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       linkedInPostsData: linkedInPostsApiResponse,
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
-                        console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact });
-                        if (selectedContact) {
+                        console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact, selectedContact });
+                        if (selectedContact || updatedContact?.id) {
                           // Use updated contact data if provided, otherwise fall back to contacts list
                           let contactToUse;
                           if (updatedContact) {
@@ -9326,7 +9326,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               // 1. Try contacts list
                               let fullContact: any = contacts.find((c) => c.id === updatedContact.id);
 
-                              // 2. If not in list, check if it matches currently loaded data
+                              // 2. If not in list, check if it matches currently loaded data (by ID match)
                               if (!fullContact && contactApiResponse?.data?.id === updatedContact.id) {
                                 const data = contactApiResponse.data;
                                 fullContact = {
@@ -9337,6 +9337,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   linkedin: data.linkedin_url,
                                   designation: data.current_work?.title || ''
                                 };
+                              }
+
+                              // 3. If still not found, construct from contactApiResponse data (company page context)
+                              if (!fullContact && contactApiResponse?.data) {
+                                const data = contactApiResponse.data;
+                                fullContact = {
+                                  id: updatedContact.id,
+                                  firstName: data.first_name || '',
+                                  lastName: data.last_name || '',
+                                  email: data.email || '',
+                                  linkedin: data.linkedin_url || '',
+                                  designation: data.current_work?.title || ''
+                                };
+                                console.log(`Constructed contact from API response for ID: ${updatedContact.id}`);
                               }
 
                               if (fullContact) {
@@ -9378,7 +9392,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                             }
                             // Set loading state immediately for better UX
                             setLoading(true);
-                            fetchContactData(contactToUse, refreshData);
+                            fetchContactData(contactToUse, refreshData, true);
                           } else {
                             console.log(
                               "Contact not found in contacts list, refreshing contacts list"
@@ -10105,7 +10119,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                           setSelectedContactId(contactToUse.id);
                           setSelectedContactEmail(contactToUse.email);
                           setSelectedContactPhone(contactToUse.phone);
-                          fetchContactData(contactToUse, refreshData);
+                          fetchContactData(contactToUse, refreshData, true);
                           return;
                         }
 
