@@ -22,7 +22,8 @@
       "Bash(npm install:*)",
       "Bash(npx vitest:*)",
       "Bash(test:*)",
-      "Bash(git stash:*)"
+      "Bash(git stash:*)",
+      "Bash(find:*)"
     ]
   }
 }

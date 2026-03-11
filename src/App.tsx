@@ -106,6 +106,13 @@ const App = () => {
                     <Route path="/auth/extension-bridge" element={<ExtensionBridge />} />
                     <Route path="/unsubscribe" element={<Unsubscribe />} />
 
+                    {/* Support route - opens support dialog */}
+                    <Route path="/support" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="vivi" />
+                      </AuthWrapper>
+                    } />
+
                     {/* Original dashboard routes */}
                     <Route path="/dashboard" element={
                       <AuthWrapper>

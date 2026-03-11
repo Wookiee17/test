@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect } from "react";
-import { Search, Filter, MoreHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { KnowledgeGroupQuestionModel } from "@/types";
 import { SyncLoader } from "react-spinners";
@@ -75,20 +75,6 @@ export default function KnowledgeList({
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
         <h2 className="text-xs font-semibold">Knowledge Base</h2>
-        <div className="flex gap-2">
-          <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
-            <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-          </button>
-          <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
-            <Filter className="w-5 h-5 text-muted-foreground" />
-          </button>
-          {/* <button 
-            onClick={() => setShowAddForm(true)}
-            className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
-          >
-            <Plus className="w-5 h-5 text-muted-foreground" />
-          </button> */}
-        </div>
       </div>
 
       <div className="px-4 mb-3">

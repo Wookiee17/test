@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2 } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2, HelpCircle } from 'lucide-react';
+import SupportDialog from '@/components/support/SupportDialog';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
 import { clearAllUserData } from '@/utils/indexedDB';
@@ -26,6 +27,7 @@ const AppHeader = () => {
   const [isEditingLinkedIn, setIsEditingLinkedIn] = useState(false);
   const [tempLinkedInUrl, setTempLinkedInUrl] = useState('');
   const [headerProfilePic, setHeaderProfilePic] = useState<string | null>(null);
+  const [showSupport, setShowSupport] = useState(window.location.pathname === '/support');
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -446,6 +448,13 @@ const AppHeader = () => {
               <Moon className="w-5 h-5 text-muted-foreground" />
             )}
           </button>
+          <button
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
+            onClick={() => setShowSupport(true)}
+            title="Help & Support"
+          >
+            <HelpCircle className="w-5 h-5 text-muted-foreground" />
+          </button>
           {/* <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
             <Video className="w-5 h-5 text-muted-foreground" />
           </button>
@@ -502,6 +511,14 @@ const AppHeader = () => {
           </div>
         </div>
       </header>
+
+      {/* Support Dialog */}
+      <SupportDialog
+        open={showSupport}
+        onOpenChange={setShowSupport}
+        displayName={profileData?.displayName}
+        userEmail={localStorage.getItem('email')}
+      />
 
       {/* Profile Modal */}
       {showProfileModal && createPortal(

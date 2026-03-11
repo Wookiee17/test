@@ -70,9 +70,11 @@ interface TabContentProps {
     showOnlyPersonalIntelligence?: boolean;
     contacts?: Contact[];
   };
+  onToggleMeetingList?: () => void;
+  isMeetingListCollapsed?: boolean;
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onToggleMeetingList, isMeetingListCollapsed }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -196,8 +198,8 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onToggleDetails={() => { }}
             playbooks={[]}
             setSelectedSecondaryItem={() => { }}
-            onToggleMeetingList={() => { }}
-            isMeetingListCollapsed={false}
+            onToggleMeetingList={onToggleMeetingList}
+            isMeetingListCollapsed={isMeetingListCollapsed}
             isPlaybooksLoading={false}
             meetingIdOverride={meetingId}
             onCompanyClick={onCompanyClick}

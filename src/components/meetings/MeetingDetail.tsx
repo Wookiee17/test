@@ -1753,6 +1753,11 @@ export function MeetingDetail({
   // Use meetingData if selectedMeeting is not available
   const meeting = selectedMeeting || meetingData;
 
+  // Determine if this is a past meeting (hide Join Meeting + Playbook cards)
+  const isPastMeeting = meeting?.starttime
+    ? new Date(meeting.starttime) < new Date()
+    : false;
+
   // Derive the meeting join URL from description / onlineMeetingLink
   const meetingJoinUrl = extractMeetingUrl(
     meeting?.description || "",
@@ -2801,7 +2806,7 @@ export function MeetingDetail({
 
               <div className="space-y-4">
                 {/* Join Meeting Card */}
-                {meetingJoinUrl && (
+                {meetingJoinUrl && !isPastMeeting && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <div className="flex items-center gap-3 mb-4">
                       <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
@@ -2839,7 +2844,7 @@ export function MeetingDetail({
                 )}
 
                 {/* Playbook Card */}
-                {meetingCards &&
+                {meetingCards && !isPastMeeting &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Playbook"
                   ) && (

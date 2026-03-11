@@ -11,13 +11,12 @@ export function FileDetailsPanel({ file, onClose }: FileDetailsPanelProps) {
   if (!file) return null;
 
   const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = file.download_url;
-    link.download = file.filename;
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Use hidden iframe to trigger Chrome's native download manager
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.src = file.download_url;
+    document.body.appendChild(iframe);
+    setTimeout(() => iframe.remove(), 10000);
   };
 
   return (

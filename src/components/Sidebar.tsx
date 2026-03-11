@@ -200,7 +200,7 @@ export default function Sidebar({
             </div>
           )}
         </div>
-        <span className="text-[10px] text-center mt-0 w-full px-0 leading-tight">
+        <span className={cn("text-[10px] text-center mt-0 w-full px-0 leading-tight", active && "text-white")}>
           {label}
         </span>
       </div>
@@ -238,7 +238,7 @@ export default function Sidebar({
                             size={18}
                             className={cn(
                               "text-gray-500",
-                              isSelected && "text-teams-primary"
+                              isSelected && "text-white"
                             )}
                           />
                         ) : (
@@ -246,7 +246,7 @@ export default function Sidebar({
                             size={18}
                             className={cn(
                               "text-gray-500",
-                              isSelected && "text-teams-primary"
+                              isSelected && "text-white"
                             )}
                           />
                         )

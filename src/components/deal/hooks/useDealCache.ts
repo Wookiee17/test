@@ -128,6 +128,15 @@ function extractDomains(deal: Deal): string[] {
   return domains;
 }
 
+// ===== Helper: check if domains changed =====
+
+function domainsChanged(oldDomains: string[], newDomains: string[]): boolean {
+  if (oldDomains.length !== newDomains.length) return true;
+  const sortedOld = [...oldDomains].sort();
+  const sortedNew = [...newDomains].sort();
+  return sortedOld.some((d, i) => d !== sortedNew[i]);
+}
+
 // ===== Hook =====
 
 export function useDealCache(
@@ -257,7 +266,6 @@ export function useDealCache(
 
     const run = async () => {
       const authToken = localStorage.getItem("authToken");
-      if (!authToken) return;
 
       // ===== Step 1: Read cache =====
       let cachedDeal: Deal | null = initialDeal || null;
@@ -325,6 +333,24 @@ export function useDealCache(
       }
 
       if (isStale(currentDealId)) return;
+
+      // ===== Auth check (after cache so cached data is still visible) =====
+      if (!authToken) {
+        toast({
+          title: "Session expired",
+          description: "Unable to refresh deal data. Please log in again.",
+          variant: "destructive",
+        });
+        // Stop loading — keep cached data if loaded, otherwise set error
+        setDealDetails((prev) => ({ data: prev.data, loading: false, error: prev.data ? null : "Authentication required" }));
+        setActivities((prev) => ({ data: prev.data, loading: false, error: prev.data ? null : "Authentication required" }));
+        setDealEvents((prev) => ({ data: prev.data, loading: false, error: prev.data ? null : "Authentication required" }));
+        setPeopleYouKnow((prev) => ({ data: prev.data, loading: false, error: prev.data ? null : "Authentication required" }));
+        setPeopleYouShouldKnow((prev) => ({ data: prev.data, loading: false, error: prev.data ? null : "Authentication required" }));
+        setSuggestedPeopleFromOrg((prev) => ({ data: prev.data, loading: false, error: prev.data ? null : "Authentication required" }));
+        setContactActivities((prev) => ({ data: prev.data, loading: false, error: prev.data ? null : "Authentication required" }));
+        return;
+      }
 
       // ===== Step 2: Background fetch =====
 
@@ -888,22 +914,39 @@ export function useDealCache(
       // Phase B: domain-dependent fetches
       // Use cached deal if available, otherwise wait for API
       const dealForDomains = cachedDeal;
+      const cachedDomains = dealForDomains ? extractDomains(dealForDomains) : [];
 
-      if (dealForDomains) {
-        // We have a deal (from cache or initial prop) — start domain fetches immediately
-        fetchDealEventsAsync(dealForDomains);
-        const pykPromise = fetchPeopleYouKnowAsync(dealForDomains);
-        fetchPeopleYouShouldKnowAsync(dealForDomains);
-        fetchSuggestedPeopleFromOrgAsync(dealForDomains);
+      // Helper to fire all 5 domain-dependent APIs for a given deal
+      const fireDomainDependentFetches = (deal: Deal) => {
+        fetchDealEventsAsync(deal);
+        const pykPromise = fetchPeopleYouKnowAsync(deal);
+        fetchPeopleYouShouldKnowAsync(deal);
+        fetchSuggestedPeopleFromOrgAsync(deal);
 
-        // Phase C: contact_activities after people_you_know
         pykPromise.then((pyk) => {
           if (!isStale(currentDealId)) {
-            fetchContactActivitiesAsync(dealForDomains, pyk);
+            fetchContactActivitiesAsync(deal, pyk);
           }
         }).catch((err) => {
           console.error("Error in contact activities chain:", err);
           trackCompletion(hadCache);
+        });
+      };
+
+      if (dealForDomains) {
+        // We have a deal (from cache or initial prop) — start domain fetches immediately
+        fireDomainDependentFetches(dealForDomains);
+
+        // When fresh deal arrives, check if domains changed and re-fire if needed (FR-004)
+        dealDetailsPromise.then((freshDeal) => {
+          if (!freshDeal || isStale(currentDealId)) return;
+          const freshDomains = extractDomains(freshDeal);
+          if (domainsChanged(cachedDomains, freshDomains) && freshDomains.length > 0) {
+            // Domains changed — re-fire with fresh domains; results replace stale-domain data
+            fireDomainDependentFetches(freshDeal);
+          }
+        }).catch(() => {
+          // deal_details failed — domain-dependent APIs already fired with cached domains (FR-003)
         });
       } else {
         // No cached deal — wait for deal_details API to get domains
@@ -920,19 +963,7 @@ export function useDealCache(
             return;
           }
 
-          fetchDealEventsAsync(freshDeal);
-          const pykPromise = fetchPeopleYouKnowAsync(freshDeal);
-          fetchPeopleYouShouldKnowAsync(freshDeal);
-          fetchSuggestedPeopleFromOrgAsync(freshDeal);
-
-          pykPromise.then((pyk) => {
-            if (!isStale(currentDealId)) {
-              fetchContactActivitiesAsync(freshDeal, pyk);
-            }
-          }).catch((err) => {
-            console.error("Error in contact activities chain:", err);
-            trackCompletion(hadCache);
-          });
+          fireDomainDependentFetches(freshDeal);
         }).catch((err) => {
           console.error("Error in Phase B deal details chain:", err);
           // Mark domain-dependent sections as done on error
