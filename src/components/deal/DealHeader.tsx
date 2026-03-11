@@ -1,11 +1,15 @@
 ﻿import { DollarSign, BarChart2, Info } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import HubSpotIcon from "@/components/common/HubSpotIcon";
+import CrmIframeModal from "@/components/common/CrmIframeModal";
 
 interface DealHeaderProps {
   title: string;
   amount?: string | number;
   stage?: string;
   onToggleDetails?: () => void;
+  crmRedirectUrl?: string;
 }
 
 export default function DealHeader({
@@ -13,7 +17,9 @@ export default function DealHeader({
   amount,
   stage,
   onToggleDetails,
+  crmRedirectUrl,
 }: DealHeaderProps) {
+  const [showCrmModal, setShowCrmModal] = useState(false);
   // Convert title to title case
   const formatTitleCase = (text: string) => {
     if (!text) return "";
@@ -95,6 +101,15 @@ export default function DealHeader({
         {amount !== undefined && (
           <div className="text-xs font-semibold">{formattedAmount}</div>
         )}
+        {crmRedirectUrl && (
+          <button
+            onClick={() => setShowCrmModal(true)}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title="View in HubSpot"
+          >
+            <HubSpotIcon size={16} className="text-[#ff7a59]" />
+          </button>
+        )}
         {onToggleDetails && (
           <button
             onClick={onToggleDetails}
@@ -104,6 +119,15 @@ export default function DealHeader({
           </button>
         )}
       </div>
+
+      {crmRedirectUrl && (
+        <CrmIframeModal
+          open={showCrmModal}
+          onOpenChange={setShowCrmModal}
+          url={crmRedirectUrl}
+          title="HubSpot - Deal"
+        />
+      )}
     </div>
   );
 }

@@ -99,6 +99,7 @@ export interface Deal {
   isactive?: boolean;
   createddate?: string;
   modifieddate?: string;
+  crmRedirectUrl?: string;
 }
 
 export interface FilterOption {
@@ -830,6 +831,7 @@ export type Contact = {
   orgId: string;
   createdDate: string;
   modifiedDate: string;
+  crmRedirectUrl?: string;
 };
 
 export type WebSocketConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
@@ -867,6 +869,7 @@ export type Company = {
   industry?: string; // Industry field from API response
   createdDate: string; // DateTime as ISO string
   modifiedDate: string; // DateTime as ISO string
+  crmRedirectUrl?: string;
 
   success: boolean;
   status_code: number;

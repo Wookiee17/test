@@ -47,6 +47,7 @@ export interface MeetingDealInfo {
   id: string;
   name?: string | null;
   crmDealId?: string | null;
+  crmRedirectUrl?: string | null;
 }
 
 interface MeetingDealAssociationResponse {

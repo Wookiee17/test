@@ -178,6 +178,7 @@ interface ContactTabularViewProps {
   designation?: string; // Designation from D19EDEBA API for org chart
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
   contacts?: Contact[]; // Contacts list from parent for interaction history data
+  crmRedirectUrl?: string;
 }
 
 const INTERACTION_HISTORY_CHANNELS: Array<keyof NonNullable<Contact['lastActivityTime']>> = [
@@ -213,6 +214,7 @@ export default function ContactTabularView({
   designation = "",
   onCompanyClick,
   contacts = [],
+  crmRedirectUrl,
 }: ContactTabularViewProps) {
 
   // Reset failed state when contact changes
@@ -2284,6 +2286,7 @@ export default function ContactTabularView({
           }}
           isAddingToOrg={isAddingToOrg}
           isInMyOrgChart={isInMyOrgChart}
+          crmRedirectUrl={crmRedirectUrl}
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8 max-w-md">
@@ -2327,6 +2330,7 @@ export default function ContactTabularView({
           }}
           isAddingToOrg={isAddingToOrg}
           isInMyOrgChart={isInMyOrgChart}
+          crmRedirectUrl={crmRedirectUrl}
         />
 
         {/* Tabs with skeleton state */}
@@ -2487,6 +2491,7 @@ export default function ContactTabularView({
           }}
           isAddingToOrg={isAddingToOrg}
           isInMyOrgChart={isInMyOrgChart}
+          crmRedirectUrl={crmRedirectUrl}
         />
 
         {/* Tabs with styling similar to CompanyTabularView */}
@@ -2885,6 +2890,7 @@ export default function ContactTabularView({
         }}
         isAddingToOrg={isAddingToOrg}
         isInMyOrgChart={isInMyOrgChart}
+        crmRedirectUrl={crmRedirectUrl}
       />
 
       {/* Tabs with styling similar to CompanyTabularView */}

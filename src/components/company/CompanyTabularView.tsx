@@ -231,6 +231,7 @@ interface CompanyTabularViewProps {
     keyPersonnel: boolean;
     peopleYouKnow: boolean;
   };
+  crmRedirectUrl?: string;
 }
 
 // Custom implementation of KeyPersonnelCard that directly handles tab navigation
@@ -413,6 +414,7 @@ export default function CompanyTabularView({
   initialOrgView: propInitialOrgView,
   onMeetingClick,
   companyApiErrors,
+  crmRedirectUrl,
 }: CompanyTabularViewProps & { isNewCompanyLoading?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1905,6 +1907,7 @@ export default function CompanyTabularView({
       <CompanyHeader
         title={selectedItemName}
         onToggleDetails={onToggleDetails}
+        crmRedirectUrl={crmRedirectUrl}
       />
 
       {/* Tabs with styling similar to the screenshot */}

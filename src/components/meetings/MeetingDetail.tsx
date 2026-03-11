@@ -54,6 +54,8 @@ import {
   PlaybookResponseModel,
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
+import HubSpotIcon from "@/components/common/HubSpotIcon";
+import CrmIframeModal from "@/components/common/CrmIframeModal";
 import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
@@ -486,6 +488,13 @@ export function MeetingDetail({
   const [isRecording, setIsRecording] = useState(false);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
+  const [showCrmModal, setShowCrmModal] = useState(false);
+
+  // Derive CRM redirect URL from the first associated deal that has one
+  const meetingCrmRedirectUrl = useMemo(() => {
+    const dealWithUrl = meetingDeals.find((d) => d.crmRedirectUrl);
+    return dealWithUrl?.crmRedirectUrl || null;
+  }, [meetingDeals]);
 
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
   const effectivePlaybooks: PlaybookModel[] = useMemo(() => {
@@ -2032,6 +2041,17 @@ export function MeetingDetail({
           onToggleDetails={onToggleDetails}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
+          rightContent={
+            meetingCrmRedirectUrl ? (
+              <button
+                onClick={() => setShowCrmModal(true)}
+                className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+                title="View in HubSpot"
+              >
+                <HubSpotIcon size={16} className="text-[#ff7a59]" />
+              </button>
+            ) : undefined
+          }
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
@@ -4253,6 +4273,15 @@ export function MeetingDetail({
           </div>
         </DialogContent>
       </Dialog>
+
+      {meetingCrmRedirectUrl && (
+        <CrmIframeModal
+          open={showCrmModal}
+          onOpenChange={setShowCrmModal}
+          url={meetingCrmRedirectUrl}
+          title="HubSpot - Deal"
+        />
+      )}
     </>
   );
 }

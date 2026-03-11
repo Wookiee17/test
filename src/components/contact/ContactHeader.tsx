@@ -1,5 +1,7 @@
 import { User, RefreshCw, Headset, Users, Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import HubSpotIcon from "@/components/common/HubSpotIcon";
+import CrmIframeModal from "@/components/common/CrmIframeModal";
 
 // Custom SVG component for the toggle button
 const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
@@ -69,6 +71,7 @@ interface ContactHeaderProps {
   onAddToOrgChartDisabledClick?: () => void;
   isAddingToOrg?: boolean;
   isInMyOrgChart?: boolean;
+  crmRedirectUrl?: string;
 }
 
 // Utility function to convert text to title case
@@ -91,7 +94,9 @@ export default function ContactHeader({
   onAddToOrgChartDisabledClick,
   isAddingToOrg = false,
   isInMyOrgChart = false,
+  crmRedirectUrl,
 }: ContactHeaderProps) {
+  const [showCrmModal, setShowCrmModal] = useState(false);
   // Log the values using useEffect to avoid rendering issues
   useEffect(() => {
     console.log('ContactHeader - showRolePlayIcon:', showRolePlayIcon);
@@ -164,6 +169,15 @@ export default function ContactHeader({
             </span>
           )
         )}
+        {crmRedirectUrl && (
+          <button
+            onClick={() => setShowCrmModal(true)}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title="View in HubSpot"
+          >
+            <HubSpotIcon size={16} className="text-[#ff7a59]" />
+          </button>
+        )}
         {onRefresh && (
           <button
             onClick={onRefresh}
@@ -187,6 +201,15 @@ export default function ContactHeader({
           </button>
         )}
       </div>
+
+      {crmRedirectUrl && (
+        <CrmIframeModal
+          open={showCrmModal}
+          onOpenChange={setShowCrmModal}
+          url={crmRedirectUrl}
+          title="HubSpot - Contact"
+        />
+      )}
     </div>
   );
 }
