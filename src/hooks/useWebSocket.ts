@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { Contact } from '@/types';
+import { Contact, WebhookUpdatePayload } from '@/types';
 import {
   startConnection,
   stopConnection,
   onContactUpdated,
   offContactUpdated,
+  onWebhookUpdate,
+  offWebhookUpdate,
   onStatusChange,
   offStatusChange,
   getConnectionStatus,
@@ -14,16 +16,22 @@ type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnect
 
 interface UseWebSocketOptions {
   onContactUpdated?: (contact: Contact) => void;
+  onWebhookUpdate?: (payload: WebhookUpdatePayload) => void;
 }
 
 export function useWebSocket(options: UseWebSocketOptions = {}) {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(getConnectionStatus());
   const callbackRef = useRef(options.onContactUpdated);
+  const webhookCallbackRef = useRef(options.onWebhookUpdate);
 
-  // Keep callback ref up to date without triggering re-effects
+  // Keep callback refs up to date without triggering re-effects
   useEffect(() => {
     callbackRef.current = options.onContactUpdated;
   }, [options.onContactUpdated]);
+
+  useEffect(() => {
+    webhookCallbackRef.current = options.onWebhookUpdate;
+  }, [options.onWebhookUpdate]);
 
   useEffect(() => {
     const userId = localStorage.getItem('userId');
@@ -42,8 +50,14 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       callbackRef.current?.(contact);
     };
 
+    // WebhookUpdate listener — delegates to the ref so we always call the latest callback
+    const handleWebhookUpdate = (payload: WebhookUpdatePayload) => {
+      webhookCallbackRef.current?.(payload);
+    };
+
     onStatusChange(handleStatusChange);
     onContactUpdated(handleContactUpdated);
+    onWebhookUpdate(handleWebhookUpdate);
     startConnection(userId);
 
     // Cleanup on tab close
@@ -55,6 +69,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     return () => {
       offStatusChange(handleStatusChange);
       offContactUpdated(handleContactUpdated);
+      offWebhookUpdate(handleWebhookUpdate);
       window.removeEventListener('beforeunload', handleBeforeUnload);
       stopConnection();
     };

@@ -834,6 +834,22 @@ export type Contact = {
 
 export type WebSocketConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
+// WebhookUpdate event types (SignalR real-time events)
+export type WebhookUpdateType = 'calendar' | 'crm';
+export type WebhookChangeType = 'created' | 'updated' | 'deleted';
+export type WebhookObjectType = 'event' | 'contact' | 'company' | 'deal' | 'activity';
+export type WebhookProvider = 'google' | 'microsoft' | 'hubspot';
+
+export interface WebhookUpdatePayload {
+  type: WebhookUpdateType;
+  changeType: WebhookChangeType;
+  objectType: WebhookObjectType;
+  orgId: string;
+  provider: WebhookProvider;
+  crmRedirectUrl?: string;
+  providerId?: string;
+}
+
 export type Company = {
   id: string; // Guid as string
   name: string; // Mandatory
