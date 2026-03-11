@@ -18,6 +18,7 @@ import {
   Globe,
   MessageSquare,
   Network,
+  Loader2,
 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { useDealCache, DealActivity as DealActivityHook, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
@@ -267,7 +268,7 @@ const DealView = ({
   const [showAllActivities, setShowAllActivities] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<DealActivityHook | null>(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
-  const [dealEventsPageIndex, setDealEventsPageIndex] = useState<number>(0);
+  const [visibleEventsCount, setVisibleEventsCount] = useState<number>(3);
   const [showAllPeople, setShowAllPeople] = useState(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
@@ -761,9 +762,20 @@ const DealView = ({
                   </p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div
+                  className="space-y-3 max-h-[400px] overflow-y-auto"
+                  onScroll={(e) => {
+                    const target = e.currentTarget;
+                    if (
+                      target.scrollTop + target.clientHeight >= target.scrollHeight - 20 &&
+                      visibleEventsCount < dealEvents.length
+                    ) {
+                      setVisibleEventsCount((prev) => Math.min(prev + 3, dealEvents.length));
+                    }
+                  }}
+                >
                   {dealEvents
-                    .slice(dealEventsPageIndex * 3, dealEventsPageIndex * 3 + 3)
+                    .slice(0, visibleEventsCount)
                     .map((event, index) => {
                       const rawDate = event.start || event.timestamp || event.date;
                       let subtitle = "";
@@ -846,37 +858,9 @@ const DealView = ({
                       );
                     })}
 
-                  {dealEvents.length > 3 && (
-                    <div className="mt-2 flex justify-between text-xs text-teams-link">
-                      {dealEventsPageIndex > 0 ? (
-                        <button
-                          type="button"
-                          className="hover:text-teams-link-hover"
-                          onClick={() =>
-                            setDealEventsPageIndex((prev) =>
-                              prev > 0 ? prev - 1 : prev
-                            )
-                          }
-                        >
-                          Previous 3
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-
-                      {(dealEventsPageIndex + 1) * 3 < dealEvents.length && (
-                        <button
-                          type="button"
-                          className="ml-auto hover:text-teams-link-hover"
-                          onClick={() =>
-                            setDealEventsPageIndex((prev) =>
-                              (prev + 1) * 3 < dealEvents.length ? prev + 1 : prev
-                            )
-                          }
-                        >
-                          Next 3
-                        </button>
-                      )}
+                  {visibleEventsCount < dealEvents.length && (
+                    <div className="flex justify-center py-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                     </div>
                   )}
                 </div>

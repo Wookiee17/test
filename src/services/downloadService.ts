@@ -1,6 +1,7 @@
 /**
  * Download Service
  * Centralized service for handling file downloads with caching, deduplication, and retry logic
+ * Uses Chrome's native download manager for reliable downloads
  */
 
 export interface DownloadOptions {
@@ -20,7 +21,7 @@ class DownloadService {
   private cache: Map<string, CacheEntry> = new Map();
   private inFlightRequests: Map<string, Promise<Blob>> = new Map();
   private activeDownloads: Set<string> = new Set();
-  
+
   private readonly CACHE_TTL = 5 * 60 * 1000; // 5 minutes
   private readonly MAX_CONCURRENT = 4;
   private readonly DEFAULT_TIMEOUT = 30000; // 30 seconds
@@ -28,6 +29,8 @@ class DownloadService {
 
   /**
    * Download a file from the given URL
+   * For cross-origin URLs (pre-signed cloud storage), uses Chrome's native download
+   * For same-origin URLs, fetches as blob for better control
    */
   async downloadFile(
     url: string,
@@ -42,8 +45,18 @@ class DownloadService {
       throw new Error("Filename is required");
     }
 
+    const isSameOrigin = url.startsWith(window.location.origin);
+
+    // For cross-origin URLs (pre-signed cloud storage URLs),
+    // use Chrome's native download manager via iframe
+    if (!isSameOrigin) {
+      this.triggerChromeDownload(url);
+      options?.onProgress?.(100);
+      return;
+    }
+
+    // For same-origin URLs, use blob download with auth headers
     try {
-      // Generate cache key from URL
       const cacheKey = this.generateCacheKey(url);
 
       // Check cache first
@@ -69,21 +82,32 @@ class DownloadService {
 
       try {
         const blob = await fetchPromise;
-        
-        // Cache the blob
         this.setCache(cacheKey, blob);
-        
-        // Trigger download
         this.triggerBlobDownload(blob, filename);
       } finally {
         this.inFlightRequests.delete(cacheKey);
       }
     } catch (error) {
-      // Try fallback mechanisms
-      await this.fallbackDownload(url, filename);
+      // Fallback to Chrome's native download
+      this.triggerChromeDownload(url);
     } finally {
       this.activeDownloads.delete(url);
     }
+  }
+
+  /**
+   * Trigger Chrome's native download manager using a hidden iframe
+   * This works for pre-signed URLs without CORS issues
+   */
+  private triggerChromeDownload(url: string): void {
+    const iframe = document.createElement("iframe");
+    iframe.style.display = "none";
+    iframe.src = url;
+    document.body.appendChild(iframe);
+    // Clean up iframe after download starts
+    setTimeout(() => {
+      iframe.remove();
+    }, 10000);
   }
 
   /**
@@ -103,7 +127,7 @@ class DownloadService {
   }
 
   /**
-   * Download with progress tracking
+   * Download with progress tracking (same-origin only)
    */
   private async downloadWithProgress(
     url: string,
@@ -114,13 +138,11 @@ class DownloadService {
       const xhr = new XMLHttpRequest();
       let timeoutId: ReturnType<typeof setTimeout>;
 
-      // Set timeout
       timeoutId = setTimeout(() => {
         xhr.abort();
         reject(new Error("Download timeout"));
       }, timeout);
 
-      // Track progress
       xhr.addEventListener("progress", (event) => {
         if (event.lengthComputable) {
           const percentComplete = (event.loaded / event.total) * 100;
@@ -128,7 +150,6 @@ class DownloadService {
         }
       });
 
-      // Handle completion
       xhr.addEventListener("load", () => {
         clearTimeout(timeoutId);
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -138,7 +159,6 @@ class DownloadService {
         }
       });
 
-      // Handle errors
       xhr.addEventListener("error", () => {
         clearTimeout(timeoutId);
         reject(new Error("Network error during download"));
@@ -149,18 +169,16 @@ class DownloadService {
         reject(new Error("Download aborted"));
       });
 
-      // Configure request
       xhr.open("GET", url);
       xhr.responseType = "blob";
-      
-      // Add auth token if available
+
+      // Same-origin: add auth headers
       const authToken = localStorage.getItem("authToken");
       if (authToken) {
         xhr.setRequestHeader("authToken", authToken);
       }
       xhr.setRequestHeader("accept", "application/json");
 
-      // Send request
       xhr.send();
     });
   }
@@ -179,9 +197,8 @@ class DownloadService {
         return await fn();
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
-        
+
         if (i < maxRetries - 1) {
-          // Exponential backoff: 1s, 2s, 4s
           const delay = Math.pow(2, i) * 1000;
           await this.delay(delay);
         }
@@ -191,17 +208,10 @@ class DownloadService {
     throw lastError || new Error("Download failed after retries");
   }
 
-  /**
-   * Get blob from cache if not expired
-   */
   private getFromCache(cacheKey: string): Blob | null {
     const entry = this.cache.get(cacheKey);
-    
-    if (!entry) {
-      return null;
-    }
+    if (!entry) return null;
 
-    // Check if expired
     const now = Date.now();
     if (now - entry.timestamp > this.CACHE_TTL) {
       this.cache.delete(cacheKey);
@@ -211,9 +221,6 @@ class DownloadService {
     return entry.blob;
   }
 
-  /**
-   * Store blob in cache
-   */
   private setCache(cacheKey: string, blob: Blob): void {
     this.cache.set(cacheKey, {
       blob,
@@ -222,18 +229,11 @@ class DownloadService {
     });
   }
 
-  /**
-   * Generate cache key from URL
-   */
   private generateCacheKey(url: string): string {
-    // Use URL as cache key, removing query parameters for consistency
     const urlObj = new URL(url);
     return urlObj.origin + urlObj.pathname;
   }
 
-  /**
-   * Wait for concurrency slot
-   */
   private async waitForConcurrencySlot(): Promise<void> {
     while (this.activeDownloads.size >= this.MAX_CONCURRENT) {
       await this.delay(100);
@@ -241,7 +241,7 @@ class DownloadService {
   }
 
   /**
-   * Trigger blob download
+   * Trigger blob download via anchor element (same-origin)
    */
   private triggerBlobDownload(blob: Blob, filename: string): void {
     const url = window.URL.createObjectURL(blob);
@@ -250,48 +250,18 @@ class DownloadService {
     link.setAttribute("download", filename);
     document.body.appendChild(link);
     link.click();
-
-    // Cleanup
     link.remove();
     window.URL.revokeObjectURL(url);
   }
 
-  /**
-   * Fallback download mechanisms
-   */
-  private async fallbackDownload(url: string, filename: string): Promise<void> {
-    try {
-      // Fallback: Try window.open
-      const newWindow = window.open(url, "_blank");
-      if (newWindow) {
-        return;
-      }
-    } catch (error) {
-      // Continue to error
-    }
-
-    throw new Error(
-      "Download failed. Please try again or contact support."
-    );
-  }
-
-  /**
-   * Utility delay function
-   */
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  /**
-   * Clear cache
-   */
   clearCache(): void {
     this.cache.clear();
   }
 
-  /**
-   * Get cache stats
-   */
   getCacheStats(): {
     size: number;
     entries: number;

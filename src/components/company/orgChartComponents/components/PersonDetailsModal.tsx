@@ -56,10 +56,17 @@ export function PersonDetailsModal({
   const [personToDelete, setPersonToDelete] = React.useState<Person | null>(null);
   const [deleteAction, setDeleteAction] = React.useState<() => void>(() => () => { });
 
+  const [showAllReports, setShowAllReports] = React.useState(false);
+
   const directReports = React.useMemo(() => {
     if (!person?.id || !orgChartData?.data) return [];
     return orgChartData.data.filter((p) => p.managerId === person.id);
   }, [person?.id, orgChartData?.data]);
+
+  // Reset expanded state when person changes
+  React.useEffect(() => {
+    setShowAllReports(false);
+  }, [person?.id]);
 
   const role = person ? getPersonRole(person.id) : undefined;
   const persona = person ? getPersonPersona(person.id) : undefined;
@@ -334,7 +341,7 @@ export function PersonDetailsModal({
                 </CardHeader>
                 <CardContent className="pt-0">
                   <div className="space-y-3">
-                    {directReports.slice(0, 5).map((report) => (
+                    {(showAllReports ? directReports : directReports.slice(0, 5)).map((report) => (
                       <div key={report.id} className="flex items-center space-x-3 p-2 hover:bg-muted/50 rounded-lg transition-colors">
                         <Avatar className="h-8 w-8">
                           <AvatarFallback className="text-xs">
@@ -345,13 +352,17 @@ export function PersonDetailsModal({
                           <p className="text-xs font-medium truncate">{report.fullName}</p>
                           <p className="text-xs text-muted-foreground truncate">{report.title}</p>
                         </div>
-                        {/* Removed LinkedIn icon for direct reports as per requirements */}
                       </div>
                     ))}
                     {directReports.length > 5 && (
-                      <div className="text-center text-sm text-muted-foreground pt-1">
-                        +{directReports.length - 5} more reports
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowAllReports(!showAllReports)}
+                        className="w-full text-center text-sm pt-1 cursor-pointer hover:underline"
+                        style={{ color: '#5558b6' }}
+                      >
+                        {showAllReports ? 'Show less' : `+${directReports.length - 5} more reports`}
+                      </button>
                     )}
                   </div>
                 </CardContent>

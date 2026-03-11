@@ -2126,22 +2126,6 @@ export function AskVivi() {
                         </button>
                       ))
                     )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // Logic to manage prompts could go here, for now just a placeholder icon
-                      }}
-                      title="Manage prompts"
-                      className="w-7 h-7 rounded-full border border-dashed border-muted-foreground/30 flex items-center justify-center hover:bg-muted text-muted-foreground transition-colors"
-                    >
-                      <div className="relative w-3 h-3">
-                        <img
-                          src={promptIcon}
-                          alt="Manage"
-                          className="w-full h-full object-contain grayscale opacity-50"
-                        />
-                      </div>
-                    </button>
                   </div>
                 )}
                 <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
