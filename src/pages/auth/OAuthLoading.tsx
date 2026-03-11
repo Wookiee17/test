@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { trackEvent } from '@/utils/tracking';
-import { DateTime } from 'luxon';
 import {
   GoogleOAuthProvider,
   GoogleLogin,
@@ -98,23 +97,14 @@ export function OAuthLoading() {
         localStorage.setItem("isOnboardingDone", data.isOnboardingDone);
         localStorage.setItem("isEnrichmentDone", data.isEnrichmentDone);
 
-        // Set timezone value
-        const dt = DateTime.local();
-        const offsetMinutes = dt.offset; // Offset in minutes
-        const sign = offsetMinutes >= 0 ? "+" : "-";
-        const hours = Math.floor(Math.abs(offsetMinutes) / 60)
-          .toString()
-          .padStart(2, "0");
-        const minutes = (Math.abs(offsetMinutes) % 60)
-          .toString()
-          .padStart(2, "0");
-        const formattedOffset = `${sign}${hours}:${minutes}`;
+        // Set timezone value (IANA timezone ID)
+        const ianaTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
         // Send timezone to the API
         try {
           const authToken = data.token.id;
           const timezoneResponse = await fetch(
-            `${API_BASE_URL}/8D4196C7?settingId=019642f3-12a7-797f-a9fa-a05bf03bf60e&settingValue=${formattedOffset}`,
+            `${API_BASE_URL}/8D4196C7?settingId=019642f3-12a7-797f-a9fa-a05bf03bf60e&settingValue=${encodeURIComponent(ianaTimezone)}`,
             {
               method: "POST",
               headers: {
