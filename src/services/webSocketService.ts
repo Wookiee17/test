@@ -1,8 +1,9 @@
 import { config } from '@/config/env';
-import { Contact } from '@/types';
+import { Contact, WebhookUpdatePayload } from '@/types';
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 type ContactUpdatedCallback = (contact: Contact) => void;
+type WebhookUpdateCallback = (payload: WebhookUpdatePayload) => void;
 type StatusChangeCallback = (status: ConnectionStatus) => void;
 
 let socket: WebSocket | null = null;
@@ -18,11 +19,16 @@ const RECONNECT_DELAYS = [0, 2000, 10000, 30000];
 const RECORD_SEPARATOR = '\x1e';
 
 const contactUpdatedCallbacks = new Set<ContactUpdatedCallback>();
+const webhookUpdateCallbacks = new Set<WebhookUpdateCallback>();
 const statusChangeCallbacks = new Set<StatusChangeCallback>();
 
 // Debounce map for rapid successive events per contact ID
 const debounceMap = new Map<string, ReturnType<typeof setTimeout>>();
 const DEBOUNCE_MS = 500;
+
+// Debounce map for rapid successive WebhookUpdate events, keyed by "type:objectType"
+const webhookDebounceMap = new Map<string, ReturnType<typeof setTimeout>>();
+const WEBHOOK_DEBOUNCE_MS = 500;
 
 function setStatus(newStatus: ConnectionStatus) {
   status = newStatus;
@@ -98,6 +104,34 @@ function handleSignalRMessage(msg: string) {
           debounceMap.delete(contact.id);
           contactUpdatedCallbacks.forEach((cb) => cb(contact));
         }, DEBOUNCE_MS)
+      );
+    }
+
+    if (data.type === 1 && data.target === 'WebhookUpdate') {
+      const payload: WebhookUpdatePayload = data.arguments?.[0];
+
+      if (!payload || !payload.type || !payload.objectType) {
+        console.warn('[WebSocket] WebhookUpdate event missing required fields, discarding');
+        return;
+      }
+
+      console.log(
+        `[WebSocket] WebhookUpdate received — type: ${payload.type}, objectType: ${payload.objectType}, changeType: ${payload.changeType}, time: ${new Date().toISOString()}`
+      );
+
+      // Debounce: collapse rapid events of the same type:objectType within 500ms
+      const debounceKey = `${payload.type}:${payload.objectType}`;
+      const existing = webhookDebounceMap.get(debounceKey);
+      if (existing) {
+        clearTimeout(existing);
+      }
+
+      webhookDebounceMap.set(
+        debounceKey,
+        setTimeout(() => {
+          webhookDebounceMap.delete(debounceKey);
+          webhookUpdateCallbacks.forEach((cb) => cb(payload));
+        }, WEBHOOK_DEBOUNCE_MS)
       );
     }
   } catch (err) {
@@ -212,6 +246,8 @@ export function stopConnection(): void {
   // Clear all debounce timers
   debounceMap.forEach((timer) => clearTimeout(timer));
   debounceMap.clear();
+  webhookDebounceMap.forEach((timer) => clearTimeout(timer));
+  webhookDebounceMap.clear();
 
   if (socket) {
     socket.close();
@@ -227,6 +263,14 @@ export function onContactUpdated(callback: ContactUpdatedCallback): void {
 
 export function offContactUpdated(callback: ContactUpdatedCallback): void {
   contactUpdatedCallbacks.delete(callback);
+}
+
+export function onWebhookUpdate(callback: WebhookUpdateCallback): void {
+  webhookUpdateCallbacks.add(callback);
+}
+
+export function offWebhookUpdate(callback: WebhookUpdateCallback): void {
+  webhookUpdateCallbacks.delete(callback);
 }
 
 export function onStatusChange(callback: StatusChangeCallback): void {

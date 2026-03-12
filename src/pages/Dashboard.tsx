@@ -130,6 +130,7 @@ import {
   TemplateContentReturnModel,
   User,
   RoleFeatureModel, // Import RoleFeatureModel
+  WebhookUpdatePayload,
 } from "@/types";
 import CompanyListSimple from "@/components/company/CompanyListSimple";
 import CompanyDetailsPanel from "@/components/company/CompanyDetailsPanel";
@@ -320,6 +321,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedMenu, setSelectedMenu] = useState<string>(
     initialMenu || "vivi"
   );
+  const selectedMenuRef = useRef(selectedMenu);
+  useEffect(() => {
+    selectedMenuRef.current = selectedMenu;
+  }, [selectedMenu]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [selectedCompanyObject, setSelectedCompanyObject] = useState<Company | null>(null);
@@ -6536,6 +6541,52 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     },
     [fetchCompanies]
   );
+
+  // WebhookUpdate handler for CRM data changes
+  useEffect(() => {
+    const handleWebhookUpdate = (payload: WebhookUpdatePayload) => {
+      console.log("[Dashboard] WebhookUpdate event received:", payload);
+
+      if (payload.type === "crm") {
+        const currentMenu = selectedMenuRef.current;
+        switch (payload.objectType) {
+          case "contact":
+            if (currentMenu === "customers") {
+              console.log("[Dashboard] CRM contact update — refreshing contacts");
+              fetchContacts(1, true);
+            }
+            break;
+          case "company":
+            if (currentMenu === "companies") {
+              console.log("[Dashboard] CRM company update — refreshing companies");
+              fetchCompanies(1);
+            }
+            break;
+          case "deal":
+            if (currentMenu === "deals") {
+              console.log("[Dashboard] CRM deal update — refreshing deals");
+              fetchDeals();
+            }
+            break;
+          case "activity":
+            // Activities can affect contacts and deals; refresh whichever is active
+            if (currentMenu === "customers") {
+              console.log("[Dashboard] CRM activity update — refreshing contacts");
+              fetchContacts(1, true);
+            } else if (currentMenu === "deals") {
+              console.log("[Dashboard] CRM activity update — refreshing deals");
+              fetchDeals();
+            }
+            break;
+        }
+      }
+    };
+
+    webSocketService.onWebhookUpdate(handleWebhookUpdate);
+    return () => {
+      webSocketService.offWebhookUpdate(handleWebhookUpdate);
+    };
+  }, [fetchContacts, fetchCompanies, fetchDeals]);
 
   // Clear selected items and search values when changing menu items
   useEffect(() => {

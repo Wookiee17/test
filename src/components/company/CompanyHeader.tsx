@@ -3,11 +3,15 @@ import { BotMessageSquare, Building } from "lucide-react";
 interface CompanyHeaderProps {
   title: string;
   onToggleDetails?: () => void;
+  crmRedirectUrl?: string;
+  providerId?: string;
 }
 
 export default function CompanyHeader({
   title,
   onToggleDetails,
+  crmRedirectUrl,
+  providerId,
 }: CompanyHeaderProps) {
   // Convert title to title case
   const formatTitleCase = (text: string) => {
@@ -33,14 +37,22 @@ export default function CompanyHeader({
         </div>
       </div>
 
-      {/* <div className="flex items-center gap-1">
-        <button
-          onClick={onToggleDetails}
-          className="flex items-center justify-center h-8 px-3 rounded-md hover:bg-teams-hover teams-transition"
-        >
-          <BotMessageSquare className="w-5 h-5 text-muted-foreground" />
-        </button>
-      </div> */}
+      {crmRedirectUrl && providerId && (
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => window.open(crmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title="View in CRM"
+          >
+            <img
+              src={`https://wcst01.blob.core.windows.net/provider/${providerId}.png`}
+              alt="CRM"
+              className="w-4 h-4 object-contain"
+            />
+          </button>
+        </div>
+      )}
+
     </div>
   );
 }
