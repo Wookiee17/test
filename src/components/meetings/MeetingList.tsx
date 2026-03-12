@@ -616,7 +616,7 @@ export function MeetingList({
       console.log(
         `[MeetingList] Calendar WebhookUpdate received — changeType: ${payload.changeType}, provider: ${payload.provider}. Refreshing meetings...`
       );
-      fetchEvents(true);
+      fetchEvents(false);
     }
   }, [fetchEvents]);
 
