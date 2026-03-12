@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { DateTime } from "luxon";
 import { API_BASE_URL } from "@/lib/utils";
 
 interface TimezoneData {
@@ -45,38 +44,21 @@ export function useTimezoneCheck() {
         }
 
         const storedText = await getRes.text();
-        const storedOffsets = storedText
+        const storedTimezones = storedText
           .split(",")
           .map((s) => s.trim())
           .filter((s) => s.length > 0);
 
-        // Compute current timezone offset in +HH:MM / -HH:MM format
-        const dt = DateTime.local();
-        const offsetMinutes = dt.offset; // minutes
-        const sign = offsetMinutes >= 0 ? "+" : "-";
-        const hours = Math.floor(Math.abs(offsetMinutes) / 60)
-          .toString()
-          .padStart(2, "0");
-        const minutes = (Math.abs(offsetMinutes) % 60)
-          .toString()
-          .padStart(2, "0");
-        const currentOffset = `${sign}${hours}:${minutes}`;
+        // Get current IANA timezone ID
+        const currentTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-        // Normalize stored offsets to always have +/- sign for comparison
-        const normalizedStoredOffsets = storedOffsets.map((offset) => {
-          if (!offset.startsWith("+") && !offset.startsWith("-")) {
-            return `+${offset}`;
-          }
-          return offset;
-        });
-
-        const matches = normalizedStoredOffsets.includes(currentOffset);
+        const matches = storedTimezones.includes(currentTimezone);
         if (matches) return; // nothing to do
 
         // Show modal
         setTimezoneData({
-          stored: storedOffsets.join(", "),
-          current: currentOffset,
+          stored: storedTimezones.join(", "),
+          current: currentTimezone,
         });
         setShowTimezoneModal(true);
       } catch (err) {

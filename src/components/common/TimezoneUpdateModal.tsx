@@ -9,33 +9,9 @@ interface TimezoneUpdateModalProps {
   onDismiss: () => void;
 }
 
-// Helper function to format timezone offset like UTC+05:30
+// Format IANA timezone ID for display (e.g., "America/New_York" → "America/New_York")
 function formatTimezoneDisplay(timezone: string): string {
-  try {
-    const now = new Date();
-    
-    // Get the offset in minutes
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      timeZoneName: 'short',
-    });
-
-    // Force formatter usage so invalid timezones throw
-    formatter.format(now);
-
-    // Calculate UTC offset
-    const localDate = new Date(now.toLocaleString('en-US', { timeZone: timezone }));
-    const utcDate = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
-    const offsetMinutes = (localDate.getTime() - utcDate.getTime()) / (1000 * 60);
-    const offsetHours = Math.floor(Math.abs(offsetMinutes) / 60);
-    const offsetMins = Math.abs(offsetMinutes) % 60;
-    const offsetSign = offsetMinutes >= 0 ? '+' : '-';
-    const offsetString = `UTC${offsetSign}${String(offsetHours).padStart(2, '0')}:${String(offsetMins).padStart(2, '0')}`;
-
-    return offsetString;
-  } catch (error) {
-    return timezone;
-  }
+  return timezone;
 }
 
 export function TimezoneUpdateModal({
