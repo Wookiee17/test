@@ -1,7 +1,5 @@
 import { BotMessageSquare, Building } from "lucide-react";
-import { useState } from "react";
 import HubSpotIcon from "@/components/common/HubSpotIcon";
-import CrmIframeModal from "@/components/common/CrmIframeModal";
 
 interface CompanyHeaderProps {
   title: string;
@@ -14,7 +12,6 @@ export default function CompanyHeader({
   onToggleDetails,
   crmRedirectUrl,
 }: CompanyHeaderProps) {
-  const [showCrmModal, setShowCrmModal] = useState(false);
   // Convert title to title case
   const formatTitleCase = (text: string) => {
     if (!text) return '';
@@ -42,7 +39,7 @@ export default function CompanyHeader({
       {crmRedirectUrl && (
         <div className="flex items-center gap-1">
           <button
-            onClick={() => setShowCrmModal(true)}
+            onClick={() => window.open(crmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
             className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
             title="View in HubSpot"
           >
@@ -51,14 +48,6 @@ export default function CompanyHeader({
         </div>
       )}
 
-      {crmRedirectUrl && (
-        <CrmIframeModal
-          open={showCrmModal}
-          onOpenChange={setShowCrmModal}
-          url={crmRedirectUrl}
-          title="HubSpot - Company"
-        />
-      )}
     </div>
   );
 }

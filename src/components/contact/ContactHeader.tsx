@@ -1,7 +1,6 @@
 import { User, RefreshCw, Headset, Users, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import HubSpotIcon from "@/components/common/HubSpotIcon";
-import CrmIframeModal from "@/components/common/CrmIframeModal";
 
 // Custom SVG component for the toggle button
 const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
@@ -96,7 +95,6 @@ export default function ContactHeader({
   isInMyOrgChart = false,
   crmRedirectUrl,
 }: ContactHeaderProps) {
-  const [showCrmModal, setShowCrmModal] = useState(false);
   // Log the values using useEffect to avoid rendering issues
   useEffect(() => {
     console.log('ContactHeader - showRolePlayIcon:', showRolePlayIcon);
@@ -171,7 +169,7 @@ export default function ContactHeader({
         )}
         {crmRedirectUrl && (
           <button
-            onClick={() => setShowCrmModal(true)}
+            onClick={() => window.open(crmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
             className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
             title="View in HubSpot"
           >
@@ -202,14 +200,6 @@ export default function ContactHeader({
         )}
       </div>
 
-      {crmRedirectUrl && (
-        <CrmIframeModal
-          open={showCrmModal}
-          onOpenChange={setShowCrmModal}
-          url={crmRedirectUrl}
-          title="HubSpot - Contact"
-        />
-      )}
     </div>
   );
 }

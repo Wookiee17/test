@@ -55,7 +55,6 @@ import {
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
 import HubSpotIcon from "@/components/common/HubSpotIcon";
-import CrmIframeModal from "@/components/common/CrmIframeModal";
 import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
@@ -488,7 +487,6 @@ export function MeetingDetail({
   const [isRecording, setIsRecording] = useState(false);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
-  const [showCrmModal, setShowCrmModal] = useState(false);
 
   // Derive CRM redirect URL from the first associated deal that has one
   const meetingCrmRedirectUrl = useMemo(() => {
@@ -2044,7 +2042,7 @@ export function MeetingDetail({
           rightContent={
             meetingCrmRedirectUrl ? (
               <button
-                onClick={() => setShowCrmModal(true)}
+                onClick={() => window.open(meetingCrmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
                 className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
                 title="View in HubSpot"
               >
@@ -4274,14 +4272,6 @@ export function MeetingDetail({
         </DialogContent>
       </Dialog>
 
-      {meetingCrmRedirectUrl && (
-        <CrmIframeModal
-          open={showCrmModal}
-          onOpenChange={setShowCrmModal}
-          url={meetingCrmRedirectUrl}
-          title="HubSpot - Deal"
-        />
-      )}
     </>
   );
 }
