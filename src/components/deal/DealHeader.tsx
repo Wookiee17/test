@@ -1,6 +1,5 @@
 ﻿import { DollarSign, BarChart2, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import HubSpotIcon from "@/components/common/HubSpotIcon";
 
 interface DealHeaderProps {
   title: string;
@@ -8,6 +7,7 @@ interface DealHeaderProps {
   stage?: string;
   onToggleDetails?: () => void;
   crmRedirectUrl?: string;
+  providerId?: string;
 }
 
 export default function DealHeader({
@@ -16,6 +16,7 @@ export default function DealHeader({
   stage,
   onToggleDetails,
   crmRedirectUrl,
+  providerId,
 }: DealHeaderProps) {
   // Convert title to title case
   const formatTitleCase = (text: string) => {
@@ -98,13 +99,17 @@ export default function DealHeader({
         {amount !== undefined && (
           <div className="text-xs font-semibold">{formattedAmount}</div>
         )}
-        {crmRedirectUrl && (
+        {crmRedirectUrl && providerId && (
           <button
             onClick={() => window.open(crmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
             className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-            title="View in HubSpot"
+            title="View in CRM"
           >
-            <HubSpotIcon size={16} className="text-[#ff7a59]" />
+            <img
+              src={`https://wcst01.blob.core.windows.net/provider/${providerId}.png`}
+              alt="CRM"
+              className="w-4 h-4 object-contain"
+            />
           </button>
         )}
         {onToggleDetails && (

@@ -148,6 +148,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onMeetingClick={onMeetingClick}
             companyApiErrors={companyData.companyApiErrors}
             crmRedirectUrl={typeof tab.data?.crmRedirectUrl === 'string' ? tab.data.crmRedirectUrl : undefined}
+            providerId={typeof tab.data?.providerId === 'string' ? tab.data.providerId : undefined}
           />
         </div>
       );
@@ -182,6 +183,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onCompanyClick={onCompanyClick}
             contacts={contactData.contacts}
             crmRedirectUrl={typeof tab.data?.crmRedirectUrl === 'string' ? tab.data.crmRedirectUrl : undefined}
+            providerId={typeof tab.data?.providerId === 'string' ? tab.data.providerId : undefined}
           />
         </div>
       );

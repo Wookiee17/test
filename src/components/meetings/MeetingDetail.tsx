@@ -54,7 +54,6 @@ import {
   PlaybookResponseModel,
 } from "@/types/index";
 import ChatHeader from "../ChatHeader";
-import HubSpotIcon from "@/components/common/HubSpotIcon";
 import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
@@ -488,10 +487,11 @@ export function MeetingDetail({
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
 
-  // Derive CRM redirect URL from the first associated deal that has one
-  const meetingCrmRedirectUrl = useMemo(() => {
+  // Derive CRM redirect URL and provider icon from the first associated deal that has one
+  const meetingCrmDeal = useMemo(() => {
     const dealWithUrl = meetingDeals.find((d) => d.crmRedirectUrl);
-    return dealWithUrl?.crmRedirectUrl || null;
+    if (!dealWithUrl) return null;
+    return { crmRedirectUrl: dealWithUrl.crmRedirectUrl, providerId: dealWithUrl.providerId };
   }, [meetingDeals]);
 
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
@@ -2040,13 +2040,17 @@ export function MeetingDetail({
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
           rightContent={
-            meetingCrmRedirectUrl ? (
+            meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId ? (
               <button
-                onClick={() => window.open(meetingCrmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
+                onClick={() => window.open(meetingCrmDeal.crmRedirectUrl!, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
                 className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-                title="View in HubSpot"
+                title="View in CRM"
               >
-                <HubSpotIcon size={16} className="text-[#ff7a59]" />
+                <img
+                  src={`https://wcst01.blob.core.windows.net/provider/${meetingCrmDeal.providerId}.png`}
+                  alt="CRM"
+                  className="w-4 h-4 object-contain"
+                />
               </button>
             ) : undefined
           }

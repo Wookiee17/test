@@ -832,6 +832,7 @@ export type Contact = {
   createdDate: string;
   modifiedDate: string;
   crmRedirectUrl?: string;
+  providerId?: string;
 };
 
 export type WebSocketConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
@@ -870,6 +871,7 @@ export type Company = {
   createdDate: string; // DateTime as ISO string
   modifiedDate: string; // DateTime as ISO string
   crmRedirectUrl?: string;
+  providerId?: string;
 
   success: boolean;
   status_code: number;

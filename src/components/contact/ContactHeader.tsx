@@ -1,6 +1,5 @@
 import { User, RefreshCw, Headset, Users, Loader2 } from "lucide-react";
 import { useEffect } from "react";
-import HubSpotIcon from "@/components/common/HubSpotIcon";
 
 // Custom SVG component for the toggle button
 const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
@@ -71,6 +70,7 @@ interface ContactHeaderProps {
   isAddingToOrg?: boolean;
   isInMyOrgChart?: boolean;
   crmRedirectUrl?: string;
+  providerId?: string;
 }
 
 // Utility function to convert text to title case
@@ -94,6 +94,7 @@ export default function ContactHeader({
   isAddingToOrg = false,
   isInMyOrgChart = false,
   crmRedirectUrl,
+  providerId,
 }: ContactHeaderProps) {
   // Log the values using useEffect to avoid rendering issues
   useEffect(() => {
@@ -167,13 +168,17 @@ export default function ContactHeader({
             </span>
           )
         )}
-        {crmRedirectUrl && (
+        {crmRedirectUrl && providerId && (
           <button
             onClick={() => window.open(crmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
             className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-            title="View in HubSpot"
+            title="View in CRM"
           >
-            <HubSpotIcon size={16} className="text-[#ff7a59]" />
+            <img
+              src={`https://wcst01.blob.core.windows.net/provider/${providerId}.png`}
+              alt="CRM"
+              className="w-4 h-4 object-contain"
+            />
           </button>
         )}
         {onRefresh && (
