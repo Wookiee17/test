@@ -294,13 +294,6 @@ export function MeetingList({
         console.error('MeetingList - Cache write failed:', cacheError);
       }
 
-      // STEP 5: Toast if this was a cached visit (not first load)
-      if (isCachedVisitRef.current && !abortController.signal.aborted) {
-        toast({
-          title: "Meetings updated",
-          description: "Latest meeting data has been loaded.",
-        });
-      }
     } catch (err) {
       if ((err as any)?.name === 'AbortError') return;
 

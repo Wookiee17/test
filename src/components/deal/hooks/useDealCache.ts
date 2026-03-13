@@ -213,10 +213,6 @@ export function useDealCache(
         mountedRef.current
       ) {
         toastShownRef.current = true;
-        toast({
-          title: "Deal data updated",
-          description: "Latest deal information has been loaded.",
-        });
       }
     },
     []
