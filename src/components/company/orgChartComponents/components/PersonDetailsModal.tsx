@@ -213,8 +213,8 @@ export function PersonDetailsModal({
                           className="bg-teams-icon-hover h-7 px-2 py-0 text-xs"
                           title="Add to My Org Chart"
                         >
-                          <span className="hidden sm:inline">{isAddingToOrg ? 'Addingâ€¦' : 'Add to My Org Chart'}</span>
-                          <span className="sm:hidden">{isAddingToOrg ? 'Addingâ€¦' : 'Add to Org'}</span>
+                          <span className="hidden sm:inline">{isAddingToOrg ? 'Adding...' : 'Add to My Org Chart'}</span>
+                          <span className="sm:hidden">{isAddingToOrg ? 'Adding...' : 'Add to Org'}</span>
                         </Button>
                       )}
                       {/*

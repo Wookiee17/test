@@ -2267,7 +2267,7 @@ export default function ContactTabularView({
   if (isSubmittingEdit) {
     return (
       <div
-        className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""
           }`}
       >
         <ContactHeader

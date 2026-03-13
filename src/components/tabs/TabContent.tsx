@@ -162,7 +162,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       if (!contactId) return <div className="p-4">Error: Contact ID is missing</div>;
 
       return (
-        <div className="flex-1 overflow-auto min-w-0">
+        <div className="flex-1 flex flex-col overflow-hidden min-h-0 min-w-0">
           <ContactTabularView
             contactData={contactData.contactData}
             contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}
