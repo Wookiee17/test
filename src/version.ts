@@ -28,7 +28,7 @@ const environment = envFlag === "production"
 
 // Use environment-specific versioning to prevent conflicts between environments
 const appVersion: AppVersion = {
-  version: `1.3.6-${environment}`, // Environment-specific version
+  version: `1.3.7-${environment}`, // Environment-specific version
   buildDate: getBuildDate(),
   environment: environment,
 };
