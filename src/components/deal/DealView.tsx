@@ -532,7 +532,7 @@ const DealView = ({
   // Main component return
   return (
     <div className="flex flex-col h-full">
-      <DealHeader title={deal.name} amount={deal.amount} stage={deal.stage} />
+      <DealHeader title={deal.name} amount={deal.amount} stage={deal.stage} crmRedirectUrl={deal.crmRedirectUrl} providerId={deal.providerid} />
       <div className="p-4 overflow-auto flex-1">
         <Masonry
           breakpointCols={{

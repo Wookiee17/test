@@ -487,6 +487,13 @@ export function MeetingDetail({
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
 
+  // Derive CRM redirect URL and provider icon from the first associated deal that has one
+  const meetingCrmDeal = useMemo(() => {
+    const dealWithUrl = meetingDeals.find((d) => d.crmRedirectUrl);
+    if (!dealWithUrl) return null;
+    return { crmRedirectUrl: dealWithUrl.crmRedirectUrl, providerId: dealWithUrl.providerId };
+  }, [meetingDeals]);
+
   // Prefer playbooks passed via props (meetings page); fall back to locally fetched ones (tab context)
   const effectivePlaybooks: PlaybookModel[] = useMemo(() => {
     return playbooks && playbooks.length > 0
@@ -2037,6 +2044,21 @@ export function MeetingDetail({
           onToggleDetails={onToggleDetails}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
+          rightContent={
+            meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId ? (
+              <button
+                onClick={() => window.open(meetingCrmDeal.crmRedirectUrl!, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
+                className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+                title="View in CRM"
+              >
+                <img
+                  src={`https://wcst01.blob.core.windows.net/provider/${meetingCrmDeal.providerId}.png`}
+                  alt="CRM"
+                  className="w-4 h-4 object-contain"
+                />
+              </button>
+            ) : undefined
+          }
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
@@ -4258,6 +4280,7 @@ export function MeetingDetail({
           </div>
         </DialogContent>
       </Dialog>
+
     </>
   );
 }

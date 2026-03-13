@@ -384,6 +384,8 @@ export function AskViviContact({
         return conv;
       });
     });
+    // Capture files before clearing state so they can be sent with the API call
+    const filesToSend = [...attachedFiles];
     setQuestion("");
     setAttachedFiles([]);
     setIsLoading(true);
@@ -395,6 +397,8 @@ export function AskViviContact({
       question_text: queryText,
       domain: contactId || "unknown",
       timestamp: new Date().toISOString(),
+      has_files: filesToSend.length > 0,
+      file_count: filesToSend.length,
     });
 
     // Scroll to bottom after adding user message
@@ -424,18 +428,39 @@ export function AskViviContact({
         url: apiUrl,
         body: requestBody,
         headers: { authToken },
+        files: filesToSend.map((f) => f.name),
       });
 
-      // Call API
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        headers: {
-          accept: "application/json",
-          authToken: authToken,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(requestBody),
-      });
+      // Call API — use FormData when files are attached, JSON otherwise
+      let response: Response;
+      if (filesToSend.length > 0) {
+        const formData = new FormData();
+        formData.append("person_id", personId);
+        formData.append("query", queryText);
+        formData.append("title", titleText);
+        formData.append("session_id", currentSessionId);
+        filesToSend.forEach((file) => {
+          formData.append("files", file, file.name);
+        });
+        response = await fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+          },
+          body: formData,
+        });
+      } else {
+        response = await fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken: authToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(requestBody),
+        });
+      }
 
       if (!response.ok) {
         const errorText = await response.text();

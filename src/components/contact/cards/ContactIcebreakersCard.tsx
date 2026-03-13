@@ -28,8 +28,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
         signal,
       });
       if (!resp.ok) {
-        const text = await resp.text();
-        throw new Error(text || `Request failed: ${resp.status}`);
+        throw new Error("Unable to load icebreakers");
       }
       const json = await resp.json();
       const list: string[] = json?.data?.summary || [];
@@ -89,7 +88,11 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
       </div>
 
       {errorCS && (
-        <div className="text-xs text-red-500 mb-3">{errorCS}</div>
+        <div className="text-xs text-teams-foreground-muted mb-3">
+          {errorCS.trim().startsWith("{") || errorCS.includes('"success"')
+            ? "Unable to load icebreakers"
+            : errorCS}
+        </div>
       )}
 
       {/* Conversation starters - show only when we have items (placed above fun facts) */}

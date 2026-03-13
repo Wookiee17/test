@@ -23,8 +23,7 @@ export default function ContactConversationStartersCard({ contactId }: Props) {
         signal,
       });
       if (!resp.ok) {
-        const text = await resp.text();
-        throw new Error(text || `Request failed: ${resp.status}`);
+        throw new Error("Unable to load conversation starters");
       }
       const json = await resp.json();
       const list: string[] = json?.data?.summary || [];

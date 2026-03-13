@@ -6,6 +6,8 @@ interface DealHeaderProps {
   amount?: string | number;
   stage?: string;
   onToggleDetails?: () => void;
+  crmRedirectUrl?: string;
+  providerId?: string;
 }
 
 export default function DealHeader({
@@ -13,6 +15,8 @@ export default function DealHeader({
   amount,
   stage,
   onToggleDetails,
+  crmRedirectUrl,
+  providerId,
 }: DealHeaderProps) {
   // Convert title to title case
   const formatTitleCase = (text: string) => {
@@ -95,6 +99,19 @@ export default function DealHeader({
         {amount !== undefined && (
           <div className="text-xs font-semibold">{formattedAmount}</div>
         )}
+        {crmRedirectUrl && providerId && (
+          <button
+            onClick={() => window.open(crmRedirectUrl, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
+            className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+            title="View in CRM"
+          >
+            <img
+              src={`https://wcst01.blob.core.windows.net/provider/${providerId}.png`}
+              alt="CRM"
+              className="w-4 h-4 object-contain"
+            />
+          </button>
+        )}
         {onToggleDetails && (
           <button
             onClick={onToggleDetails}
@@ -104,6 +121,7 @@ export default function DealHeader({
           </button>
         )}
       </div>
+
     </div>
   );
 }

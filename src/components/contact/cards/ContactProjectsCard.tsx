@@ -76,8 +76,7 @@ export default function ContactProjectsCard({ linkedinUrl, refresh = false }: Pr
         });
 
         if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error(text || `Request failed: ${resp.status}`);
+          throw new Error("Unable to load projects");
         }
 
         const json = (await resp.json()) as PersonDataProjectsResponse;

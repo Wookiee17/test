@@ -11,6 +11,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getMeetingListCache, saveMeetingListCache, enforceLRU } from "@/utils/indexedDB";
+import { useWebSocket } from "@/hooks/useWebSocket";
+import { WebhookUpdatePayload } from "@/types";
 
 interface MeetingSummaryResponse {
   success: boolean;
@@ -607,6 +609,18 @@ export function MeetingList({
     // Force online fetch
     fetchEvents(true);
   }, [fetchEvents]);
+
+  // Listen for real-time calendar updates via WebSocket
+  const handleWebhookUpdate = useCallback((payload: WebhookUpdatePayload) => {
+    if (payload.type === 'calendar') {
+      console.log(
+        `[MeetingList] Calendar WebhookUpdate received — changeType: ${payload.changeType}, provider: ${payload.provider}. Refreshing meetings...`
+      );
+      fetchEvents(false);
+    }
+  }, [fetchEvents]);
+
+  useWebSocket({ onWebhookUpdate: handleWebhookUpdate });
 
   return (
     <>
