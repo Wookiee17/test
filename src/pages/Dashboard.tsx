@@ -3585,8 +3585,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       if (currentContactIdRef.current === fetchingForContactId) {
                         toast({
                           variant: "destructive",
-                          title: "Invalid LinkedIn URL or Email",
-                          description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
+                          title: "No Data Found",
+                          description: "No data found for this account.",
                         });
                         setShowOnlyPersonalIntelligence(true);
                         setLoading(false);
