@@ -55,8 +55,7 @@ export default function ContactCoursesCard({ linkedinUrl, refresh = false }: Pro
         });
 
         if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error(text || `Request failed: ${resp.status}`);
+          throw new Error("Unable to load courses");
         }
 
         const json = (await resp.json()) as PersonDataCoursesResponse;

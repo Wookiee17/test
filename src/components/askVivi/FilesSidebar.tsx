@@ -6,6 +6,7 @@ import {
     RefreshCcw,
     X,
     RotateCcw,
+    FileText,
 } from "lucide-react";
 import {
     DocumentPdfRegular,
