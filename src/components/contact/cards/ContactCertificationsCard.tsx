@@ -59,8 +59,7 @@ export default function ContactCertificationsCard({
         });
 
         if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error(text || `Request failed: ${resp.status}`);
+          throw new Error("Unable to load certifications");
         }
 
         const json = (await resp.json()) as PersonDataCertificationsResponse;

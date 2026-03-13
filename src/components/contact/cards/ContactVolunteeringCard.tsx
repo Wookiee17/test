@@ -74,8 +74,7 @@ export default function ContactVolunteeringCard({
         });
 
         if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error(text || `Request failed: ${resp.status}`);
+          throw new Error("Unable to load volunteering");
         }
 
         const json = (await resp.json()) as PersonDataVolunteeringResponse;

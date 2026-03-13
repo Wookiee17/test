@@ -71,8 +71,7 @@ export default function ContactHonorsCard({ linkedinUrl, refresh = false }: Prop
         });
 
         if (!resp.ok) {
-          const text = await resp.text();
-          throw new Error(text || `Request failed: ${resp.status}`);
+          throw new Error("Unable to load honors");
         }
 
         const json = (await resp.json()) as PersonDataHonorsResponse;

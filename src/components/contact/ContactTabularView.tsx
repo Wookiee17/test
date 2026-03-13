@@ -2519,9 +2519,9 @@ export default function ContactTabularView({
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
                   }
                 focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) ? 'opacity-50 cursor-not-allowed' : ''}
+                ${(loading || externalLoading || isSubmittingEdit) && !hasContactData ? 'opacity-50 cursor-not-allowed' : ''}
               `}
-                disabled={loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi}
+                disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
               >
                 {/* Tab text with scale animation on active */}
                 <span
