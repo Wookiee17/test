@@ -990,10 +990,6 @@ export default function ContactTabularView({
   const handleRefresh = () => {
     if (onRefreshContact) {
       setLoading(true);
-      toast({
-        description: "Refreshing contact data...",
-        variant: "default",
-      });
       // Clear per-card caches so cards refetch fresh data
       if (selectedContactId) {
         deleteContactCardCache(selectedContactId).catch(() => {});

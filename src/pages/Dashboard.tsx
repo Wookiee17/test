@@ -1983,10 +1983,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       }
 
-      toast({
-        description: "Success stories refreshed successfully",
-        variant: "default",
-      });
     } catch (error) {
       console.error("Error refreshing success stories:", error);
       toast({
@@ -2208,14 +2204,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log(`[fetchDeals] Updated cache for page ${pageNum}`);
         } catch (cacheError) {
           console.error('[fetchDeals] Failed to update cache:', cacheError);
-        }
-
-        // STEP 4: Toast if cached visit
-        if (cachedData && pageNum === 1) {
-          toast({
-            title: "Deals updated",
-            description: "Latest deal data has been loaded.",
-          });
         }
 
         await trackEvent("deals_fetched", {
@@ -3585,8 +3573,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       if (currentContactIdRef.current === fetchingForContactId) {
                         toast({
                           variant: "destructive",
-                          title: "Invalid LinkedIn URL or Email",
-                          description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
+                          title: "No Data Found",
+                          description: "No data found for this account.",
                         });
                         setShowOnlyPersonalIntelligence(true);
                         setLoading(false);
