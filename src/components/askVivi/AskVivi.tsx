@@ -1600,6 +1600,14 @@ export function AskVivi() {
                         ref={inputRef}
                         value={question}
                         onChange={(e) => setQuestion(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (question.trim() && !isLoading) {
+                              handleSubmit(e);
+                            }
+                          }
+                        }}
                         placeholder="Ask anything..."
                         className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
                         disabled={isLoading}
@@ -2137,6 +2145,14 @@ export function AskVivi() {
                         ref={inputRef}
                         value={question}
                         onChange={(e) => setQuestion(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (question.trim() && !isLoading) {
+                              handleSubmit(e);
+                            }
+                          }
+                        }}
                         placeholder="Ask anything..."
                         className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
                         disabled={isLoading}

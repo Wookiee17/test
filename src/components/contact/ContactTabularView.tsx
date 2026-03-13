@@ -2267,7 +2267,7 @@ export default function ContactTabularView({
   if (isSubmittingEdit) {
     return (
       <div
-        className={`flex-1 flex flex-col h-full bg-teams overflow-y-auto ${showContactDetailsPanel ? "w-full" : ""
+        className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""
           }`}
       >
         <ContactHeader
@@ -2354,7 +2354,7 @@ export default function ContactTabularView({
                   key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
                   className={`
                 px-3 py-2 font-medium text-sm relative overflow-visible
-                transition-all duration-300 ease-in-out rounded-t-lg min-w-0
+                rounded-t-lg min-w-0
                 ${activeTab === tabName
                       ? "dark:text-white text-black bg-teams-selected font-semibold"
                       : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
@@ -2370,16 +2370,10 @@ export default function ContactTabularView({
                   disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
                 >
                   <span
-                    className={`
-                  relative z-10 capitalize block transition-transform duration-200
-                  ${activeTab === tabName ? "transform scale-105" : ""}
-                `}
+                    className="relative z-10 capitalize block"
                   >
                     {tabCard.name}
                   </span>
-                  {activeTab === tabName && (
-                    <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-                  )}
                 </button>
               );
             })}
@@ -2513,7 +2507,7 @@ export default function ContactTabularView({
                 key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
                 className={`
                 px-3 py-2 font-medium text-sm relative overflow-visible
-                transition-all duration-300 ease-in-out rounded-t-lg min-w-0
+                rounded-t-lg min-w-0
                 ${activeTab === tabName
                     ? "dark:text-white text-black bg-teams-selected font-semibold"
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
@@ -2523,29 +2517,11 @@ export default function ContactTabularView({
               `}
                 disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
               >
-                {/* Tab text with scale animation on active */}
                 <span
-                  className={`
-                  relative z-10 capitalize block transition-transform duration-200
-                  ${activeTab === tabName ? "transform scale-105" : ""}
-                `}
+                  className="relative z-10 capitalize block"
                 >
                   {tabCard.name}
                 </span>
-
-                {/* Subtle glow effect for active tab */}
-                {activeTab === tabName && (
-                  <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-                )}
-
-                {/* Ripple effect on click */}
-                <span
-                  className={`
-                  absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
-                  w-0 h-0 rounded-full bg-white opacity-20
-                  ${activeTab === tabName ? "animate-ripple" : ""}
-                `}
-                />
               </button>
             );
           })}
@@ -2916,7 +2892,7 @@ export default function ContactTabularView({
                 key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
                 className={`
               px-3 py-2 font-medium text-sm relative overflow-visible
-              transition-all duration-300 ease-in-out rounded-t-lg min-w-0
+              rounded-t-lg min-w-0
               ${activeTab === tabName
                     ? "dark:text-white text-black bg-teams-selected font-semibold"
                     : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
@@ -2931,29 +2907,11 @@ export default function ContactTabularView({
                 }}
                 disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
               >
-                {/* Tab text with scale animation on active */}
                 <span
-                  className={`
-                relative z-10 capitalize block transition-transform duration-200
-                ${activeTab === tabName ? "transform scale-105" : ""}
-              `}
+                  className="relative z-10 capitalize block"
                 >
                   {tabCard.name}
                 </span>
-
-                {/* Subtle glow effect for active tab */}
-                {activeTab === tabName && (
-                  <span className="absolute inset-0 bg-black/20 opacity-50 animate-pulse-subtle" />
-                )}
-
-                {/* Ripple effect on click */}
-                <span
-                  className={`
-                absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
-                w-0 h-0 rounded-full bg-white opacity-20
-                ${activeTab === tabName ? "animate-ripple" : ""}
-              `}
-                />
               </button>
             );
           })}

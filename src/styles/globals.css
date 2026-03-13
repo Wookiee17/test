@@ -3,6 +3,12 @@
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
 
+/* Prevent body/html scroll — all scrolling is handled by inner containers */
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+}
+
 /* Base theme variables */
 :root {
   --background: 0 0% 100%;
