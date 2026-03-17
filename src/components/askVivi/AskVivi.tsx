@@ -925,7 +925,7 @@ export function AskVivi() {
   // Loading messages to cycle through
   const loadingMessages = [
     "Fetching calendar events...",
-    "Checking Google Calendar...",
+    "Checking Calendar...",
     "Looking up your schedule...",
     "Almost there, just a moment...",
     "This may take up to a minute...",
