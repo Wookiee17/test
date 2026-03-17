@@ -14,6 +14,8 @@ import type { DynamicEmailResponse } from "@/types";
 interface EmailPromptOption {
   id: string;
   name: string;
+  prompt: string;
+  version?: number;
 }
 
 interface DynamicEmailCardProps {
@@ -73,6 +75,9 @@ export default function DynamicEmailCard({
       const normalized = (list as Array<{
         Id?: unknown; id?: unknown;
         Name?: unknown; name?: unknown;
+        Prompt?: unknown; prompt?: unknown;
+        Version?: unknown; version?: unknown;
+        PromptVersion?: unknown; prompt_version?: unknown;
       }>)
         .map((item) => {
           const id =
@@ -83,7 +88,17 @@ export default function DynamicEmailCard({
             (typeof item.Name === "string" && item.Name) ||
             (typeof item.name === "string" && item.name) ||
             id;
-          return { id, name };
+          const prompt =
+            (typeof item.Prompt === "string" && item.Prompt) ||
+            (typeof item.prompt === "string" && item.prompt) ||
+            "";
+          const version =
+            (typeof item.Version === "number" && item.Version) ||
+            (typeof item.version === "number" && item.version) ||
+            (typeof item.PromptVersion === "number" && item.PromptVersion) ||
+            (typeof item.prompt_version === "number" && item.prompt_version) ||
+            undefined;
+          return { id, name, prompt, version };
         })
         .filter((item) => Boolean(item.id));
       setPrompts(normalized);
@@ -129,7 +144,9 @@ export default function DynamicEmailCard({
           },
           body: JSON.stringify({
             person_id: personId,
-            prompt: promptOption.name,
+            prompt_name: promptOption.name,
+            prompt: promptOption.prompt,
+            ...(promptOption.version != null && { prompt_version: promptOption.version }),
           }),
           signal: controller.signal,
         }
@@ -216,6 +233,30 @@ export default function DynamicEmailCard({
             ))}
           </SelectContent>
         </Select>
+
+        {loadingPrompts && (
+          <div className="flex items-center mt-1">
+            <Loader2 className="w-4 h-4 animate-spin mr-2 text-teams-icon-hover" />
+            <span className="text-xs text-teams-foreground">
+              Loading prompts...
+            </span>
+          </div>
+        )}
+
+        {promptsError && (
+          <div className="flex items-center justify-between bg-red-500/10 border border-red-500/20 rounded-md p-2">
+            <span className="text-xs text-red-400">{promptsError}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-xs text-red-400 hover:text-red-300"
+              onClick={fetchPrompts}
+            >
+              <RefreshCw className="h-3 w-3 mr-1" />
+              Retry
+            </Button>
+          </div>
+        )}
 
         <Button
           size="sm"

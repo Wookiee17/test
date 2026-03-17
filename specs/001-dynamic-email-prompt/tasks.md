@@ -51,9 +51,9 @@
 
 ### Implementation for User Story 2
 
-- [ ] T007 [US2] Add a loading indicator below the `<Select>` that shows `<Loader2 className="w-4 h-4 animate-spin" />` with "Loading prompts..." text when `loadingPrompts` is true (following `EmailPersonalizationCard.tsx` pattern at lines 268-275). In `src/components/contact/cards/DynamicEmailCard.tsx`
-- [ ] T008 [US2] Add an error state display for `promptsError` — show a red error banner with the error message and a "Retry" button that re-triggers the prompt fetch (reuse the existing error UI pattern from the generate error block at lines 143-156). In `src/components/contact/cards/DynamicEmailCard.tsx`
-- [ ] T009 [US2] Update the `<SelectValue>` placeholder to show "No prompts available" when `prompts` array is empty and `loadingPrompts` is false and `promptsError` is null. Disable the Select in this state. In `src/components/contact/cards/DynamicEmailCard.tsx`
+- [x] T007 [US2] Add a loading indicator below the `<Select>` that shows `<Loader2 className="w-4 h-4 animate-spin" />` with "Loading prompts..." text when `loadingPrompts` is true (following `EmailPersonalizationCard.tsx` pattern at lines 268-275). In `src/components/contact/cards/DynamicEmailCard.tsx`
+- [x] T008 [US2] Add an error state display for `promptsError` — show a red error banner with the error message and a "Retry" button that re-triggers the prompt fetch (reuse the existing error UI pattern from the generate error block at lines 143-156). In `src/components/contact/cards/DynamicEmailCard.tsx`
+- [x] T009 [US2] Update the `<SelectValue>` placeholder to show "No prompts available" when `prompts` array is empty and `loadingPrompts` is false and `promptsError` is null. Disable the Select in this state. In `src/components/contact/cards/DynamicEmailCard.tsx`
 
 **Checkpoint**: All loading, error, and empty states handled gracefully. User Story 2 complete.
 
@@ -63,9 +63,9 @@
 
 **Purpose**: Verify the component compiles, builds, and remove unused code
 
-- [ ] T010 Remove the `Textarea` import from `@/components/ui/textarea` (no longer used) and clean up any unused state variables (`prompt` string state if still present) in `src/components/contact/cards/DynamicEmailCard.tsx`
-- [ ] T011 Run type check with `npx tsc --noEmit` and fix any TypeScript errors
-- [ ] T012 Run production build with `npm run build` and verify no build errors
+- [x] T010 Remove the `Textarea` import from `@/components/ui/textarea` (no longer used) and clean up any unused state variables (`prompt` string state if still present) in `src/components/contact/cards/DynamicEmailCard.tsx`
+- [x] T011 Run type check with `npx tsc --noEmit` and fix any TypeScript errors
+- [x] T012 Run production build with `npm run build` and verify no build errors
 
 ---
 
