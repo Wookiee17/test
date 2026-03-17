@@ -67,6 +67,7 @@ import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
 import InteractionHistoryCard from "./cards/InteractionHistoryCard";
+import DynamicEmailCard from "./cards/DynamicEmailCard";
 import ContactCardSkeleton, {
   PersonalIntelligenceSkeletons,
   BehavioralIntelligenceSkeletons,
@@ -1931,6 +1932,17 @@ export default function ContactTabularView({
           apisHaveFailed={apisHaveFailed}
           onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
           onLoadingError={(error) => failCardLoading(dmsCardId, error)}
+        />
+      );
+    }
+
+    // Dynamic Email card
+    if (contactData?.data?.id) {
+      outreachCards.push(
+        <DynamicEmailCard
+          key="dynamic-email"
+          personId={contactData?.data?.id}
+          contactName={contactData?.data?.display_name}
         />
       );
     }

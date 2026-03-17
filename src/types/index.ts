@@ -1488,3 +1488,12 @@ export interface ActionResponse {
   message: string;
   data: Action[];
 }
+
+export interface DynamicEmailResponse {
+  status: number;
+  message: string;
+  data: {
+    subject: string;
+    body: string;
+  };
+}
