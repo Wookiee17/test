@@ -111,24 +111,19 @@ export default function WrongProfileCard({
   };
 
   return (
-    <div
-      style={{
-        backgroundColor: tokens.colorNeutralBackground1,
-        border: `1px solid ${tokens.colorNeutralStroke1}`,
-        borderRadius: tokens.borderRadiusMedium,
-        boxShadow: tokens.shadow4,
-        padding: "12px 16px",
-        marginBottom: "16px",
-      }}
-    >
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <FluentButton
-        appearance="outline"
-        size="small"
+        appearance="primary"
+        size="medium"
         icon={<Warning20Regular />}
         onClick={() => setIsOpen(true)}
         style={{
-          color: tokens.colorPaletteYellowForeground2,
-          borderColor: tokens.colorPaletteYellowBorder2,
+          backgroundColor: "#444791",
+          color: "white",
+          width: "100%",
+          height: "36px",
+          borderRadius: "6px",
+          fontSize: "13px",
         }}
       >
         Wrong LinkedIn Match?
