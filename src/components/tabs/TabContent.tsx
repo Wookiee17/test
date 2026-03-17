@@ -184,6 +184,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             contacts={contactData.contacts}
             crmRedirectUrl={typeof tab.data?.crmRedirectUrl === 'string' ? tab.data.crmRedirectUrl : undefined}
             providerId={typeof tab.data?.providerId === 'string' ? tab.data.providerId : undefined}
+            designation={typeof tab.data?.designation === 'string' ? tab.data.designation : ''}
           />
         </div>
       );

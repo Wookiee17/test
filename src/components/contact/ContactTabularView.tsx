@@ -359,7 +359,12 @@ export default function ContactTabularView({
           }
         );
 
-        if (!active) return;
+        if (!active) {
+          // Reset ref guard so the next effect re-run can re-fetch
+          // (the response was discarded due to effect cleanup)
+          lastFetchedOrgChartContactRef.current = null;
+          return;
+        }
 
         if (response.ok) {
           const result = await response.json();
@@ -385,7 +390,11 @@ export default function ContactTabularView({
           setIsAddToOrgChartDisabled(true);
         }
       } catch (error) {
-        if (!active) return;
+        if (!active) {
+          // Reset ref guard so the next effect re-run can re-fetch
+          lastFetchedOrgChartContactRef.current = null;
+          return;
+        }
         console.error('Error fetching company info:', error);
         setFetchedCompanyInfo(null);
         setIsAddToOrgChartDisabled(true);
@@ -1097,8 +1106,8 @@ export default function ContactTabularView({
       // Get LinkedIn URL
       const linkedInUrl = linkedinFromList || contactData.data.linkedin_url || "";
 
-      // Get title - prefer designation from D19EDEBA API, fallback to current_work.title
-      const title = designation || currentWork?.title || "";
+      // Get title - prefer designation, fallback to current_work position/role/title
+      const title = designation || (currentWork as any)?.position || (currentWork as any)?.role || currentWork?.title || "";
 
       // Build payload matching OrgChart.tsx implementation
       // Use companyId from the new API endpoint
