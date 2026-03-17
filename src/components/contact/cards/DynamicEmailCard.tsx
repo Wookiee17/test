@@ -1,9 +1,20 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Loader2, Mail, Copy, Check, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import type { DynamicEmailResponse } from "@/types";
+
+interface EmailPromptOption {
+  id: string;
+  name: string;
+}
 
 interface DynamicEmailCardProps {
   personId?: string;
@@ -14,7 +25,10 @@ export default function DynamicEmailCard({
   personId,
   contactName,
 }: DynamicEmailCardProps) {
-  const [prompt, setPrompt] = useState("");
+  const [prompts, setPrompts] = useState<EmailPromptOption[]>([]);
+  const [selectedPrompt, setSelectedPrompt] = useState<string | null>(null);
+  const [loadingPrompts, setLoadingPrompts] = useState(false);
+  const [promptsError, setPromptsError] = useState<string | null>(null);
   const [generatedEmail, setGeneratedEmail] = useState<{
     subject: string;
     body: string;
@@ -25,6 +39,66 @@ export default function DynamicEmailCard({
   const [copiedBody, setCopiedBody] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  const fetchPrompts = useCallback(async () => {
+    setLoadingPrompts(true);
+    setPromptsError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/F3A82C1D`, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch prompts: ${response.status}`);
+      }
+      const data = (await response.json()) as unknown;
+      if (!data || typeof data !== "object") {
+        setPrompts([]);
+        return;
+      }
+      const model = data as {
+        Prompts?: unknown;
+        prompts?: unknown;
+        EmailPrompts?: unknown;
+        emailPrompts?: unknown;
+      };
+      const list =
+        (Array.isArray(model.Prompts) && model.Prompts) ||
+        (Array.isArray(model.prompts) && model.prompts) ||
+        (Array.isArray(model.EmailPrompts) && model.EmailPrompts) ||
+        (Array.isArray(model.emailPrompts) && model.emailPrompts) ||
+        [];
+      const normalized = (list as Array<{
+        Id?: unknown; id?: unknown;
+        Name?: unknown; name?: unknown;
+      }>)
+        .map((item) => {
+          const id =
+            (typeof item.Id === "string" && item.Id) ||
+            (typeof item.id === "string" && item.id) ||
+            "";
+          const name =
+            (typeof item.Name === "string" && item.Name) ||
+            (typeof item.name === "string" && item.name) ||
+            id;
+          return { id, name };
+        })
+        .filter((item) => Boolean(item.id));
+      setPrompts(normalized);
+    } catch (err) {
+      console.error("Error fetching prompts:", err);
+      setPromptsError("Failed to load prompts. Please try again.");
+    } finally {
+      setLoadingPrompts(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPrompts();
+  }, [fetchPrompts]);
+
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
@@ -32,7 +106,10 @@ export default function DynamicEmailCard({
   }, []);
 
   const handleGenerate = async () => {
-    if (!personId || !prompt.trim()) return;
+    if (!personId || !selectedPrompt) return;
+
+    const promptOption = prompts.find((p) => p.id === selectedPrompt);
+    if (!promptOption) return;
 
     abortControllerRef.current?.abort();
     const controller = new AbortController();
@@ -52,7 +129,7 @@ export default function DynamicEmailCard({
           },
           body: JSON.stringify({
             person_id: personId,
-            prompt: prompt.trim(),
+            prompt: promptOption.name,
           }),
           signal: controller.signal,
         }
@@ -115,18 +192,35 @@ export default function DynamicEmailCard({
       </div>
 
       <div className="space-y-3">
-        <Textarea
-          placeholder="Describe the email you want to generate..."
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          className="text-xs min-h-[60px] resize-none bg-teams-primary border-teams-border text-teams-foreground"
-          disabled={isLoading}
-        />
+        <Select
+          disabled={loadingPrompts || isLoading || (prompts.length === 0 && !loadingPrompts && !promptsError)}
+          value={selectedPrompt || undefined}
+          onValueChange={(value) => setSelectedPrompt(value)}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue
+              placeholder={
+                loadingPrompts
+                  ? "Loading prompts..."
+                  : prompts.length === 0 && !promptsError
+                  ? "No prompts available"
+                  : "Select email prompt"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {prompts.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         <Button
           size="sm"
           onClick={handleGenerate}
-          disabled={!prompt.trim() || isLoading}
+          disabled={!selectedPrompt || isLoading}
           className="w-full"
           style={{ backgroundColor: "#444791", color: "#fff" }}
         >
