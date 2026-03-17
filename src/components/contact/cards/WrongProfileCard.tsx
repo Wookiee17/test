@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
-import { AlertTriangle, Pencil, Loader2 } from "lucide-react";
+import { Button as FluentButton, tokens } from "@fluentui/react-components";
+import { Warning20Regular, Edit20Regular } from "@fluentui/react-icons";
+import { Loader2 } from "lucide-react";
 
 interface WrongProfileCardProps {
   contactId: string;
@@ -109,21 +111,39 @@ export default function WrongProfileCard({
   };
 
   return (
-    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <Button
-        variant="outline"
-        size="sm"
+    <div
+      style={{
+        backgroundColor: tokens.colorNeutralBackground1,
+        border: `1px solid ${tokens.colorNeutralStroke1}`,
+        borderRadius: tokens.borderRadiusMedium,
+        boxShadow: tokens.shadow4,
+        padding: "12px 16px",
+        marginBottom: "16px",
+      }}
+    >
+      <FluentButton
+        appearance="outline"
+        size="small"
+        icon={<Warning20Regular />}
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 text-xs text-orange-500 border-orange-400 hover:bg-orange-50 hover:text-orange-600"
+        style={{
+          color: tokens.colorPaletteYellowForeground2,
+          borderColor: tokens.colorPaletteYellowBorder2,
+        }}
       >
-        <AlertTriangle className="h-4 w-4" />
-        <span>Wrong LinkedIn Match?</span>
-      </Button>
+        Wrong LinkedIn Match?
+      </FluentButton>
 
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">
+            <DialogTitle
+              style={{
+                fontSize: "14px",
+                fontWeight: 600,
+                color: tokens.colorNeutralForeground1,
+              }}
+            >
               Wrong LinkedIn Match?
             </DialogTitle>
           </DialogHeader>
@@ -136,6 +156,9 @@ export default function WrongProfileCard({
                 readOnly={!isEditing}
                 placeholder="https://www.linkedin.com/in/..."
                 className="text-xs h-8 flex-1"
+                style={{
+                  borderColor: tokens.colorNeutralStroke1,
+                }}
               />
               {!isEditing && (
                 <Button
@@ -147,7 +170,7 @@ export default function WrongProfileCard({
                   }}
                   className="h-8 px-2"
                 >
-                  <Pencil className="h-3 w-3" />
+                  <Edit20Regular className="h-4 w-4" />
                 </Button>
               )}
             </div>
@@ -160,6 +183,10 @@ export default function WrongProfileCard({
               onClick={handleCancel}
               disabled={isSubmitting}
               className="text-xs h-8"
+              style={{
+                borderColor: tokens.colorNeutralStroke1,
+                color: tokens.colorNeutralForeground1,
+              }}
             >
               Cancel
             </Button>
@@ -168,7 +195,9 @@ export default function WrongProfileCard({
               onClick={handleSave}
               disabled={!isSaveEnabled}
               className="text-xs h-8 text-white disabled:opacity-50"
-              style={{ backgroundColor: "#444791" }}
+              style={{
+                backgroundColor: tokens.colorBrandBackground,
+              }}
             >
               {isSubmitting ? (
                 <>
