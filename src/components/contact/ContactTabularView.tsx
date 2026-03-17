@@ -67,6 +67,7 @@ import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
 import InteractionHistoryCard from "./cards/InteractionHistoryCard";
+import WrongProfileCard from "./cards/WrongProfileCard";
 import ContactCardSkeleton, {
   PersonalIntelligenceSkeletons,
   BehavioralIntelligenceSkeletons,
@@ -2070,6 +2071,20 @@ export default function ContactTabularView({
     ];
   };
 
+  // Wrong Profile card - rendered as the very last card in Personal Intelligence
+  const getWrongProfileCard = () => {
+    if (!contactData?.data?.linkedin_url && !linkedinFromList) return [];
+    return [
+      <WrongProfileCard
+        key="wrong-profile"
+        contactId={selectedContactId || ""}
+        linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList || ""}
+        personId={contactData?.data?.id || ""}
+        onProfileUpdated={handleRefresh}
+      />,
+    ];
+  };
+
   // Aggregate cards for Behavioral intelligence tab
   const getBehavioralIntelligenceCards = () => {
     const personalityCards = getPersonalityInsightsCards();
@@ -2088,6 +2103,7 @@ export default function ContactTabularView({
       ...personalIntelligenceCards,
       ...behavioralIntelligenceCards,
       ...outreachCards,
+      ...getWrongProfileCard(),
     ];
   };
 
@@ -2095,7 +2111,7 @@ export default function ContactTabularView({
   const getActiveTabCards = () => {
     // If G010 error, only show Personal Intelligence cards
     if (showOnlyPersonalIntelligence) {
-      return getPersonalIntelligenceCards();
+      return [...getPersonalIntelligenceCards(), ...getWrongProfileCard()];
     }
 
     if (activeTab === "ask vivi") {
@@ -2116,13 +2132,13 @@ export default function ContactTabularView({
 
     switch (activeTab) {
       case "personal intelligence":
-        return getPersonalIntelligenceCards();
+        return [...getPersonalIntelligenceCards(), ...getWrongProfileCard()];
       case "behavioral intelligence":
         return getBehavioralIntelligenceCards();
       case "prospecting intelligence":
         return getOutreachCards();
       default:
-        return getPersonalIntelligenceCards();
+        return [...getPersonalIntelligenceCards(), ...getWrongProfileCard()];
     }
   };
 
