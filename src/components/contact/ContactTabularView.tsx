@@ -173,6 +173,7 @@ interface ContactTabularViewProps {
   selectedContactId?: string;
   linkedinFromList?: string; // LinkedIn URL coming from ContactListSimple when full contact data is not loaded
   showOnlyPersonalIntelligence?: boolean; // When true, only show Personal Intelligence tab (G010 error case)
+  isContactEnriched?: boolean; // When true, contact is being enriched — show loading banner
   companyDomain?: string; // Domain for org chart API
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
@@ -210,6 +211,7 @@ export default function ContactTabularView({
   selectedContactId = "",
   linkedinFromList = "",
   showOnlyPersonalIntelligence = false,
+  isContactEnriched = false,
   companyDomain = "",
   companyId = "",
   designation = "",
@@ -224,6 +226,7 @@ export default function ContactTabularView({
     setApisHaveFailed(false);
     setWaitForEnrichmentApi(false);
     setIsEnrichmentLoading(false);
+    setIsContactLongLoading(false);
     setActiveTab("");
     setIsFirstLoad(true);
   }, [selectedContactId]);
@@ -258,6 +261,22 @@ export default function ContactTabularView({
   const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
+  // Track long loading for enrichment banner (shows secondary message after 3 seconds)
+  const [isContactLongLoading, setIsContactLongLoading] = useState(false);
+
+  // Show secondary "please wait" message after 3 seconds of enrichment banner visibility
+  const showEnrichmentBanner = isContactEnriched;
+  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "showEnrichmentBanner:", showEnrichmentBanner);
+  useEffect(() => {
+    if (showEnrichmentBanner) {
+      const timer = setTimeout(() => {
+        setIsContactLongLoading(true);
+      }, 3000);
+      return () => clearTimeout(timer);
+    } else {
+      setIsContactLongLoading(false);
+    }
+  }, [showEnrichmentBanner]);
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
   const crmAutoSyncRef = useRef<boolean>(true);
 
@@ -2333,6 +2352,34 @@ export default function ContactTabularView({
           providerId={providerId}
         />
 
+        {/* Enrichment Loading Banner - Show when contact is being enriched (skeleton path) */}
+        {showEnrichmentBanner && (
+          <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
+            <div className="max-w-full px-6 py-3">
+              <div className="flex items-center justify-center space-x-3">
+                <div className="flex-shrink-0">
+                  <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
+                    <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
+                    Enriching a new contact, it might take some time...
+                  </p>
+                  {isContactLongLoading && (
+                    <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
+                      This may take up to a few minutes. Please wait...
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Tabs with skeleton state */}
         <div className="flex-shrink-0 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
           {contactTabs
@@ -2870,6 +2917,34 @@ export default function ContactTabularView({
         crmRedirectUrl={crmRedirectUrl}
         providerId={providerId}
       />
+
+      {/* Enrichment Loading Banner - Show when contact is being enriched and APIs are still loading */}
+      {showEnrichmentBanner && (
+        <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
+          <div className="max-w-full px-6 py-3">
+            <div className="flex items-center justify-center space-x-3">
+              <div className="flex-shrink-0">
+                <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
+                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                </div>
+              </div>
+              <div className="text-center">
+                <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
+                  Enriching a new contact, it might take some time...
+                </p>
+                {isContactLongLoading && (
+                  <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
+                    This may take up to a few minutes. Please wait...
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex-shrink-0 flex flex-wrap min-w-0 px-4 pt-2 bg-teams-background border-b border-teams-divider">

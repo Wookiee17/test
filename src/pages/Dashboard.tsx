@@ -621,6 +621,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   >(null);
   // Track G010 error from 74683A13 API to show only Personal Intelligence tab
   const [showOnlyPersonalIntelligence, setShowOnlyPersonalIntelligence] = useState(false);
+  // Track whether contact is currently being enriched (from enrichment status API)
+  const [isContactEnriched, setIsContactEnriched] = useState(false);
   const [companyApiResponseB, setCompanyApiResponseB] =
     useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] =
@@ -3384,8 +3386,39 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactApiResponseKeyPersonnel(null);
         setLinkedInPostsApiResponse(null);
         setShowOnlyPersonalIntelligence(false); // Reset G010 error state
+        setIsContactEnriched(false); // Reset enrichment status
         setError("");
         setNotification(null);
+
+        // Check enrichment status (fire-and-forget, fail-silent)
+        {
+          const linkedinUrlForEnrichment = (contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "").trim();
+          const enrichmentStatusUrl = `${Person_enrichment_GoLang_API_BASE_URL}/B3F1C924?x-client=saleslife&email=${encodeURIComponent(email || "")}&linkedin_url=${encodeURIComponent(linkedinUrlForEnrichment)}`;
+          console.log("Enrichment status API call:", enrichmentStatusUrl);
+          fetch(enrichmentStatusUrl, {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: localStorage.getItem("authToken") || "",
+            },
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              console.log("Enrichment status API response:", data);
+              console.log("[EnrichmentBanner] is_enriched raw:", data?.data?.is_enriched, "type:", typeof data?.data?.is_enriched, "will set isContactEnriched to:", data?.data?.is_enriched === false);
+              console.log("[EnrichmentBanner] currentContactIdRef:", currentContactIdRef.current, "contactId:", contactId, "match:", currentContactIdRef.current === contactId);
+              if (currentContactIdRef.current === contactId) {
+                setIsContactEnriched(data?.data?.is_enriched === false);
+                console.log("[EnrichmentBanner] setIsContactEnriched called with:", data?.data?.is_enriched === false);
+              } else {
+                console.log("[EnrichmentBanner] SKIPPED - contact ID mismatch");
+              }
+            })
+            .catch((err) => {
+              console.error("Enrichment status API error:", err);
+              // Fail silently — do not show banner on error
+            });
+        }
 
         // Show skeleton immediately before async cache/API work begins
         setLoading(true);
@@ -3527,6 +3560,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 // Update UI immediately with fresh contact data
                 if (currentContactIdRef.current === fetchingForContactId) {
                   setContactApiResponse(newContactApiData);
+                  setIsContactEnriched(false); // Hide enrichment banner — main API has responded
                   setLoading(false); // Hide loading since we have basic contact data
                   setError("");
                   setNotification(null);
@@ -9034,6 +9068,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                     }}
                   />
                 </div>
@@ -9207,6 +9242,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                     }}
                   />
                 </div>
@@ -9446,6 +9482,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                       contacts: contacts,
                     }}
                   />
@@ -10197,6 +10234,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                     }}
                     onToggleMeetingList={() => setIsMeetingListCollapsed(prev => !prev)}
                     isMeetingListCollapsed={isMeetingListCollapsed}

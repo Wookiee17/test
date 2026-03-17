@@ -24,7 +24,8 @@
       "Bash(test:*)",
       "Bash(git stash:*)",
       "Bash(find:*)",
-      "Bash(wc -l /c/Users/subir/Documents/v2.1.saleslife/src/pages/Dashboard.tsx /c/Users/subir/Documents/v2.1.saleslife/src/components/meetings/*.tsx)"
+      "Bash(wc -l /c/Users/subir/Documents/v2.1.saleslife/src/pages/Dashboard.tsx /c/Users/subir/Documents/v2.1.saleslife/src/components/meetings/*.tsx)",
+      "Bash(git branch -D 001-contact-enrichment-banner)"
     ]
   }
 }
