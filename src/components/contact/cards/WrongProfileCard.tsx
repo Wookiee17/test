@@ -110,20 +110,21 @@ export default function WrongProfileCard({
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-2 text-xs text-orange-500 hover:text-orange-600 transition-colors cursor-pointer"
+        className="flex items-center gap-2 text-xs text-orange-500 border-orange-400 hover:bg-orange-50 hover:text-orange-600"
       >
         <AlertTriangle className="h-4 w-4" />
-        <span>Wrong profile?</span>
-      </button>
+        <span>Wrong LinkedIn Match?</span>
+      </Button>
 
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
-              Wrong Profile?
+              Wrong LinkedIn Match?
             </DialogTitle>
           </DialogHeader>
 
@@ -147,7 +148,6 @@ export default function WrongProfileCard({
                   className="h-8 px-2"
                 >
                   <Pencil className="h-3 w-3" />
-                  <span className="text-xs ml-1">Edit</span>
                 </Button>
               )}
             </div>
