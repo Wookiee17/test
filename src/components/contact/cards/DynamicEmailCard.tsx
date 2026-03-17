@@ -76,8 +76,8 @@ export default function DynamicEmailCard({
         Id?: unknown; id?: unknown;
         Name?: unknown; name?: unknown;
         Prompt?: unknown; prompt?: unknown;
+        PromptText?: unknown; promptText?: unknown;
         Version?: unknown; version?: unknown;
-        PromptVersion?: unknown; prompt_version?: unknown;
       }>)
         .map((item) => {
           const id =
@@ -89,16 +89,17 @@ export default function DynamicEmailCard({
             (typeof item.name === "string" && item.name) ||
             id;
           const prompt =
+            (typeof item.PromptText === "string" && item.PromptText) ||
+            (typeof item.promptText === "string" && item.promptText) ||
             (typeof item.Prompt === "string" && item.Prompt) ||
             (typeof item.prompt === "string" && item.prompt) ||
             "";
+          const rawVersion = item.Version ?? item.version;
           const version =
-            (typeof item.Version === "number" && item.Version) ||
-            (typeof item.version === "number" && item.version) ||
-            (typeof item.PromptVersion === "number" && item.PromptVersion) ||
-            (typeof item.prompt_version === "number" && item.prompt_version) ||
+            typeof rawVersion === "number" ? rawVersion :
+            typeof rawVersion === "string" && rawVersion ? Number(rawVersion) :
             undefined;
-          return { id, name, prompt, version };
+          return { id, name, prompt, version: version != null && !isNaN(version) ? version : undefined };
         })
         .filter((item) => Boolean(item.id));
       setPrompts(normalized);
