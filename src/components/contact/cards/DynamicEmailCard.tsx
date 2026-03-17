@@ -8,6 +8,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import type { DynamicEmailResponse } from "@/types";
 
@@ -292,57 +298,95 @@ export default function DynamicEmailCard({
         )}
 
         {generatedEmail && (
-          <div className="space-y-3 mt-2">
-            <div className="bg-teams-primary rounded-md p-3 border border-teams-border">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-teams-foreground">
-                  Subject:
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-teams-foreground hover:text-teams-foreground hover:bg-teams-hover"
-                  onClick={handleCopySubject}
-                >
-                  {copiedSubject ? (
-                    <Check className="h-3 w-3 text-green-500" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  <span className="ml-1 text-xs">
-                    {copiedSubject ? "Copied!" : "Copy"}
-                  </span>
-                </Button>
+          <div className="mt-4 space-y-4">
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-teams-foreground hover:text-teams-foreground hover:bg-teams-hover"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const subject = encodeURIComponent(generatedEmail.subject || "");
+                  const body = encodeURIComponent(generatedEmail.body || "");
+                  const mailto = `mailto:?subject=${subject}&body=${body}`;
+                  window.top!.location.href = mailto;
+                }}
+                title="Open in Mail App"
+                aria-label="Open in Mail App"
+              >
+                <Mail className="h-4 w-4 mr-1" />
+                Open in Email
+              </Button>
+            </div>
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <h4 className="text-xs font-medium flex items-center">
+                  <Mail className="w-4 h-4 mr-2" />
+                  Email Subject
+                </h4>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-teams-foreground hover:text-teams-foreground hover:bg-teams-hover"
+                        onClick={handleCopySubject}
+                      >
+                        {copiedSubject ? (
+                          <Check className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                        <span className="ml-1 text-xs">
+                          {copiedSubject ? "Copied!" : "Copy"}
+                        </span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Copy subject to clipboard</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
-              <p className="text-xs text-teams-foreground">
+              <div className="p-3 bg-teams-hover rounded text-sm">
                 {generatedEmail.subject}
-              </p>
+              </div>
             </div>
 
-            <div className="bg-teams-primary rounded-md p-3 border border-teams-border">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-teams-foreground">
-                  Body:
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-teams-foreground hover:text-teams-foreground hover:bg-teams-hover"
-                  onClick={handleCopyBody}
-                >
-                  {copiedBody ? (
-                    <Check className="h-3 w-3 text-green-500" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  <span className="ml-1 text-xs">
-                    {copiedBody ? "Copied!" : "Copy"}
-                  </span>
-                </Button>
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <h4 className="text-xs font-medium">Email Body</h4>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-teams-foreground hover:text-teams-foreground hover:bg-teams-hover"
+                        onClick={handleCopyBody}
+                      >
+                        {copiedBody ? (
+                          <Check className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                        <span className="ml-1 text-xs">
+                          {copiedBody ? "Copied!" : "Copy"}
+                        </span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Copy body to clipboard</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
-              <p className="text-xs text-teams-foreground whitespace-pre-wrap">
+              <div className="p-3 bg-teams-hover rounded text-sm whitespace-pre-wrap">
                 {generatedEmail.body}
-              </p>
+              </div>
             </div>
           </div>
         )}
