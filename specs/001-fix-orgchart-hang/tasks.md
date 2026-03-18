@@ -60,7 +60,7 @@ No shared infrastructure prerequisites. All three fixes are independent of each 
 - [ ] T005 Manually test the full scenario per `specs/001-fix-orgchart-hang/quickstart.md`: select a group subset → switch to "My org chart" → confirm no hang, confirm view loads correctly
 - [ ] T006 Verify switching back from "My org chart" to "Default org chart" with filter active remains responsive
 - [ ] T007 Open DevTools Console during group filter toggles and confirm no `personMatchesGroupFilter` log lines appear
-- [ ] T008 Commit changes with message `[subir] fix orgchart hang on group filter + my org view switch`
+- [x] T008 Commit changes with message `[subir] fix orgchart hang on group filter + my org view switch`
 
 ---
 
