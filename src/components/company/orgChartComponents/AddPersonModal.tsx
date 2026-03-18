@@ -30,7 +30,6 @@ interface AddPersonModalProps {
 }
 
 export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'add', personToEdit, onUpdatePerson, orgView = 'default' }: AddPersonModalProps) {
-  console.log("people", people);
 
   const [formData, setFormData] = useState<NewPersonData>({
     fullName: '',
@@ -95,14 +94,25 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       };
     });
 
-    // In edit mode, exclude the person being edited from the managers list
+    // In edit mode, exclude the person being edited and all their ancestors
+    // (Ancestors = current manager, manager's manager, etc. up to root)
     if (mode === 'edit' && personToEdit) {
-      allPeople = allPeople.filter(p => p.id !== personToEdit.id);
+      // Collect ancestor IDs by walking the managerId chain upward
+      const peopleMap = new Map(allPeople.map(p => [p.id, p]));
+      const ancestorIds = new Set<string>();
+      const visited = new Set<string>([personToEdit.id]);
+      let currentId = personToEdit.managerId;
+      while (currentId) {
+        if (visited.has(currentId)) break; // cycle guard
+        visited.add(currentId);
+        ancestorIds.add(currentId);
+        currentId = peopleMap.get(currentId)?.managerId;
+      }
+      allPeople = allPeople.filter(p => p.id !== personToEdit.id && !ancestorIds.has(p.id));
     }
 
     // Sort alphabetically by name
     allPeople.sort((a, b) => a.fullName.localeCompare(b.fullName));
-    console.log("all people", allPeople);
 
     // Find the top-most person (CEO/President level) excluding the edited person
     const topLevel = allPeople.find(person => !person.managerId);
