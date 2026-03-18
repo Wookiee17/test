@@ -28,21 +28,24 @@ export function buildHierarchy(people: OrgChartPosition[]): OrgChartPosition[] {
     });  });
 
   // Second pass: build the hierarchy
+  // Track which nodes have been added as children to guard against circular refs
+  const addedAsChild = new Set<string>();
   people.forEach(person => {
     if (!person) return;
-    
+
     const node = personMap.get(person.id);
     if (!node) {
       console.warn(`Node not found for id: ${person.id}`);
       return;
     }
-    
+
     if (person.managerId && person.managerId !== '') {
       const manager = personMap.get(person.managerId);
-      if (manager) {
+      if (manager && !addedAsChild.has(person.id)) {
         manager.children.push(node);
+        addedAsChild.add(person.id);
         node.level = (manager.level || 0) + 1;
-      } else {
+      } else if (!manager) {
         console.warn(`Manager not found for id: ${person.managerId}`);
         rootNodes.push(node);
       }
@@ -88,9 +91,13 @@ export function buildFilteredHierarchy(allPeople: OrgChartPosition[], matchingPe
   });
   
   // Add all managers in the path to root for each matching person
+  // Guard against circular manager references (A → B → A) which would cause an infinite loop
   matchingPeople.forEach(person => {
     let currentPerson = person;
+    const visited = new Set<string>([person.id]);
     while (currentPerson.managerId) {
+      if (visited.has(currentPerson.managerId)) break; // cycle detected
+      visited.add(currentPerson.managerId);
       includeInHierarchy.add(currentPerson.managerId);
       currentPerson = allPeople.find(p => p.id === currentPerson.managerId)!;
       if (!currentPerson) break;

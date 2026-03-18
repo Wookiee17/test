@@ -291,12 +291,6 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     setData: setHookData
   } = useOrgChart(orgData, orgView);
 
-  // Update hook's internal data whenever orgData changes
-  useEffect(() => {
-    // This will ensure the hook's internal state is updated when orgData changes
-    setHookData(orgData);
-  }, [orgData, setHookData, forceRefreshCounter]);
-
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
   const filteredByFilters = useMemo(() => {
