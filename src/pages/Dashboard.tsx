@@ -3682,43 +3682,40 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               }
             }
 
-            // Fetch LinkedIn posts - COMMENTED OUT
+            // Fetch LinkedIn posts
             if (newContactApiData?.data?.linkedin_url) {
               try {
-                console.log('LinkedIn posts API (CACDC50C) is commented out - skipping fetch');
-                // const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
+                const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
 
+                const response = await fetch(linkedInUrl, {
+                  method: "GET",
+                  headers: {
+                    accept: "application/json",
+                    authToken: localStorage.getItem("authToken") || "",
+                    "Content-Type": "application/json",
+                  },
+                });
 
-                // const response = await fetch(linkedInUrl, {
-                //   method: "GET",
-                //   headers: {
-                //     accept: "application/json",
-                //     authToken: localStorage.getItem("authToken") || "",
-                //     "Content-Type": "application/json",
-                //   },
-                // });
+                if (currentContactIdRef.current !== fetchingForContactId) {
+                  console.log('Contact changed during LinkedIn API call, aborting without error');
+                  return;
+                }
 
-                // if (currentContactIdRef.current !== fetchingForContactId) {
-                //   console.log('Contact changed during LinkedIn API call, aborting without error');
-                //   return;
-                // }
+                if (response.ok) {
+                  const linkedInResponse = await response.json();
+                  newLinkedInPostsData = Array.isArray(linkedInResponse.data?.posts) ? linkedInResponse.data.posts : [];
+                  console.log('Successfully fetched LinkedIn posts from API');
 
-                // if (response.ok) {
-                //   const linkedInResponse = await response.json();
-                //   newLinkedInPostsData = Array.isArray(linkedInResponse.data) ? linkedInResponse.data : [];
-                //   console.log('Successfully fetched LinkedIn posts from API');
-
-
-                //   // Update UI with LinkedIn posts
-                //   if (currentContactIdRef.current === fetchingForContactId) {
-                //     setLinkedInPostsApiResponse(newLinkedInPostsData);
-                //   }
-                // } else {
-                //   console.warn(`LinkedIn posts API failed with status: ${response.status}`);
-                //   newLinkedInPostsData = [];
-                // }
+                  // Update UI with LinkedIn posts
+                  if (currentContactIdRef.current === fetchingForContactId) {
+                    setLinkedInPostsApiResponse(newLinkedInPostsData);
+                  }
+                } else {
+                  console.warn(`LinkedIn posts API failed with status: ${response.status}`);
+                  newLinkedInPostsData = [];
+                }
               } catch (error) {
-                console.warn('Error fetching LinkedIn posts (API commented out):', error);
+                console.warn('Error fetching LinkedIn posts:', error);
                 newLinkedInPostsData = [];
               }
             }
