@@ -867,6 +867,9 @@ export default function CompanyListSimple({
         },
       });
       setShowAddModal(false);
+      setSelectedIndustryForAdd(null);
+      setIndustrySearchAdd("");
+      setIndustryPopoverAddOpen(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : "An error occurred";
       setError(message);
@@ -1077,9 +1080,66 @@ export default function CompanyListSimple({
                 pageAction: "ListViewed",
               });
 
-              // Reset industry selection for Add Company modal
+              // Reset all form state for Add Company modal
+              setNewCompany({
+                name: "",
+                website: "",
+                linkedin_url: "",
+                otherDomains: "",
+                isActive: true,
+                userId: "",
+                createdDate: new Date().toISOString(),
+                modifiedDate: new Date().toISOString(),
+                success: true,
+                status_code: 200,
+                message: "Company created successfully",
+                data: {
+                  id: "",
+                  company_overview: {
+                    name: null,
+                    industry_type: null,
+                    founding_year: null,
+                    mission: null,
+                    vision: null,
+                    tagline: null,
+                    summary: null,
+                  },
+                  history_future_outlook: {
+                    history: null,
+                    timelines: [],
+                    future_milestones: null,
+                    strategic_planning: null,
+                  },
+                  branding_operations: {
+                    logo: null,
+                    contact_details: null,
+                    tags: null,
+                    domain: null,
+                    headquarters: null,
+                    other_locations: null,
+                    corporate_hierarchy: null,
+                  },
+                  funding_events: [],
+                  workforce_overview: {
+                    total_headcount: null,
+                    dept_headcount: null,
+                  },
+                  achievements_recognition: [],
+                  financial_overview: {
+                    stock_ticker_symbol: null,
+                    listed_market_exchange: null,
+                    annual_revenue_displayed: null,
+                    annual_revenue_numeric: null,
+                    total_funding_received: null,
+                    last_funding_round_date: null,
+                    latest_funding_stage: null,
+                  },
+                },
+              });
+              setNewCompanyErrors({});
               setSelectedIndustryForAdd(null);
               setIndustrySearchAdd("");
+              setIndustryPopoverAddOpen(false);
               setError(null);
 
               setShowAddModal(true);

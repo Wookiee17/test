@@ -2188,7 +2188,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const data = await response.json();
         console.log("Fetched deals response:", data);
 
-        const dealsArray = data.deals || [];
+        const crmProviderId = data.crmProviderId || '';
+        const dealsArray = (data.deals || []).map((d: any) => ({
+          ...d,
+          providerid: d.providerid || crmProviderId,
+        }));
         const hasMoreDeals = data.hasMore || false;
 
         // STEP 2: Update state with fresh data
