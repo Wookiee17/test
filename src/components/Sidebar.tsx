@@ -23,6 +23,7 @@ import {
   LayoutDashboard,
   FileBox,
   FolderKanban,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,7 @@ const iconMap: Record<string, LucideIcon> = {
   Reports: LayoutDashboard,
   "My Files": FileBox,
   "Content Manager": FolderKanban,
+  Teams: UsersRound,
 };
 
 // Robust icon resolver to handle casing/pluralization/whitespace
@@ -170,6 +172,8 @@ export default function Sidebar({
         return "/my-files";
       case "content-manager":
         return "/content-manager";
+      case "teams":
+        return "/teams";
       default:
         return null;
     }
@@ -315,6 +319,8 @@ export default function Sidebar({
                             navigate("/my-files");
                           } else if (normalized === "content-manager") {
                             navigate("/content-manager");
+                          } else if (normalized === "teams") {
+                            navigate("/teams");
                           }
                       }}
                     />

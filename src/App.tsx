@@ -303,6 +303,11 @@ const App = () => {
                         <Dashboard initialMenu="handover" />
                       </AuthWrapper>
                     } />
+                    <Route path="/teams" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="teams" />
+                      </AuthWrapper>
+                    } />
 
 
                     <Route path="/customers" element={
