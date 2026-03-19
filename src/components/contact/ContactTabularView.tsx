@@ -1014,13 +1014,16 @@ export default function ContactTabularView({
   };
 
   // Handle refresh button click
-  const handleRefresh = () => {
+  const handleRefresh = (newLinkedinUrl?: string) => {
     if (onRefreshContact) {
       setLoading(true);
       // Clear per-card caches so cards refetch fresh data
       if (selectedContactId) {
         deleteContactCardCache(selectedContactId).catch(() => {});
-        onRefreshContact(true, { id: selectedContactId });
+        onRefreshContact(true, {
+          id: selectedContactId,
+          ...(newLinkedinUrl ? { linkedin: newLinkedinUrl } : {}),
+        });
       } else {
         onRefreshContact(true);
       }

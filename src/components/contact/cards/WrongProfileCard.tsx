@@ -18,7 +18,7 @@ interface WrongProfileCardProps {
   contactId: string;
   linkedinUrl: string;
   personId: string;
-  onProfileUpdated?: () => void;
+  onProfileUpdated?: (newLinkedinUrl: string) => void;
 }
 
 export default function WrongProfileCard({
@@ -99,7 +99,7 @@ export default function WrongProfileCard({
       setNewUrl("");
       setIsEditing(false);
       setIsSubmitting(false);
-      onProfileUpdated?.();
+      onProfileUpdated?.(newUrl.trim());
     } catch (error) {
       toast({
         variant: "destructive",
@@ -189,9 +189,11 @@ export default function WrongProfileCard({
               size="sm"
               onClick={handleSave}
               disabled={!isSaveEnabled}
-              className="text-xs h-8 text-white disabled:opacity-50"
+              className="text-xs h-8 disabled:opacity-50"
               style={{
-                backgroundColor: tokens.colorBrandBackground,
+                backgroundColor: 'transparent',
+                color: '#5558b6',
+                border: '1px solid #5558b6',
               }}
             >
               {isSubmitting ? (
