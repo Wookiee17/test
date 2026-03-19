@@ -151,8 +151,13 @@ export default function WrongProfileCard({
                 readOnly={!isEditing}
                 placeholder="https://www.linkedin.com/in/..."
                 className="text-xs h-8 flex-1"
+                onMouseDown={!isEditing ? (e) => e.preventDefault() : undefined}
+                onFocus={!isEditing ? (e) => e.target.blur() : undefined}
+                tabIndex={!isEditing ? -1 : undefined}
                 style={{
                   borderColor: tokens.colorNeutralStroke1,
+                  userSelect: isEditing ? undefined : 'none',
+                  cursor: isEditing ? undefined : 'default',
                 }}
               />
               {!isEditing && (
