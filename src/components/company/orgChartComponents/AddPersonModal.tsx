@@ -482,7 +482,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               />
                               <div className="flex flex-col">
                                 <span className="font-medium">None (Top-level)</span>
-                                <span className="text-xs text-muted-foreground">No manager â€” add at root level</span>
+                                <span className="text-xs text-muted-foreground">No manager - add at root level</span>
                               </div>
                             </div>
                           </CommandItem>
