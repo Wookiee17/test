@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { agendaApi } from '@/api/agendaApi';
 
 export function useAgendaQuery() {
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   return useQuery({
     queryKey: ['agenda', today],
