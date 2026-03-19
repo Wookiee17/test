@@ -312,6 +312,21 @@ export type UserRole = {
   name: string;
 };
 
+export type TeamMember = {
+  id: string;
+  firstName: string;
+  lastName: string;
+};
+
+export type Team = {
+  id: string;
+  name: string;
+  manager: TeamMember;
+  members: TeamMember[];
+  memberCount: number;
+  createdDate?: string;
+};
+
 export type MenuItem = {
   id: string;
   name: string;

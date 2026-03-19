@@ -217,6 +217,8 @@ PR merges follow: `Merged in {branch-name} (pull request #{number})`
 ## Active Technologies
 - TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system (001-deal-indexdb-cache)
 - IndexedDB database "saleslife" (currently version 8 with 9 stores → will become version 9 with 10 stores) (001-deal-indexdb-cache)
+- TypeScript 5 (strict: false), React 18 + React Router v6, shadcn/ui (Radix), Tailwind CSS 3, Lucide React icons (001-teams-crud)
+- N/A (server-side via REST API) (001-teams-crud)
 
 ## Recent Changes
 - 001-deal-indexdb-cache: Added TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system

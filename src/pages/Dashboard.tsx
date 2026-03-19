@@ -93,6 +93,7 @@ import {
   CompanyApiResponseSetD,
   GetCustomerModel,
   MeetingModel,
+  Team,
   KeyPersonnelResponse,
   CompanyApiResponseSetE,
   CompanyApiResponseSetF,
@@ -170,6 +171,10 @@ import EditRoleForm from "@/components/roleManagement/EditRoleForm";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
+import TeamList from "@/components/teamManagement/TeamList";
+import TeamDetailView from "@/components/teamManagement/TeamDetailView";
+import AddTeamForm from "@/components/teamManagement/AddTeamForm";
+import EditTeamForm from "@/components/teamManagement/EditTeamForm";
 import AddUserForm from "@/components/userManagement/AddUserForm";
 import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
@@ -402,6 +407,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (selectedMenu === "roles" || selectedMenu === "handover") {
       fetchRoles();
       fetchFeaturesAndPermissions();
+    } else if (selectedMenu === "teams") {
+      setSelectedTeam(null);
+      setShowAddTeamForm(false);
+      setSelectedSecondaryItem("details");
+      fetchTeams();
+      fetchUsers();
     } else if (selectedMenu === "customers") {
       // Ensure fetchCustomers exists, otherwise use what CustomerList uses which might be passed as prop or fetched internally
       // Based on CustomerList outline, it takes 'customers' prop. So we need to fetch them.
@@ -458,6 +469,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [linkedInPosts, setLinkedInPosts] =
     useState<LinkedInPostsResponse | null>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
+  const [loadingTeams, setLoadingTeams] = useState(false);
+  const [showAddTeamForm, setShowAddTeamForm] = useState(false);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [isCustomersLoading, setIsCustomersLoading] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -719,6 +734,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     }
   }, [users, searchParams]);
+
+  // Auto-select team from URL params after teams load
+  useEffect(() => {
+    const urlTeamId = searchParams.get("id");
+    if (urlTeamId && teams.length > 0 && !selectedTeam && selectedMenu === "teams") {
+      const matchedTeam = teams.find((t) => t.id === urlTeamId);
+      if (matchedTeam) {
+        setSelectedTeam(matchedTeam);
+        setSelectedSecondaryItem("details");
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teams, searchParams, selectedMenu]);
 
   useEffect(() => {
     if (!playbookId) return;
@@ -4910,6 +4938,130 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.error("Error fetching users:", error);
     } finally {
       setLoadingUsers(false);
+    }
+  };
+
+  const fetchTeams = async () => {
+    setLoadingTeams(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/B4E8C3D2`, {
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) {
+        console.error(`Teams HTTP error! status: ${response.status}`);
+        return;
+      }
+      const data = await response.json();
+      setTeams(Array.isArray(data) ? data : data?.items || data?.teams || data?.data || []);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+    } finally {
+      setLoadingTeams(false);
+    }
+  };
+
+  const handleTeamClick = (team: Team) => {
+    setSelectedTeam(team);
+    setSelectedSecondaryItem("details");
+    const params = new URLSearchParams(searchParams);
+    params.set("id", team.id);
+    setSearchParams(params, { replace: true });
+  };
+
+  const handleCreateTeam = async (teamData: {
+    name: string;
+    managerUserId: string;
+    memberUserIds: string[];
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/A3F7B2C1`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify(teamData),
+      });
+      if (!response.ok) throw new Error("Failed to create team");
+      await fetchTeams();
+      setShowAddTeamForm(false);
+      toast({
+        description: `Team "${teamData.name}" has been created successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error creating team:", error);
+      toast({
+        description: "Failed to create team",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUpdateTeam = async (teamData: {
+    id: string;
+    name: string;
+    managerUserId: string;
+    memberUserIds: string[];
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/D6A0E5F4/${teamData.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify({
+          name: teamData.name,
+          managerUserId: teamData.managerUserId,
+          memberUserIds: teamData.memberUserIds,
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to update team");
+      await fetchTeams();
+      const updatedTeams = teams.map((t) =>
+        t.id === teamData.id ? { ...t, ...teamData } : t
+      );
+      const updatedTeam = updatedTeams.find((t) => t.id === teamData.id);
+      if (updatedTeam) setSelectedTeam(updatedTeam);
+      setSelectedSecondaryItem("details");
+      toast({
+        description: `Team "${teamData.name}" has been updated successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error updating team:", error);
+      toast({
+        description: "Failed to update team",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteTeam = async (teamId: string, teamName: string) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/E7B1F6A5/${teamId}`, {
+        method: "DELETE",
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) throw new Error("Failed to delete team");
+      await fetchTeams();
+      setSelectedTeam(null);
+      setSelectedSecondaryItem("details");
+      toast({
+        description: `Team "${teamName}" has been deleted successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error deleting team:", error);
+      toast({
+        description: "Failed to delete team",
+        variant: "destructive",
+      });
     }
   };
 
@@ -9688,6 +9840,47 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     fetchRoles={fetchRoles}
                     onSubmit={handleEditUser}
                     onClose={() => setSelectedSecondaryItem(null)}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "teams" ? (
+              <>
+                <TeamList
+                  teams={teams}
+                  selectedTeam={selectedTeam}
+                  isLoading={loadingTeams}
+                  handleTeamClick={handleTeamClick}
+                  onAddTeam={() => {
+                    setSelectedTeam(null);
+                    setShowAddTeamForm(true);
+                    setSelectedSecondaryItem("");
+                  }}
+                  onEditTeam={(team) => {
+                    setSelectedTeam(team);
+                    setShowAddTeamForm(false);
+                    setSelectedSecondaryItem("edit");
+                  }}
+                  onDeleteTeam={handleDeleteTeam}
+                />
+                {showAddTeamForm ? (
+                  <AddTeamForm
+                    onClose={() => {
+                      setShowAddTeamForm(false);
+                      setSelectedSecondaryItem("details");
+                    }}
+                    onSubmit={handleCreateTeam}
+                    users={users}
+                  />
+                ) : selectedSecondaryItem === "edit" && selectedTeam ? (
+                  <EditTeamForm
+                    team={selectedTeam}
+                    users={users}
+                    onSubmit={handleUpdateTeam}
+                    onCancel={() => setSelectedSecondaryItem("details")}
+                  />
+                ) : (
+                  <TeamDetailView
+                    team={selectedTeam}
                   />
                 )}
               </>
