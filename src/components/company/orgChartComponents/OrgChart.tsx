@@ -38,6 +38,8 @@ export interface ContactResponse {
   name: string;
   email: string;
   linkedin: string;
+  designation?: string;
+  companyId?: string;
 }
 
 // Helper function
@@ -1782,6 +1784,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 topTargetId={topTargetId}
                 filterRowHeight={filterRowHeight}
                 searchSummaryHeight={searchSummaryHeight}
+                domain={domain}
+                addPerson={addPerson}
+                showContactPanel={orgView === 'my'}
               />
             </div>
           </div>

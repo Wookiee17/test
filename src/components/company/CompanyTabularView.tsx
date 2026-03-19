@@ -115,6 +115,7 @@ import OrgIntroCard from "../cards/OrgIntroCard";
 import PastMeetingsCard from "../cards/PastMeetingsCard";
 import CompanyMeetingsTab from "./CompanyMeetingsTab";
 import CompanyInsightsTab from "./CompanyInsightsTab";
+import { CompanyContactsCard } from "./CompanyContactsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
 import { GoLang_Company_Url } from "@/lib/utils";
@@ -1826,6 +1827,10 @@ export default function CompanyTabularView({
               companyCards.some((card) => card.name === "Emails") && (
                 <CompanyEmailsCard key="company-emails" domain={selectedCompanyDomain} />
               )}
+          </div>,
+          // Contacts for the Company — full-width row below the 3-column grid
+          <div key="company-contacts-card" className="col-span-full w-full">
+            <CompanyContactsCard domain={selectedCompanyDomain} />
           </div>,
           // Company Insights Tab content below
           <div key="insights-in-prospecting" className="col-span-full w-full">
