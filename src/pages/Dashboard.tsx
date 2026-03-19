@@ -3564,7 +3564,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 // Update UI immediately with fresh contact data
                 if (currentContactIdRef.current === fetchingForContactId) {
                   setContactApiResponse(newContactApiData);
-                  setIsContactEnriched(false); // Hide enrichment banner — main API has responded
+                  // Banner stays visible — waiting for 391ECA2F to complete
                   setLoading(false); // Hide loading since we have basic contact data
                   setError("");
                   setNotification(null);
@@ -3683,6 +3683,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               } catch (error) {
                 console.warn('Error fetching personality insights:', error);
                 // Don't fail the entire process if personality API fails
+              }
+              // Hide banner once 391ECA2F completes (success or fail)
+              if (currentContactIdRef.current === fetchingForContactId) {
+                setIsContactEnriched(false);
+              }
+            } else if (newContactApiData) {
+              // Main API returned data but no internal ID — still hide banner
+              if (currentContactIdRef.current === fetchingForContactId) {
+                setIsContactEnriched(false);
               }
             }
 
@@ -9035,6 +9044,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' };
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9209,6 +9235,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' };
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9438,6 +9481,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' } as Contact;
                             } else {
                               // Full updated contact provided
                               contactToUse = {

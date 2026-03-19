@@ -54,12 +54,31 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
   // Populate form for edit mode
   useEffect(() => {
     if (isOpen && mode === 'edit' && personToEdit) {
+      // FR-009: compute descendants to detect if saved manager is now invalid (circular)
+      const descendantIds = new Set<string>();
+      const queue: string[] = [personToEdit.id];
+      const visited = new Set<string>([personToEdit.id]);
+      while (queue.length > 0) {
+        const currentId = queue.shift()!;
+        for (const p of people) {
+          const pMgr = (p as { managerId?: string }).managerId;
+          if (pMgr === currentId && !visited.has(p.id)) {
+            visited.add(p.id);
+            descendantIds.add(p.id);
+            queue.push(p.id);
+          }
+        }
+      }
+      // Reset to top-level if saved manager is a descendant (prevents circular hierarchy)
+      const savedManagerId = personToEdit.managerId || '';
+      const resolvedManagerId = descendantIds.has(savedManagerId) ? '' : savedManagerId;
+
       setFormData({
         fullName: personToEdit.fullName || '',
         title: personToEdit.title || '',
         email: personToEdit.email || '',
         linkedInUrl: personToEdit.linkedInUrl || '',
-        managerId: personToEdit.managerId || '',
+        managerId: resolvedManagerId,
         notes: '',
         manages: []
       });
@@ -67,7 +86,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       setErrors({});
       setIsNoneSelected(false);
     }
-  }, [isOpen, mode, personToEdit]);
+  }, [isOpen, mode, personToEdit, people]);
 
   // Ensure the edited person cannot be selected as their own manager (defensive guard)
   useEffect(() => {
@@ -94,21 +113,24 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       };
     });
 
-    // In edit mode, exclude the person being edited and all their ancestors
-    // (Ancestors = current manager, manager's manager, etc. up to root)
+    // In edit mode, exclude the person being edited and all their descendants
+    // (Descendants = direct reports, their reports, etc. down to leaf nodes)
     if (mode === 'edit' && personToEdit) {
-      // Collect ancestor IDs by walking the managerId chain upward
-      const peopleMap = new Map(allPeople.map(p => [p.id, p]));
-      const ancestorIds = new Set<string>();
+      // BFS to collect all descendant IDs; cycle guard via visited Set
+      const descendantIds = new Set<string>();
+      const queue: string[] = [personToEdit.id];
       const visited = new Set<string>([personToEdit.id]);
-      let currentId = personToEdit.managerId;
-      while (currentId) {
-        if (visited.has(currentId)) break; // cycle guard
-        visited.add(currentId);
-        ancestorIds.add(currentId);
-        currentId = peopleMap.get(currentId)?.managerId;
+      while (queue.length > 0) {
+        const currentId = queue.shift()!;
+        for (const p of allPeople) {
+          if (p.managerId === currentId && !visited.has(p.id)) {
+            visited.add(p.id);
+            descendantIds.add(p.id);
+            queue.push(p.id);
+          }
+        }
       }
-      allPeople = allPeople.filter(p => p.id !== personToEdit.id && !ancestorIds.has(p.id));
+      allPeople = allPeople.filter(p => p.id !== personToEdit.id && !descendantIds.has(p.id));
     }
 
     // Sort alphabetically by name
