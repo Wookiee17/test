@@ -3549,7 +3549,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               : 'saleslife')
           : 'saleslife';
         
-        const newParam = isExplicitRefresh && crmAutoSyncRef.current ? "true" : "false";
+        // isExplicitRefresh (user clicked refresh) always forces new=true regardless of CRM auto-sync setting
+        const newParam = isExplicitRefresh ? "true" : (crmAutoSyncRef.current ? "true" : "false");
         contactApiUrl += `new=${newParam}&contact_id=${contactData.id
           }&x-client=${clientEnv}&ln=en`;
 
