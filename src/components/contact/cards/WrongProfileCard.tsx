@@ -189,11 +189,16 @@ export default function WrongProfileCard({
               size="sm"
               onClick={handleSave}
               disabled={!isSaveEnabled}
-              className="text-xs h-8 disabled:opacity-50"
-              style={{
-                backgroundColor: 'transparent',
-                color: '#5558b6',
-                border: '1px solid #5558b6',
+              className="text-xs h-8"
+              style={isSaveEnabled ? {
+                backgroundColor: '#5558b6',
+                color: '#ffffff',
+                border: 'none',
+              } : {
+                backgroundColor: '#3a3b4d',
+                color: '#6b7280',
+                border: 'none',
+                cursor: 'not-allowed',
               }}
             >
               {isSubmitting ? (
