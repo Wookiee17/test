@@ -10,6 +10,5 @@ export function useAgendaQuery() {
     queryFn: () => agendaApi.getMeetings(userId, today),
     staleTime: 5 * 60 * 1000,
     retry: 1,
-    enabled: !!userId,
   });
 }

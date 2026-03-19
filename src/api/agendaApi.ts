@@ -8,7 +8,7 @@ const getUserId = () =>
 export const agendaApi = {
   getMeetings: async (userId: string, date: string): Promise<AgendaMeeting[]> => {
     const res = await fetch(
-      `${config.apis.meetingsData}/api/v1/${userId}?date=${date}`,
+      `${config.apis.company}/api/v1/${userId}?date=${date}`,
       {
         headers: {
           authToken: getAuthToken(),
