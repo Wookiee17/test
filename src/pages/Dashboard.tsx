@@ -9239,6 +9239,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                             );
                             fetchContactData(contactToUse, refreshData, true);
+                          } else {
+                            // Fallback: contact not found in list — build from known Dashboard state
+                            const fallbackId = updatedContact?.id || selectedContactId;
+                            if (fallbackId) {
+                              const nameParts = (selectedContact || '').trim().split(' ');
+                              const fallbackContact = {
+                                id: fallbackId,
+                                firstName: nameParts[0] || '',
+                                lastName: nameParts.slice(1).join(' ') || '',
+                                email: selectedContactEmail || '',
+                                phone: selectedContactPhone || '',
+                                linkedin: updatedContact?.linkedin || '',
+                                isActive: true,
+                                userId: '',
+                                orgId: '',
+                                createdDate: new Date().toISOString(),
+                                modifiedDate: new Date().toISOString(),
+                              } as Contact;
+                              currentContactIdRef.current = fallbackContact.id;
+                              setLoading(true);
+                              fetchContactData(fallbackContact, refreshData, true);
+                            }
                           }
                         }
                       },
@@ -9430,6 +9452,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                             );
                             fetchContactData(contactToUse, refreshData, true);
+                          } else {
+                            // Fallback: contact not found in list — build from known Dashboard state
+                            const fallbackId = updatedContact?.id || selectedContactId;
+                            if (fallbackId) {
+                              const nameParts = (selectedContact || '').trim().split(' ');
+                              const fallbackContact = {
+                                id: fallbackId,
+                                firstName: nameParts[0] || '',
+                                lastName: nameParts.slice(1).join(' ') || '',
+                                email: selectedContactEmail || '',
+                                phone: selectedContactPhone || '',
+                                linkedin: updatedContact?.linkedin || '',
+                                isActive: true,
+                                userId: '',
+                                orgId: '',
+                                createdDate: new Date().toISOString(),
+                                modifiedDate: new Date().toISOString(),
+                              } as Contact;
+                              currentContactIdRef.current = fallbackContact.id;
+                              setLoading(true);
+                              fetchContactData(fallbackContact, refreshData, true);
+                            }
                           }
                         }
                       },
@@ -9682,11 +9726,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                             setLoading(true);
                             fetchContactData(contactToUse, refreshData, true);
                           } else {
-                            console.log(
-                              "Contact not found in contacts list, refreshing contacts list"
-                            );
-                            // If contact is not found in the list, refresh the contacts list
-                            fetchContacts();
+                            // Fallback: contact not found in list — build from known Dashboard state
+                            const fallbackId = updatedContact?.id || selectedContactId;
+                            if (fallbackId) {
+                              const nameParts = (selectedContact || '').trim().split(' ');
+                              const fallbackContact = {
+                                id: fallbackId,
+                                firstName: nameParts[0] || '',
+                                lastName: nameParts.slice(1).join(' ') || '',
+                                email: selectedContactEmail || '',
+                                phone: selectedContactPhone || '',
+                                linkedin: updatedContact?.linkedin || '',
+                                isActive: true,
+                                userId: '',
+                                orgId: '',
+                                createdDate: new Date().toISOString(),
+                                modifiedDate: new Date().toISOString(),
+                              } as Contact;
+                              currentContactIdRef.current = fallbackContact.id;
+                              setLoading(true);
+                              fetchContactData(fallbackContact, refreshData, true);
+                            } else {
+                              fetchContacts();
+                            }
                           }
                         }
                       },
