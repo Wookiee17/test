@@ -41,7 +41,8 @@ import promptIcon from "@/assets/prompt.png";
 import { MeetingModel } from "@/types";
 import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
 import { FilesSidebar } from "./FilesSidebar";
-import { AskViviHome } from "./AskViviHome";
+import { MeetingsPanel } from "./home/MeetingsPanel";
+import { CrmPanel } from "./home/CrmPanel";
 import { uploadFile } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -1480,13 +1481,218 @@ export function AskVivi() {
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col overflow-hidden h-full">
         {showPrompts ? (
-          /* New Home Page */
-          <AskViviHome
-            onSubmit={(q) => {
-              setQuestion(q);
-              submitQuestion(q);
-            }}
-          />
+          /* Welcome Screen - Centered Layout */
+          <div className="flex-1 flex flex-col items-center px-3 sm:px-4 py-6 animate-in fade-in relative overflow-y-auto w-full">
+            {/* Sidebar Toggles */}
+            <div className="absolute top-4 left-4 z-10">
+              <button
+                onClick={handleSidebarToggle}
+                className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm"
+                title={showHistorySidebar ? "Close Sidebar" : "Open Sidebar"}
+              >
+                <PanelLeft className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="absolute top-4 right-4 z-10">
+              <button
+                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                className={cn(
+                  "p-2 rounded-md hover:bg-muted transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm",
+                  showFilesSidebar ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+                title={showFilesSidebar ? "Close Files" : "Open Files"}
+              >
+                <PanelRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="w-full flex flex-col items-center my-auto">
+              <div className="flex flex-col items-center justify-center text-muted-foreground mb-8">
+                <img
+                  src={viviLogo}
+                  alt="Vivi"
+                  className="w-24 h-24 sm:w-32 sm:h-32 mb-6 sm:mb-8 object-contain"
+                />
+                <h2 className="text-xs sm:text-3xl font-semibold mb-3 sm:mb-4 text-foreground text-center">
+                  Hello from Vivi
+                </h2>
+                <p className="text-xs sm:text-lg text-center">
+                  Designed by Closers. Powered by AI.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="w-full max-w-2xl">
+                {/* Prompt Buttons */}
+                <div className="mb-4 flex flex-wrap justify-center gap-2">
+                  {responseFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFilesDialog(true)}
+                      className="px-4 py-2 rounded-full border border-input bg-[#6264A7]/10 hover:bg-[#6264A7]/20 text-[#6264A7] text-sm flex items-center gap-2"
+                    >
+                      <FileText className="w-4 h-4" />
+                      Files ({responseFiles.length})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDealPrompt("Territory Buying Signals")}
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                  >
+                    Territory Buying Signals
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDealPrompt("Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why.")}
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                  >
+                    Top & Focus Account Validation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDealPrompt("Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections.")}
+                    className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
+                  >
+                    Investor Network Mapping
+                  </button>
+                </div>
+
+                {/* Selected Files Display */}
+                {selectedFileIds.length > 0 && (
+                  <div className="mb-4">
+                    <SelectedFilesDisplay
+                      selectedFileIds={selectedFileIds}
+                      onRemoveFile={(fileId) => {
+                        setSelectedFileIds(selectedFileIds.filter(id => id !== fileId));
+                      }}
+                      onSelectionChange={(fileIds) => {
+                        setSelectedFileIds(fileIds);
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Chat Input */}
+                <div className="rounded-2xl border border-input bg-card/60 backdrop-blur px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className="h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center teams-transition hover:bg-muted"
+                      title="Search"
+                    >
+                      <Search className="h-4 w-4" />
+                    </button>
+                    <div className="flex-1">
+                      <input
+                        ref={inputRef}
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (question.trim() && !isLoading) {
+                              handleSubmit(e);
+                            }
+                          }
+                        }}
+                        placeholder="Ask anything..."
+                        className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="relative" ref={attachMenuRef}>
+                        <button
+                          type="button"
+                          onClick={() => setShowAttachMenu(!showAttachMenu)}
+                          className={cn(
+                            "h-9 w-9 rounded-lg flex items-center justify-center teams-transition",
+                            showAttachMenu ? "bg-muted" : "hover:bg-muted"
+                          )}
+                          title="Attach"
+                        >
+                          {showAttachMenu ? (
+                            <X className="h-4 w-4" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                        </button>
+                        {showAttachMenu && (
+                          <div className="absolute bottom-full mb-2 right-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-[100]">
+                            <button
+                              type="button"
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
+                              onClick={() => {
+                                fileInputRef.current?.click();
+                              }}
+                            >
+                              <Paperclip className="h-4 w-4" />
+                              Attach
+                            </button>
+                            <div className="border-t border-border my-1" />
+                            <div className="flex items-center justify-between px-3 py-2">
+                              <span className="text-xs text-foreground">Attach Files</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowFilesSidebar(!showFilesSidebar)}
+                                className={cn(
+                                  "relative w-11 h-6 rounded-full transition-colors flex-shrink-0",
+                                  showFilesSidebar ? "bg-[#6264A7]" : "bg-gray-300"
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200",
+                                    showFilesSidebar && "translate-x-5"
+                                  )}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={!question.trim() || isLoading}
+                        className={cn(
+                          "h-9 w-9 rounded-lg bg-[#6264A7] text-white flex items-center justify-center teams-transition",
+                          "disabled:opacity-50 disabled:cursor-not-allowed"
+                        )}
+                        title="Send"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+              </form>
+
+              {/* Content Panels */}
+              <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                  <CrmPanel type="accounts" label="Accounts" />
+                </div>
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">People</h3>
+                  <CrmPanel type="people" label="People" />
+                </div>
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                  <CrmPanel type="deals" label="Deals" />
+                </div>
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                  <MeetingsPanel />
+                </div>
+              </div>
+            </div>
+          </div>
         ) : (
           /* Chat Mode - Input at Bottom */
           <div className="flex-1 flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-300 relative">

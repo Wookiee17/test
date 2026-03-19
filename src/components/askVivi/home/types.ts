@@ -13,17 +13,38 @@ export interface AgendaMeeting {
   description?: string;
 }
 
+export interface AgendaContact {
+  id: string;
+  name: string;
+  linked_in?: string | null;
+  email?: string | null;
+  designation?: string | null;
+  profile_pic?: string | null;
+}
+
+export interface AgendaAccount {
+  id: string;
+  name: string;
+  [key: string]: unknown;
+}
+
+export interface AgendaDeal {
+  id: string;
+  name?: string;
+  [key: string]: unknown;
+}
+
+export interface AgendaResponse {
+  meetings: AgendaMeeting[];
+  contacts: AgendaContact[];
+  accounts: AgendaAccount[];
+  deals: AgendaDeal[];
+}
+
 export interface CrmRecord {
   id: string;
   name: string;
   type: 'contact' | 'account' | 'deal' | 'people';
   avatarUrl?: string | null;
   initials?: string;
-}
-
-export interface HomePanel {
-  type: 'accounts' | 'people' | 'deals' | 'meetings';
-  label: string;
-  status: 'loading' | 'error' | 'empty' | 'loaded';
-  items: CrmRecord[] | AgendaMeeting[];
 }
