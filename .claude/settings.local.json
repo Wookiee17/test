@@ -24,7 +24,15 @@
       "Bash(test:*)",
       "Bash(git stash:*)",
       "Bash(find:*)",
-      "Bash(wc -l /c/Users/subir/Documents/v2.1.saleslife/src/pages/Dashboard.tsx /c/Users/subir/Documents/v2.1.saleslife/src/components/meetings/*.tsx)"
+      "Bash(wc -l /c/Users/subir/Documents/v2.1.saleslife/src/pages/Dashboard.tsx /c/Users/subir/Documents/v2.1.saleslife/src/components/meetings/*.tsx)",
+      "Bash(git branch -D 001-contact-enrichment-banner)",
+      "Bash(git push origin 5160-wrong-profile-card)",
+      "Bash(.specify/scripts/bash/create-new-feature.sh --json \"In the orgchart reports-to dropdown, remove the current restriction that hides ancestor managers, and replace it with a new restriction that hides all contacts who are subordinates \\(direct reports and all their descendants\\).\" --number 1 --short-name \"orgchart-reportsto-filter\")",
+      "Bash(.specify/scripts/bash/check-prerequisites.sh --json --paths-only)",
+      "Bash(.specify/scripts/bash/setup-plan.sh --json)",
+      "Bash(.specify/scripts/bash/update-agent-context.sh claude)",
+      "Bash(.specify/scripts/bash/check-prerequisites.sh --json)",
+      "Bash(.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks)"
     ]
   }
 }

@@ -175,9 +175,8 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
 
       // Group filter: if all groups selected, don't filter; otherwise check if title matches selected groups
       const selectedGroupFilters = GROUP_FILTERS.filter(g => selectedGroups.includes(g.name));
-      const personMatchesGroupFilter = selectedGroups.length === GROUP_FILTERS.length || 
+      const personMatchesGroupFilter = selectedGroups.length === GROUP_FILTERS.length ||
         matchesGroupFilter(person.title, selectedGroupFilters);
-        console.log("personMatchesGroupFilter", personMatchesGroupFilter);
 
       return matchesSearch && matchesRole && matchesPersona && matchesAlumniFilter && matchesMatchedOnly && personMatchesGroupFilter;
     });

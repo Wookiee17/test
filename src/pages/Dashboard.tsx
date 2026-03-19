@@ -93,6 +93,7 @@ import {
   CompanyApiResponseSetD,
   GetCustomerModel,
   MeetingModel,
+  Team,
   KeyPersonnelResponse,
   CompanyApiResponseSetE,
   CompanyApiResponseSetF,
@@ -170,6 +171,10 @@ import EditRoleForm from "@/components/roleManagement/EditRoleForm";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
+import TeamList from "@/components/teamManagement/TeamList";
+import TeamDetailView from "@/components/teamManagement/TeamDetailView";
+import AddTeamForm from "@/components/teamManagement/AddTeamForm";
+import EditTeamForm from "@/components/teamManagement/EditTeamForm";
 import AddUserForm from "@/components/userManagement/AddUserForm";
 import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
@@ -402,6 +407,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (selectedMenu === "roles" || selectedMenu === "handover") {
       fetchRoles();
       fetchFeaturesAndPermissions();
+    } else if (selectedMenu === "teams") {
+      setSelectedTeam(null);
+      setShowAddTeamForm(false);
+      setSelectedSecondaryItem("details");
+      fetchTeams();
+      fetchUsers();
     } else if (selectedMenu === "customers") {
       // Ensure fetchCustomers exists, otherwise use what CustomerList uses which might be passed as prop or fetched internally
       // Based on CustomerList outline, it takes 'customers' prop. So we need to fetch them.
@@ -458,6 +469,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [linkedInPosts, setLinkedInPosts] =
     useState<LinkedInPostsResponse | null>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
+  const [loadingTeams, setLoadingTeams] = useState(false);
+  const [showAddTeamForm, setShowAddTeamForm] = useState(false);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [isCustomersLoading, setIsCustomersLoading] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -621,6 +636,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   >(null);
   // Track G010 error from 74683A13 API to show only Personal Intelligence tab
   const [showOnlyPersonalIntelligence, setShowOnlyPersonalIntelligence] = useState(false);
+  // Track whether contact is currently being enriched (from enrichment status API)
+  const [isContactEnriched, setIsContactEnriched] = useState(false);
   const [companyApiResponseB, setCompanyApiResponseB] =
     useState<CompanyApiResponseSetB | null>(null);
   const [companyApiResponseC, setCompanyApiResponseC] =
@@ -719,6 +736,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     }
   }, [users, searchParams]);
+
+  // Auto-select team from URL params after teams load
+  useEffect(() => {
+    const urlTeamId = searchParams.get("id");
+    if (urlTeamId && teams.length > 0 && !selectedTeam && selectedMenu === "teams") {
+      const matchedTeam = teams.find((t) => t.id === urlTeamId);
+      if (matchedTeam) {
+        setSelectedTeam(matchedTeam);
+        setSelectedSecondaryItem("details");
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teams, searchParams, selectedMenu]);
 
   useEffect(() => {
     if (!playbookId) return;
@@ -1983,10 +2013,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       }
 
-      toast({
-        description: "Success stories refreshed successfully",
-        variant: "default",
-      });
     } catch (error) {
       console.error("Error refreshing success stories:", error);
       toast({
@@ -2190,7 +2216,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const data = await response.json();
         console.log("Fetched deals response:", data);
 
-        const dealsArray = data.deals || [];
+        const crmProviderId = data.crmProviderId || '';
+        const dealsArray = (data.deals || []).map((d: any) => ({
+          ...d,
+          providerid: d.providerid || crmProviderId,
+        }));
         const hasMoreDeals = data.hasMore || false;
 
         // STEP 2: Update state with fresh data
@@ -2208,14 +2238,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           console.log(`[fetchDeals] Updated cache for page ${pageNum}`);
         } catch (cacheError) {
           console.error('[fetchDeals] Failed to update cache:', cacheError);
-        }
-
-        // STEP 4: Toast if cached visit
-        if (cachedData && pageNum === 1) {
-          toast({
-            title: "Deals updated",
-            description: "Latest deal data has been loaded.",
-          });
         }
 
         await trackEvent("deals_fetched", {
@@ -3396,8 +3418,39 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactApiResponseKeyPersonnel(null);
         setLinkedInPostsApiResponse(null);
         setShowOnlyPersonalIntelligence(false); // Reset G010 error state
+        setIsContactEnriched(false); // Reset enrichment status
         setError("");
         setNotification(null);
+
+        // Check enrichment status (fire-and-forget, fail-silent)
+        {
+          const linkedinUrlForEnrichment = (contactData.linkedin || contactData.linkedin_url || contactData.linkedinUrl || "").trim();
+          const enrichmentStatusUrl = `${Person_enrichment_GoLang_API_BASE_URL}/B3F1C924?x-client=saleslife&email=${encodeURIComponent(email || "")}&linkedin_url=${encodeURIComponent(linkedinUrlForEnrichment)}`;
+          console.log("Enrichment status API call:", enrichmentStatusUrl);
+          fetch(enrichmentStatusUrl, {
+            method: "GET",
+            headers: {
+              accept: "application/json",
+              authToken: localStorage.getItem("authToken") || "",
+            },
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              console.log("Enrichment status API response:", data);
+              console.log("[EnrichmentBanner] is_enriched raw:", data?.data?.is_enriched, "type:", typeof data?.data?.is_enriched, "will set isContactEnriched to:", data?.data?.is_enriched === false);
+              console.log("[EnrichmentBanner] currentContactIdRef:", currentContactIdRef.current, "contactId:", contactId, "match:", currentContactIdRef.current === contactId);
+              if (currentContactIdRef.current === contactId) {
+                setIsContactEnriched(data?.data?.is_enriched === false);
+                console.log("[EnrichmentBanner] setIsContactEnriched called with:", data?.data?.is_enriched === false);
+              } else {
+                console.log("[EnrichmentBanner] SKIPPED - contact ID mismatch");
+              }
+            })
+            .catch((err) => {
+              console.error("Enrichment status API error:", err);
+              // Fail silently — do not show banner on error
+            });
+        }
 
         // Show skeleton immediately before async cache/API work begins
         setLoading(true);
@@ -3539,6 +3592,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 // Update UI immediately with fresh contact data
                 if (currentContactIdRef.current === fetchingForContactId) {
                   setContactApiResponse(newContactApiData);
+                  // Banner stays visible — waiting for 391ECA2F to complete
                   setLoading(false); // Hide loading since we have basic contact data
                   setError("");
                   setNotification(null);
@@ -3585,8 +3639,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       if (currentContactIdRef.current === fetchingForContactId) {
                         toast({
                           variant: "destructive",
-                          title: "Invalid LinkedIn URL or Email",
-                          description: "The LinkedIn URL or email for this contact appears to be incorrect. Please update the contact's profile information.",
+                          title: "No Data Found",
+                          description: "No data found for this account.",
                         });
                         setShowOnlyPersonalIntelligence(true);
                         setLoading(false);
@@ -3658,45 +3712,51 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 console.warn('Error fetching personality insights:', error);
                 // Don't fail the entire process if personality API fails
               }
+              // Hide banner once 391ECA2F completes (success or fail)
+              if (currentContactIdRef.current === fetchingForContactId) {
+                setIsContactEnriched(false);
+              }
+            } else if (newContactApiData) {
+              // Main API returned data but no internal ID — still hide banner
+              if (currentContactIdRef.current === fetchingForContactId) {
+                setIsContactEnriched(false);
+              }
             }
 
-            // Fetch LinkedIn posts - COMMENTED OUT
+            // Fetch LinkedIn posts
             if (newContactApiData?.data?.linkedin_url) {
               try {
-                console.log('LinkedIn posts API (CACDC50C) is commented out - skipping fetch');
-                // const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
+                const linkedInUrl = `${Person_enrichment_GoLang_API_BASE_URL}/CACDC50C?x-client=saleslife&linkedin_url=${newContactApiData.data.linkedin_url}`;
 
+                const response = await fetch(linkedInUrl, {
+                  method: "GET",
+                  headers: {
+                    accept: "application/json",
+                    authToken: localStorage.getItem("authToken") || "",
+                    "Content-Type": "application/json",
+                  },
+                });
 
-                // const response = await fetch(linkedInUrl, {
-                //   method: "GET",
-                //   headers: {
-                //     accept: "application/json",
-                //     authToken: localStorage.getItem("authToken") || "",
-                //     "Content-Type": "application/json",
-                //   },
-                // });
+                if (currentContactIdRef.current !== fetchingForContactId) {
+                  console.log('Contact changed during LinkedIn API call, aborting without error');
+                  return;
+                }
 
-                // if (currentContactIdRef.current !== fetchingForContactId) {
-                //   console.log('Contact changed during LinkedIn API call, aborting without error');
-                //   return;
-                // }
+                if (response.ok) {
+                  const linkedInResponse = await response.json();
+                  newLinkedInPostsData = Array.isArray(linkedInResponse.data?.posts) ? linkedInResponse.data.posts : [];
+                  console.log('Successfully fetched LinkedIn posts from API');
 
-                // if (response.ok) {
-                //   const linkedInResponse = await response.json();
-                //   newLinkedInPostsData = Array.isArray(linkedInResponse.data) ? linkedInResponse.data : [];
-                //   console.log('Successfully fetched LinkedIn posts from API');
-
-
-                //   // Update UI with LinkedIn posts
-                //   if (currentContactIdRef.current === fetchingForContactId) {
-                //     setLinkedInPostsApiResponse(newLinkedInPostsData);
-                //   }
-                // } else {
-                //   console.warn(`LinkedIn posts API failed with status: ${response.status}`);
-                //   newLinkedInPostsData = [];
-                // }
+                  // Update UI with LinkedIn posts
+                  if (currentContactIdRef.current === fetchingForContactId) {
+                    setLinkedInPostsApiResponse(newLinkedInPostsData);
+                  }
+                } else {
+                  console.warn(`LinkedIn posts API failed with status: ${response.status}`);
+                  newLinkedInPostsData = [];
+                }
               } catch (error) {
-                console.warn('Error fetching LinkedIn posts (API commented out):', error);
+                console.warn('Error fetching LinkedIn posts:', error);
                 newLinkedInPostsData = [];
               }
             }
@@ -4910,6 +4970,130 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.error("Error fetching users:", error);
     } finally {
       setLoadingUsers(false);
+    }
+  };
+
+  const fetchTeams = async () => {
+    setLoadingTeams(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/B4E8C3D2`, {
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) {
+        console.error(`Teams HTTP error! status: ${response.status}`);
+        return;
+      }
+      const data = await response.json();
+      setTeams(Array.isArray(data) ? data : data?.items || data?.teams || data?.data || []);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+    } finally {
+      setLoadingTeams(false);
+    }
+  };
+
+  const handleTeamClick = (team: Team) => {
+    setSelectedTeam(team);
+    setSelectedSecondaryItem("details");
+    const params = new URLSearchParams(searchParams);
+    params.set("id", team.id);
+    setSearchParams(params, { replace: true });
+  };
+
+  const handleCreateTeam = async (teamData: {
+    name: string;
+    managerUserId: string;
+    memberUserIds: string[];
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/A3F7B2C1`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify(teamData),
+      });
+      if (!response.ok) throw new Error("Failed to create team");
+      await fetchTeams();
+      setShowAddTeamForm(false);
+      toast({
+        description: `Team "${teamData.name}" has been created successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error creating team:", error);
+      toast({
+        description: "Failed to create team",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUpdateTeam = async (teamData: {
+    id: string;
+    name: string;
+    managerUserId: string;
+    memberUserIds: string[];
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/D6A0E5F4/${teamData.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify({
+          name: teamData.name,
+          managerUserId: teamData.managerUserId,
+          memberUserIds: teamData.memberUserIds,
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to update team");
+      await fetchTeams();
+      const updatedTeams = teams.map((t) =>
+        t.id === teamData.id ? { ...t, ...teamData } : t
+      );
+      const updatedTeam = updatedTeams.find((t) => t.id === teamData.id);
+      if (updatedTeam) setSelectedTeam(updatedTeam);
+      setSelectedSecondaryItem("details");
+      toast({
+        description: `Team "${teamData.name}" has been updated successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error updating team:", error);
+      toast({
+        description: "Failed to update team",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteTeam = async (teamId: string, teamName: string) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/E7B1F6A5/${teamId}`, {
+        method: "DELETE",
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) throw new Error("Failed to delete team");
+      await fetchTeams();
+      setSelectedTeam(null);
+      setSelectedSecondaryItem("details");
+      toast({
+        description: `Team "${teamName}" has been deleted successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error deleting team:", error);
+      toast({
+        description: "Failed to delete team",
+        variant: "destructive",
+      });
     }
   };
 
@@ -9012,6 +9196,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' };
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9046,6 +9247,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                     }}
                   />
                 </div>
@@ -9185,6 +9387,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' };
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9219,6 +9438,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                     }}
                   />
                 </div>
@@ -9413,6 +9633,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' } as Contact;
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9458,6 +9695,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                       contacts: contacts,
                     }}
                   />
@@ -9688,6 +9926,47 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     fetchRoles={fetchRoles}
                     onSubmit={handleEditUser}
                     onClose={() => setSelectedSecondaryItem(null)}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "teams" ? (
+              <>
+                <TeamList
+                  teams={teams}
+                  selectedTeam={selectedTeam}
+                  isLoading={loadingTeams}
+                  handleTeamClick={handleTeamClick}
+                  onAddTeam={() => {
+                    setSelectedTeam(null);
+                    setShowAddTeamForm(true);
+                    setSelectedSecondaryItem("");
+                  }}
+                  onEditTeam={(team) => {
+                    setSelectedTeam(team);
+                    setShowAddTeamForm(false);
+                    setSelectedSecondaryItem("edit");
+                  }}
+                  onDeleteTeam={handleDeleteTeam}
+                />
+                {showAddTeamForm ? (
+                  <AddTeamForm
+                    onClose={() => {
+                      setShowAddTeamForm(false);
+                      setSelectedSecondaryItem("details");
+                    }}
+                    onSubmit={handleCreateTeam}
+                    users={users}
+                  />
+                ) : selectedSecondaryItem === "edit" && selectedTeam ? (
+                  <EditTeamForm
+                    team={selectedTeam}
+                    users={users}
+                    onSubmit={handleUpdateTeam}
+                    onCancel={() => setSelectedSecondaryItem("details")}
+                  />
+                ) : (
+                  <TeamDetailView
+                    team={selectedTeam}
                   />
                 )}
               </>
@@ -10209,6 +10488,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       showContactDetailsPanel: showContactDetailsPanel,
                       isLoading: loading,
                       showOnlyPersonalIntelligence: showOnlyPersonalIntelligence,
+                      isContactEnriched: isContactEnriched,
                     }}
                     onToggleMeetingList={() => setIsMeetingListCollapsed(prev => !prev)}
                     isMeetingListCollapsed={isMeetingListCollapsed}

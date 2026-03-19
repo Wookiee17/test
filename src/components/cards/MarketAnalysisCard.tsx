@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import {
   Dialog,
@@ -22,12 +22,12 @@ const MarketAnalysisContent = ({
   data: MarketAnalysis;
   truncate?: boolean;
 }) => (
-  <div className="space-y-4">
+  <div className="space-y-4 min-w-0">
     {data?.target_market && (
-      <div>
+      <div className="min-w-0">
         <h3 className="text-sm text-muted-foreground mb-1">Target Market</h3>
         <p
-          className={`text-sm text-teams-foreground ${
+          className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
         >
@@ -37,12 +37,12 @@ const MarketAnalysisContent = ({
     )}
 
     {data?.industry_reports_research && (
-      <div>
+      <div className="min-w-0">
         <h3 className="text-sm text-muted-foreground mb-1">
           Industry Reports & Research
         </h3>
         <p
-          className={`text-sm text-teams-foreground ${
+          className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
         >
@@ -52,12 +52,12 @@ const MarketAnalysisContent = ({
     )}
 
     {data?.market_share_analysis && (
-      <div>
+      <div className="min-w-0">
         <h3 className="text-sm text-muted-foreground mb-1">
           Market Share Analysis
         </h3>
         <p
-          className={`text-sm text-teams-foreground ${
+          className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
         >
@@ -67,12 +67,12 @@ const MarketAnalysisContent = ({
     )}
 
     {data?.market_challenges && (
-      <div>
+      <div className="min-w-0">
         <h3 className="text-sm text-muted-foreground mb-1">
           Market Challenges
         </h3>
         <p
-          className={`text-sm text-teams-foreground ${
+          className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
         >
@@ -82,12 +82,12 @@ const MarketAnalysisContent = ({
     )}
 
     {data?.market_opportunities && (
-      <div>
+      <div className="min-w-0">
         <h3 className="text-sm text-muted-foreground mb-1">
           Market Opportunities
         </h3>
         <p
-          className={`text-sm text-teams-foreground ${
+          className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
         >
@@ -97,10 +97,10 @@ const MarketAnalysisContent = ({
     )}
 
     {data?.citations && data?.citations?.length > 0 && (
-      <div>
+      <div className="min-w-0">
         <h3 className="text-sm text-muted-foreground mb-1">Citations</h3>
         <p
-          className={`text-sm text-teams-foreground ${
+          className={`text-sm text-teams-foreground break-all ${
             truncate ? "line-clamp-2" : ""
           }`}
         >
@@ -144,13 +144,13 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
   if (!data) return null;
 
   return (
-    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4 overflow-hidden min-w-0">
       <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Industry insights
       </h2>
       <div
         ref={contentRef}
-        className={`${
+        className={`min-w-0 ${
           showMore
             ? "max-h-[450px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent"
             : ""
@@ -176,7 +176,7 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
               <DialogHeader>
                 <DialogTitle>Market Analysis Details</DialogTitle>
               </DialogHeader>
-              <div className="max-h-[60vh] overflow-y-auto pr-2">
+              <div className="max-h-[60vh] overflow-y-auto pr-2 min-w-0">
                 <MarketAnalysisContent data={data} />
               </div>
             </DialogContent>
@@ -186,4 +186,3 @@ export default function MarketAnalysisCard({ data }: MarketAnalysisCardProps) {
     </div>
   );
 }
-

@@ -69,6 +69,7 @@ interface TabContentProps {
     isLoading: boolean;
     showOnlyPersonalIntelligence?: boolean;
     contacts?: Contact[];
+    isContactEnriched?: boolean;
   };
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
@@ -177,6 +178,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             showContactDetailsPanel={contactData.showContactDetailsPanel}
             isLoading={contactData.isLoading}
             showOnlyPersonalIntelligence={contactData.showOnlyPersonalIntelligence}
+            isContactEnriched={contactData.isContactEnriched}
             selectedContactId={contactId}
             email={typeof tab.data?.contactEmail === 'string' ? tab.data.contactEmail : ''}
             linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
@@ -184,6 +186,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             contacts={contactData.contacts}
             crmRedirectUrl={typeof tab.data?.crmRedirectUrl === 'string' ? tab.data.crmRedirectUrl : undefined}
             providerId={typeof tab.data?.providerId === 'string' ? tab.data.providerId : undefined}
+            designation={typeof tab.data?.designation === 'string' ? tab.data.designation : ''}
           />
         </div>
       );

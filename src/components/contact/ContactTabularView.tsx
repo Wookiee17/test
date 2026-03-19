@@ -67,6 +67,8 @@ import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
 import InteractionHistoryCard from "./cards/InteractionHistoryCard";
+import DynamicEmailCard from "./cards/DynamicEmailCard";
+import WrongProfileCard from "./cards/WrongProfileCard";
 import ContactCardSkeleton, {
   PersonalIntelligenceSkeletons,
   BehavioralIntelligenceSkeletons,
@@ -173,6 +175,7 @@ interface ContactTabularViewProps {
   selectedContactId?: string;
   linkedinFromList?: string; // LinkedIn URL coming from ContactListSimple when full contact data is not loaded
   showOnlyPersonalIntelligence?: boolean; // When true, only show Personal Intelligence tab (G010 error case)
+  isContactEnriched?: boolean; // When true, contact is being enriched — show loading banner
   companyDomain?: string; // Domain for org chart API
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
@@ -210,6 +213,7 @@ export default function ContactTabularView({
   selectedContactId = "",
   linkedinFromList = "",
   showOnlyPersonalIntelligence = false,
+  isContactEnriched = false,
   companyDomain = "",
   companyId = "",
   designation = "",
@@ -224,6 +228,7 @@ export default function ContactTabularView({
     setApisHaveFailed(false);
     setWaitForEnrichmentApi(false);
     setIsEnrichmentLoading(false);
+    setIsContactLongLoading(false);
     setActiveTab("");
     setIsFirstLoad(true);
   }, [selectedContactId]);
@@ -258,6 +263,22 @@ export default function ContactTabularView({
   const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
+  // Track long loading for enrichment banner (shows secondary message after 3 seconds)
+  const [isContactLongLoading, setIsContactLongLoading] = useState(false);
+
+  // Show secondary "please wait" message after 3 seconds of enrichment banner visibility
+  const showEnrichmentBanner = isContactEnriched;
+  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "showEnrichmentBanner:", showEnrichmentBanner);
+  useEffect(() => {
+    if (showEnrichmentBanner) {
+      const timer = setTimeout(() => {
+        setIsContactLongLoading(true);
+      }, 3000);
+      return () => clearTimeout(timer);
+    } else {
+      setIsContactLongLoading(false);
+    }
+  }, [showEnrichmentBanner]);
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
   const crmAutoSyncRef = useRef<boolean>(true);
 
@@ -359,7 +380,12 @@ export default function ContactTabularView({
           }
         );
 
-        if (!active) return;
+        if (!active) {
+          // Reset ref guard so the next effect re-run can re-fetch
+          // (the response was discarded due to effect cleanup)
+          lastFetchedOrgChartContactRef.current = null;
+          return;
+        }
 
         if (response.ok) {
           const result = await response.json();
@@ -385,7 +411,11 @@ export default function ContactTabularView({
           setIsAddToOrgChartDisabled(true);
         }
       } catch (error) {
-        if (!active) return;
+        if (!active) {
+          // Reset ref guard so the next effect re-run can re-fetch
+          lastFetchedOrgChartContactRef.current = null;
+          return;
+        }
         console.error('Error fetching company info:', error);
         setFetchedCompanyInfo(null);
         setIsAddToOrgChartDisabled(true);
@@ -847,21 +877,18 @@ export default function ContactTabularView({
           }
         }) : Promise.resolve(new Response(null, { status: 400 }));
 
-      // Call LinkedIn Posts API (CACDC50C) with GET request - COMMENTED OUT
-      // console.log('Calling LinkedIn Posts API...');
-      // const linkedinPostsPromise = fetch(
-      //   `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`,
-      //   {
-      //     method: 'GET',
-      //     headers: {
-      //       accept: 'application/json',
-      //       authToken
-      //     }
-      //   }
-      // );
-
-      // Use resolved promise instead of LinkedIn Posts API
-      const linkedinPostsPromise = Promise.resolve(new Response(null, { status: 200 }));
+      // Call LinkedIn Posts API (CACDC50C) with GET request
+      console.log('Calling LinkedIn Posts API...');
+      const linkedinPostsPromise = fetch(
+        `${API_BASE_URL}/CACDC50C?contact_id=${contactId}&x-client=${clientEnv}&linkedin=${encodeURIComponent(linkedinUrl)}`,
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authToken
+          }
+        }
+      );
 
       // Execute all API calls in parallel
       const responses = await Promise.allSettled([
@@ -871,7 +898,7 @@ export default function ContactTabularView({
       ]);
 
       // Log the results
-      const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C) - COMMENTED OUT'];
+      const apiNames = ['LinkedIn Profile (74683A13)', 'Content Analysis (391ECA2F)', 'LinkedIn Posts (CACDC50C)'];
       responses.forEach((result, index) => {
         if (result.status === 'fulfilled') {
           console.log(`${apiNames[index]} API call succeeded with status: ${result.value.status}`);
@@ -987,17 +1014,16 @@ export default function ContactTabularView({
   };
 
   // Handle refresh button click
-  const handleRefresh = () => {
+  const handleRefresh = (newLinkedinUrl?: string) => {
     if (onRefreshContact) {
       setLoading(true);
-      toast({
-        description: "Refreshing contact data...",
-        variant: "default",
-      });
       // Clear per-card caches so cards refetch fresh data
       if (selectedContactId) {
         deleteContactCardCache(selectedContactId).catch(() => {});
-        onRefreshContact(true, { id: selectedContactId });
+        onRefreshContact(true, {
+          id: selectedContactId,
+          ...(newLinkedinUrl ? { linkedin: newLinkedinUrl } : {}),
+        });
       } else {
         onRefreshContact(true);
       }
@@ -1097,8 +1123,8 @@ export default function ContactTabularView({
       // Get LinkedIn URL
       const linkedInUrl = linkedinFromList || contactData.data.linkedin_url || "";
 
-      // Get title - prefer designation from D19EDEBA API, fallback to current_work.title
-      const title = designation || currentWork?.title || "";
+      // Get title - prefer designation, fallback to current_work position/role/title
+      const title = designation || (currentWork as any)?.position || (currentWork as any)?.role || currentWork?.title || "";
 
       // Build payload matching OrgChart.tsx implementation
       // Use companyId from the new API endpoint
@@ -1939,6 +1965,17 @@ export default function ContactTabularView({
       );
     }
 
+    // Dynamic Email card
+    if (contactData?.data?.id) {
+      outreachCards.push(
+        <DynamicEmailCard
+          key="dynamic-email"
+          personId={contactData?.data?.id}
+          contactName={contactData?.data?.display_name}
+        />
+      );
+    }
+
     // Email, email personalization, and past meetings cards
     outreachCards.push(...getEmailCards());
 
@@ -2055,6 +2092,20 @@ export default function ContactTabularView({
     ];
   };
 
+  // Wrong Profile card - rendered as the very last card in Personal Intelligence
+  const getWrongProfileCard = () => {
+    if (!contactData?.data?.linkedin_url && !linkedinFromList) return [];
+    return [
+      <WrongProfileCard
+        key="wrong-profile"
+        contactId={selectedContactId || ""}
+        linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList || ""}
+        personId={contactData?.data?.id || ""}
+        onProfileUpdated={handleRefresh}
+      />,
+    ];
+  };
+
   // Aggregate cards for Behavioral intelligence tab
   const getBehavioralIntelligenceCards = () => {
     const personalityCards = getPersonalityInsightsCards();
@@ -2073,6 +2124,7 @@ export default function ContactTabularView({
       ...personalIntelligenceCards,
       ...behavioralIntelligenceCards,
       ...outreachCards,
+      ...getWrongProfileCard(),
     ];
   };
 
@@ -2080,7 +2132,7 @@ export default function ContactTabularView({
   const getActiveTabCards = () => {
     // If G010 error, only show Personal Intelligence cards
     if (showOnlyPersonalIntelligence) {
-      return getPersonalIntelligenceCards();
+      return [...getPersonalIntelligenceCards(), ...getWrongProfileCard()];
     }
 
     if (activeTab === "ask vivi") {
@@ -2101,13 +2153,13 @@ export default function ContactTabularView({
 
     switch (activeTab) {
       case "personal intelligence":
-        return getPersonalIntelligenceCards();
+        return [...getPersonalIntelligenceCards(), ...getWrongProfileCard()];
       case "behavioral intelligence":
         return getBehavioralIntelligenceCards();
       case "prospecting intelligence":
         return getOutreachCards();
       default:
-        return getPersonalIntelligenceCards();
+        return [...getPersonalIntelligenceCards(), ...getWrongProfileCard()];
     }
   };
 
@@ -2336,6 +2388,34 @@ export default function ContactTabularView({
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
         />
+
+        {/* Enrichment Loading Banner - Show when contact is being enriched (skeleton path) */}
+        {showEnrichmentBanner && (
+          <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
+            <div className="max-w-full px-6 py-3">
+              <div className="flex items-center justify-center space-x-3">
+                <div className="flex-shrink-0">
+                  <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
+                    <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
+                    Enriching a new contact, it might take some time...
+                  </p>
+                  {isContactLongLoading && (
+                    <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
+                      This may take up to a few minutes. Please wait...
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Tabs with skeleton state */}
         <div className="flex-shrink-0 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
@@ -2874,6 +2954,34 @@ export default function ContactTabularView({
         crmRedirectUrl={crmRedirectUrl}
         providerId={providerId}
       />
+
+      {/* Enrichment Loading Banner - Show when contact is being enriched and APIs are still loading */}
+      {showEnrichmentBanner && (
+        <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
+          <div className="max-w-full px-6 py-3">
+            <div className="flex items-center justify-center space-x-3">
+              <div className="flex-shrink-0">
+                <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
+                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                </div>
+              </div>
+              <div className="text-center">
+                <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
+                  Enriching a new contact, it might take some time...
+                </p>
+                {isContactLongLoading && (
+                  <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
+                    This may take up to a few minutes. Please wait...
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex-shrink-0 flex flex-wrap min-w-0 px-4 pt-2 bg-teams-background border-b border-teams-divider">

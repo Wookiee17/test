@@ -30,7 +30,6 @@ interface AddPersonModalProps {
 }
 
 export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'add', personToEdit, onUpdatePerson, orgView = 'default' }: AddPersonModalProps) {
-  console.log("people", people);
 
   const [formData, setFormData] = useState<NewPersonData>({
     fullName: '',
@@ -55,12 +54,31 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
   // Populate form for edit mode
   useEffect(() => {
     if (isOpen && mode === 'edit' && personToEdit) {
+      // FR-009: compute descendants to detect if saved manager is now invalid (circular)
+      const descendantIds = new Set<string>();
+      const queue: string[] = [personToEdit.id];
+      const visited = new Set<string>([personToEdit.id]);
+      while (queue.length > 0) {
+        const currentId = queue.shift()!;
+        for (const p of people) {
+          const pMgr = (p as { managerId?: string }).managerId;
+          if (pMgr === currentId && !visited.has(p.id)) {
+            visited.add(p.id);
+            descendantIds.add(p.id);
+            queue.push(p.id);
+          }
+        }
+      }
+      // Reset to top-level if saved manager is a descendant (prevents circular hierarchy)
+      const savedManagerId = personToEdit.managerId || '';
+      const resolvedManagerId = descendantIds.has(savedManagerId) ? '' : savedManagerId;
+
       setFormData({
         fullName: personToEdit.fullName || '',
         title: personToEdit.title || '',
         email: personToEdit.email || '',
         linkedInUrl: personToEdit.linkedInUrl || '',
-        managerId: personToEdit.managerId || '',
+        managerId: resolvedManagerId,
         notes: '',
         manages: []
       });
@@ -68,7 +86,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       setErrors({});
       setIsNoneSelected(false);
     }
-  }, [isOpen, mode, personToEdit]);
+  }, [isOpen, mode, personToEdit, people]);
 
   // Ensure the edited person cannot be selected as their own manager (defensive guard)
   useEffect(() => {
@@ -95,14 +113,28 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       };
     });
 
-    // In edit mode, exclude the person being edited from the managers list
+    // In edit mode, exclude the person being edited and all their descendants
+    // (Descendants = direct reports, their reports, etc. down to leaf nodes)
     if (mode === 'edit' && personToEdit) {
-      allPeople = allPeople.filter(p => p.id !== personToEdit.id);
+      // BFS to collect all descendant IDs; cycle guard via visited Set
+      const descendantIds = new Set<string>();
+      const queue: string[] = [personToEdit.id];
+      const visited = new Set<string>([personToEdit.id]);
+      while (queue.length > 0) {
+        const currentId = queue.shift()!;
+        for (const p of allPeople) {
+          if (p.managerId === currentId && !visited.has(p.id)) {
+            visited.add(p.id);
+            descendantIds.add(p.id);
+            queue.push(p.id);
+          }
+        }
+      }
+      allPeople = allPeople.filter(p => p.id !== personToEdit.id && !descendantIds.has(p.id));
     }
 
     // Sort alphabetically by name
     allPeople.sort((a, b) => a.fullName.localeCompare(b.fullName));
-    console.log("all people", allPeople);
 
     // Find the top-most person (CEO/President level) excluding the edited person
     const topLevel = allPeople.find(person => !person.managerId);
@@ -450,7 +482,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               />
                               <div className="flex flex-col">
                                 <span className="font-medium">None (Top-level)</span>
-                                <span className="text-xs text-muted-foreground">No manager â€” add at root level</span>
+                                <span className="text-xs text-muted-foreground">No manager - add at root level</span>
                               </div>
                             </div>
                           </CommandItem>
