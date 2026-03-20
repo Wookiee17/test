@@ -6736,7 +6736,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const currentMenu = selectedMenuRef.current;
         switch (payload.objectType) {
           case "contact":
-            if (currentMenu === "customers") {
+            if (currentMenu === "customers" || currentMenu === "contacts") {
               console.log("[Dashboard] CRM contact update — refreshing contacts");
               fetchContacts(1, true);
             }
@@ -6755,7 +6755,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             break;
           case "activity":
             // Activities can affect contacts and deals; refresh whichever is active
-            if (currentMenu === "customers") {
+            if (currentMenu === "customers" || currentMenu === "contacts") {
               console.log("[Dashboard] CRM activity update — refreshing contacts");
               fetchContacts(1, true);
             } else if (currentMenu === "deals") {
