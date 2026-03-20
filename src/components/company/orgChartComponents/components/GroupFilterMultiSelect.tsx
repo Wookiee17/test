@@ -15,10 +15,10 @@ interface GroupFilterMultiSelectProps {
   className?: string;
 }
 
-export function GroupFilterMultiSelect({ 
-  selectedGroups, 
-  onSelectionChange, 
-  className = "" 
+export function GroupFilterMultiSelect({
+  selectedGroups,
+  onSelectionChange,
+  className = ""
 }: GroupFilterMultiSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');

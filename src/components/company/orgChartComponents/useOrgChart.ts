@@ -6,10 +6,10 @@ import { buildHierarchy, buildFilteredHierarchy } from './utils';
 import { API_BASE_URL, GoLang_Company_Url } from '@/lib/utils';
 import { trackEvent } from '@/utils/tracking';
 import { toast } from '@/hooks/use-toast';
-import { GROUP_FILTERS, matchesGroupFilter, getSelectedGroupsFromStorage, saveSelectedGroupsToStorage } from './utils/groupUtils';
+import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
 
-export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | 'my' | 'buying' = 'default') {
+export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | 'my' | 'buying' = 'default', domain: string = '') {
   // Define state first, then effects
   const [data, setData] = useState<OrgChartPosition[]>(initialData);
   
@@ -32,17 +32,12 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
 
 
   useEffect(() => {
-    const storedGroups = getSelectedGroupsFromStorage();
-    setSelectedGroups(storedGroups);
+    // Reset to all groups when company (domain) changes
+    // GroupFilterMultiSelect will apply user's saved defaults on mount via API
+    // Note: mode is intentionally NOT a dependency — switching views within the same company should preserve group selection
+    setSelectedGroups(GROUP_FILTERS.map(g => g.name));
     setIsHydrated(true);
-  }, [mode]);
-
-  // Save to localStorage when selection changes (only after hydration)
-  useEffect(() => {
-    if (isHydrated) {
-      saveSelectedGroupsToStorage(selectedGroups);
-    }
-  }, [selectedGroups, isHydrated]);
+  }, [domain]);
 
   // Build hierarchy data
   const hierarchyData = useMemo(() => {
