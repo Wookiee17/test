@@ -2,6 +2,16 @@ import { useState } from "react";
 import { Search, Plus, Loader2, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Team } from "@/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type TeamListProps = {
   teams: Team[];
@@ -45,6 +55,7 @@ export default function TeamList({
   onDeleteTeam,
 }: TeamListProps) {
   const [searchValue, setSearchValue] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   const teamsList = Array.isArray(teams) ? teams : [];
   const filteredTeams = teamsList.filter((team) =>
@@ -160,7 +171,7 @@ export default function TeamList({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      onDeleteTeam(team.id, team.name);
+                      setDeleteTarget({ id: team.id, name: team.name });
                     }}
                     className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-red-100 teams-transition"
                   >
@@ -173,6 +184,31 @@ export default function TeamList({
           })
         )}
       </div>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Team</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <strong>{deleteTarget?.name}</strong>? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700 text-white"
+              onClick={() => {
+                if (deleteTarget) {
+                  onDeleteTeam(deleteTarget.id, deleteTarget.name);
+                  setDeleteTarget(null);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
