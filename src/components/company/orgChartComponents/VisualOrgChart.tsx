@@ -212,7 +212,7 @@ function MiniMap({
 
   if (!isVisible) {
     return (
-      <div className="absolute bottom-4 right-4 z-30">
+      <div>
         <Button
           variant="outline"
           size="sm"
@@ -227,7 +227,7 @@ function MiniMap({
   }
 
   return (
-    <div className="absolute bottom-4 right-4 z-30 bg-card rounded-lg shadow-lg border p-3">
+    <div className="bg-card rounded-lg shadow-lg border p-3">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium text-foreground">
           Navigation Map
@@ -1601,36 +1601,26 @@ export function VisualOrgChart({
         </div>
       </div>
 
-      {/* Contact List Panel + Instructions — stacked column, bottom-left */}
-      <div className="absolute bottom-4 left-4 z-30 flex flex-col gap-2 items-start">
-        {domain && showContactPanel && (
-          <ContactListPanel
-            domain={domain}
-            existingPersonEmails={existingPersonEmails}
-            existingPersonExternalIds={existingPersonExternalIds}
-          />
-        )}
-
-      {/* Instructions */}
-      <div className="bg-card rounded-lg shadow-sm border border-border px-3 py-2">
-        <div className="text-xs text-muted-foreground">
-          <div>• Drag to pan around</div>
-          <div>• Scroll to zoom in/out</div>
-          <div>• Click +/- to expand/collapse</div>
-          <div>• Ctrl/Cmd + +/- to zoom</div>
-          <div>• Ctrl/Cmd + M for mini-map</div>
-          <div className="mt-1">• * next to name: pending approval</div>
-          {isFiltered && (
-            <div className="mt-1 pt-1 border-t border-border">
-              <div>• Bright: matches filter</div>
-              <div>• Dimmed: path to matches</div>
-              <div>• Faded: no matches</div>
-            </div>
-          )}
+      {/* Instructions — bottom-left */}
+      <div className="absolute bottom-4 left-4 z-30">
+        <div className="bg-card rounded-lg shadow-sm border border-border px-3 py-2">
+          <div className="text-xs text-muted-foreground">
+            <div>• Drag to pan around</div>
+            <div>• Scroll to zoom in/out</div>
+            <div>• Click +/- to expand/collapse</div>
+            <div>• Ctrl/Cmd + +/- to zoom</div>
+            <div>• Ctrl/Cmd + M for mini-map</div>
+            <div className="mt-1">• * next to name: pending approval</div>
+            {isFiltered && (
+              <div className="mt-1 pt-1 border-t border-border">
+                <div>• Bright: matches filter</div>
+                <div>• Dimmed: path to matches</div>
+                <div>• Faded: no matches</div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-
-      </div>{/* end contact list + instructions column */}
 
       {/* Drop Confirmation Card */}
       {dropConfirm.isVisible && dropConfirm.contact && (
@@ -1680,8 +1670,16 @@ export function VisualOrgChart({
         />
       )}
 
-      {/* Mini Map */}
-      <MiniMap
+      {/* Right-side column: Contact List Panel (top) + Mini Map (bottom) */}
+      <div className="absolute bottom-4 right-4 z-30 flex flex-col gap-2 items-end">
+        {domain && showContactPanel && (
+          <ContactListPanel
+            domain={domain}
+            existingPersonEmails={existingPersonEmails}
+            existingPersonExternalIds={existingPersonExternalIds}
+          />
+        )}
+        <MiniMap
         containerWidth={containerDimensions.width}
         containerHeight={containerDimensions.height}
         contentBounds={contentBounds}
@@ -1698,6 +1696,7 @@ export function VisualOrgChart({
         matchingNodeIds={matchingNodeIds}
         isFiltered={isFiltered}
       />
+      </div>{/* end right-side column */}
 
       {/* Chart Container */}
       <div

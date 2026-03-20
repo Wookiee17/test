@@ -28,15 +28,21 @@ function getAvatarColor(name: string): string {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-function ContactRow({ contact, onClick }: { contact: ContactResponse; onClick?: () => void }) {
+function ContactRow({
+  contact,
+  onClick,
+}: {
+  contact: ContactResponse;
+  onClick?: () => void;
+}) {
   const initial = contact.name?.charAt(0)?.toUpperCase() || '?';
   const avatarColor = getAvatarColor(contact.name || '');
 
   return (
     <div
       className={cn(
-        "flex items-center gap-3 px-4 py-3 border-b border-teams-border last:border-b-0 transition-colors",
-        onClick ? "cursor-pointer hover:bg-muted/50" : "hover:bg-muted/30"
+        'flex items-center gap-3 px-4 py-3 border-b border-teams-border last:border-b-0 transition-colors',
+        onClick ? 'cursor-pointer hover:bg-muted/50' : 'hover:bg-muted/30'
       )}
       onClick={onClick}
     >
@@ -88,13 +94,17 @@ function ContactRow({ contact, onClick }: { contact: ContactResponse; onClick?: 
 }
 
 export function CompanyContactsCard({ domain, onContactClick }: CompanyContactsCardProps) {
-  // No-domain guard (FR-008)
   if (!domain) return null;
-
   return <CompanyContactsCardInner domain={domain} onContactClick={onContactClick} />;
 }
 
-function CompanyContactsCardInner({ domain, onContactClick }: { domain: string; onContactClick?: (contact: ContactResponse) => void }) {
+function CompanyContactsCardInner({
+  domain,
+  onContactClick,
+}: {
+  domain: string;
+  onContactClick?: (contact: ContactResponse) => void;
+}) {
   const { contacts, isLoading, error, refetch } = useCompanyContacts(domain);
 
   return (
@@ -112,7 +122,7 @@ function CompanyContactsCardInner({ domain, onContactClick }: { domain: string; 
         </div>
       </div>
 
-      {/* Loading skeleton (FR-005) */}
+      {/* Loading skeleton */}
       {isLoading && (
         <div className="px-4 py-3 space-y-3">
           {[1, 2, 3, 4].map((i) => (
@@ -128,7 +138,7 @@ function CompanyContactsCardInner({ domain, onContactClick }: { domain: string; 
         </div>
       )}
 
-      {/* Error state (FR-007) */}
+      {/* Error state */}
       {!isLoading && error && (
         <div className="px-4 py-4 flex items-center gap-3">
           <p className="text-sm text-destructive flex-1">{error}</p>
@@ -142,7 +152,7 @@ function CompanyContactsCardInner({ domain, onContactClick }: { domain: string; 
         </div>
       )}
 
-      {/* Empty state (FR-006) */}
+      {/* Empty state */}
       {!isLoading && !error && contacts.length === 0 && (
         <div className="px-4 py-8 text-center">
           <Users className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
@@ -150,7 +160,7 @@ function CompanyContactsCardInner({ domain, onContactClick }: { domain: string; 
         </div>
       )}
 
-      {/* Contact list (FR-003, FR-004, FR-009) */}
+      {/* Contact list */}
       {!isLoading && !error && contacts.length > 0 && (
         <div className="max-h-72 overflow-y-auto">
           {contacts.map((contact, idx) => (

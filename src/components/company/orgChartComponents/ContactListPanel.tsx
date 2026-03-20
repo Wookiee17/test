@@ -89,7 +89,7 @@ export function ContactListPanel({
   return (
     <div
       className={cn(
-        'bg-card border border-border rounded-lg shadow-sm w-60 select-none',
+        'bg-card border border-border rounded-lg shadow-sm w-[314px] select-none',
         className
       )}
     >

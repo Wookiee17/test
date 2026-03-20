@@ -1453,12 +1453,13 @@ export default function CompanyTabularView({
     );
   };
 
-  const getPersonnelCards = () => {
+  const getPersonnelCards = (skipOrgChanges = false) => {
     const cards = [
       companyCards &&
       companyCards.some(
         (card) => card.name === "Key Persona Identification"
       ) && <KeyPersonaIdentificationCard key="key-persona" />,
+      !skipOrgChanges &&
       companyCards &&
       companyCards.some(
         (card) => card.name === "Recent Organizational Changes"
@@ -1770,7 +1771,7 @@ export default function CompanyTabularView({
     return [
       ...getCorporateIntelligenceCards(),
       ...getFinancialIntelligenceCards(),
-      ...getPersonnelCards(),
+      ...getPersonnelCards(true),
       ...getSocialCards(),
       ...getIndustryLandscapeCards(),
       ...getSalesIntelligenceCards(),
