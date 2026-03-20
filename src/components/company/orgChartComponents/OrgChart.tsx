@@ -30,6 +30,9 @@ import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils"
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
 import { trackEvent, trackEventForTimeSpent } from '@/utils/tracking';
 import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useCompanyContacts } from './hooks/useCompanyContacts';
+import { Search } from 'lucide-react';
 import { GROUP_FILTERS, matchesGroupFilter } from './utils/groupUtils';
 
 // Define interface for contact data returned from API
@@ -95,6 +98,15 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const [isG010Empty, setIsG010Empty] = useState<boolean>(false);
   const filterRowRef = useRef<HTMLDivElement>(null);
   const searchSummaryRef = useRef<HTMLDivElement>(null);
+
+  // Floating contacts card
+  const [floatingCardOpen, setFloatingCardOpen] = useState(false);
+  const [floatingSearch, setFloatingSearch] = useState('');
+  const floatingSearchRef = useRef<HTMLInputElement>(null);
+  const [floatingRole, setFloatingRole] = useState('');
+  const [floatingRoleFilterOpen, setFloatingRoleFilterOpen] = useState(false);
+  const [floatingRoleSearch, setFloatingRoleSearch] = useState('');
+  const { contacts: floatingContacts, isLoading: floatingLoading } = useCompanyContacts(domain);
 
   useEffect(() => {
     if (initialOrgView) return;
@@ -292,6 +304,50 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     assignments,
     setData: setHookData
   } = useOrgChart(orgData, orgView);
+
+  // Floating contacts card — derived state (needs allPeople)
+  const floatingUniqueRoles = useMemo(() => {
+    const roles = floatingContacts
+      .map((c) => c.designation?.trim())
+      .filter((d): d is string => !!d);
+    return [...new Set(roles)].sort();
+  }, [floatingContacts]);
+  const floatingFilteredContacts = useMemo(() => {
+    let list = floatingContacts;
+    if (floatingRole) {
+      list = list.filter((c) => c.designation?.trim() === floatingRole);
+    }
+    if (floatingSearch.trim()) {
+      const q = floatingSearch.toLowerCase();
+      list = list.filter(
+        (c) => c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [floatingContacts, floatingRole, floatingSearch]);
+  const existingEmails = useMemo(
+    () => new Set(allPeople.map((p) => p.email?.toLowerCase()).filter((e): e is string => !!e)),
+    [allPeople]
+  );
+  const existingExternalIds = useMemo(
+    () => new Set(allPeople.map((p) => p.externalId).filter((id): id is string => !!id)),
+    [allPeople]
+  );
+  const existingNames = useMemo(
+    () => new Set(allPeople.map((p) => p.fullName?.toLowerCase()).filter((n): n is string => !!n)),
+    [allPeople]
+  );
+  const existingLinkedins = useMemo(
+    () => new Set(allPeople.map((p) => p.linkedInUrl?.toLowerCase()).filter((l): l is string => !!l)),
+    [allPeople]
+  );
+  const isContactInChart = useCallback((contact: ContactResponse) => {
+    const emailMatch = contact.email && existingEmails.has(contact.email.toLowerCase());
+    const idMatch = contact.contactId && existingExternalIds.has(contact.contactId);
+    const nameMatch = contact.name && existingNames.has(contact.name.toLowerCase());
+    const linkedinMatch = contact.linkedin && existingLinkedins.has(contact.linkedin.toLowerCase());
+    return !!(emailMatch || idMatch || nameMatch || linkedinMatch);
+  }, [existingEmails, existingExternalIds, existingNames, existingLinkedins]);
 
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
@@ -951,6 +1007,86 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     // No search: rely solely on filters to determine matching for dimming
     return inFilters;
   }, [filteredByFilters, filteredPeople, searchTerm, showMatchedOnly]);
+
+  // Refresh org chart data after a contact is added via drag-and-drop
+  const handleDropRefresh = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const clientEnv = typeof window !== 'undefined'
+        ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.')
+          ? 'saleslife-dev'
+          : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
+        : 'saleslife';
+      const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      const response = await fetch(
+        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+        {
+          headers: {
+            accept: 'application/json',
+            authToken: localStorage.getItem('authToken') || ''
+          }
+        }
+      );
+      if (response.ok) {
+        const data = await response.json();
+        if (data.data?.data && Array.isArray(data.data.data)) {
+          interface DropRefreshItem {
+            id?: string; positionId?: number; fullName?: string; title?: string;
+            email?: string; linkedInUrl?: string; managerId?: string; externalId?: string;
+            isApproved?: boolean; isInserted?: boolean; nodeType?: string; isAlumni?: boolean;
+            addedDate?: string; alumniDate?: string; role?: string; persona?: string;
+            placeList?: { id?: string; city?: string; state?: string; country?: string }[] | null;
+          }
+          const newOrgData = data.data.data.map((item: DropRefreshItem) => ({
+            id: item.id || '',
+            positionId: item.positionId || 0,
+            fullName: item.fullName || 'Unknown',
+            title: item.title || '',
+            email: item.email || '',
+            linkedInUrl: item.linkedInUrl || '',
+            managerId: item.managerId || '',
+            externalId: item.externalId || '',
+            isApproved: Boolean(item.isApproved),
+            isInserted: Boolean(item.isInserted),
+            nodeType: item.nodeType || 'position',
+            isAlumni: Boolean(item.isAlumni),
+            addedDate: item.addedDate || '',
+            children: [],
+            level: 0,
+            alumniDate: item.alumniDate || '',
+            placeList: Array.isArray(item.placeList) ? item.placeList : null
+          }));
+
+          // Sync role/persona assignments from API
+          try {
+            (data.data.data as DropRefreshItem[]).forEach((item) => {
+              if (item?.id) {
+                if (typeof item.role === 'string' && item.role.trim().length > 0) {
+                  assignRole(item.id, item.role as BuyerRole);
+                }
+                if (typeof item.persona === 'string' && item.persona.trim().length > 0) {
+                  identifyPersona(item.id, item.persona as PersonaType);
+                }
+              }
+            });
+          } catch (e) {
+            console.warn('Failed to sync assignments on drop refresh:', e);
+          }
+
+          setOrgData(newOrgData);
+          setHookData(newOrgData);
+          setForceRefreshCounter(prev => prev + 1);
+          setTimeout(() => {
+            setRefreshKey(prev => prev + 1);
+          }, 0);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to refresh org chart after drop:', e);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [domain, assignRole, identifyPersona, setHookData]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     // Find the most current version of this person from orgData to ensure we have latest status
@@ -1659,8 +1795,163 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
             </>
           )}
         </div>
-        {/* Add Person Button - Always enabled, outside disabled wrapper */}
+        {/* Contacts + Add Person Buttons */}
         <div className="flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start mr-10">
+          {orgView === 'my' && (
+          <Popover open={floatingCardOpen} onOpenChange={(o) => { setFloatingCardOpen(o); if (!o) { setFloatingSearch(''); setFloatingRole(''); } }}>
+            <PopoverTrigger asChild>
+              <Button
+                className="rounded-md bg-teams-icon-hover text-white teams-transition flex items-center gap-2"
+                title="Contacts"
+              >
+                <Users className="w-4 h-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" side="bottom" className="w-[314px] p-0">
+              {/* Header */}
+              <div className="flex items-center justify-between px-3 py-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                  <Users className="w-3.5 h-3.5" />
+                  <span>
+                    Contacts{!floatingLoading && floatingFilteredContacts.length > 0 ? ` (${floatingFilteredContacts.length})` : ''}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  {/* Role filter */}
+                  {!floatingLoading && floatingUniqueRoles.length > 0 && (
+                    <Popover open={floatingRoleFilterOpen} onOpenChange={(o) => { setFloatingRoleFilterOpen(o); if (!o) setFloatingRoleSearch(''); }}>
+                      <PopoverTrigger asChild>
+                        <button
+                          className="relative p-0.5 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
+                          title="Filter by role"
+                        >
+                          <Filter className="w-3.5 h-3.5" />
+                          {floatingRole && (
+                            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-blue-500" />
+                          )}
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="w-48 p-1">
+                        <div className="flex items-center gap-1 border border-border rounded px-2 py-1 mb-1 bg-background">
+                          <Search className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                          <input
+                            value={floatingRoleSearch}
+                            onChange={(e) => setFloatingRoleSearch(e.target.value)}
+                            placeholder="Search roles..."
+                            className="flex-1 text-xs bg-transparent outline-none text-foreground placeholder:text-muted-foreground min-w-0"
+                          />
+                          {floatingRoleSearch && (
+                            <button onClick={() => setFloatingRoleSearch('')} className="text-muted-foreground hover:text-foreground flex-shrink-0">
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="max-h-36 overflow-y-auto">
+                          {(['', ...floatingUniqueRoles] as string[])
+                            .filter((role) => !role || role.toLowerCase().includes(floatingRoleSearch.toLowerCase()))
+                            .map((role) => (
+                              <button
+                                key={role || '__all__'}
+                                onClick={() => { setFloatingRole(role); setFloatingRoleFilterOpen(false); setFloatingRoleSearch(''); }}
+                                className="w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded hover:bg-muted transition-colors text-left"
+                              >
+                                <span className="w-3 flex-shrink-0">{floatingRole === role ? '✓' : ''}</span>
+                                <span className={`truncate ${!role ? 'text-muted-foreground' : ''}`}>
+                                  {role || 'All roles'}
+                                </span>
+                              </button>
+                            ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                </div>
+              </div>
+              {/* Search input */}
+              <div className="px-2 pb-1">
+                <div className="flex items-center gap-1 border border-border rounded px-2 py-1 bg-background">
+                  <Search className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                  <input
+                    ref={floatingSearchRef}
+                    value={floatingSearch}
+                    onChange={(e) => setFloatingSearch(e.target.value)}
+                    placeholder="Search contacts..."
+                    className="flex-1 text-xs bg-transparent outline-none text-foreground placeholder:text-muted-foreground min-w-0"
+                    autoFocus
+                  />
+                  {floatingSearch && (
+                    <button
+                      onClick={() => { setFloatingSearch(''); floatingSearchRef.current?.focus(); }}
+                      className="text-muted-foreground hover:text-foreground flex-shrink-0"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {/* Contact list */}
+              {floatingLoading && (
+                <div className="px-3 py-2 space-y-2">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="animate-pulse space-y-1">
+                      <div className="h-3 bg-muted rounded w-3/4" />
+                      <div className="h-2.5 bg-muted rounded w-1/2" />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!floatingLoading && floatingFilteredContacts.length === 0 && (
+                <div className="px-3 py-3 text-center">
+                  <p className="text-xs text-muted-foreground">
+                    {floatingContacts.length > 0 ? 'No contacts match' : 'No contacts found'}
+                  </p>
+                </div>
+              )}
+              {!floatingLoading && floatingFilteredContacts.length > 0 && (
+                <div className="max-h-48 overflow-y-auto border-t border-border">
+                  {floatingFilteredContacts.map((contact, idx) => {
+                    const alreadyInChart = isContactInChart(contact);
+                    return (
+                      <div
+                        key={contact.contactId || contact.email || idx}
+                        draggable={!alreadyInChart}
+                        onDragStart={(e) => {
+                          if (alreadyInChart) { e.preventDefault(); return; }
+                          e.dataTransfer.setData('application/json', JSON.stringify(contact));
+                          e.dataTransfer.effectAllowed = 'copy';
+                          (e.currentTarget as HTMLElement).style.opacity = '0.5';
+                        }}
+                        onDragEnd={(e) => {
+                          (e.currentTarget as HTMLElement).style.opacity = '1';
+                        }}
+                        className={alreadyInChart
+                          ? 'px-3 py-2 border-b border-border last:border-b-0 opacity-50 cursor-default'
+                          : 'px-3 py-2 border-b border-border last:border-b-0 cursor-grab hover:bg-muted/50 active:cursor-grabbing transition-colors'
+                        }
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-foreground truncate">
+                              {contact.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {contact.email}
+                            </p>
+                          </div>
+                          {alreadyInChart && (
+                            <span className="shrink-0 text-[10px] bg-muted text-muted-foreground rounded px-1 py-0.5 mt-0.5">
+                              In chart
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+          )}
           <ActionButtons onAddPerson={() => setShowAddPersonModal(true)} />
         </div>
       </div>
@@ -1787,6 +2078,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 domain={domain}
                 addPerson={addPerson}
                 showContactPanel={orgView === 'my'}
+                onPersonAddedFromDrop={handleDropRefresh}
               />
             </div>
           </div>

@@ -77,6 +77,7 @@ import ContactCardSkeleton, {
 
 // Import loading management
 import { useCardLoading } from "./hooks/useCardLoading";
+import { useCompanyContacts } from "../company/orgChartComponents/hooks/useCompanyContacts";
 import { DynamicSkeleton } from "./skeletons/DynamicSkeleton";
 import { CardErrorFallback } from "./cards/CardErrorFallback";
 import { CardConfig, GlobalStatus } from "@/types/loading";
@@ -323,6 +324,20 @@ export default function ContactTabularView({
     const currentWork = (contactData?.data?.current_work as unknown as CurrentWorkWithCompany | null) || null;
     return companyDomain || currentWork?.domain || currentWork?.company?.domain || "";
   }, [companyDomain, contactData?.data?.current_work]);
+
+  // Prospecting intelligence — company contacts from B2E74F1A
+  const prospectingDomain = extractCompanyDomain();
+  const { contacts: prospectingContacts, isLoading: prospectingLoading, error: prospectingError, refetch: prospectingRefetch } = useCompanyContacts(prospectingDomain);
+  const [prospectingSearchVisible, setProspectingSearchVisible] = useState(false);
+  const [prospectingSearch, setProspectingSearch] = useState('');
+  const prospectingSearchInputRef = useRef<HTMLInputElement>(null);
+  const filteredProspectingContacts = useMemo(() => {
+    if (!prospectingSearch.trim()) return prospectingContacts;
+    const q = prospectingSearch.toLowerCase();
+    return prospectingContacts.filter(
+      (c) => c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.designation?.toLowerCase().includes(q)
+    );
+  }, [prospectingContacts, prospectingSearch]);
 
   // Use a ref to store the last successfully used contact ID and domain to prevent multiple calls
   // for the same contact before data is fully loaded
@@ -1848,135 +1863,140 @@ export default function ContactTabularView({
     ].filter(Boolean);
   };
 
-  // Get outreach-related cards (DMs, emails, past meetings, email personalization)
+  // Get prospecting intelligence cards — company contacts from B2E74F1A
   const getOutreachCards = () => {
-    if (!contactData?.data && !selectedContactId) return [];
-
-    const outreachCards = [] as JSX.Element[];
-
-    // Interaction History card - gated by config + data availability
-    if (selectedContactId || contactData?.data?.id) {
-      // Use selectedContactId for all lookups and construction
-      const contactId = selectedContactId || contactData?.data?.id || '';
-      const contactFromList = contacts.find(c => c.id === contactId);
-
-      console.log('ContactTabularView - Contact lookup:', {
-        selectedContactId,
-        contactDataId: contactData?.data?.id,
-        contactId,
-        contactsArrayLength: contacts.length,
-        contactFromListFound: !!contactFromList,
-        contactFromListLastActivityTime: contactFromList?.lastActivityTime,
-        indexedDBContact: indexedDBContact,
-        indexedDBContactLastActivityTime: indexedDBContact?.lastActivityTime,
-        contactsSample: contacts.slice(0, 2).map(c => ({
-          id: c.id,
-          displayName: c.displayName,
-          hasLastActivityTime: !!c.lastActivityTime,
-          lastActivityTimeKeys: c.lastActivityTime ? Object.keys(c.lastActivityTime) : null
-        }))
-      });
-
-      const contactToUse = {
-        id: contactId,
-        firstName: contactData?.data?.first_name || '',
-        lastName: contactData?.data?.last_name || '',
-        displayName: `${contactData?.data?.first_name || ''} ${contactData?.data?.last_name || ''}`.trim(),
-        email: contactData?.data?.email || '',
-        linkedin: contactData?.data?.linkedin_url || '',
-        lastActivityTime: contactFromList?.lastActivityTime || indexedDBContact?.lastActivityTime || (contactData?.data as any)?.lastActivityTime,
-        isActive: true,
-        userId: '',
-        orgId: '',
-        createdDate: '',
-        modifiedDate: '',
-        designation: contactData?.data?.current_work?.title || ''
-      } as Contact;
-
-      // Debug logging to check data
-      console.log('InteractionHistoryCard Debug:', {
-        contactId: contactToUse.id,
-        lastActivityTime: contactToUse.lastActivityTime,
-        contactFromList: contactFromList?.lastActivityTime,
-        indexedDBContact: indexedDBContact?.lastActivityTime,
-        apiData: (contactData?.data as any)?.lastActivityTime
-      });
-
-      const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
-
-      if (interactionHistoryEnabled) {
-        outreachCards.push(
-          <InteractionHistoryCard
-            key="interaction-history"
-            contactId={contactId}
-            outreachCooldown={outreachCooldown}
-          />
-        );
-      } else {
-        console.log('Skipping InteractionHistoryCard', {
-          interactionHistoryEnabled,
-          lastActivityTime: contactToUse.lastActivityTime,
-        });
-      }
+    // Loading state
+    if (prospectingLoading) {
+      return [(
+        <div key="prospecting-loading" className="bg-card border border-border rounded-lg shadow-sm p-4">
+          <h3 className="text-sm font-semibold text-foreground mb-3">Contacts</h3>
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="animate-pulse flex items-center gap-3">
+                <div className="w-8 h-8 bg-muted rounded-full flex-shrink-0" />
+                <div className="flex-1 space-y-1">
+                  <div className="h-3 bg-muted rounded w-1/3" />
+                  <div className="h-2.5 bg-muted rounded w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )];
     }
 
-    // DMs card - only show when LinkedIn URL is available
-    if (
-      contactCards.some((card) => card.name === "DMs") &&
-      (selectedContactId || contactData?.data?.id) &&
-      (contactData?.data?.linkedin_url || linkedinFromList)
-    ) {
-      const dmsCardId = 'dms';
-      const dmsLoadingState = cardStates[dmsCardId];
-      const hasData = cardDataAvailability[dmsCardId];
-
-      // Start loading if not already started
-      if (!dmsLoadingState) {
-        const dmsConfig = cardConfigs.find(config => config.id === dmsCardId);
-        if (dmsConfig) {
-          startCardLoading(dmsCardId, dmsConfig);
-        }
-      }
-
-      // Debug logging
-      console.log('DMs Card Debug:', {
-        cardId: dmsCardId,
-        loadingState: dmsLoadingState,
-        hasData,
-        apisHaveFailed,
-        loadingTime: dmsLoadingState ? Date.now() - dmsLoadingState.startTime : 0
-      });
-
-      // Always show DMs card when LinkedIn URL is available
-      console.log('Showing DMs card - hasData:', hasData);
-      outreachCards.push(
-        <ContactDMsCard
-          key="contact-dms"
-          contactId={selectedContactId || contactData?.data?.id || ""}
-          linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-          loadingState={dmsLoadingState}
-          apisHaveFailed={apisHaveFailed}
-          onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
-          onLoadingError={(error) => failCardLoading(dmsCardId, error)}
-        />
-      );
+    // Error state
+    if (prospectingError) {
+      return [(
+        <div key="prospecting-error" className="bg-card border border-border rounded-lg shadow-sm p-4">
+          <h3 className="text-sm font-semibold text-foreground mb-2">Contacts</h3>
+          <p className="text-xs text-destructive mb-2">{prospectingError}</p>
+          <button
+            onClick={prospectingRefetch}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors underline"
+          >
+            Retry
+          </button>
+        </div>
+      )];
     }
 
-    // Dynamic Email card
-    if (contactData?.data?.id) {
-      outreachCards.push(
-        <DynamicEmailCard
-          key="dynamic-email"
-          personId={contactData?.data?.id}
-          contactName={contactData?.data?.display_name}
-        />
-      );
+    // No domain
+    if (!prospectingDomain) return [];
+
+    // Empty state
+    if (prospectingContacts.length === 0) {
+      return [(
+        <div key="prospecting-empty" className="bg-card border border-border rounded-lg shadow-sm p-4">
+          <h3 className="text-sm font-semibold text-foreground mb-2">Contacts</h3>
+          <p className="text-xs text-muted-foreground">No contacts found for this company.</p>
+        </div>
+      )];
     }
 
-    // Email, email personalization, and past meetings cards
-    outreachCards.push(...getEmailCards());
-
-    return outreachCards;
+    // Contacts list
+    return [(
+      <div key="prospecting-contacts" className="bg-card border border-border rounded-lg shadow-sm">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">
+            Contacts ({filteredProspectingContacts.length})
+          </h3>
+          <button
+            onClick={() => {
+              setProspectingSearchVisible((v) => !v);
+              if (prospectingSearchVisible) setProspectingSearch('');
+              else setTimeout(() => prospectingSearchInputRef.current?.focus(), 50);
+            }}
+            className={cn(
+              'p-1.5 rounded hover:bg-muted transition-colors',
+              prospectingSearchVisible ? 'text-foreground bg-muted' : 'text-foreground/70 hover:text-foreground'
+            )}
+            title="Search contacts"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+        </div>
+        {prospectingSearchVisible && (
+          <div className="px-3 py-2 border-b border-border">
+            <div className="flex items-center gap-1 border border-border rounded px-2 py-1 bg-background">
+              <Search className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+              <input
+                ref={prospectingSearchInputRef}
+                value={prospectingSearch}
+                onChange={(e) => setProspectingSearch(e.target.value)}
+                placeholder="Search contacts..."
+                className="flex-1 text-xs bg-transparent outline-none text-foreground placeholder:text-muted-foreground min-w-0"
+              />
+              {prospectingSearch && (
+                <button
+                  onClick={() => { setProspectingSearch(''); prospectingSearchInputRef.current?.focus(); }}
+                  className="text-muted-foreground hover:text-foreground flex-shrink-0"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {filteredProspectingContacts.length === 0 ? (
+          <div className="px-4 py-3 text-center">
+            <p className="text-xs text-muted-foreground">No contacts match</p>
+          </div>
+        ) : (
+          <div className="max-h-[400px] overflow-y-auto">
+            {filteredProspectingContacts.map((contact, idx) => (
+              <div
+                key={contact.contactId || contact.email || idx}
+                className="px-4 py-3 border-b border-border last:border-b-0 hover:bg-muted/50 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground truncate">{contact.name}</p>
+                    {contact.designation && (
+                      <p className="text-xs text-muted-foreground truncate">{contact.designation}</p>
+                    )}
+                    {contact.email && (
+                      <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
+                    )}
+                  </div>
+                  {contact.linkedin && (
+                    <a
+                      href={contact.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="shrink-0 text-xs text-blue-500 hover:text-blue-400 transition-colors"
+                      title="View LinkedIn profile"
+                    >
+                      LinkedIn
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    )];
   };
 
   // Get all cards (used for previous layouts; now only used for fallback views)
@@ -2648,33 +2668,6 @@ export default function ContactTabularView({
                   </div>
                 )}
 
-              {/* DMs card - only show when LinkedIn URL is available */}
-              {activeTab === "prospecting intelligence" &&
-                contactCards.some((card) => card.name === "DMs") &&
-                selectedContactId &&
-                (defaultContactData.linkedin_url || linkedinFromList) && (
-                  <div className="mb-4">
-                    <ContactDMsCard
-                      contactId={selectedContactId}
-                      linkedinUrl={defaultContactData.linkedin_url || linkedinFromList}
-                      apisHaveFailed={apisHaveFailed}
-                      onLoadingComplete={(data) => handleCardDataComplete('dms', data)}
-                      onLoadingError={(error) => failCardLoading('dms', error)}
-                    />
-                  </div>
-                )}
-
-              {activeTab === "prospecting intelligence" &&
-                contactCards.some(
-                  (card) => card.name === "Email Personalization"
-                ) &&
-                personalityInsightsData?.data &&
-                !apisHaveFailed && (
-                  <EmailPersonalizationCard
-                    key="email-personalization"
-                    contactId={contactData?.data?.id}
-                  />
-                )}
             </Masonry>
           </div>
         </div>

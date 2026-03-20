@@ -62,6 +62,7 @@ interface VisualOrgChartProps {
   domain?: string;
   addPerson?: (personData: NewPersonData, domain: string) => Promise<OrgChartPosition>;
   showContactPanel?: boolean;
+  onPersonAddedFromDrop?: () => void;
 }
 
 interface NodePosition {
@@ -722,6 +723,7 @@ export function VisualOrgChart({
   domain = '',
   addPerson,
   showContactPanel = false,
+  onPersonAddedFromDrop,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -1661,6 +1663,7 @@ export function VisualOrgChart({
               }
               setDropConfirm({ isVisible: false, contact: null, targetNode: null, dropX: 0, dropY: 0 });
               toast({ title: 'Added to org chart', description: `${dropConfirm.contact.name} has been added successfully.` });
+              onPersonAddedFromDrop?.();
             } catch {
               toast({ title: 'Failed to add', description: 'Could not add this person to the org chart. Please try again.', variant: 'destructive' });
             } finally {
@@ -1670,15 +1673,8 @@ export function VisualOrgChart({
         />
       )}
 
-      {/* Right-side column: Contact List Panel (top) + Mini Map (bottom) */}
+      {/* Right-side column: Mini Map */}
       <div className="absolute bottom-4 right-4 z-30 flex flex-col gap-2 items-end">
-        {domain && showContactPanel && (
-          <ContactListPanel
-            domain={domain}
-            existingPersonEmails={existingPersonEmails}
-            existingPersonExternalIds={existingPersonExternalIds}
-          />
-        )}
         <MiniMap
         containerWidth={containerDimensions.width}
         containerHeight={containerDimensions.height}
