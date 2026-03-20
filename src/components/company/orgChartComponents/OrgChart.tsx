@@ -1931,6 +1931,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                       positionId: item.positionId || 0,
                       fullName: item.fullName || 'Unknown',
                       title: item.title || '',
+                      email: item.email || '',
                       linkedInUrl: item.linkedInUrl || '',
                       managerId: item.managerId || '',
                       externalId: item.externalId || '',
@@ -2091,6 +2092,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 id: personId,
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
+                email: personData.email || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || ''
@@ -2161,6 +2163,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 id: personId,
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
+                email: personData.email || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || ''
