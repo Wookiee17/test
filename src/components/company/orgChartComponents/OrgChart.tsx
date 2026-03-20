@@ -289,13 +289,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     getPersonPersona,
     assignments,
     setData: setHookData
-  } = useOrgChart(orgData, orgView);
-
-  // Update hook's internal data whenever orgData changes
-  useEffect(() => {
-    // This will ensure the hook's internal state is updated when orgData changes
-    setHookData(orgData);
-  }, [orgData, setHookData, forceRefreshCounter]);
+  } = useOrgChart(orgData, orgView, domain);
 
   // Filter and search logic - memoized to prevent unnecessary recalculations
   // Apply filters first, then search and sort (following the pattern in the working implementation)
@@ -1104,6 +1098,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   // Add to My Org Chart
   const handleAddToMyOrgChart = useCallback(async (p: OrgChartPosition) => {
     if (!p) return;
+    if (!p.title) console.warn('Adding to My Org Chart with empty title:', p.id, p.fullName);
     try {
       const resolvedManagerId = orgData.find(x => x.id === p.id)?.managerId ?? p.managerId ?? '';
       const clientEnv = typeof window !== 'undefined' ?
@@ -1113,6 +1108,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       const payload = {
         domain: cleanedDomain,
         fullName: p.fullName || '',
+        email: p.email || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: resolvedManagerId,
         title: p.title || '',
@@ -1647,20 +1643,21 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 </SelectContent>
               </Select>
 
-              {/* Clear All Filters Button - Always visible when More filters are expanded */}
-              <Button
-                variant="outline"
-                onClick={clearAllFilters}
-                disabled={!hasAnyActiveFilter}
-                className="order-10 h-9 text-sm whitespace-nowrap text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30 disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Clear all filters"
-              >
-                <X className="w-4 h-4 mr-1" />
-                <span className="hidden sm:inline">Clear All</span>
-                <span className="sm:hidden">Clear</span>
-              </Button>
 
             </>
+          )}
+
+          {/* Clear All Filters Button - Shown whenever any filter is active */}
+          {hasAnyActiveFilter && (
+            <Button
+              onClick={clearAllFilters}
+              className="order-10 h-9 text-sm whitespace-nowrap text-white hover:opacity-90"
+              style={{ backgroundColor: '#444791' }}
+              title="Clear all filters"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Clear All
+            </Button>
           )}
         </div>
         {/* Add Person Button - Always enabled, outside disabled wrapper */}
@@ -1876,6 +1873,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               const payload = {
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
+                email: personData.email || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || '',
@@ -1933,6 +1931,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                       positionId: item.positionId || 0,
                       fullName: item.fullName || 'Unknown',
                       title: item.title || '',
+                      email: item.email || '',
                       linkedInUrl: item.linkedInUrl || '',
                       managerId: item.managerId || '',
                       externalId: item.externalId || '',
@@ -2093,6 +2092,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 id: personId,
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
+                email: personData.email || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || ''
@@ -2163,6 +2163,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 id: personId,
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
+                email: personData.email || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || ''
@@ -2266,7 +2267,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         onAssignRole={() => setShowRoleModal(true)}
         onIdentifyPersona={() => setShowPersonaModal(true)}
         onManageAlumni={() => setShowAlumniModal(true)}
-        onEdit={() => { setEditPerson(selectedPerson); setShowAddPersonModal(true); }}
+        onEdit={(selectedPerson && topConnections.some(tc => tc.id === selectedPerson.id)) ? undefined : () => { setEditPerson(selectedPerson); setShowAddPersonModal(true); }}
         onNavigateToContact={handleCreateContact}
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Masonry from "react-masonry-css";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
@@ -269,12 +269,40 @@ const DealView = ({
   const [selectedActivity, setSelectedActivity] = useState<DealActivityHook | null>(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
   const [visibleEventsCount, setVisibleEventsCount] = useState<number>(3);
+  const eventsLoaderRef = useRef<HTMLDivElement>(null);
+  const eventsContainerRef = useRef<HTMLDivElement>(null);
   const [showAllPeople, setShowAllPeople] = useState(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
 
+  // Reset visible events count when deal events change (new deal loaded)
+  useEffect(() => {
+    setVisibleEventsCount(3);
+  }, [dealId]);
 
+  // IntersectionObserver for events infinite scroll
+  useEffect(() => {
+    const loader = eventsLoaderRef.current;
+    const container = eventsContainerRef.current;
+    if (!loader || !container) return;
 
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry.isIntersecting) {
+          setVisibleEventsCount((prev) => {
+            const total = dealEvents.length;
+            if (prev >= total) return prev;
+            return Math.min(prev + 3, total);
+          });
+        }
+      },
+      { root: container, threshold: 0.1 }
+    );
+
+    observer.observe(loader);
+    return () => observer.disconnect();
+  }, [dealEvents.length]);
 
   // Load cards from localStorage when component mounts
   useEffect(() => {
@@ -728,16 +756,16 @@ const DealView = ({
             <DealHealthCardComponent dealId={dealId} onDealHealthClick={onDealHealthClick} />
           )}
 
-          <Card>
+          <Card className="relative">
+            {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
+              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                {dealEventsCount}
+              </span>
+            )}
             <CardHeader className="p-2 pb-4">
               <h3 className="text-14px font-medium flex items-center">
                 <CalendarIcon className="w-4 h-4 mr-2 text-teams-accent" />
                 Events
-                {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
-                  <span className="ml-2 text-xs bg-teams-accent/20 text-teams-accent px-2 py-0.5 rounded-full">
-                    {dealEventsCount} {dealEventsCount === 1 ? "meeting" : "meetings"}
-                  </span>
-                )}
               </h3>
             </CardHeader>
             <CardContent>
@@ -763,16 +791,8 @@ const DealView = ({
                 </div>
               ) : (
                 <div
+                  ref={eventsContainerRef}
                   className="space-y-3 max-h-[400px] overflow-y-auto"
-                  onScroll={(e) => {
-                    const target = e.currentTarget;
-                    if (
-                      target.scrollTop + target.clientHeight >= target.scrollHeight - 20 &&
-                      visibleEventsCount < dealEvents.length
-                    ) {
-                      setVisibleEventsCount((prev) => Math.min(prev + 3, dealEvents.length));
-                    }
-                  }}
                 >
                   {dealEvents
                     .slice(0, visibleEventsCount)
@@ -858,11 +878,11 @@ const DealView = ({
                       );
                     })}
 
-                  {visibleEventsCount < dealEvents.length && (
-                    <div className="flex justify-center py-2">
+                  <div ref={eventsLoaderRef} className="flex justify-center py-2">
+                    {visibleEventsCount < dealEvents.length && (
                       <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>

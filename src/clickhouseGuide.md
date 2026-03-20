@@ -3,7 +3,7 @@
 Product analytics for your .NET Core backend + Next.js frontend, running alongside PostgreSQL on OVHCloud.
 
 ---
-
+ 
 ## Table of Contents
 
 1. [Architecture Overview](#1-architecture-overview)

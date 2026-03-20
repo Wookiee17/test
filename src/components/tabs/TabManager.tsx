@@ -112,7 +112,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         id: dealTabId,
         title: selectedDeal.name || `Deal ${selectedDeal.id}`,
         type: "deal",
-        data: { dealId: selectedDeal.id },
+        data: { dealId: selectedDeal.id, crmRedirectUrl: selectedDeal.crmRedirectUrl, providerId: selectedDeal.providerid },
         icon: <FileText size={16} />,
       };
 
@@ -200,7 +200,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           contactEmail: selectedContact.email,
           linkedinUrl: selectedContact.linkedin,
           crmRedirectUrl: selectedContact.crmRedirectUrl,
-          providerId: selectedContact.providerId
+          providerId: selectedContact.providerId,
+          designation: selectedContact.designation
         },
         icon: <Building2 size={16} />,
       };

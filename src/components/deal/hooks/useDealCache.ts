@@ -213,10 +213,6 @@ export function useDealCache(
         mountedRef.current
       ) {
         toastShownRef.current = true;
-        toast({
-          title: "Deal data updated",
-          description: "Latest deal information has been loaded.",
-        });
       }
     },
     []
@@ -283,6 +279,11 @@ export function useDealCache(
 
         if (cached.deal_details) {
           const d = cached.deal_details as Deal;
+          // Preserve CRM fields from initialDeal (sourced from deals list API)
+          if (initialDeal) {
+            d.crmRedirectUrl = d.crmRedirectUrl || initialDeal.crmRedirectUrl;
+            d.providerid = d.providerid || initialDeal.providerid;
+          }
           cachedDeal = d;
           setDealDetails({ data: d, loading: false, error: null });
         }
@@ -390,6 +391,8 @@ export function useDealCache(
                 ...detail,
                 companyId: detail.companyId ?? cachedDeal.companyId,
                 companyDomain: detail.companyDomain ?? cachedDeal.companyDomain,
+                crmRedirectUrl: cachedDeal.crmRedirectUrl,
+                providerid: cachedDeal.providerid,
               }
             : detail;
 

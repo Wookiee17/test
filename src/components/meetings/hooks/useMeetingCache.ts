@@ -6,7 +6,7 @@ import {
   saveMeetingSectionCache,
   MeetingCacheSectionType,
 } from "@/utils/indexedDB";
-import { toast } from "@/components/ui/use-toast";
+
 
 // ===== Types =====
 
@@ -348,10 +348,6 @@ export function useMeetingCache(
         mountedRef.current
       ) {
         toastShownRef.current = true;
-        toast({
-          title: "Meeting data updated",
-          description: "Latest meeting information has been loaded.",
-        });
       }
     },
     []
