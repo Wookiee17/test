@@ -1147,8 +1147,16 @@ export default function ContactTabularView({
       // Get LinkedIn URL
       const linkedInUrl = linkedinFromList || contactData.data.linkedin_url || "";
 
-      // Get title - prefer designation, fallback to current_work position/role/title
-      const title = designation || (currentWork as any)?.position || (currentWork as any)?.role || currentWork?.title || "";
+      // Get title - prefer designation, fallback to current_work position/role/title, then contactApiData
+      const title = designation
+        || (currentWork as any)?.position
+        || (currentWork as any)?.role
+        || currentWork?.title
+        || (contactData?.data as any)?.current_work?.[0]?.title
+        || "";
+      if (!title) {
+        console.warn('Adding to My Org Chart with empty title for contact:', selectedContactId, fullName);
+      }
 
       // Build payload matching OrgChart.tsx implementation
       // Use companyId from the new API endpoint
