@@ -6,6 +6,7 @@ import { ContactResponse } from '@/components/company/orgChartComponents/OrgChar
 
 interface CompanyContactsCardProps {
   domain: string | null;
+  onContactClick?: (contact: ContactResponse) => void;
 }
 
 const AVATAR_COLORS = [
@@ -27,12 +28,18 @@ function getAvatarColor(name: string): string {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-function ContactRow({ contact }: { contact: ContactResponse }) {
+function ContactRow({ contact, onClick }: { contact: ContactResponse; onClick?: () => void }) {
   const initial = contact.name?.charAt(0)?.toUpperCase() || '?';
   const avatarColor = getAvatarColor(contact.name || '');
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3 border-b border-teams-border last:border-b-0 hover:bg-muted/30 transition-colors">
+    <div
+      className={cn(
+        "flex items-center gap-3 px-4 py-3 border-b border-teams-border last:border-b-0 transition-colors",
+        onClick ? "cursor-pointer hover:bg-muted/50" : "hover:bg-muted/30"
+      )}
+      onClick={onClick}
+    >
       {/* Avatar */}
       <div
         className={cn(
@@ -80,14 +87,14 @@ function ContactRow({ contact }: { contact: ContactResponse }) {
   );
 }
 
-export function CompanyContactsCard({ domain }: CompanyContactsCardProps) {
+export function CompanyContactsCard({ domain, onContactClick }: CompanyContactsCardProps) {
   // No-domain guard (FR-008)
   if (!domain) return null;
 
-  return <CompanyContactsCardInner domain={domain} />;
+  return <CompanyContactsCardInner domain={domain} onContactClick={onContactClick} />;
 }
 
-function CompanyContactsCardInner({ domain }: { domain: string }) {
+function CompanyContactsCardInner({ domain, onContactClick }: { domain: string; onContactClick?: (contact: ContactResponse) => void }) {
   const { contacts, isLoading, error, refetch } = useCompanyContacts(domain);
 
   return (
@@ -147,7 +154,11 @@ function CompanyContactsCardInner({ domain }: { domain: string }) {
       {!isLoading && !error && contacts.length > 0 && (
         <div className="max-h-72 overflow-y-auto">
           {contacts.map((contact, idx) => (
-            <ContactRow key={contact.contactId || contact.email || idx} contact={contact} />
+            <ContactRow
+              key={contact.contactId || contact.email || idx}
+              contact={contact}
+              onClick={onContactClick ? () => onContactClick(contact) : undefined}
+            />
           ))}
         </div>
       )}

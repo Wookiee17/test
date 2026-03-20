@@ -1795,18 +1795,27 @@ export default function CompanyTabularView({
         return getIndustryLandscapeCards();
       case "prospecting intelligence":
         return [
-          // Row with Recent Organizational Changes and People You Know cards side by side
-          <div key="prospecting-top-row" className="grid grid-cols-1 lg:grid-cols-3 gap-6 col-span-full w-full">
-            {/* Recent Organizational Changes card */}
+          // Row 1: Recent Org Changes + Contacts side by side
+          <div key="prospecting-top-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
             {companyCards &&
               companyCards.some((card) => card.name === "Recent Organizational Changes") &&
               setEData?.recent_org_changes && (
                 <RecentOrgChangesCard
                   key="changes"
                   changes={setEData.recent_org_changes}
+                  className="h-full mb-0"
                 />
               )}
-            {/* People You Know card */}
+            <CompanyContactsCard
+              key="company-contacts-card"
+              domain={selectedCompanyDomain}
+              onContactClick={(contact) =>
+                handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
+              }
+            />
+          </div>,
+          // Row 2: People You Know + Emails
+          <div key="prospecting-second-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
             {peopleYouKnowData?.contacts &&
               peopleYouKnowData.contacts.length > 0 && (
                 <CustomPeopleYouKnowCard
@@ -1822,18 +1831,13 @@ export default function CompanyTabularView({
                   onPersonClick={handlePersonClick}
                 />
               )}
-            {/* Emails card */}
             {companyCards &&
               companyCards.some((card) => card.name === "Emails") && (
                 <CompanyEmailsCard key="company-emails" domain={selectedCompanyDomain} />
               )}
           </div>,
-          // Contacts for the Company — full-width row below the 3-column grid
-          <div key="company-contacts-card" className="col-span-full w-full">
-            <CompanyContactsCard domain={selectedCompanyDomain} />
-          </div>,
           // Company Insights Tab content below
-          <div key="insights-in-prospecting" className="col-span-full w-full">
+          <div key="insights-in-prospecting" className="w-full">
             <CompanyInsightsTab
               linkedinUrl={setBData?.digital_presence?.linkedin}
             />
@@ -2075,6 +2079,24 @@ export default function CompanyTabularView({
                   {getActiveTabCards()}
                 </div>
               ) : (
+                <>
+                {activeTab === "all" && (
+                  <div className="w-full px-2 pt-2 pb-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {companyCards &&
+                        companyCards.some((card) => card.name === "Recent Organizational Changes") &&
+                        setEData?.recent_org_changes && (
+                          <RecentOrgChangesCard key="changes-all-row" changes={setEData.recent_org_changes} className="h-full mb-0" />
+                        )}
+                      <CompanyContactsCard
+                        domain={selectedCompanyDomain}
+                        onContactClick={(contact) =>
+                          handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
                 <Masonry
                   breakpointCols={
                     // Use specific breakpoints for sales intelligence tab when it only has PastMeetingsCard
@@ -2099,6 +2121,7 @@ export default function CompanyTabularView({
                 >
                   {getActiveTabCards()}
                 </Masonry>
+                </>
               )}
             </div>
           )}
