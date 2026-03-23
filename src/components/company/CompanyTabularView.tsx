@@ -1145,6 +1145,17 @@ export default function CompanyTabularView({
       ),
 
       companyCards &&
+      companyCards.some((card) => card.name === "Contacts") && (
+        <CompanyContactsCard
+          key="company-contacts-corporate"
+          domain={selectedCompanyDomain}
+          onContactClick={(contact) =>
+            handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
+          }
+        />
+      ),
+
+      companyCards &&
       companyCards.some((card) => card.name === "Company Wide Priorities") &&
       setDData &&
       setDData.corporate_info && (
@@ -2091,15 +2102,6 @@ export default function CompanyTabularView({
                         companyCards.some((card) => card.name === "Recent Organizational Changes") &&
                         setEData?.recent_org_changes && (
                           <RecentOrgChangesCard key="changes-all-row" changes={setEData.recent_org_changes} className="h-full mb-0" />
-                        )}
-                      {companyCards &&
-                        companyCards.some((card) => card.name === "Contacts") && (
-                          <CompanyContactsCard
-                            domain={selectedCompanyDomain}
-                            onContactClick={(contact) =>
-                              handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
-                            }
-                          />
                         )}
                     </div>
                   </div>
