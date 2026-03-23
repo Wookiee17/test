@@ -106,7 +106,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const [floatingRole, setFloatingRole] = useState('');
   const [floatingRoleFilterOpen, setFloatingRoleFilterOpen] = useState(false);
   const [floatingRoleSearch, setFloatingRoleSearch] = useState('');
-  const { contacts: floatingContacts, isLoading: floatingLoading } = useCompanyContacts(domain);
+  const { contacts: floatingContacts, isLoading: floatingLoading } = useCompanyContacts(domain, orgView === 'default');
 
   useEffect(() => {
     if (initialOrgView) return;
@@ -1797,7 +1797,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         </div>
         {/* Contacts + Add Person Buttons */}
         <div className="flex items-center gap-2 shrink-0 w-auto justify-end md:justify-start mr-10">
-          {orgView === 'my' && (
+          {(orgView === 'my' || orgView === 'default') && (
           <Popover open={floatingCardOpen} onOpenChange={(o) => { setFloatingCardOpen(o); if (!o) { setFloatingSearch(''); setFloatingRole(''); } }}>
             <PopoverTrigger asChild>
               <Button

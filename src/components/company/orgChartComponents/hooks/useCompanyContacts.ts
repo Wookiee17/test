@@ -17,7 +17,7 @@ function getClientEnv(): string {
   return 'saleslife';
 }
 
-export function useCompanyContacts(domain: string) {
+export function useCompanyContacts(domain: string, crmOnly = false) {
   const [contacts, setContacts] = useState<ContactResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,15 +33,18 @@ export function useCompanyContacts(domain: string) {
     const clientEnv = getClientEnv();
 
     try {
-      const [crmRes, orgRes] = await Promise.allSettled([
-        fetch(`${API_BASE_URL}/B2E74F1A?domain=${encodeURIComponent(cleanedDomain)}`, {
-          headers: { authToken },
-        }),
-        fetch(
-          `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
-          { headers: { authToken } }
-        ),
-      ]);
+      // When crmOnly is true, only fetch B2E74F1A (CRM contacts) — skip 739D87F5 org chart positions
+      const crmPromise = fetch(`${API_BASE_URL}/B2E74F1A?domain=${encodeURIComponent(cleanedDomain)}`, {
+        headers: { authToken },
+      });
+      const orgPromise = crmOnly
+        ? Promise.reject('skipped')
+        : fetch(
+            `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+            { headers: { authToken } }
+          );
+
+      const [crmRes, orgRes] = await Promise.allSettled([crmPromise, orgPromise]);
 
       const crmContacts: ContactResponse[] = [];
       const orgContacts: ContactResponse[] = [];
@@ -68,8 +71,8 @@ export function useCompanyContacts(domain: string) {
         });
       }
 
-      // Parse org chart positions (739D87F5)
-      if (orgRes.status === 'fulfilled' && orgRes.value.ok) {
+      // Parse org chart positions (739D87F5) — skipped when crmOnly
+      if (!crmOnly && orgRes.status === 'fulfilled' && orgRes.value.ok) {
         const raw = await orgRes.value.json();
         const items: any[] = Array.isArray(raw?.data?.data)
           ? raw.data.data
@@ -100,8 +103,11 @@ export function useCompanyContacts(domain: string) {
 
       setContacts(merged);
 
-      // Only set error if both requests failed
-      if (crmRes.status === 'rejected' && orgRes.status === 'rejected') {
+      // Only set error if CRM request failed (when crmOnly) or both failed
+      if (crmOnly && crmRes.status === 'rejected') {
+        throw new Error('Failed to load contacts');
+      }
+      if (!crmOnly && crmRes.status === 'rejected' && orgRes.status === 'rejected') {
         throw new Error('Failed to load contacts');
       }
     } catch (err) {
@@ -110,7 +116,7 @@ export function useCompanyContacts(domain: string) {
     } finally {
       setIsLoading(false);
     }
-  }, [domain]);
+  }, [domain, crmOnly]);
 
   useEffect(() => {
     fetchContacts();

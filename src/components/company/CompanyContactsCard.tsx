@@ -1,5 +1,5 @@
-import React from 'react';
-import { Linkedin, RefreshCw, Users } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Linkedin, RefreshCw, Search, Users, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCompanyContacts } from '@/components/company/orgChartComponents/hooks/useCompanyContacts';
 import { ContactResponse } from '@/components/company/orgChartComponents/OrgChart';
@@ -105,7 +105,18 @@ function CompanyContactsCardInner({
   domain: string;
   onContactClick?: (contact: ContactResponse) => void;
 }) {
-  const { contacts, isLoading, error, refetch } = useCompanyContacts(domain);
+  const { contacts, isLoading, error, refetch } = useCompanyContacts(domain, true);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const filteredContacts = useMemo(() => {
+    if (!searchTerm.trim()) return contacts;
+    const q = searchTerm.toLowerCase();
+    return contacts.filter(
+      (c) => c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.designation?.toLowerCase().includes(q)
+    );
+  }, [contacts, searchTerm]);
 
   return (
     <div className="bg-teams-secondary rounded-lg border border-teams-border shadow-md mb-4">
@@ -114,13 +125,55 @@ function CompanyContactsCardInner({
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-muted-foreground" />
           <span className="text-sm font-semibold text-foreground">Contacts</span>
+        </div>
+        <div className="flex items-center gap-2">
+          {!isLoading && !error && contacts.length > 0 && (
+            <button
+              onClick={() => {
+                setSearchOpen((prev) => {
+                  if (prev) setSearchTerm('');
+                  return !prev;
+                });
+                setTimeout(() => searchRef.current?.focus(), 50);
+              }}
+              className="p-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
+              title="Search contacts"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          )}
           {!isLoading && !error && contacts.length > 0 && (
             <span className="text-xs bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-medium">
-              {contacts.length}
+              {filteredContacts.length}
             </span>
           )}
         </div>
       </div>
+
+      {/* Search input */}
+      {searchOpen && (
+        <div className="px-4 py-2 border-b border-teams-border">
+          <div className="flex items-center gap-2 border border-border rounded px-2 py-1.5 bg-background">
+            <Search className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+            <input
+              ref={searchRef}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search contacts..."
+              className="flex-1 text-xs bg-transparent outline-none text-foreground placeholder:text-muted-foreground min-w-0"
+              autoFocus
+            />
+            {searchTerm && (
+              <button
+                onClick={() => { setSearchTerm(''); searchRef.current?.focus(); }}
+                className="text-muted-foreground hover:text-foreground flex-shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Loading skeleton */}
       {isLoading && (
@@ -160,10 +213,17 @@ function CompanyContactsCardInner({
         </div>
       )}
 
+      {/* No search results */}
+      {!isLoading && !error && contacts.length > 0 && filteredContacts.length === 0 && (
+        <div className="px-4 py-6 text-center">
+          <p className="text-sm text-muted-foreground">No contacts match "{searchTerm}"</p>
+        </div>
+      )}
+
       {/* Contact list */}
-      {!isLoading && !error && contacts.length > 0 && (
+      {!isLoading && !error && filteredContacts.length > 0 && (
         <div className="max-h-72 overflow-y-auto">
-          {contacts.map((contact, idx) => (
+          {filteredContacts.map((contact, idx) => (
             <ContactRow
               key={contact.contactId || contact.email || idx}
               contact={contact}
