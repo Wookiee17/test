@@ -118,6 +118,9 @@ function CompanyContactsCardInner({
     );
   }, [contacts, searchTerm]);
 
+  // Only show the card if API returned contacts (like other cards in Prospecting Intelligence)
+  if (!isLoading && contacts.length === 0) return null;
+
   return (
     <div className="bg-teams-secondary rounded-lg border border-teams-border shadow-md mb-4">
       {/* Header */}

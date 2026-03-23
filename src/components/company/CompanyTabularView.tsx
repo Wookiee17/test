@@ -1807,13 +1807,16 @@ export default function CompanyTabularView({
                   className="h-full mb-0"
                 />
               )}
-            <CompanyContactsCard
-              key="company-contacts-card"
-              domain={selectedCompanyDomain}
-              onContactClick={(contact) =>
-                handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
-              }
-            />
+            {companyCards &&
+              companyCards.some((card) => card.name === "Contacts") && (
+                <CompanyContactsCard
+                  key="company-contacts-card"
+                  domain={selectedCompanyDomain}
+                  onContactClick={(contact) =>
+                    handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
+                  }
+                />
+              )}
           </div>,
           // Row 2: People You Know + Emails
           <div key="prospecting-second-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
@@ -2089,12 +2092,15 @@ export default function CompanyTabularView({
                         setEData?.recent_org_changes && (
                           <RecentOrgChangesCard key="changes-all-row" changes={setEData.recent_org_changes} className="h-full mb-0" />
                         )}
-                      <CompanyContactsCard
-                        domain={selectedCompanyDomain}
-                        onContactClick={(contact) =>
-                          handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
-                        }
-                      />
+                      {companyCards &&
+                        companyCards.some((card) => card.name === "Contacts") && (
+                          <CompanyContactsCard
+                            domain={selectedCompanyDomain}
+                            onContactClick={(contact) =>
+                              handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
+                            }
+                          />
+                        )}
                     </div>
                   </div>
                 )}
