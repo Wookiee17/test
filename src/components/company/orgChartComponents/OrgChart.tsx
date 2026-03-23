@@ -2557,7 +2557,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         onAssignRole={() => setShowRoleModal(true)}
         onIdentifyPersona={() => setShowPersonaModal(true)}
         onManageAlumni={() => setShowAlumniModal(true)}
-        onEdit={() => { setEditPerson(selectedPerson); setShowAddPersonModal(true); }}
+        onEdit={() => { setEditPerson(selectedPerson); setSelectedPerson(null); setShowAddPersonModal(true); }}
         onNavigateToContact={handleCreateContact}
         getPersonRole={getPersonRole}
         getPersonPersona={getPersonPersona}
