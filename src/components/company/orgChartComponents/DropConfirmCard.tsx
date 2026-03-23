@@ -46,7 +46,8 @@ export function DropConfirmCard({
         </Button>
         <Button
           size="sm"
-          className="h-7 text-xs"
+          className="h-7 text-xs text-white hover:opacity-90"
+          style={{ backgroundColor: '#444791' }}
           onClick={onConfirm}
           disabled={isAdding}
         >
