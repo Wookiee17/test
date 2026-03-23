@@ -41,6 +41,8 @@ import promptIcon from "@/assets/prompt.png";
 import { MeetingModel } from "@/types";
 import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
 import { FilesSidebar } from "./FilesSidebar";
+import { MeetingsPanel } from "./home/MeetingsPanel";
+import { CrmPanel } from "./home/CrmPanel";
 import { uploadFile } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -1522,7 +1524,6 @@ export function AskVivi() {
               <form onSubmit={handleSubmit} className="w-full max-w-2xl">
                 {/* Prompt Buttons */}
                 <div className="mb-4 flex flex-wrap justify-center gap-2">
-                  {/* Files Button - Shows when response has files */}
                   {responseFiles.length > 0 && (
                     <button
                       type="button"
@@ -1535,39 +1536,25 @@ export function AskVivi() {
                   )}
                   <button
                     type="button"
-                    onClick={() =>
-                      handleDealPrompt(
-                        "Territory Buying Signals"
-                      )
-                    }
+                    onClick={() => handleDealPrompt("Territory Buying Signals")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
                     Territory Buying Signals
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      handleDealPrompt(
-                        "Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why."
-                      )
-                    }
+                    onClick={() => handleDealPrompt("Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why.")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
                     Top & Focus Account Validation
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      handleDealPrompt(
-                        "Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections."
-                      )
-                    }
+                    onClick={() => handleDealPrompt("Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections.")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
                   >
                     Investor Network Mapping
                   </button>
-
-
                 </div>
 
                 {/* Selected Files Display */}
@@ -1614,7 +1601,6 @@ export function AskVivi() {
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      {/* Attach Menu */}
                       <div className="relative" ref={attachMenuRef}>
                         <button
                           type="button"
@@ -1631,16 +1617,12 @@ export function AskVivi() {
                             <Plus className="h-4 w-4" />
                           )}
                         </button>
-
-                        {/* Dropdown Menu */}
                         {showAttachMenu && (
                           <div className="absolute bottom-full mb-2 right-0 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-[100]">
                             <button
                               type="button"
                               className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted teams-transition"
                               onClick={() => {
-                                // Handle attach file action
-                                // Don't close immediately so file picker can open
                                 fileInputRef.current?.click();
                               }}
                             >
@@ -1669,7 +1651,6 @@ export function AskVivi() {
                           </div>
                         )}
                       </div>
-
                       <button
                         type="submit"
                         disabled={!question.trim() || isLoading}
@@ -1689,77 +1670,27 @@ export function AskVivi() {
                   </div>
                 </div>
 
-                {/* Upcoming Meetings */}
-                <div className="mt-8">
-                  <h3 className="text-xs font-semibold mb-2 text-foreground text-center">
-                    Upcoming Meetings
-                  </h3>
-                  {isLoadingEvents ? (
-                    <div className="w-full">
-                      <div className="flex items-center justify-center space-x-2 mb-2">
-                        <Loader2 className="h-4 w-4 animate-spin text-blue-500 flex-shrink-0" />
-                        <p className="text-xs text-gray-600 dark:text-gray-300">
-                          {loadingMessages[loadingMessageIndex]}
-                        </p>
-                      </div>
-                      <SkeletonLoader />
-                      {isFetchingOnline && (
-                        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center px-2">
-                          This may take up to a minute while we sync with your calendar...
-                        </p>
-                      )}
-                    </div>
-                  ) : eventsError ? (
-                    <div className="p-3 text-xs text-red-500 bg-red-50 rounded-lg">
-                      {eventsError}
-                    </div>
-                  ) : displayEvents.length === 0 ? (
-                    <div className="p-3 text-xs text-muted-foreground bg-muted/30 rounded-lg text-center">
-                      No upcoming meetings found.
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {displayEvents.map((event) => (
-                        <button
-                          key={event.id}
-                          onClick={() => handleMeetingClick(event)}
-                          className="bg-muted/50 rounded-lg p-3 text-left teams-transition hover:bg-muted w-full"
-                        >
-                          <div className="flex items-start justify-between mb-2 gap-2">
-                            <h4 className="font-medium text-sm line-clamp-2 flex-1 min-w-0">
-                              {event.subject || "Untitled Meeting"}
-                            </h4>
-                            <span className="text-xs text-muted-foreground px-2 py-1 rounded-full bg-muted/50 flex-shrink-0">
-                              <span className="hidden sm:inline">
-                                {event.isorganizer ? "Organizer" : "Attendee"}
-                              </span>
-                              <span className="sm:hidden">
-                                {event.isorganizer ? "Org" : "Att"}
-                              </span>
-                            </span>
-                          </div>
-                          <div className="space-y-1 text-xs text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                              <Calendar className="w-3 h-3 flex-shrink-0" />
-                              <span className="truncate">{formatDate(event.start)}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Clock className="w-3 h-3 flex-shrink-0" />
-                              <span className="truncate">{formatTime(event.start)}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Users className="w-3 h-3 flex-shrink-0" />
-                              <span className="truncate">
-                                {event.eventAttendees?.length || 0} attendees
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
               </form>
+
+              {/* Content Panels */}
+              <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                  <CrmPanel type="accounts" label="Accounts" />
+                </div>
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">People</h3>
+                  <CrmPanel type="people" label="People" />
+                </div>
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                  <CrmPanel type="deals" label="Deals" />
+                </div>
+                <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
+                  <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                  <MeetingsPanel />
+                </div>
+              </div>
             </div>
           </div>
         ) : (

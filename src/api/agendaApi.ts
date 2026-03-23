@@ -1,0 +1,51 @@
+import { config } from '@/config/env';
+import type { AgendaResponse } from '@/components/askVivi/home/types';
+
+const getAuthToken = () => localStorage.getItem('authToken') ?? '';
+
+// A579667E is the endpoint ID for the agenda/meetings API
+const AGENDA_ENDPOINT = 'A579667E';
+
+// 4113F7B2 is the endpoint ID for LinkedIn profile pic enrichment
+const PROFILE_PIC_ENDPOINT = '4113F7B2';
+
+export const agendaApi = {
+  getAgenda: async (date: string): Promise<AgendaResponse> => {
+    const res = await fetch(
+      `${config.apis.company}/api/v1/${AGENDA_ENDPOINT}?date=${date}`,
+      {
+        headers: {
+          authToken: getAuthToken(),
+          accept: 'application/json',
+        },
+      }
+    );
+    if (!res.ok) throw new Error(`Agenda API error: ${res.status}`);
+    const json = await res.json();
+    return {
+      meetings: json.data?.meetings ?? [],
+      contacts: json.data?.contacts ?? [],
+      accounts: json.data?.accounts ?? [],
+      deals: json.data?.deals ?? [],
+    };
+  },
+
+  getProfilePic: async (linkedinUrl: string): Promise<string | null> => {
+    const res = await fetch(
+      `${config.apis.person}/api/v2/${PROFILE_PIC_ENDPOINT}?linkedin_url=${encodeURIComponent(linkedinUrl)}&x-client=saleslife`,
+      {
+        headers: {
+          authToken: getAuthToken(),
+          accept: 'application/json',
+        },
+      }
+    );
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success) return null;
+    const pic = typeof json.data === 'string' ? json.data.trim() : '';
+    const msg = typeof json.message === 'string' ? json.message.toLowerCase() : '';
+    if (!pic || msg.includes('invalid url')) return null;
+    return pic;
+  },
+};
