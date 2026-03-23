@@ -63,6 +63,7 @@ interface VisualOrgChartProps {
   addPerson?: (personData: NewPersonData, domain: string) => Promise<OrgChartPosition>;
   showContactPanel?: boolean;
   onPersonAddedFromDrop?: () => void;
+  orgView?: 'default' | 'my' | 'buying';
 }
 
 interface NodePosition {
@@ -724,6 +725,7 @@ export function VisualOrgChart({
   addPerson,
   showContactPanel = false,
   onPersonAddedFromDrop,
+  orgView = 'default',
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -1650,7 +1652,8 @@ export function VisualOrgChart({
               if (dropConfirm.targetNode) {
                 body.managerId = dropConfirm.targetNode.id;
               }
-              const response = await fetch(`${GoLang_Company_Url}/api/v1/87B71232?x-client=${clientEnv}`, {
+              const addApiCode = orgView === 'my' ? '3F53259B' : '87B71232';
+              const response = await fetch(`${GoLang_Company_Url}/api/v1/${addApiCode}?domain=${encodeURIComponent(domain)}&x-client=${clientEnv}`, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
