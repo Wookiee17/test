@@ -5,6 +5,7 @@ import CardActions from "../ui/CardActions";
 
 interface RecentOrgChangesCardProps {
   changes: RecentOrgChange[];
+  className?: string;
 }
 
 // Helper function to extract domain name from URL
@@ -141,6 +142,7 @@ const OrgChangesList = ({
 
 export const RecentOrgChangesCard = ({
   changes,
+  className,
 }: RecentOrgChangesCardProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const INITIAL_DISPLAY_COUNT = 1;
@@ -151,7 +153,7 @@ export const RecentOrgChangesCard = ({
   const displayedChanges = isExpanded ? changes : changes.slice(0, INITIAL_DISPLAY_COUNT);
 
   return (
-    <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
+    <div className={`bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4 ${className ?? ''}`}>
       <h2 className="text-xs font-semibold mb-3 text-teams-foreground">
         Recent Organizational Changes
       </h2>
