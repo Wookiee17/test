@@ -55,8 +55,8 @@ function MeetingCard({ meeting }: { meeting: AgendaMeeting }) {
   );
 }
 
-export function MeetingsPanel() {
-  const { data, isLoading, isError } = useAgendaQuery();
+export function MeetingsPanel({ date }: { date?: string }) {
+  const { data, isLoading, isError } = useAgendaQuery(date);
   const meetings = data?.meetings;
 
   return (

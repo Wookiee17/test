@@ -70,8 +70,8 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
       return data.accounts.map((a) => ({
         id: a.id,
         name: a.name as string,
-        pic: null,
-        linkedIn: (a.linked_in as string) ?? null,
+        pic: (a.logo as string) || null,
+        linkedIn: (a.linkedin as string) || null,
       }));
     if (type === 'deals')
       return data.deals.map((d) => ({
