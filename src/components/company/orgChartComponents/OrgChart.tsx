@@ -2183,6 +2183,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 addPerson={addPerson}
                 showContactPanel={orgView === 'my'}
                 onPersonAddedFromDrop={handleDropRefresh}
+                orgView={orgView}
               />
             </div>
           </div>
