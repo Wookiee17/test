@@ -195,6 +195,13 @@ const INTERACTION_HISTORY_CHANNELS: Array<keyof NonNullable<Contact['lastActivit
   'meeting',
 ];
 
+const ENRICHMENT_LOADING_MESSAGES = [
+  "Gathering contact information...",
+  "Compiling detailed insights...",
+  "Almost there, finalizing details...",
+  "Completing your request...",
+];
+
 export default function ContactTabularView({
   onToggleDetails,
   selectedItemName,
@@ -266,6 +273,8 @@ export default function ContactTabularView({
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
   // Track long loading for enrichment banner (shows secondary message after 3 seconds)
   const [isContactLongLoading, setIsContactLongLoading] = useState(false);
+  // Cycling dynamic messages for enrichment banner
+  const [enrichmentMessageIndex, setEnrichmentMessageIndex] = useState(0);
 
   // Show secondary "please wait" message after 3 seconds of enrichment banner visibility
   const showEnrichmentBanner = isContactEnriched;
@@ -279,6 +288,18 @@ export default function ContactTabularView({
     } else {
       setIsContactLongLoading(false);
     }
+  }, [showEnrichmentBanner]);
+
+  // Cycle through loading messages every 2 seconds when banner is visible
+  useEffect(() => {
+    if (!showEnrichmentBanner) {
+      setEnrichmentMessageIndex(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setEnrichmentMessageIndex((prev) => (prev + 1) % ENRICHMENT_LOADING_MESSAGES.length);
+    }, 2000);
+    return () => clearInterval(interval);
   }, [showEnrichmentBanner]);
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
   const crmAutoSyncRef = useRef<boolean>(true);
@@ -1029,13 +1050,19 @@ export default function ContactTabularView({
   };
 
   // Handle refresh button click
-  const handleRefresh = () => {
+  // NOTE: guard typeof check needed because ContactHeader passes this directly as onClick,
+  // which causes React to call it with a MouseEvent instead of a string.
+  const handleRefresh = (newLinkedinUrl?: string) => {
+    const linkedinUrl = typeof newLinkedinUrl === 'string' ? newLinkedinUrl : undefined;
     if (onRefreshContact) {
       setLoading(true);
       // Clear per-card caches so cards refetch fresh data
       if (selectedContactId) {
         deleteContactCardCache(selectedContactId).catch(() => {});
-        onRefreshContact(true, { id: selectedContactId });
+        onRefreshContact(true, {
+          id: selectedContactId,
+          ...(linkedinUrl ? { linkedin: linkedinUrl } : {}),
+        });
       } else {
         onRefreshContact(true);
       }
@@ -1135,8 +1162,16 @@ export default function ContactTabularView({
       // Get LinkedIn URL
       const linkedInUrl = linkedinFromList || contactData.data.linkedin_url || "";
 
-      // Get title - prefer designation, fallback to current_work position/role/title
-      const title = designation || (currentWork as any)?.position || (currentWork as any)?.role || currentWork?.title || "";
+      // Get title - prefer designation, fallback to current_work position/role/title, then contactApiData
+      const title = designation
+        || (currentWork as any)?.position
+        || (currentWork as any)?.role
+        || currentWork?.title
+        || (contactData?.data as any)?.current_work?.[0]?.title
+        || "";
+      if (!title) {
+        console.warn('Adding to My Org Chart with empty title for contact:', selectedContactId, fullName);
+      }
 
       // Build payload matching OrgChart.tsx implementation
       // Use companyId from the new API endpoint
@@ -2406,34 +2441,6 @@ export default function ContactTabularView({
           providerId={providerId}
         />
 
-        {/* Enrichment Loading Banner - Show when contact is being enriched (skeleton path) */}
-        {showEnrichmentBanner && (
-          <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
-            <div className="max-w-full px-6 py-3">
-              <div className="flex items-center justify-center space-x-3">
-                <div className="flex-shrink-0">
-                  <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
-                    <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                  </div>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
-                    Enriching a new contact, it might take some time...
-                  </p>
-                  {isContactLongLoading && (
-                    <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
-                      This may take up to a few minutes. Please wait...
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Tabs with skeleton state */}
         <div className="flex-shrink-0 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
           {contactTabs
@@ -2475,6 +2482,34 @@ export default function ContactTabularView({
               );
             })}
         </div>
+
+        {/* Enrichment Loading Banner - flush below tabs, no margin (skeleton path) */}
+        {showEnrichmentBanner && (
+          <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm">
+            <div className="max-w-full px-6 py-3">
+              <div className="flex items-center justify-center space-x-3">
+                <div className="flex-shrink-0">
+                  <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
+                    <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
+                    {ENRICHMENT_LOADING_MESSAGES[enrichmentMessageIndex]}
+                  </p>
+                  {isContactLongLoading && (
+                    <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
+                      This may take up to a few minutes. Please wait...
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Skeleton cards content - shown during loading */}
         {shouldShowSkeletons && (
@@ -2945,34 +2980,6 @@ export default function ContactTabularView({
         providerId={providerId}
       />
 
-      {/* Enrichment Loading Banner - Show when contact is being enriched and APIs are still loading */}
-      {showEnrichmentBanner && (
-        <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm mb-4">
-          <div className="max-w-full px-6 py-3">
-            <div className="flex items-center justify-center space-x-3">
-              <div className="flex-shrink-0">
-                <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
-                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                </div>
-              </div>
-              <div className="text-center">
-                <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
-                  Enriching a new contact, it might take some time...
-                </p>
-                {isContactLongLoading && (
-                  <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
-                    This may take up to a few minutes. Please wait...
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Tabs with styling similar to CompanyTabularView */}
       <div className="flex-shrink-0 flex flex-wrap min-w-0 px-4 pt-2 bg-teams-background border-b border-teams-divider">
         {contactTabs
@@ -3014,6 +3021,34 @@ export default function ContactTabularView({
             );
           })}
       </div>
+
+      {/* Enrichment Loading Banner - flush below tabs, no margin (main render path) */}
+      {showEnrichmentBanner && (
+        <div className="w-full bg-blue-50 dark:bg-blue-900/30 border-b border-blue-200 dark:border-blue-800 shadow-sm">
+          <div className="max-w-full px-6 py-3">
+            <div className="flex items-center justify-center space-x-3">
+              <div className="flex-shrink-0">
+                <div className="h-5 w-5 text-blue-500 dark:text-blue-400" role="status">
+                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                </div>
+              </div>
+              <div className="text-center">
+                <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
+                  {ENRICHMENT_LOADING_MESSAGES[enrichmentMessageIndex]}
+                </p>
+                {isContactLongLoading && (
+                  <p className="text-xs text-blue-700/80 dark:text-blue-300/80 mt-1">
+                    This may take up to a few minutes. Please wait...
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {contactTabs.length > 0 ? (
         activeTab === "ask vivi" ? (

@@ -93,6 +93,7 @@ import {
   CompanyApiResponseSetD,
   GetCustomerModel,
   MeetingModel,
+  Team,
   KeyPersonnelResponse,
   CompanyApiResponseSetE,
   CompanyApiResponseSetF,
@@ -170,6 +171,10 @@ import EditRoleForm from "@/components/roleManagement/EditRoleForm";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
+import TeamList from "@/components/teamManagement/TeamList";
+import TeamDetailView from "@/components/teamManagement/TeamDetailView";
+import AddTeamForm from "@/components/teamManagement/AddTeamForm";
+import EditTeamForm from "@/components/teamManagement/EditTeamForm";
 import AddUserForm from "@/components/userManagement/AddUserForm";
 import CustomerList from "@/components/customer/CustomerList";
 import CustomerDetailView from "@/components/customer/CustomerDetailView";
@@ -402,6 +407,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else if (selectedMenu === "roles" || selectedMenu === "handover") {
       fetchRoles();
       fetchFeaturesAndPermissions();
+    } else if (selectedMenu === "teams") {
+      setSelectedTeam(null);
+      setShowAddTeamForm(false);
+      setSelectedSecondaryItem("details");
+      fetchTeams();
+      fetchUsers();
     } else if (selectedMenu === "customers") {
       // Ensure fetchCustomers exists, otherwise use what CustomerList uses which might be passed as prop or fetched internally
       // Based on CustomerList outline, it takes 'customers' prop. So we need to fetch them.
@@ -458,6 +469,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [linkedInPosts, setLinkedInPosts] =
     useState<LinkedInPostsResponse | null>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
+  const [loadingTeams, setLoadingTeams] = useState(false);
+  const [showAddTeamForm, setShowAddTeamForm] = useState(false);
   const [customers, setCustomers] = useState<GetCustomerModel[]>([]);
   const [isCustomersLoading, setIsCustomersLoading] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -721,6 +736,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     }
   }, [users, searchParams]);
+
+  // Auto-select team from URL params after teams load
+  useEffect(() => {
+    const urlTeamId = searchParams.get("id");
+    if (urlTeamId && teams.length > 0 && !selectedTeam && selectedMenu === "teams") {
+      const matchedTeam = teams.find((t) => t.id === urlTeamId);
+      if (matchedTeam) {
+        setSelectedTeam(matchedTeam);
+        setSelectedSecondaryItem("details");
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teams, searchParams, selectedMenu]);
 
   useEffect(() => {
     if (!playbookId) return;
@@ -3521,7 +3549,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               : 'saleslife')
           : 'saleslife';
         
-        const newParam = isExplicitRefresh && crmAutoSyncRef.current ? "true" : "false";
+        // isExplicitRefresh (user clicked refresh) always forces new=true regardless of CRM auto-sync setting
+        const newParam = isExplicitRefresh ? "true" : (crmAutoSyncRef.current ? "true" : "false");
         contactApiUrl += `new=${newParam}&contact_id=${contactData.id
           }&x-client=${clientEnv}&ln=en`;
 
@@ -3564,7 +3593,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 // Update UI immediately with fresh contact data
                 if (currentContactIdRef.current === fetchingForContactId) {
                   setContactApiResponse(newContactApiData);
-                  setIsContactEnriched(false); // Hide enrichment banner — main API has responded
+                  // Banner stays visible — waiting for 391ECA2F to complete
                   setLoading(false); // Hide loading since we have basic contact data
                   setError("");
                   setNotification(null);
@@ -3683,6 +3712,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               } catch (error) {
                 console.warn('Error fetching personality insights:', error);
                 // Don't fail the entire process if personality API fails
+              }
+              // Hide banner once 391ECA2F completes (success or fail)
+              if (currentContactIdRef.current === fetchingForContactId) {
+                setIsContactEnriched(false);
+              }
+            } else if (newContactApiData) {
+              // Main API returned data but no internal ID — still hide banner
+              if (currentContactIdRef.current === fetchingForContactId) {
+                setIsContactEnriched(false);
               }
             }
 
@@ -4933,6 +4971,130 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.error("Error fetching users:", error);
     } finally {
       setLoadingUsers(false);
+    }
+  };
+
+  const fetchTeams = async () => {
+    setLoadingTeams(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/B4E8C3D2`, {
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) {
+        console.error(`Teams HTTP error! status: ${response.status}`);
+        return;
+      }
+      const data = await response.json();
+      setTeams(Array.isArray(data) ? data : data?.items || data?.teams || data?.data || []);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+    } finally {
+      setLoadingTeams(false);
+    }
+  };
+
+  const handleTeamClick = (team: Team) => {
+    setSelectedTeam(team);
+    setSelectedSecondaryItem("details");
+    const params = new URLSearchParams(searchParams);
+    params.set("id", team.id);
+    setSearchParams(params, { replace: true });
+  };
+
+  const handleCreateTeam = async (teamData: {
+    name: string;
+    managerUserId: string;
+    memberUserIds: string[];
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/A3F7B2C1`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify(teamData),
+      });
+      if (!response.ok) throw new Error("Failed to create team");
+      await fetchTeams();
+      setShowAddTeamForm(false);
+      toast({
+        description: `Team "${teamData.name}" has been created successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error creating team:", error);
+      toast({
+        description: "Failed to create team",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUpdateTeam = async (teamData: {
+    id: string;
+    name: string;
+    managerUserId: string;
+    memberUserIds: string[];
+  }) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/D6A0E5F4/${teamData.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify({
+          name: teamData.name,
+          managerUserId: teamData.managerUserId,
+          memberUserIds: teamData.memberUserIds,
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to update team");
+      await fetchTeams();
+      const updatedTeams = teams.map((t) =>
+        t.id === teamData.id ? { ...t, ...teamData } : t
+      );
+      const updatedTeam = updatedTeams.find((t) => t.id === teamData.id);
+      if (updatedTeam) setSelectedTeam(updatedTeam);
+      setSelectedSecondaryItem("details");
+      toast({
+        description: `Team "${teamData.name}" has been updated successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error updating team:", error);
+      toast({
+        description: "Failed to update team",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteTeam = async (teamId: string, teamName: string) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/E7B1F6A5/${teamId}`, {
+        method: "DELETE",
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) throw new Error("Failed to delete team");
+      await fetchTeams();
+      setSelectedTeam(null);
+      setSelectedSecondaryItem("details");
+      toast({
+        description: `Team "${teamName}" has been deleted successfully`,
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error deleting team:", error);
+      toast({
+        description: "Failed to delete team",
+        variant: "destructive",
+      });
     }
   };
 
@@ -6574,7 +6736,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         const currentMenu = selectedMenuRef.current;
         switch (payload.objectType) {
           case "contact":
-            if (currentMenu === "customers") {
+            if (currentMenu === "customers" || currentMenu === "contacts") {
               console.log("[Dashboard] CRM contact update — refreshing contacts");
               fetchContacts(1, true);
             }
@@ -6593,7 +6755,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             break;
           case "activity":
             // Activities can affect contacts and deals; refresh whichever is active
-            if (currentMenu === "customers") {
+            if (currentMenu === "customers" || currentMenu === "contacts") {
               console.log("[Dashboard] CRM activity update — refreshing contacts");
               fetchContacts(1, true);
             } else if (currentMenu === "deals") {
@@ -9035,6 +9197,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' };
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9061,6 +9240,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                             );
                             fetchContactData(contactToUse, refreshData, true);
+                          } else {
+                            // Fallback: contact not found in list — build from known Dashboard state
+                            const fallbackId = updatedContact?.id || selectedContactId;
+                            if (fallbackId) {
+                              const nameParts = (selectedContact || '').trim().split(' ');
+                              const fallbackContact = {
+                                id: fallbackId,
+                                firstName: nameParts[0] || '',
+                                lastName: nameParts.slice(1).join(' ') || '',
+                                email: selectedContactEmail || '',
+                                phone: selectedContactPhone || '',
+                                linkedin: updatedContact?.linkedin || '',
+                                isActive: true,
+                                userId: '',
+                                orgId: '',
+                                createdDate: new Date().toISOString(),
+                                modifiedDate: new Date().toISOString(),
+                              } as Contact;
+                              currentContactIdRef.current = fallbackContact.id;
+                              setLoading(true);
+                              fetchContactData(fallbackContact, refreshData, true);
+                            }
                           }
                         }
                       },
@@ -9209,6 +9410,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' };
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9235,6 +9453,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               `Setting current contact ID to: ${contactToUse.id} (onRefreshContact with ${updatedContact ? 'updated' : 'existing'} contact data)`
                             );
                             fetchContactData(contactToUse, refreshData, true);
+                          } else {
+                            // Fallback: contact not found in list — build from known Dashboard state
+                            const fallbackId = updatedContact?.id || selectedContactId;
+                            if (fallbackId) {
+                              const nameParts = (selectedContact || '').trim().split(' ');
+                              const fallbackContact = {
+                                id: fallbackId,
+                                firstName: nameParts[0] || '',
+                                lastName: nameParts.slice(1).join(' ') || '',
+                                email: selectedContactEmail || '',
+                                phone: selectedContactPhone || '',
+                                linkedin: updatedContact?.linkedin || '',
+                                isActive: true,
+                                userId: '',
+                                orgId: '',
+                                createdDate: new Date().toISOString(),
+                                modifiedDate: new Date().toISOString(),
+                              } as Contact;
+                              currentContactIdRef.current = fallbackContact.id;
+                              setLoading(true);
+                              fetchContactData(fallbackContact, refreshData, true);
+                            }
                           }
                         }
                       },
@@ -9438,6 +9678,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                   (c) => c.firstName + " " + c.lastName === selectedContact
                                 );
                               }
+                            } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
+                              // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
+                              let baseContact: any = contacts.find((c) => c.id === updatedContact.id);
+                              if (!baseContact && contactApiResponse?.data?.id === updatedContact.id) {
+                                const data = contactApiResponse.data;
+                                baseContact = {
+                                  id: data.id,
+                                  firstName: data.first_name,
+                                  lastName: data.last_name,
+                                  email: data.email,
+                                  linkedin: data.linkedin_url,
+                                  designation: data.current_work?.title || ''
+                                };
+                              }
+                              contactToUse = baseContact
+                                ? { ...baseContact, linkedin: updatedContact.linkedin }
+                                : { id: updatedContact.id, linkedin: updatedContact.linkedin, email: '', firstName: '', lastName: '', designation: '' } as Contact;
                             } else {
                               // Full updated contact provided
                               contactToUse = {
@@ -9470,11 +9727,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                             setLoading(true);
                             fetchContactData(contactToUse, refreshData, true);
                           } else {
-                            console.log(
-                              "Contact not found in contacts list, refreshing contacts list"
-                            );
-                            // If contact is not found in the list, refresh the contacts list
-                            fetchContacts();
+                            // Fallback: contact not found in list — build from known Dashboard state
+                            const fallbackId = updatedContact?.id || selectedContactId;
+                            if (fallbackId) {
+                              const nameParts = (selectedContact || '').trim().split(' ');
+                              const fallbackContact = {
+                                id: fallbackId,
+                                firstName: nameParts[0] || '',
+                                lastName: nameParts.slice(1).join(' ') || '',
+                                email: selectedContactEmail || '',
+                                phone: selectedContactPhone || '',
+                                linkedin: updatedContact?.linkedin || '',
+                                isActive: true,
+                                userId: '',
+                                orgId: '',
+                                createdDate: new Date().toISOString(),
+                                modifiedDate: new Date().toISOString(),
+                              } as Contact;
+                              currentContactIdRef.current = fallbackContact.id;
+                              setLoading(true);
+                              fetchContactData(fallbackContact, refreshData, true);
+                            } else {
+                              fetchContacts();
+                            }
                           }
                         }
                       },
@@ -9714,6 +9989,47 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     fetchRoles={fetchRoles}
                     onSubmit={handleEditUser}
                     onClose={() => setSelectedSecondaryItem(null)}
+                  />
+                )}
+              </>
+            ) : selectedMenu === "teams" ? (
+              <>
+                <TeamList
+                  teams={teams}
+                  selectedTeam={selectedTeam}
+                  isLoading={loadingTeams}
+                  handleTeamClick={handleTeamClick}
+                  onAddTeam={() => {
+                    setSelectedTeam(null);
+                    setShowAddTeamForm(true);
+                    setSelectedSecondaryItem("");
+                  }}
+                  onEditTeam={(team) => {
+                    setSelectedTeam(team);
+                    setShowAddTeamForm(false);
+                    setSelectedSecondaryItem("edit");
+                  }}
+                  onDeleteTeam={handleDeleteTeam}
+                />
+                {showAddTeamForm ? (
+                  <AddTeamForm
+                    onClose={() => {
+                      setShowAddTeamForm(false);
+                      setSelectedSecondaryItem("details");
+                    }}
+                    onSubmit={handleCreateTeam}
+                    users={users}
+                  />
+                ) : selectedSecondaryItem === "edit" && selectedTeam ? (
+                  <EditTeamForm
+                    team={selectedTeam}
+                    users={users}
+                    onSubmit={handleUpdateTeam}
+                    onCancel={() => setSelectedSecondaryItem("details")}
+                  />
+                ) : (
+                  <TeamDetailView
+                    team={selectedTeam}
                   />
                 )}
               </>

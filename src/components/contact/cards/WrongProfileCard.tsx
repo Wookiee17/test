@@ -18,7 +18,7 @@ interface WrongProfileCardProps {
   contactId: string;
   linkedinUrl: string;
   personId: string;
-  onProfileUpdated?: () => void;
+  onProfileUpdated?: (newLinkedinUrl: string) => void;
 }
 
 export default function WrongProfileCard({
@@ -99,7 +99,7 @@ export default function WrongProfileCard({
       setNewUrl("");
       setIsEditing(false);
       setIsSubmitting(false);
-      onProfileUpdated?.();
+      onProfileUpdated?.(newUrl.trim());
     } catch (error) {
       toast({
         variant: "destructive",
@@ -151,8 +151,13 @@ export default function WrongProfileCard({
                 readOnly={!isEditing}
                 placeholder="https://www.linkedin.com/in/..."
                 className="text-xs h-8 flex-1"
+                onMouseDown={!isEditing ? (e) => e.preventDefault() : undefined}
+                onFocus={!isEditing ? (e) => e.target.blur() : undefined}
+                tabIndex={!isEditing ? -1 : undefined}
                 style={{
                   borderColor: tokens.colorNeutralStroke1,
+                  userSelect: isEditing ? undefined : 'none',
+                  cursor: isEditing ? undefined : 'default',
                 }}
               />
               {!isEditing && (
@@ -189,9 +194,16 @@ export default function WrongProfileCard({
               size="sm"
               onClick={handleSave}
               disabled={!isSaveEnabled}
-              className="text-xs h-8 text-white disabled:opacity-50"
-              style={{
-                backgroundColor: tokens.colorBrandBackground,
+              className="text-xs h-8"
+              style={isSaveEnabled ? {
+                backgroundColor: '#5558b6',
+                color: '#ffffff',
+                border: 'none',
+              } : {
+                backgroundColor: '#3a3b4d',
+                color: '#6b7280',
+                border: 'none',
+                cursor: 'not-allowed',
               }}
             >
               {isSubmitting ? (
