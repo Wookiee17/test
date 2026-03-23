@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { PersonCard } from './PersonCard';
-import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network, UserPlus, X } from 'lucide-react';
+import { ExternalLink, GraduationCap, Users, Minimize, Maximize, Filter, Grid, Workflow, Network, UserPlus, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { HierarchyTree } from './HierarchyTree';
 import { VisualOrgChart } from './VisualOrgChart';
 import { PersonaModal } from './PersonaModal';
@@ -43,6 +43,7 @@ export interface ContactResponse {
   linkedin: string;
   designation?: string;
   companyId?: string;
+  source?: 'crm' | 'orgchart';
 }
 
 // Helper function
@@ -107,6 +108,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const [floatingRoleFilterOpen, setFloatingRoleFilterOpen] = useState(false);
   const [floatingRoleSearch, setFloatingRoleSearch] = useState('');
   const { contacts: floatingContacts, isLoading: floatingLoading } = useCompanyContacts(domain, orgView === 'default');
+  const [orgSectionOpen, setOrgSectionOpen] = useState(true);
+  const [crmSectionOpen, setCrmSectionOpen] = useState(true);
 
   useEffect(() => {
     if (initialOrgView) return;
@@ -320,11 +323,20 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     if (floatingSearch.trim()) {
       const q = floatingSearch.toLowerCase();
       list = list.filter(
-        (c) => c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q)
+        (c) => c.name?.toLowerCase().includes(q) || c.email?.toLowerCase().includes(q) || c.designation?.toLowerCase().includes(q)
       );
     }
     return list;
   }, [floatingContacts, floatingRole, floatingSearch]);
+  // Split filtered contacts by source for "My org chart" grouping
+  const floatingCrmContacts = useMemo(
+    () => floatingFilteredContacts.filter((c) => c.source === 'crm'),
+    [floatingFilteredContacts]
+  );
+  const floatingOrgChartContacts = useMemo(
+    () => floatingFilteredContacts.filter((c) => c.source === 'orgchart'),
+    [floatingFilteredContacts]
+  );
   const existingEmails = useMemo(
     () => new Set(allPeople.map((p) => p.email?.toLowerCase()).filter((e): e is string => !!e)),
     [allPeople]
@@ -1018,8 +1030,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           : (window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife'))
         : 'saleslife';
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      const refreshApiCode = orgView === 'my' ? '17108D21' : (orgView === 'buying' ? '2ED50F19' : '739D87F5');
       const response = await fetch(
-        `${GoLang_Company_Url}/api/v1/739D87F5?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
+        `${GoLang_Company_Url}/api/v1/${refreshApiCode}?domain=${encodeURIComponent(cleanedDomain)}&x-client=${clientEnv}`,
         {
           headers: {
             accept: 'application/json',
@@ -1086,7 +1099,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
     } finally {
       setIsLoading(false);
     }
-  }, [domain, assignRole, identifyPersona, setHookData]);
+  }, [domain, orgView, assignRole, identifyPersona, setHookData]);
 
   const handlePersonClick = useCallback((person: OrgChartPosition) => {
     // Find the most current version of this person from orgData to ensure we have latest status
@@ -1912,44 +1925,132 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
               )}
               {!floatingLoading && floatingFilteredContacts.length > 0 && (
                 <div className="max-h-48 overflow-y-auto border-t border-border">
-                  {floatingFilteredContacts.map((contact, idx) => {
-                    const alreadyInChart = isContactInChart(contact);
-                    return (
-                      <div
-                        key={contact.contactId || contact.email || idx}
-                        draggable={!alreadyInChart}
-                        onDragStart={(e) => {
-                          if (alreadyInChart) { e.preventDefault(); return; }
-                          e.dataTransfer.setData('application/json', JSON.stringify(contact));
-                          e.dataTransfer.effectAllowed = 'copy';
-                          (e.currentTarget as HTMLElement).style.opacity = '0.5';
-                        }}
-                        onDragEnd={(e) => {
-                          (e.currentTarget as HTMLElement).style.opacity = '1';
-                        }}
-                        className={alreadyInChart
-                          ? 'px-3 py-2 border-b border-border last:border-b-0 opacity-50 cursor-default'
-                          : 'px-3 py-2 border-b border-border last:border-b-0 cursor-grab hover:bg-muted/50 active:cursor-grabbing transition-colors'
-                        }
-                      >
-                        <div className="flex items-start justify-between gap-1">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-foreground truncate">
-                              {contact.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground truncate">
-                              {contact.email}
-                            </p>
+                  {orgView === 'my' ? (
+                    <>
+                      {floatingOrgChartContacts.length > 0 && (
+                        <div>
+                          <div
+                            className="px-3 py-1.5 bg-muted/40 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between cursor-pointer hover:bg-muted/60 transition-colors"
+                            onClick={() => setOrgSectionOpen((v) => !v)}
+                          >
+                            <span>From Default Org Chart ({floatingOrgChartContacts.length})</span>
+                            {orgSectionOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                           </div>
-                          {alreadyInChart && (
-                            <span className="shrink-0 text-[10px] bg-muted text-muted-foreground rounded px-1 py-0.5 mt-0.5">
-                              In chart
-                            </span>
-                          )}
+                          {orgSectionOpen && floatingOrgChartContacts.map((contact, idx) => {
+                            const alreadyInChart = isContactInChart(contact);
+                            return (
+                              <div
+                                key={contact.contactId || contact.email || `org-${idx}`}
+                                draggable={!alreadyInChart}
+                                onDragStart={(e) => {
+                                  if (alreadyInChart) { e.preventDefault(); return; }
+                                  e.dataTransfer.setData('application/json', JSON.stringify(contact));
+                                  e.dataTransfer.effectAllowed = 'copy';
+                                  (e.currentTarget as HTMLElement).style.opacity = '0.5';
+                                }}
+                                onDragEnd={(e) => {
+                                  (e.currentTarget as HTMLElement).style.opacity = '1';
+                                }}
+                                className={alreadyInChart
+                                  ? 'px-3 py-2 border-b border-border last:border-b-0 opacity-50 cursor-default'
+                                  : 'px-3 py-2 border-b border-border last:border-b-0 cursor-grab hover:bg-muted/50 active:cursor-grabbing transition-colors'
+                                }
+                              >
+                                <div className="flex items-start justify-between gap-1">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-medium text-foreground truncate">{contact.name}</p>
+                                    {contact.designation && <p className="text-[11px] text-muted-foreground/80 truncate">{contact.designation}</p>}
+                                    <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
+                                  </div>
+                                  {alreadyInChart && (
+                                    <span className="shrink-0 text-[10px] bg-muted text-muted-foreground rounded px-1 py-0.5 mt-0.5">In chart</span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
-                      </div>
-                    );
-                  })}
+                      )}
+                      {floatingCrmContacts.length > 0 && (
+                        <div>
+                          <div
+                            className="px-3 py-1.5 bg-muted/40 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between cursor-pointer hover:bg-muted/60 transition-colors"
+                            onClick={() => setCrmSectionOpen((v) => !v)}
+                          >
+                            <span>From Contacts ({floatingCrmContacts.length})</span>
+                            {crmSectionOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                          </div>
+                          {crmSectionOpen && floatingCrmContacts.map((contact, idx) => {
+                            const alreadyInChart = isContactInChart(contact);
+                            return (
+                              <div
+                                key={contact.contactId || contact.email || `crm-${idx}`}
+                                draggable={!alreadyInChart}
+                                onDragStart={(e) => {
+                                  if (alreadyInChart) { e.preventDefault(); return; }
+                                  e.dataTransfer.setData('application/json', JSON.stringify(contact));
+                                  e.dataTransfer.effectAllowed = 'copy';
+                                  (e.currentTarget as HTMLElement).style.opacity = '0.5';
+                                }}
+                                onDragEnd={(e) => {
+                                  (e.currentTarget as HTMLElement).style.opacity = '1';
+                                }}
+                                className={alreadyInChart
+                                  ? 'px-3 py-2 border-b border-border last:border-b-0 opacity-50 cursor-default'
+                                  : 'px-3 py-2 border-b border-border last:border-b-0 cursor-grab hover:bg-muted/50 active:cursor-grabbing transition-colors'
+                                }
+                              >
+                                <div className="flex items-start justify-between gap-1">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-medium text-foreground truncate">{contact.name}</p>
+                                    {contact.designation && <p className="text-[11px] text-muted-foreground/80 truncate">{contact.designation}</p>}
+                                    <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
+                                  </div>
+                                  {alreadyInChart && (
+                                    <span className="shrink-0 text-[10px] bg-muted text-muted-foreground rounded px-1 py-0.5 mt-0.5">In chart</span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    floatingFilteredContacts.map((contact, idx) => {
+                      const alreadyInChart = isContactInChart(contact);
+                      return (
+                        <div
+                          key={contact.contactId || contact.email || idx}
+                          draggable={!alreadyInChart}
+                          onDragStart={(e) => {
+                            if (alreadyInChart) { e.preventDefault(); return; }
+                            e.dataTransfer.setData('application/json', JSON.stringify(contact));
+                            e.dataTransfer.effectAllowed = 'copy';
+                            (e.currentTarget as HTMLElement).style.opacity = '0.5';
+                          }}
+                          onDragEnd={(e) => {
+                            (e.currentTarget as HTMLElement).style.opacity = '1';
+                          }}
+                          className={alreadyInChart
+                            ? 'px-3 py-2 border-b border-border last:border-b-0 opacity-50 cursor-default'
+                            : 'px-3 py-2 border-b border-border last:border-b-0 cursor-grab hover:bg-muted/50 active:cursor-grabbing transition-colors'
+                          }
+                        >
+                          <div className="flex items-start justify-between gap-1">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-medium text-foreground truncate">{contact.name}</p>
+                              {contact.designation && <p className="text-[11px] text-muted-foreground/80 truncate">{contact.designation}</p>}
+                              <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
+                            </div>
+                            {alreadyInChart && (
+                              <span className="shrink-0 text-[10px] bg-muted text-muted-foreground rounded px-1 py-0.5 mt-0.5">In chart</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               )}
             </PopoverContent>

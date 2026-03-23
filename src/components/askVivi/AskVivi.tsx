@@ -692,7 +692,7 @@ export function AskVivi() {
       authToken: string
     ) => {
       let page = 1;
-      const pageSize = 30;
+      const pageSize = 100;
       const filter = "alphabetical";
       let hasMore = true;
       let totalRecords = 0;

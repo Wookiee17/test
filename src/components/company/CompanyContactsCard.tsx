@@ -127,7 +127,7 @@ function CompanyContactsCardInner({
       <div className="flex items-center justify-between px-4 py-3 border-b border-teams-border">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-semibold text-foreground">Contacts</span>
+          <span className="text-sm font-semibold text-foreground">My Contacts</span>
         </div>
         <div className="flex items-center gap-2">
           {!isLoading && !error && contacts.length > 0 && (
