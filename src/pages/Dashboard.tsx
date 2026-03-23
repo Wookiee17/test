@@ -477,7 +477,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [isCustomersLoading, setIsCustomersLoading] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companiesPage, setCompaniesPage] = useState(1);
-  const [companiesPageSize] = useState(30);
+  const [companiesPageSize] = useState(100);
   const [companiesHasMore, setCompaniesHasMore] = useState(true);
   const [companiesFilter, setCompaniesFilter] = useState<
     "alphabetical" | "latest"
@@ -491,7 +491,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesRoleFilterId, setCompaniesRoleFilterId] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
-  const [contactsPageSize] = useState(30);
+  const [contactsPageSize] = useState(100);
   const [contactsHasMore, setContactsHasMore] = useState(true);
   const [contactsIsLoading, setContactsIsLoading] = useState(false);
   const [contactsFilter, setContactsFilter] = useState<

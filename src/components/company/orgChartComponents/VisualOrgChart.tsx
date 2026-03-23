@@ -1650,7 +1650,7 @@ export function VisualOrgChart({
               if (dropConfirm.targetNode) {
                 body.managerId = dropConfirm.targetNode.id;
               }
-              const response = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+              const response = await fetch(`${GoLang_Company_Url}/api/v1/87B71232?x-client=${clientEnv}`, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',

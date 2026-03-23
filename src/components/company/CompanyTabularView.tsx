@@ -1145,17 +1145,6 @@ export default function CompanyTabularView({
       ),
 
       companyCards &&
-      companyCards.some((card) => card.name === "Contacts") && (
-        <CompanyContactsCard
-          key="company-contacts-corporate"
-          domain={selectedCompanyDomain}
-          onContactClick={(contact) =>
-            handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
-          }
-        />
-      ),
-
-      companyCards &&
       companyCards.some((card) => card.name === "Company Wide Priorities") &&
       setDData &&
       setDData.corporate_info && (

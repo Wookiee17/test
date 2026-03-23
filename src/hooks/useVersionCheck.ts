@@ -46,6 +46,11 @@ export const useVersionCheck = (routeKey?: string) => {
       return;
     }
 
+    const authToken = localStorage.getItem('authToken');
+    if (!authToken) {
+      return;
+    }
+
     const controller = new AbortController();
 
     const checkVersion = async () => {

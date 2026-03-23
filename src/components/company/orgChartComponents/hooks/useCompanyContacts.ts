@@ -67,6 +67,7 @@ export function useCompanyContacts(domain: string, crmOnly = false) {
             linkedin: c.linkedin ?? '',
             designation: c.designation ?? c.title ?? '',
             companyId: c.companyId,
+            source: 'crm',
           });
         });
       }
@@ -86,6 +87,7 @@ export function useCompanyContacts(domain: string, crmOnly = false) {
             email: p.email ?? '',
             linkedin: p.linkedInUrl ?? '',
             designation: p.title ?? '',
+            source: 'orgchart',
           });
         });
       }
