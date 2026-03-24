@@ -1740,11 +1740,13 @@ export function VisualOrgChart({
             const nodeId = cardEl?.getAttribute('data-node-id') ?? null;
             draggedOverNodeIdRef.current = null;
             // Search flattened layout (includes all levels) + top ribbon nodes, not just root-level data[]
-            const targetNode = nodeId
+            const resolvedNode = nodeId
               ? (layout.nodes.find(({ node }) => node.id === nodeId)?.node
                 ?? topRibbonPositions.find(({ node }) => node.id === nodeId)?.node
                 ?? null)
               : null;
+            // Exclude alumni nodes as drop targets — treat as empty space
+            const targetNode = resolvedNode?.isAlumni ? null : resolvedNode;
             setDropConfirm({ isVisible: true, contact, targetNode, dropX: e.clientX, dropY: e.clientY });
           } catch {
             // ignore malformed drag data
