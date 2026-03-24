@@ -95,6 +95,7 @@ interface OrgNodeProps {
     personName: string,
     personLinkedinUrl?: string
   ) => Promise<void>;
+  onDragOverNode?: (nodeId: string) => void;
 }
 
 interface MiniMapProps {
@@ -432,6 +433,7 @@ function OrgNode({
   hasMatchingDescendants,
   isFiltered,
   handleCreateContact,
+  onDragOverNode,
 }: OrgNodeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [isNavigating, setIsNavigating] = useState(false);
@@ -580,10 +582,12 @@ function OrgNode({
     >
       {/* Person Box */}
       <div
+        data-node-id={node.id}
         className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${unapprovedStyle} ${alumniStyle} ${
           isHighlighted ? "border-primary shadow-lg ring-2 ring-primary/20" : ""
         }`}
         onClick={() => onPersonClick(node)}
+        onDragOver={(e) => { e.preventDefault(); onDragOverNode?.(node.id); }}
       >
         {/* Expand/Collapse Button */}
         {hasChildren && (
@@ -788,6 +792,10 @@ export function VisualOrgChart({
   );
   const [showMiniMap, setShowMiniMap] = useState(true);
   const [containerWidth, setContainerWidth] = useState<number>(1200);
+
+  // Track which node card the user is currently dragging over (for DnD target detection)
+  const draggedOverNodeIdRef = useRef<string | null>(null);
+  const dragOverCardFlagRef = useRef(false);
 
   // Drop confirmation state
   const [dropConfirm, setDropConfirm] = useState<{
@@ -1706,7 +1714,15 @@ export function VisualOrgChart({
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
         onWheel={handleWheel}
-        onDragOver={(e) => e.preventDefault()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          // Card's onDragOver fires first (React bubbling: child → parent).
+          // If a card set the flag, don't override. If no card set it, cursor is over empty space → clear.
+          if (!dragOverCardFlagRef.current) {
+            draggedOverNodeIdRef.current = null;
+          }
+          dragOverCardFlagRef.current = false;
+        }}
         onDrop={(e) => {
           e.preventDefault();
           try {
@@ -1718,14 +1734,17 @@ export function VisualOrgChart({
               toast({ title: 'Already in org chart', description: `${contact.name} is already on the chart.`, variant: 'destructive' });
               return;
             }
-            // Find node under cursor via DOM (optional — drop anywhere is allowed)
-            const el = document.elementFromPoint(e.clientX, e.clientY);
-            let nodeEl: Element | null = el;
-            while (nodeEl && !nodeEl.id?.startsWith('node-')) {
-              nodeEl = nodeEl.parentElement;
-            }
-            const nodeId = nodeEl?.id.replace('node-', '');
-            const targetNode = nodeId ? (data.find((p) => p.id === nodeId) ?? null) : null;
+            // Find node under cursor using elementsFromPoint (reliable across zoom/pan/CSS transforms)
+            const elements = document.elementsFromPoint(e.clientX, e.clientY);
+            const cardEl = elements.find(el => el.hasAttribute('data-node-id'));
+            const nodeId = cardEl?.getAttribute('data-node-id') ?? null;
+            draggedOverNodeIdRef.current = null;
+            // Search flattened layout (includes all levels) + top ribbon nodes, not just root-level data[]
+            const targetNode = nodeId
+              ? (layout.nodes.find(({ node }) => node.id === nodeId)?.node
+                ?? topRibbonPositions.find(({ node }) => node.id === nodeId)?.node
+                ?? null)
+              : null;
             setDropConfirm({ isVisible: true, contact, targetNode, dropX: e.clientX, dropY: e.clientY });
           } catch {
             // ignore malformed drag data
@@ -1840,6 +1859,7 @@ export function VisualOrgChart({
               hasMatchingDescendants={hasMatchingDescendants(node)}
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
+              onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
             />
           ))}
 
@@ -1863,6 +1883,7 @@ export function VisualOrgChart({
               hasMatchingDescendants={false}
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
+              onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
             />
           ))}
         </div>

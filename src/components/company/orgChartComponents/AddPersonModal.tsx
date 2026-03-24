@@ -459,7 +459,12 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-                  <Command>
+                  <Command
+                    filter={(value, search) => {
+                      if (!search) return 1;
+                      return value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
+                    }}
+                  >
                     <CommandInput placeholder="Search manager..." />
                     <CommandList>
                       <CommandEmpty>No results found.</CommandEmpty>
@@ -495,7 +500,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                             return (
                               <CommandItem
                                 key={manager.id}
-                                value={`${manager.fullName} ${manager.title}`}
+                                value={`${manager.fullName}${manager.title ? ` ${manager.title}` : ''}`}
                                 onSelect={() => {
                                   setIsNoneSelected(false);
                                   handleInputChange('managerId', manager.id);
