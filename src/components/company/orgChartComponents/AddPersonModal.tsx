@@ -70,8 +70,10 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
         }
       }
       // Reset to top-level if saved manager is a descendant (prevents circular hierarchy)
+      // or if saved manager is alumni (no longer active)
       const savedManagerId = personToEdit.managerId || '';
-      const resolvedManagerId = descendantIds.has(savedManagerId) ? '' : savedManagerId;
+      const savedManagerIsAlumni = people.some(p => p.id === savedManagerId && p.isAlumni === true);
+      const resolvedManagerId = (descendantIds.has(savedManagerId) || savedManagerIsAlumni) ? '' : savedManagerId;
 
       setFormData({
         fullName: personToEdit.fullName || '',
@@ -112,6 +114,9 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
         // Add any other common fields you need
       };
     });
+
+    // Exclude alumni from the Reports To dropdown (they are no longer active employees)
+    allPeople = allPeople.filter(p => p.isAlumni !== true);
 
     // In edit mode, exclude the person being edited and all their descendants
     // (Descendants = direct reports, their reports, etc. down to leaf nodes)
@@ -459,7 +464,12 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-                  <Command>
+                  <Command
+                    filter={(value, search) => {
+                      if (!search) return 1;
+                      return value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
+                    }}
+                  >
                     <CommandInput placeholder="Search manager..." />
                     <CommandList>
                       <CommandEmpty>No results found.</CommandEmpty>
@@ -495,7 +505,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                             return (
                               <CommandItem
                                 key={manager.id}
-                                value={`${manager.fullName} ${manager.title}`}
+                                value={`${manager.fullName}${manager.title ? ` ${manager.title}` : ''}`}
                                 onSelect={() => {
                                   setIsNoneSelected(false);
                                   handleInputChange('managerId', manager.id);

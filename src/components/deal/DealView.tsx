@@ -904,7 +904,13 @@ const DealView = ({
               </h3>
             </CardHeader>
             <CardContent className="space-y-2">
-              {deal.companies?.length > 0 || deal.Companies?.length > 0 ? (
+              {dealDetailsState.loading && !(deal.companies?.length > 0 || deal.Companies?.length > 0) ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : deal.companies?.length > 0 || deal.Companies?.length > 0 ? (
                 <div className="grid grid-cols-1 gap-3">
                   {deal.companies?.map(
                     (

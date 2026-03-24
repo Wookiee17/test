@@ -936,8 +936,8 @@ export function useDealCache(
         });
       };
 
-      if (dealForDomains) {
-        // We have a deal (from cache or initial prop) — start domain fetches immediately
+      if (dealForDomains && cachedDomains.length > 0) {
+        // We have a deal with known domains — start domain fetches immediately
         fireDomainDependentFetches(dealForDomains);
 
         // When fresh deal arrives, check if domains changed and re-fire if needed (FR-004)
@@ -952,7 +952,8 @@ export function useDealCache(
           // deal_details failed — domain-dependent APIs already fired with cached domains (FR-003)
         });
       } else {
-        // No cached deal — wait for deal_details API to get domains
+        // No deal or no domains yet — wait for fresh deal_details to get domains
+        // This prevents flashing "no data" messages when initialDeal lacks domain info
         dealDetailsPromise.then((freshDeal) => {
           if (!freshDeal || isStale(currentDealId)) {
             // No deal available — mark domain-dependent sections as done
