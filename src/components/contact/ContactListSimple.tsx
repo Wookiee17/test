@@ -189,7 +189,7 @@ type SecondaryNavProps = {
   onLoadMore: () => void;
   isSearching: boolean;
   className?: string;
-  onContactAdded?: (contactName: string) => void;
+  onContactAdded?: (contactName: string, contactId: string) => void;
   onContactUpdated?: (updatedContact: Contact) => void;
   onContactDeleted?: (contactId: string) => void;
   onIndustryFilterChange?: (industry: string | null) => void;
@@ -715,7 +715,7 @@ export default function ContactListSimple({
       // Notify parent component about the newly added contact
       if (onContactAdded) {
         const contactFullName = `${newContact.firstName} ${newContact.lastName}`.trim();
-        onContactAdded(contactFullName);
+        onContactAdded(contactFullName, createdContact.id);
       }
 
       // Reset form
