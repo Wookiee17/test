@@ -5,6 +5,7 @@ let isRedirecting = false;
 
 export function handleAuthFailure(): void {
   if (isRedirecting) return;
+  if (window.location.pathname.startsWith('/auth/')) return;
   isRedirecting = true;
 
   stopConnection();
