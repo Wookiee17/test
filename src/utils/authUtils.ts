@@ -11,3 +11,14 @@ export function handleAuthFailure(): void {
   clearAllUserData();
   window.location.href = '/auth/login';
 }
+
+export function setupFetchInterceptor(): void {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (...args: Parameters<typeof fetch>): Promise<Response> => {
+    const response = await originalFetch(...args);
+    if (response.status === 401) {
+      handleAuthFailure();
+    }
+    return response;
+  };
+}
