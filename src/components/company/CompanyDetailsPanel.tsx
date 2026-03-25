@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Loader2, GripVertical } from 'lucide-react';
 import { GoLang_API_BASE_URL2 } from '@/lib/utils';
+import { handleAuthFailure } from '@/utils/authUtils';
 
 interface Message {
   id: string;
@@ -110,9 +111,7 @@ const CompanyDetailsPanel = () => {
 
       if (!response.ok) {
         if (response.status === 401) {
-          localStorage.removeItem('authToken');
-          localStorage.removeItem('orgId');
-          window.location.href = '/auth/login';
+          handleAuthFailure();
           return;
         }
         throw new Error('Failed to get response');

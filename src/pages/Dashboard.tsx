@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { handleAuthFailure } from "@/utils/authUtils";
 import { differenceInDays } from "date-fns";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
@@ -477,7 +478,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [isCustomersLoading, setIsCustomersLoading] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companiesPage, setCompaniesPage] = useState(1);
-  const [companiesPageSize] = useState(30);
+  const [companiesPageSize] = useState(100);
   const [companiesHasMore, setCompaniesHasMore] = useState(true);
   const [companiesFilter, setCompaniesFilter] = useState<
     "alphabetical" | "latest"
@@ -491,7 +492,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesRoleFilterId, setCompaniesRoleFilterId] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsPage, setContactsPage] = useState(1);
-  const [contactsPageSize] = useState(30);
+  const [contactsPageSize] = useState(100);
   const [contactsHasMore, setContactsHasMore] = useState(true);
   const [contactsIsLoading, setContactsIsLoading] = useState(false);
   const [contactsFilter, setContactsFilter] = useState<
@@ -6210,13 +6211,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
             // Set the selected contact and fetch its data
             setSelectedContact(attendeeName);
-            // Find the contact ID for the attendee
-            const attendeeContact = contacts.find(
-              (c) => c.firstName + " " + c.lastName === attendeeName
-            );
-            if (attendeeContact) {
-              setSelectedContactId(attendeeContact.id);
-            }
+            // Temp contact has no CRM contact ID — do not attempt name-based lookup
             fetchContactData(tempContact, options?.refreshData ?? false);
 
             // Show notification that this is a temporary contact
@@ -7848,7 +7843,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   // Handle newly added contact - automatically search for it and select it
-  const handleContactAdded = (contactName: string) => {
+  const handleContactAdded = (contactName: string, contactId: string) => {
     console.log(
       `Dashboard - Contact added: ${contactName}, setting search value`
     );
@@ -7917,12 +7912,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContacts(contactsArray);
         setContactsHasMore(hasMoreResults);
 
-        // Find the newly added contact in the search results
-        const newContact = contactsArray.find(
-          (contact) =>
-            `${contact.firstName} ${contact.lastName}`.trim() ===
-            contactName.trim()
-        );
+        // Find the newly added contact in the search results — use ID if available
+        const newContact = contactId
+          ? contactsArray.find((contact) => contact.id === contactId)
+          : contactsArray.find(
+              (contact) =>
+                `${contact.firstName} ${contact.lastName}`.trim() ===
+                contactName.trim()
+            );
 
         if (newContact) {
           console.log(
@@ -8326,9 +8323,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
 
       if (response.status === 401) {
-        localStorage.removeItem("authToken");
-        localStorage.removeItem("orgId");
-        window.location.href = "/auth/login";
+        handleAuthFailure();
         return;
       }
 
@@ -9192,10 +9187,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                 contactToUse = fullContact;
                                 console.log(`Found full contact by ID: ${fullContact.id}`);
                               } else {
-                                // Fall back to name-based lookup
-                                contactToUse = contacts.find(
-                                  (c) => c.firstName + " " + c.lastName === selectedContact
-                                );
+                                contactToUse = selectedContactId
+                                  ? contacts.find((c) => c.id === selectedContactId)
+                                  : undefined;
+
                               }
                             } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
                               // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
@@ -9226,10 +9221,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               };
                             }
                           } else {
-                            contactToUse = contacts.find(
-                              (c) =>
-                                c.firstName + " " + c.lastName === selectedContact
-                            );
+                            contactToUse = selectedContactId
+                              ? contacts.find((c) => c.id === selectedContactId)
+                              : undefined;
+
                           }
 
 
@@ -9405,10 +9400,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                 contactToUse = fullContact;
                                 console.log(`Found full contact by ID: ${fullContact.id}`);
                               } else {
-                                // Fall back to name-based lookup
-                                contactToUse = contacts.find(
-                                  (c) => c.firstName + " " + c.lastName === selectedContact
-                                );
+                                contactToUse = selectedContactId
+                                  ? contacts.find((c) => c.id === selectedContactId)
+                                  : undefined;
+
                               }
                             } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
                               // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
@@ -9439,10 +9434,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               };
                             }
                           } else {
-                            contactToUse = contacts.find(
-                              (c) =>
-                                c.firstName + " " + c.lastName === selectedContact
-                            );
+                            contactToUse = selectedContactId
+                              ? contacts.find((c) => c.id === selectedContactId)
+                              : undefined;
+
                           }
 
 
@@ -9575,22 +9570,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden">
                   <ContactTabWrapper
                     selectedContact={
-                      // Find the contact object from the selectedContact name
-                      contacts.find((c) => c.firstName + " " + c.lastName === selectedContact) ||
-                      (selectedContactId ? {
-                        id: selectedContactId,
-                        firstName: selectedContact || '',
-                        lastName: '',
-                        displayName: selectedContact || '',
-                        email: selectedContactEmail || '',
-                        phone: selectedContactPhone || '',
-                        linkedin: '',
-                        isActive: true,
-                        userId: '',
-                        orgId: '',
-                        createdDate: new Date().toISOString(),
-                        modifiedDate: new Date().toISOString()
-                      } as Contact : null)
+                      // Always resolve by unique ID to support contacts with duplicate names
+                      (selectedContactId
+                        ? contacts.find((c) => c.id === selectedContactId) || {
+                            id: selectedContactId,
+                            firstName: selectedContact || '',
+                            lastName: '',
+                            displayName: selectedContact || '',
+                            email: selectedContactEmail || '',
+                            phone: selectedContactPhone || '',
+                            linkedin: '',
+                            isActive: true,
+                            userId: '',
+                            orgId: '',
+                            createdDate: new Date().toISOString(),
+                            modifiedDate: new Date().toISOString(),
+                          } as Contact
+                        : null)
                     }
                     fetchCompanyData={fetchCompanyData}
                     fetchContactData={fetchContactData}
@@ -9673,10 +9669,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                                 contactToUse = fullContact;
                                 console.log(`Found full contact by ID: ${fullContact.id}`);
                               } else {
-                                // Fall back to name-based lookup
-                                contactToUse = contacts.find(
-                                  (c) => c.firstName + " " + c.lastName === selectedContact
-                                );
+                                contactToUse = selectedContactId
+                                  ? contacts.find((c) => c.id === selectedContactId)
+                                  : undefined;
+
                               }
                             } else if (updatedContact.id && updatedContact.linkedin && !updatedContact.email) {
                               // LinkedIn-only update (Wrong LinkedIn Match?) — use base contact but override linkedin with new URL
@@ -9707,10 +9703,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                               } as Contact;
                             }
                           } else {
-                            contactToUse = contacts.find(
-                              (c) =>
-                                c.firstName + " " + c.lastName === selectedContact
-                            );
+                            contactToUse = selectedContactId
+                              ? contacts.find((c) => c.id === selectedContactId)
+                              : undefined;
+
                           }
 
 
@@ -10487,13 +10483,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
                         if (!contactToUse && selectedContactId) {
                           contactToUse = findContactById(selectedContactId);
-                        }
-
-                        if (!contactToUse && selectedContact) {
-                          contactToUse = contacts.find(
-                            (c) =>
-                              `${c.firstName} ${c.lastName}`.trim() === selectedContact.trim()
-                          );
                         }
 
                         if (contactToUse) {

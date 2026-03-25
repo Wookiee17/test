@@ -8,6 +8,7 @@ import {
   DealCacheSectionType,
 } from "@/utils/indexedDB";
 import { toast } from "@/components/ui/use-toast";
+import { handleAuthFailure } from "@/utils/authUtils";
 
 // ===== Types =====
 
@@ -370,6 +371,8 @@ export function useDealCache(
             }
           );
 
+          if (response.status === 401) { handleAuthFailure(); return; }
+
           if (!response.ok) {
             if (response.status === 404) {
               // Deal deleted — clear cache
@@ -439,6 +442,8 @@ export function useDealCache(
               signal,
             }
           );
+
+          if (response.status === 401) { handleAuthFailure(); return; }
 
           if (!response.ok) {
             if (response.status === 404) {
@@ -516,6 +521,8 @@ export function useDealCache(
             signal,
           });
 
+          if (response.status === 401) { handleAuthFailure(); return; }
+
           if (!response.ok) {
             throw new Error(`Failed to fetch events: ${response.status}`);
           }
@@ -573,6 +580,8 @@ export function useDealCache(
             headers: { accept: "application/json", authToken: authToken },
             signal,
           });
+
+          if (response.status === 401) { handleAuthFailure(); return; }
 
           if (!response.ok) {
             throw new Error(
@@ -663,6 +672,8 @@ export function useDealCache(
             }
           );
 
+          if (response.status === 401) { handleAuthFailure(); return; }
+
           if (!response.ok) {
             throw new Error(
               `Key Personnel HTTP error! status: ${response.status}`
@@ -738,6 +749,8 @@ export function useDealCache(
               signal,
             }
           );
+
+          if (response.status === 401) { handleAuthFailure(); return; }
 
           if (!response.ok) {
             throw new Error(
@@ -865,6 +878,8 @@ export function useDealCache(
             signal,
           });
 
+          if (response.status === 401) { handleAuthFailure(); return; }
+
           if (!response.ok) {
             throw new Error(
               `Failed to fetch contact activities: ${response.status}`
@@ -936,8 +951,8 @@ export function useDealCache(
         });
       };
 
-      if (dealForDomains) {
-        // We have a deal (from cache or initial prop) — start domain fetches immediately
+      if (dealForDomains && cachedDomains.length > 0) {
+        // We have a deal with known domains — start domain fetches immediately
         fireDomainDependentFetches(dealForDomains);
 
         // When fresh deal arrives, check if domains changed and re-fire if needed (FR-004)
@@ -952,7 +967,8 @@ export function useDealCache(
           // deal_details failed — domain-dependent APIs already fired with cached domains (FR-003)
         });
       } else {
-        // No cached deal — wait for deal_details API to get domains
+        // No deal or no domains yet — wait for fresh deal_details to get domains
+        // This prevents flashing "no data" messages when initialDeal lacks domain info
         dealDetailsPromise.then((freshDeal) => {
           if (!freshDeal || isStale(currentDealId)) {
             // No deal available — mark domain-dependent sections as done

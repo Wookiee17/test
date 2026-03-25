@@ -12,8 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BuyerRole, PersonaType, OrgChartPosition } from "./types";
 import { ContactResponse } from "./OrgChart";
+import { ContactListPanel } from "./ContactListPanel";
+import { DropConfirmCard } from "./DropConfirmCard";
+import { NewPersonData } from "./types";
 import { toast } from "@/hooks/use-toast";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, GoLang_Company_Url } from "@/lib/utils";
 import {
   ExternalLink,
   ArrowLeft,
@@ -55,6 +58,12 @@ interface VisualOrgChartProps {
   // Height adjustments for dynamic sizing
   filterRowHeight?: number;
   searchSummaryHeight?: number;
+  // Contact list panel
+  domain?: string;
+  addPerson?: (personData: NewPersonData, domain: string) => Promise<OrgChartPosition>;
+  showContactPanel?: boolean;
+  onPersonAddedFromDrop?: () => void;
+  orgView?: 'default' | 'my' | 'buying';
 }
 
 interface NodePosition {
@@ -86,6 +95,7 @@ interface OrgNodeProps {
     personName: string,
     personLinkedinUrl?: string
   ) => Promise<void>;
+  onDragOverNode?: (nodeId: string) => void;
 }
 
 interface MiniMapProps {
@@ -205,7 +215,7 @@ function MiniMap({
 
   if (!isVisible) {
     return (
-      <div className="absolute bottom-4 right-4 z-30">
+      <div>
         <Button
           variant="outline"
           size="sm"
@@ -220,7 +230,7 @@ function MiniMap({
   }
 
   return (
-    <div className="absolute bottom-4 right-4 z-30 bg-card rounded-lg shadow-lg border p-3">
+    <div className="bg-card rounded-lg shadow-lg border p-3">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium text-foreground">
           Navigation Map
@@ -423,6 +433,7 @@ function OrgNode({
   hasMatchingDescendants,
   isFiltered,
   handleCreateContact,
+  onDragOverNode,
 }: OrgNodeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [isNavigating, setIsNavigating] = useState(false);
@@ -571,10 +582,12 @@ function OrgNode({
     >
       {/* Person Box */}
       <div
+        data-node-id={node.id}
         className={`relative bg-card border-2 rounded-lg p-4 w-[220px] cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-105 z-10 border-border hover:border-primary/50 ${nodeOpacity} ${nodeFiltering} ${unapprovedStyle} ${alumniStyle} ${
           isHighlighted ? "border-primary shadow-lg ring-2 ring-primary/20" : ""
         }`}
         onClick={() => onPersonClick(node)}
+        onDragOver={(e) => { e.preventDefault(); onDragOverNode?.(node.id); }}
       >
         {/* Expand/Collapse Button */}
         {hasChildren && (
@@ -712,6 +725,11 @@ export function VisualOrgChart({
   topTargetId = null,
   filterRowHeight = 0,
   searchSummaryHeight = 0,
+  domain = '',
+  addPerson,
+  showContactPanel = false,
+  onPersonAddedFromDrop,
+  orgView = 'default',
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -774,6 +792,30 @@ export function VisualOrgChart({
   );
   const [showMiniMap, setShowMiniMap] = useState(true);
   const [containerWidth, setContainerWidth] = useState<number>(1200);
+
+  // Track which node card the user is currently dragging over (for DnD target detection)
+  const draggedOverNodeIdRef = useRef<string | null>(null);
+  const dragOverCardFlagRef = useRef(false);
+
+  // Drop confirmation state
+  const [dropConfirm, setDropConfirm] = useState<{
+    isVisible: boolean;
+    contact: ContactResponse | null;
+    targetNode: OrgChartPosition | null;
+    dropX: number;
+    dropY: number;
+  }>({ isVisible: false, contact: null, targetNode: null, dropX: 0, dropY: 0 });
+  const [isAddingFromDrop, setIsAddingFromDrop] = useState(false);
+
+  // Existing person sets for duplicate detection
+  const existingPersonEmails = useMemo(
+    () => new Set(data.map((p) => p.email?.toLowerCase()).filter((e): e is string => !!e)),
+    [data]
+  );
+  const existingPersonExternalIds = useMemo(
+    () => new Set(data.map((p) => p.externalId).filter((id): id is string => !!id)),
+    [data]
+  );
   // Use dedicated refs: outer for size measurements; inner for scroll/drag interactions
   const outerContainerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -1571,27 +1613,80 @@ export function VisualOrgChart({
         </div>
       </div>
 
-      {/* Instructions */}
-      <div className="absolute bottom-4 left-4 z-30 bg-card rounded-lg shadow-sm border border-border px-3 py-2">
-        <div className="text-xs text-muted-foreground">
-          <div>• Drag to pan around</div>
-          <div>• Scroll to zoom in/out</div>
-          <div>• Click +/- to expand/collapse</div>
-          <div>• Ctrl/Cmd + +/- to zoom</div>
-          <div>• Ctrl/Cmd + M for mini-map</div>
-          <div className="mt-1">• * next to name: pending approval</div>
-          {isFiltered && (
-            <div className="mt-1 pt-1 border-t border-border">
-              <div>• Bright: matches filter</div>
-              <div>• Dimmed: path to matches</div>
-              <div>• Faded: no matches</div>
-            </div>
-          )}
+      {/* Instructions — bottom-left */}
+      <div className="absolute bottom-4 left-4 z-30">
+        <div className="bg-card rounded-lg shadow-sm border border-border px-3 py-2">
+          <div className="text-xs text-muted-foreground">
+            <div>• Drag to pan around</div>
+            <div>• Scroll to zoom in/out</div>
+            <div>• Click +/- to expand/collapse</div>
+            <div>• Ctrl/Cmd + +/- to zoom</div>
+            <div>• Ctrl/Cmd + M for mini-map</div>
+            <div className="mt-1">• * next to name: pending approval</div>
+            {isFiltered && (
+              <div className="mt-1 pt-1 border-t border-border">
+                <div>• Bright: matches filter</div>
+                <div>• Dimmed: path to matches</div>
+                <div>• Faded: no matches</div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Mini Map */}
-      <MiniMap
+      {/* Drop Confirmation Card */}
+      {dropConfirm.isVisible && dropConfirm.contact && (
+        <DropConfirmCard
+          contact={dropConfirm.contact}
+          targetNode={dropConfirm.targetNode}
+          position={{ x: dropConfirm.dropX, y: dropConfirm.dropY }}
+          isAdding={isAddingFromDrop}
+          onCancel={() => setDropConfirm({ isVisible: false, contact: null, targetNode: null, dropX: 0, dropY: 0 })}
+          onConfirm={async () => {
+            if (!dropConfirm.contact) return;
+            setIsAddingFromDrop(true);
+            try {
+              const clientEnv = typeof window !== 'undefined'
+                ? (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev'
+                  : window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife')
+                : 'saleslife';
+              const body: Record<string, string> = {
+                domain,
+                fullName: dropConfirm.contact.name,
+                linkedInUrl: dropConfirm.contact.linkedin,
+                title: dropConfirm.contact.designation ?? '',
+                companyId: dropConfirm.contact.companyId ?? '',
+              };
+              if (dropConfirm.targetNode) {
+                body.managerId = dropConfirm.targetNode.id;
+              }
+              const addApiCode = orgView === 'my' ? '3F53259B' : '87B71232';
+              const response = await fetch(`${GoLang_Company_Url}/api/v1/${addApiCode}?domain=${encodeURIComponent(domain)}&x-client=${clientEnv}`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  authToken: localStorage.getItem('authToken') || '',
+                },
+                body: JSON.stringify(body),
+              });
+              if (!response.ok) {
+                throw new Error(`Failed to add person: ${response.status}`);
+              }
+              setDropConfirm({ isVisible: false, contact: null, targetNode: null, dropX: 0, dropY: 0 });
+              toast({ title: 'Added to org chart', description: `${dropConfirm.contact.name} has been added successfully.` });
+              onPersonAddedFromDrop?.();
+            } catch {
+              toast({ title: 'Failed to add', description: 'Could not add this person to the org chart. Please try again.', variant: 'destructive' });
+            } finally {
+              setIsAddingFromDrop(false);
+            }
+          }}
+        />
+      )}
+
+      {/* Right-side column: Mini Map */}
+      <div className="absolute bottom-4 right-4 z-30 flex flex-col gap-2 items-end">
+        <MiniMap
         containerWidth={containerDimensions.width}
         containerHeight={containerDimensions.height}
         contentBounds={contentBounds}
@@ -1608,6 +1703,7 @@ export function VisualOrgChart({
         matchingNodeIds={matchingNodeIds}
         isFiltered={isFiltered}
       />
+      </div>{/* end right-side column */}
 
       {/* Chart Container */}
       <div
@@ -1618,6 +1714,44 @@ export function VisualOrgChart({
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
         onWheel={handleWheel}
+        onDragOver={(e) => {
+          e.preventDefault();
+          // Card's onDragOver fires first (React bubbling: child → parent).
+          // If a card set the flag, don't override. If no card set it, cursor is over empty space → clear.
+          if (!dragOverCardFlagRef.current) {
+            draggedOverNodeIdRef.current = null;
+          }
+          dragOverCardFlagRef.current = false;
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          try {
+            const raw = e.dataTransfer.getData('application/json');
+            if (!raw) return;
+            const contact: ContactResponse = JSON.parse(raw);
+            // Duplicate check
+            if (contact.email && existingPersonEmails.has(contact.email.toLowerCase())) {
+              toast({ title: 'Already in org chart', description: `${contact.name} is already on the chart.`, variant: 'destructive' });
+              return;
+            }
+            // Find node under cursor using elementsFromPoint (reliable across zoom/pan/CSS transforms)
+            const elements = document.elementsFromPoint(e.clientX, e.clientY);
+            const cardEl = elements.find(el => el.hasAttribute('data-node-id'));
+            const nodeId = cardEl?.getAttribute('data-node-id') ?? null;
+            draggedOverNodeIdRef.current = null;
+            // Search flattened layout (includes all levels) + top ribbon nodes, not just root-level data[]
+            const resolvedNode = nodeId
+              ? (layout.nodes.find(({ node }) => node.id === nodeId)?.node
+                ?? topRibbonPositions.find(({ node }) => node.id === nodeId)?.node
+                ?? null)
+              : null;
+            // Exclude alumni nodes as drop targets — treat as empty space
+            const targetNode = resolvedNode?.isAlumni ? null : resolvedNode;
+            setDropConfirm({ isVisible: true, contact, targetNode, dropX: e.clientX, dropY: e.clientY });
+          } catch {
+            // ignore malformed drag data
+          }
+        }}
         style={{
           cursor: isDragging ? "grabbing" : "grab",
           height: "calc(100% - 2px)",
@@ -1727,6 +1861,7 @@ export function VisualOrgChart({
               hasMatchingDescendants={hasMatchingDescendants(node)}
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
+              onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
             />
           ))}
 
@@ -1750,6 +1885,7 @@ export function VisualOrgChart({
               hasMatchingDescendants={false}
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
+              onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
             />
           ))}
         </div>
