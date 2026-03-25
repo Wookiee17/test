@@ -9,7 +9,12 @@ export function handleAuthFailure(): void {
   isRedirecting = true;
 
   stopConnection();
-  clearAllUserData();
+  // Remove auth keys synchronously BEFORE redirect — clearAllUserData() is async
+  // and localStorage.clear() inside it runs after await clearDB(), so without this
+  // the login page loads while authToken is still present and redirects back to the app.
+  localStorage.removeItem('authToken');
+  localStorage.removeItem('orgId');
+  clearAllUserData(); // async: clears IndexedDB + full localStorage in background
   window.location.href = '/auth/login';
 }
 
