@@ -392,7 +392,7 @@ export function MeetingList({
             method: 'POST',
             headers: {
               'accept': 'application/json',
-              'Authorization': `Bearer ${token}`,
+              'authToken': token || '',
               'Content-Type': 'application/json'
             }
           });

@@ -650,26 +650,28 @@ export default function ContactListSimple({
         throw new Error('Failed to create contact');
       }
 
-      // Check if the response has content before parsing
-      const contentType = response.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        await response.json();
-      }
-
+      // Parse the response — API returns a plain string UUID
       let cid = "";
       try {
         const data = await response.json();
-        cid = data.id;
+        cid = typeof data === "string" ? data : (data.id || "");
       }
       catch (error) {
-        console.error('Error creating contact:', error);
+        console.error('Error parsing create contact response:', error);
       }
+
+      const createdContact: Contact = {
+        ...newContact,
+        id: cid,
+        createdDate: new Date().toISOString(),
+        modifiedDate: new Date().toISOString(),
+      };
 
       if (onAddContact) {
         onAddContact({
           ...newContact,
-          createdDate: new Date().toISOString(),
-          modifiedDate: new Date().toISOString(),
+          createdDate: createdContact.createdDate,
+          modifiedDate: createdContact.modifiedDate,
         });
       }
 
@@ -690,13 +692,6 @@ export default function ContactListSimple({
 
       // Update cache and local storage with new contact
       try {
-        const createdContact: Contact = {
-          ...newContact,
-          id: cid,
-          createdDate: new Date().toISOString(),
-          modifiedDate: new Date().toISOString(),
-        };
-
         // Add to list cache
         await addContactToCache(createdContact);
         console.log('[ContactListSimple] Added new contact to cache');
