@@ -1,7 +1,9 @@
+import { config } from "@/config/env";
+
 const VERSION_ENDPOINT = "/A9F1C2D3";
 const VERSION_BASE_URL =
   import.meta.env.VITE_VERSION_CHECK_BASE_URL?.trim() ||
-  "https://saleslifedevelop.azurewebsites.net";
+  config.apis.main;
 
 type VersionResponse = {
   version?: string;
