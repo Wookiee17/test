@@ -301,7 +301,7 @@ export default function ContactTabularView({
     return () => clearInterval(interval);
   }, [showEnrichmentBanner]);
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
-  const crmAutoSyncRef = useRef<boolean>(true);
+  const crmAutoSyncRef = useRef<boolean>(false);
 
   useEffect(() => {
     const fetchCrmAutoSync = async () => {

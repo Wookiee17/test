@@ -682,7 +682,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
 
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
-  const crmAutoSyncRef = useRef<boolean>(true);
+  const crmAutoSyncRef = useRef<boolean>(false);
 
   useEffect(() => {
     const fetchCrmAutoSync = async () => {
