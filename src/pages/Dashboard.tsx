@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { handleAuthFailure } from "@/utils/authUtils";
 import { differenceInDays } from "date-fns";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
@@ -8322,9 +8323,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
 
       if (response.status === 401) {
-        localStorage.removeItem("authToken");
-        localStorage.removeItem("orgId");
-        window.location.href = "/auth/login";
+        handleAuthFailure();
         return;
       }
 

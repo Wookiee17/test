@@ -8,6 +8,7 @@ import {
   DealCacheSectionType,
 } from "@/utils/indexedDB";
 import { toast } from "@/components/ui/use-toast";
+import { handleAuthFailure } from "@/utils/authUtils";
 
 // ===== Types =====
 
@@ -370,6 +371,8 @@ export function useDealCache(
             }
           );
 
+          if (response.status === 401) { handleAuthFailure(); return; }
+
           if (!response.ok) {
             if (response.status === 404) {
               // Deal deleted — clear cache
@@ -439,6 +442,8 @@ export function useDealCache(
               signal,
             }
           );
+
+          if (response.status === 401) { handleAuthFailure(); return; }
 
           if (!response.ok) {
             if (response.status === 404) {
@@ -516,6 +521,8 @@ export function useDealCache(
             signal,
           });
 
+          if (response.status === 401) { handleAuthFailure(); return; }
+
           if (!response.ok) {
             throw new Error(`Failed to fetch events: ${response.status}`);
           }
@@ -573,6 +580,8 @@ export function useDealCache(
             headers: { accept: "application/json", authToken: authToken },
             signal,
           });
+
+          if (response.status === 401) { handleAuthFailure(); return; }
 
           if (!response.ok) {
             throw new Error(
@@ -663,6 +672,8 @@ export function useDealCache(
             }
           );
 
+          if (response.status === 401) { handleAuthFailure(); return; }
+
           if (!response.ok) {
             throw new Error(
               `Key Personnel HTTP error! status: ${response.status}`
@@ -738,6 +749,8 @@ export function useDealCache(
               signal,
             }
           );
+
+          if (response.status === 401) { handleAuthFailure(); return; }
 
           if (!response.ok) {
             throw new Error(
@@ -864,6 +877,8 @@ export function useDealCache(
             body: JSON.stringify({ contact_ids: contactIds }),
             signal,
           });
+
+          if (response.status === 401) { handleAuthFailure(); return; }
 
           if (!response.ok) {
             throw new Error(
