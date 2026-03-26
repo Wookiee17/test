@@ -781,6 +781,13 @@ export function AskVivi() {
               console.log(
                 `[${endpoint}] Page ${page}: companies format, ${currentPageRecords} records, hasMore: ${hasMore}, totalCount: ${totalCount}, cached: ${cached}`
               );
+            } else if (data.deals && Array.isArray(data.deals)) {
+              // Deals format: { deals: [...], crmProviderId: "...", hasMore: bool }
+              currentPageRecords = data.deals.length;
+              hasMore = data.hasMore === true || data.HasMore === true;
+              console.log(
+                `[${endpoint}] Page ${page}: deals format, ${currentPageRecords} records, hasMore: ${hasMore}`
+              );
             } else {
               console.error(
                 `[${endpoint}] Unexpected response format for page ${page}:`,
