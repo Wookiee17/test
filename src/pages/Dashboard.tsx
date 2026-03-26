@@ -1052,11 +1052,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactPhone(null);
         setSelectedSecondaryItem(null);
       } else if (contactId || isNewContactRoute) {
+        // Prevent contact reset effects from clearing state while we hydrate data
+        skipContactsResetRef.current = true;
         // Set the menu to contacts
         setSelectedMenu("contacts");
 
         // Get the ID from either the old or new route structure
         const id = isNewContactRoute ? pathLower.split("/")[2] : contactId;
+
+        // Clear stale data immediately when switching to a different contact so the
+        // previous contact's content isn't shown while waiting for fetchContacts/fetchContactData.
+        // NOTE: Do NOT update currentContactIdRef here — fetchContactData manages the ref
+        // internally. Updating it early causes the fetch guard below to evaluate false and
+        // suppresses the fetchContactData call entirely.
+        if (currentContactIdRef.current !== id) {
+          setContactApiResponse(null);
+          setPersonalityInsightsApiResponse(null);
+          setContactApiResponseKeyPersonnel(null);
+          setLinkedInPostsApiResponse(null);
+          setLoading(true);
+        }
 
         // First try to find the contact in the existing contacts state
         // This prevents race conditions during rapid clicking

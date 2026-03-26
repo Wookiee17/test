@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Linkedin, RefreshCw, Search, Users, X } from 'lucide-react';
+import { Linkedin, RefreshCw, Search, User, Users, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCompanyContacts } from '@/components/company/orgChartComponents/hooks/useCompanyContacts';
 import { ContactResponse } from '@/components/company/orgChartComponents/OrgChart';
@@ -9,24 +9,6 @@ interface CompanyContactsCardProps {
   onContactClick?: (contact: ContactResponse) => void;
 }
 
-const AVATAR_COLORS = [
-  'bg-blue-500',
-  'bg-emerald-500',
-  'bg-violet-500',
-  'bg-amber-500',
-  'bg-rose-500',
-  'bg-cyan-500',
-  'bg-indigo-500',
-  'bg-teal-500',
-];
-
-function getAvatarColor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
 
 function ContactRow({
   contact,
