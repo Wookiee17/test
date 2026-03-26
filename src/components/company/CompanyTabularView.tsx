@@ -1796,52 +1796,53 @@ export default function CompanyTabularView({
         return getIndustryLandscapeCards();
       case "prospecting intelligence":
         return [
-          // Row 1: Recent Org Changes + Contacts side by side
-          <div key="prospecting-top-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
-            {companyCards &&
-              companyCards.some((card) => card.name === "Recent Organizational Changes") &&
-              setEData?.recent_org_changes && (
-                <RecentOrgChangesCard
-                  key="changes"
-                  changes={setEData.recent_org_changes}
-                  className="h-full mb-0"
-                />
-              )}
-            {companyCards &&
-              companyCards.some((card) => card.name === "Contacts") && (
-                <CompanyContactsCard
-                  key="company-contacts-card"
-                  domain={selectedCompanyDomain}
-                  onContactClick={(contact) =>
-                    handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
-                  }
-                />
-              )}
-          </div>,
-          // Row 2: People You Know + Emails
-          <div key="prospecting-second-row" className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
-            {peopleYouKnowData?.contacts &&
-              peopleYouKnowData.contacts.length > 0 && (
-                <CustomPeopleYouKnowCard
-                  key="people-you-know"
-                  data={peopleYouKnowData.contacts.map((c: { id?: string | number; name?: string; designation?: string; profile_pic?: string; email?: string; linked_in?: string }) => ({
-                    id: c.id || "",
-                    name: c.name || "",
-                    title: c.designation,
-                    profile_pic: c.profile_pic,
-                    email: c.email,
-                    linked_in: c.linked_in,
-                  }))}
-                  onPersonClick={handlePersonClick}
-                />
-              )}
-            {companyCards &&
-              companyCards.some((card) => card.name === "Emails") && (
-                <CompanyEmailsCard key="company-emails" domain={selectedCompanyDomain} />
-              )}
-          </div>,
-          // Company Insights Tab content below
-          <div key="insights-in-prospecting" className="w-full">
+          <div key="prospecting-layout" className="w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Left column: Recent Org Changes + People You Know stacked with no gap */}
+              <div className="flex flex-col">
+                {companyCards &&
+                  companyCards.some((card) => card.name === "Recent Organizational Changes") &&
+                  setEData?.recent_org_changes && (
+                    <RecentOrgChangesCard
+                      key="changes"
+                      changes={setEData.recent_org_changes}
+                      className="mb-0"
+                    />
+                  )}
+                {peopleYouKnowData?.contacts &&
+                  peopleYouKnowData.contacts.length > 0 && (
+                    <CustomPeopleYouKnowCard
+                      key="people-you-know"
+                      data={peopleYouKnowData.contacts.map((c: { id?: string | number; name?: string; designation?: string; profile_pic?: string; email?: string; linked_in?: string }) => ({
+                        id: c.id || "",
+                        name: c.name || "",
+                        title: c.designation,
+                        profile_pic: c.profile_pic,
+                        email: c.email,
+                        linked_in: c.linked_in,
+                      }))}
+                      onPersonClick={handlePersonClick}
+                    />
+                  )}
+              </div>
+              {/* Right column: My Contacts + Emails */}
+              <div className="flex flex-col gap-0">
+                {companyCards &&
+                  companyCards.some((card) => card.name === "Contacts") && (
+                    <CompanyContactsCard
+                      key="company-contacts-card"
+                      domain={selectedCompanyDomain}
+                      onContactClick={(contact) =>
+                        handlePersonClick(contact.contactId || '', contact.name, contact.email, contact.linkedin)
+                      }
+                    />
+                  )}
+                {companyCards &&
+                  companyCards.some((card) => card.name === "Emails") && (
+                    <CompanyEmailsCard key="company-emails" domain={selectedCompanyDomain} />
+                  )}
+              </div>
+            </div>
             <CompanyInsightsTab
               linkedinUrl={setBData?.digital_presence?.linkedin}
             />
@@ -2151,7 +2152,7 @@ export default function CompanyTabularView({
           padding-right: 0;
         }
         .masonry-grid_column > div {
-          margin-bottom: 12px;
+          margin-bottom: 0;
           max-width: 100%;
           width: 100%;
           box-sizing: border-box;

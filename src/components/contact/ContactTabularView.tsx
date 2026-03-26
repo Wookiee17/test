@@ -80,6 +80,7 @@ import { useCardLoading } from "./hooks/useCardLoading";
 import { DynamicSkeleton } from "./skeletons/DynamicSkeleton";
 import { CardErrorFallback } from "./cards/CardErrorFallback";
 import { CardConfig, GlobalStatus } from "@/types/loading";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -2548,36 +2549,47 @@ export default function ContactTabularView({
 
         {/* Tabs with styling similar to CompanyTabularView */}
         <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-          {contactTabs.map((tabCard) => {
-            const tabName = tabCard.name.toLowerCase();
-            return (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleTabChange(tabName);
-                }}
-                key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
-                className={`
-                px-3 py-2 font-medium text-sm relative overflow-visible
-                rounded-t-lg min-w-0
-                ${activeTab === tabName
-                    ? "dark:text-white text-black bg-teams-selected font-semibold"
-                    : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                  }
-                focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit) && !hasContactData ? 'opacity-50 cursor-not-allowed' : ''}
-              `}
-                disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
-              >
-                <span
-                  className="relative z-10 capitalize block"
-                >
-                  {tabCard.name}
-                </span>
-              </button>
-            );
-          })}
+          <TooltipProvider>
+            {contactTabs.map((tabCard) => {
+              const tabName = tabCard.name.toLowerCase();
+              const isTabDisabled = (loading || externalLoading || isSubmittingEdit) && !hasContactData;
+              return (
+                <Tooltip key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}>
+                  <TooltipTrigger asChild>
+                    <span className="inline-block">
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleTabChange(tabName);
+                        }}
+                        className={`
+                        px-3 py-2 font-medium text-sm relative overflow-visible
+                        rounded-t-lg min-w-0
+                        ${activeTab === tabName
+                            ? "dark:text-white text-black bg-teams-selected font-semibold"
+                            : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
+                          }
+                        focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
+                        ${isTabDisabled ? 'opacity-50 cursor-not-allowed' : ''}
+                      `}
+                        disabled={isTabDisabled}
+                      >
+                        <span className="relative z-10 capitalize block">
+                          {tabCard.name}
+                        </span>
+                      </button>
+                    </span>
+                  </TooltipTrigger>
+                  {isTabDisabled && (
+                    <TooltipContent side="bottom">
+                      <p>Loading your contact data, hang tight...</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              );
+            })}
+          </TooltipProvider>
         </div>
 
         <div className="flex-1 p-4 overflow-y-auto">
