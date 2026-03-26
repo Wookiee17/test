@@ -3550,8 +3550,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               : 'saleslife')
           : 'saleslife';
         
-        // isExplicitRefresh (user clicked refresh) always forces new=true regardless of CRM auto-sync setting
-        const newParam = isExplicitRefresh ? "true" : (crmAutoSyncRef.current ? "true" : "false");
+        // new=true only when user explicitly clicks refresh; default loads always use new=false
+        const newParam = isExplicitRefresh ? "true" : "false";
         contactApiUrl += `new=${newParam}&contact_id=${contactData.id
           }&x-client=${clientEnv}&ln=en`;
 

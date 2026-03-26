@@ -124,10 +124,10 @@ function CompanyContactsCardInner({
   return (
     <div className="bg-teams-secondary rounded-lg border border-teams-border shadow-md mb-4">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-teams-border">
+      <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-semibold text-foreground">My Contacts</span>
+          <span className="text-xs font-semibold text-foreground">My Contacts</span>
         </div>
         <div className="flex items-center gap-2">
           {!isLoading && !error && contacts.length > 0 && (
@@ -155,7 +155,7 @@ function CompanyContactsCardInner({
 
       {/* Search input */}
       {searchOpen && (
-        <div className="px-4 py-2 border-b border-teams-border">
+        <div className="px-4 py-2">
           <div className="flex items-center gap-2 border border-border rounded px-2 py-1.5 bg-background">
             <Search className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
             <input
