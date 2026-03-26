@@ -2164,11 +2164,11 @@ export function MeetingDetail({
                               <Building2 className="w-5 h-5" />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="font-medium group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+                              <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
                                 {company.name}
                               </p>
                               {company.domain && (
-                                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                                   <span className="truncate">
                                     {company.domain}
                                   </span>
@@ -2218,7 +2218,7 @@ export function MeetingDetail({
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1">
-                                  <p className="font-medium group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+                                  <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
                                     {attendee.attendeeName}
                                   </p>
                                   {isOrganizer && (
@@ -2227,7 +2227,7 @@ export function MeetingDetail({
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                                   <Mail className="w-3 h-3" />
                                   <span className="truncate">
                                     {attendee.attendeeEmail}
