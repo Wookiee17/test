@@ -391,7 +391,7 @@ export const KnowledgeDetailView = ({
                     onChange={(e) =>
                       e.target.files && handleFileUpload(e.target.files)
                     }
-                    accept=".pdf,.doc,.docx,.txt"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.md,.txt"
                     disabled={!group?.groupId}
                   />
                 </div>

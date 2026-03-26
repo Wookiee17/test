@@ -1,4 +1,5 @@
-﻿import { useMemo } from "react";
+﻿import { useMemo, useEffect } from "react";
+import { toast } from "@/components/ui/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoLang_Company_Url } from "@/lib/utils";
@@ -226,6 +227,18 @@ export default function CompanyInsightsTab({ linkedinUrl, companyId }: CompanyIn
     });
 
     const getGrowthByMonths = (periods: GrowthPeriod[] | undefined, months: number) => periods?.find((p) => p.monthDifference === months);
+
+    // Show toast when LinkedIn API returns an error
+    useEffect(() => {
+        if (error && linkedinUrl) {
+            toast({
+                title: "Wrong LinkedIn",
+                description: "Could not load data for this LinkedIn URL. Please verify it is correct.",
+                variant: "destructive",
+            });
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [error, linkedinUrl]);
 
     const headcountTrendData = useMemo(() => {
         if (!data?.headcountInsights?.headcountGrowth) return [];
