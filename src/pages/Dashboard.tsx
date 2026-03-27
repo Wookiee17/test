@@ -1192,15 +1192,43 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // 1. Contact was deleted by another user
           // 2. User doesn't have permission to view this contact
           // 3. Contact ID is invalid
+          // 4. Contact came from Ask Vivi agenda API (not in CRM paginated list)
           console.warn(`Contact ${id} not found after searching multiple pages.`);
 
-          // Reset state since contact doesn't exist
-          console.log(`All attempts to find contact ${id} failed, resetting state`);
-          setSelectedContact(null);
-          setSelectedContactId(null);
-          setSelectedContactEmail(null);
-          setSelectedContactPhone(null);
-          setSelectedSecondaryItem(null);
+          // Check if navigate state carries email/linkedIn (e.g. from Ask Vivi People card)
+          const locationContactState = location.state as { email?: string | null; linkedIn?: string | null } | null;
+          const fallbackEmail = locationContactState?.email ?? null;
+          const fallbackLinkedIn = locationContactState?.linkedIn ?? null;
+
+          if (fallbackEmail || fallbackLinkedIn) {
+            // We have enough contact data to attempt loading — build minimal object
+            console.log(`Using location.state fallback for contact ${id}: email=${fallbackEmail}, linkedIn=${fallbackLinkedIn}`);
+            const minimalContact = {
+              id: id!,
+              firstName: '',
+              lastName: '',
+              displayName: '',
+              email: fallbackEmail || '',
+              linkedin: fallbackLinkedIn || '',
+              designation: '',
+              isActive: true,
+              userId: '',
+              orgId: '',
+              createdDate: '',
+              modifiedDate: '',
+            } as Contact;
+            setSelectedContactId(id!);
+            setSelectedSecondaryItem(id!);
+            fetchContactData(minimalContact, false);
+          } else {
+            // No fallback data — reset state since contact truly doesn't exist
+            console.log(`All attempts to find contact ${id} failed, resetting state`);
+            setSelectedContact(null);
+            setSelectedContactId(null);
+            setSelectedContactEmail(null);
+            setSelectedContactPhone(null);
+            setSelectedSecondaryItem(null);
+          }
         }
       } else if (meetingId || isNewMeetingRoute) {
         console.log("Dashboard - Handling meeting route");
