@@ -16,6 +16,7 @@ interface CrmRecord {
   name: string;
   pic: string | null;
   linkedIn: string | null;
+  email: string | null;
 }
 
 const iconMap: Record<PanelType, React.ReactNode> = {
@@ -65,6 +66,7 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
         name: c.name,
         pic: c.profile_pic ?? null,
         linkedIn: c.linked_in ?? null,
+        email: c.email ?? null,
       }));
     if (type === 'accounts')
       return data.accounts.map((a) => ({
@@ -72,6 +74,7 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
         name: a.name as string,
         pic: (a.logo as string) || null,
         linkedIn: (a.linkedin as string) || null,
+        email: null,
       }));
     if (type === 'deals')
       return data.deals.map((d) => ({
@@ -79,6 +82,7 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
         name: (d.name ?? 'Unnamed Deal') as string,
         pic: null,
         linkedIn: null,
+        email: null,
       }));
     return [];
   })();
@@ -105,7 +109,7 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
   return (
     <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 scrollbar-none">
       {records.map((record) => (
-        <CrmRow key={record.id} record={record} fallbackIcon={icon} onClick={() => navigate(`${prefix}${record.id}`)} />
+        <CrmRow key={record.id} record={record} fallbackIcon={icon} onClick={() => navigate(`${prefix}${record.id}`, { state: { email: record.email, linkedIn: record.linkedIn, name: record.name } })} />
       ))}
     </div>
   );
