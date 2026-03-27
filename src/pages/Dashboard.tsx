@@ -1071,6 +1071,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setContactApiResponseKeyPersonnel(null);
           setLinkedInPostsApiResponse(null);
           setLoading(true);
+          // Open the contact tab immediately so the skeleton shows while we fetch data.
+          // Without this, selectedContactId stays null until after the async fetchContacts
+          // call completes (1–3 s), causing a blank screen instead of a skeleton.
+          setSelectedContactId(id);
+          setSelectedSecondaryItem(id);
+          // Use navigate state for immediate name display (e.g. from Ask Vivi People card)
+          const navContactState = location.state as { name?: string | null; email?: string | null } | null;
+          if (navContactState?.name) {
+            setSelectedContact(navContactState.name);
+          }
         }
 
         // First try to find the contact in the existing contacts state

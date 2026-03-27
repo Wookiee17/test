@@ -109,7 +109,7 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
   return (
     <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 scrollbar-none">
       {records.map((record) => (
-        <CrmRow key={record.id} record={record} fallbackIcon={icon} onClick={() => navigate(`${prefix}${record.id}`, { state: { email: record.email, linkedIn: record.linkedIn } })} />
+        <CrmRow key={record.id} record={record} fallbackIcon={icon} onClick={() => navigate(`${prefix}${record.id}`, { state: { email: record.email, linkedIn: record.linkedIn, name: record.name } })} />
       ))}
     </div>
   );
