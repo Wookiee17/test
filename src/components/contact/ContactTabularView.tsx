@@ -276,9 +276,11 @@ export default function ContactTabularView({
   // Cycling dynamic messages for enrichment banner
   const [enrichmentMessageIndex, setEnrichmentMessageIndex] = useState(0);
 
-  // Show secondary "please wait" message after 3 seconds of enrichment banner visibility
-  const showEnrichmentBanner = isContactEnriched;
-  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "showEnrichmentBanner:", showEnrichmentBanner);
+  // Show the loading banner while any enrichment/personality API is running, not only
+  // when the contact explicitly needs enrichment. isEnrichmentLoading = 391ECA2F is running;
+  // waitForEnrichmentApi = contact data loaded but personality/key-personnel not yet arrived.
+  const showEnrichmentBanner = isContactEnriched || isEnrichmentLoading || waitForEnrichmentApi;
+  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "isEnrichmentLoading:", isEnrichmentLoading, "waitForEnrichmentApi:", waitForEnrichmentApi, "showEnrichmentBanner:", showEnrichmentBanner);
   useEffect(() => {
     if (showEnrichmentBanner) {
       const timer = setTimeout(() => {
