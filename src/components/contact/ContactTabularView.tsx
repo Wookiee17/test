@@ -267,6 +267,9 @@ export default function ContactTabularView({
   const [isEnrichmentLoading, setIsEnrichmentLoading] = useState(false);
   // Track if we're waiting for 74683A13 response after B49DF23F failure (B49DF23F is now commented out)
   const [waitForEnrichmentApi, setWaitForEnrichmentApi] = useState(false);
+  // True when a new contact ID has been detected but contact data has not yet arrived.
+  // Declared here (before showEnrichmentBanner) so it's available for the banner calculation.
+  const [isNewContactLoading, setIsNewContactLoading] = useState(false);
   // Store contact data fetched from indexedDB
   const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
@@ -477,10 +480,6 @@ export default function ContactTabularView({
   const [loading, setLoading] = useState(false);
   // Tracks the previously seen contact ID to detect navigation to a new contact
   const prevSelectedContactIdRef = useRef<string>("");
-  // True when a new contact ID has been detected but contact data (74683A13 API response)
-  // has not yet arrived. This data-driven flag keeps skeletons visible regardless of
-  // Dashboard's shared loading state timing. Cleared when contactData?.data arrives.
-  const [isNewContactLoading, setIsNewContactLoading] = useState(false);
   // Tracks whether externalLoading was ever true during the current contact loading cycle,
   // so we can detect when Dashboard's fetch completed (true→false) for the no-data case.
   const sawExternalLoadingTrueRef = useRef(false);
