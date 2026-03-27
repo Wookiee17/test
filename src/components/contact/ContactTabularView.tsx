@@ -983,8 +983,8 @@ export default function ContactTabularView({
 
   // Handle tab change and URL update
   const handleTabChange = (tabName: string) => {
-    // Prevent tab switching during loading states
-    if (loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) {
+    // Prevent tab switching only when contact data is not yet available or submitting an edit
+    if ((loading || externalLoading) && !hasContactData || isSubmittingEdit) {
       console.log("Tab switching disabled during loading state");
       return;
     }
@@ -1020,6 +1020,8 @@ export default function ContactTabularView({
     const pathLower = location.pathname.toLowerCase();
     if (pathLower.startsWith('/m/') || pathLower.startsWith('/d/') || pathLower.startsWith('/a/')) {
       console.log('Skipping /c route navigation because current route is a meeting, deal, or company route:', location.pathname);
+      setActiveTab(tabName);
+      setIsFirstLoad(false);
       return;
     }
 
@@ -2552,7 +2554,7 @@ export default function ContactTabularView({
           <TooltipProvider>
             {contactTabs.map((tabCard) => {
               const tabName = tabCard.name.toLowerCase();
-              const isTabDisabled = (loading || externalLoading || isSubmittingEdit) && !hasContactData;
+              const isTabDisabled = ((loading || externalLoading) && !hasContactData) || isSubmittingEdit;
               return (
                 <Tooltip key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}>
                   <TooltipTrigger asChild>
