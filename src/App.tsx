@@ -316,6 +316,17 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
+                    <Route path="/knowledgebase" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="knowledge-base" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/groups" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="knowledge-base-groups" />
+                      </AuthWrapper>
+                    } />
+
                     <Route path="/battlecards" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="battle-cards" />
