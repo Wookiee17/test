@@ -1771,7 +1771,7 @@ export default function CompanyTabularView({
     return [
       ...getCorporateIntelligenceCards(),
       ...getFinancialIntelligenceCards(),
-      ...getPersonnelCards(true),
+      ...getPersonnelCards(false),
       ...getSocialCards(),
       ...getIndustryLandscapeCards(),
       ...getSalesIntelligenceCards(),
@@ -2085,17 +2085,6 @@ export default function CompanyTabularView({
                 </div>
               ) : (
                 <>
-                {activeTab === "all" && (
-                  <div className="w-full px-2 pt-2 pb-4">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      {companyCards &&
-                        companyCards.some((card) => card.name === "Recent Organizational Changes") &&
-                        setEData?.recent_org_changes && (
-                          <RecentOrgChangesCard key="changes-all-row" changes={setEData.recent_org_changes} className="h-full mb-0" />
-                        )}
-                    </div>
-                  </div>
-                )}
                 <Masonry
                   breakpointCols={
                     // Use specific breakpoints for sales intelligence tab when it only has PastMeetingsCard
