@@ -279,8 +279,9 @@ export default function ContactTabularView({
   // Show the loading banner while any enrichment/personality API is running, not only
   // when the contact explicitly needs enrichment. isEnrichmentLoading = 391ECA2F is running;
   // waitForEnrichmentApi = contact data loaded but personality/key-personnel not yet arrived.
-  const showEnrichmentBanner = isContactEnriched || isEnrichmentLoading || waitForEnrichmentApi;
-  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "isEnrichmentLoading:", isEnrichmentLoading, "waitForEnrichmentApi:", waitForEnrichmentApi, "showEnrichmentBanner:", showEnrichmentBanner);
+  // isNewContactLoading = true from the first render of a new contact (covers the skeleton phase).
+  const showEnrichmentBanner = isContactEnriched || isNewContactLoading || isEnrichmentLoading || waitForEnrichmentApi;
+  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "isNewContactLoading:", isNewContactLoading, "isEnrichmentLoading:", isEnrichmentLoading, "waitForEnrichmentApi:", waitForEnrichmentApi, "showEnrichmentBanner:", showEnrichmentBanner);
   useEffect(() => {
     if (showEnrichmentBanner) {
       const timer = setTimeout(() => {
