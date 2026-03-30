@@ -187,23 +187,8 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
 
   const handleRealtimeContactUpdate = useCallback((updatedContact: Contact) => {
     if (updatedContact.id !== contactId) return;
-    const lat = updatedContact.lastActivityTime;
-    if (!lat) return;
-
-    const channelMap: Record<string, string | null> = {
-      email: lat.email,
-      dm: lat.dm,
-      meeting: lat.meeting,
-      call: lat.call,
-      videoNote: lat.videoNote,
-      voiceNote: lat.voiceNote,
-    };
-
-    const updated: InteractionHistoryEntry[] = [];
-    for (const [type, timestamp] of Object.entries(channelMap)) {
-      if (timestamp) updated.push({ type, timestamp });
-    }
-    setInteractions(updated);
+    // Re-fetch from API to get the complete, fresh interaction history
+    setReloadToken((t) => t + 1);
   }, [contactId]);
 
   useWebSocket({ onContactUpdated: handleRealtimeContactUpdate });
