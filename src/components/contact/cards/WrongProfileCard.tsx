@@ -112,22 +112,14 @@ export default function WrongProfileCard({
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
-      <FluentButton
-        appearance="primary"
-        size="medium"
-        icon={<Warning20Regular />}
+      <Button
+        variant="outline"
         onClick={() => setIsOpen(true)}
-        style={{
-          backgroundColor: "#444791",
-          color: "white",
-          width: "100%",
-          height: "36px",
-          borderRadius: "6px",
-          fontSize: "13px",
-        }}
+        className="w-full h-9 text-xs gap-2"
       >
+        <Warning20Regular className="h-4 w-4" />
         Wrong LinkedIn Match?
-      </FluentButton>
+      </Button>
 
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">

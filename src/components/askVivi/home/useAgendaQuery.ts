@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
 import { agendaApi } from '@/api/agendaApi';
+import { getAgendaCache, saveAgendaCache } from '@/utils/indexedDB';
 import type { AgendaResponse } from './types';
 
 function getLocalDate() {
@@ -7,13 +8,68 @@ function getLocalDate() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+// In-memory cache: survives page navigation within the same session
+const memoryCache = new Map<string, AgendaResponse>();
+
+// Deduplicate concurrent API calls for the same date across all panel instances
+const inflightRequests = new Map<string, Promise<AgendaResponse>>();
+
+function fetchAgenda(date: string): Promise<AgendaResponse> {
+  if (!inflightRequests.has(date)) {
+    const promise = agendaApi.getAgenda(date).finally(() => {
+      inflightRequests.delete(date);
+    });
+    inflightRequests.set(date, promise);
+  }
+  return inflightRequests.get(date)!;
+}
+
 export function useAgendaQuery(date?: string) {
   const queryDate = date || getLocalDate();
+  // Initialise synchronously from memory cache — no skeleton on re-navigation
+  const [data, setData] = useState<AgendaResponse | undefined>(() => memoryCache.get(queryDate));
+  const [isLoading, setIsLoading] = useState(() => !memoryCache.has(queryDate));
 
-  return useQuery<AgendaResponse>({
-    queryKey: ['agenda', queryDate],
-    queryFn: () => agendaApi.getAgenda(queryDate),
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
-  });
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      // Start API call immediately (shared across all panel instances for same date)
+      const apiPromise = fetchAgenda(queryDate);
+
+      // Only consult IndexedDB if memory cache missed (first load after app start)
+      if (!memoryCache.has(queryDate)) {
+        getAgendaCache(queryDate)
+          .then((cached) => {
+            if (cached && !cancelled && !memoryCache.has(queryDate)) {
+              const response = cached as AgendaResponse;
+              memoryCache.set(queryDate, response);
+              setData(response);
+              setIsLoading(false);
+            }
+          })
+          .catch(() => {});
+      }
+
+      // API result is the source of truth
+      try {
+        const fresh = await apiPromise;
+        if (!cancelled) {
+          memoryCache.set(queryDate, fresh);
+          setData(fresh);
+          setIsLoading(false);
+          saveAgendaCache(queryDate, fresh).catch(() => {});
+        }
+      } catch {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    load();
+    return () => { cancelled = true; };
+  }, [queryDate]);
+
+  return { data, isLoading };
 }

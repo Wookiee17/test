@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus2, Video } from 'lucide-react';
+import { CalendarPlus2 } from 'lucide-react';
 import { useAgendaQuery } from './useAgendaQuery';
 import type { AgendaMeeting } from './types';
 
@@ -11,17 +11,8 @@ function formatTime(iso: string): string {
   }
 }
 
-/** Extract Teams/meet join link from description HTML when onlinemeetinglink is null */
-function extractMeetingLink(meeting: AgendaMeeting): string | null {
-  if (meeting.onlinemeetinglink) return meeting.onlinemeetinglink;
-  if (!meeting.description) return null;
-  const match = meeting.description.match(/https:\/\/teams\.microsoft\.com\/meet\/[^\s"<]+/);
-  return match?.[0] ?? null;
-}
-
 function MeetingCard({ meeting }: { meeting: AgendaMeeting }) {
   const navigate = useNavigate();
-  const joinLink = extractMeetingLink(meeting);
 
   return (
     <div
@@ -39,18 +30,6 @@ function MeetingCard({ meeting }: { meeting: AgendaMeeting }) {
           </p>
         </div>
       </div>
-      {joinLink && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            window.open(joinLink, '_blank');
-          }}
-          className="ml-2 flex-shrink-0 bg-[#444791] hover:bg-[#6264A7] text-white text-xs px-2 py-1 rounded flex items-center gap-1 teams-transition"
-        >
-          <Video className="w-3 h-3" />
-          Join
-        </button>
-      )}
     </div>
   );
 }
