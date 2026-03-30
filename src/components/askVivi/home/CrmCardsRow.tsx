@@ -7,11 +7,13 @@ import {
 } from '@/components/ui/carousel';
 import { useAgendaQuery } from './useAgendaQuery';
 import { useLinkedInPic } from './useLinkedInPic';
-import type { AgendaContact } from './types';
+import type { AgendaContact, AgendaResponse } from './types';
 
 interface CrmCardsRowProps {
   onCardClick: (name: string) => void;
   date?: string;
+  agendaData?: AgendaResponse;
+  agendaLoading?: boolean;
 }
 
 function getInitials(name: string): string {
@@ -50,8 +52,10 @@ function ContactCard({ contact, onClick }: { contact: AgendaContact; onClick: ()
   );
 }
 
-export function CrmCardsRow({ onCardClick, date }: CrmCardsRowProps) {
-  const { data, isLoading } = useAgendaQuery(date);
+export function CrmCardsRow({ onCardClick, date, agendaData, agendaLoading }: CrmCardsRowProps) {
+  const query = useAgendaQuery(date);
+  const data = agendaData !== undefined ? agendaData : query.data;
+  const isLoading = agendaLoading !== undefined ? agendaLoading : query.isLoading;
   const contacts = data?.contacts;
 
   if (isLoading) {

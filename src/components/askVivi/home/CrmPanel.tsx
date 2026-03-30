@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building, Users, Handshake } from 'lucide-react';
 import { useAgendaQuery } from './useAgendaQuery';
 import { useLinkedInPic } from './useLinkedInPic';
+import type { AgendaResponse } from './types';
 
 type PanelType = 'accounts' | 'people' | 'deals';
 
@@ -9,6 +10,8 @@ interface CrmPanelProps {
   type: PanelType;
   label: string;
   date?: string;
+  agendaData?: AgendaResponse;
+  agendaLoading?: boolean;
 }
 
 interface CrmRecord {
@@ -53,9 +56,11 @@ const routePrefix: Record<PanelType, string> = {
   deals: '/d/',
 };
 
-export function CrmPanel({ type, label, date }: CrmPanelProps) {
+export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPanelProps) {
   const navigate = useNavigate();
-  const { data, isLoading } = useAgendaQuery(date);
+  const query = useAgendaQuery(date);
+  const data = agendaData !== undefined ? agendaData : query.data;
+  const isLoading = agendaLoading !== undefined ? agendaLoading : query.isLoading;
   const icon = iconMap[type];
   const prefix = routePrefix[type];
 
