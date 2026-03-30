@@ -41,9 +41,13 @@ export function useAgendaQuery(date?: string) {
       if (!memoryCache.has(queryDate)) {
         getAgendaCache(queryDate)
           .then((cached) => {
-            if (cached && !cancelled && !memoryCache.has(queryDate)) {
+            if (cached && !cancelled) {
               const response = cached as AgendaResponse;
-              memoryCache.set(queryDate, response);
+              // Only write to memoryCache once (first instance wins), but
+              // always update this instance's state so all panels exit skeleton together
+              if (!memoryCache.has(queryDate)) {
+                memoryCache.set(queryDate, response);
+              }
               setData(response);
               setIsLoading(false);
             }

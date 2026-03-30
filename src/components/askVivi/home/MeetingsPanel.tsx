@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { CalendarPlus2 } from 'lucide-react';
 import { useAgendaQuery } from './useAgendaQuery';
-import type { AgendaMeeting } from './types';
+import type { AgendaMeeting, AgendaResponse } from './types';
 
 function formatTime(iso: string): string {
   try {
@@ -34,8 +34,16 @@ function MeetingCard({ meeting }: { meeting: AgendaMeeting }) {
   );
 }
 
-export function MeetingsPanel({ date }: { date?: string }) {
-  const { data, isLoading, isError } = useAgendaQuery(date);
+interface MeetingsPanelProps {
+  date?: string;
+  agendaData?: AgendaResponse;
+  agendaLoading?: boolean;
+}
+
+export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanelProps) {
+  const query = useAgendaQuery(date);
+  const data = agendaData !== undefined ? agendaData : query.data;
+  const isLoading = agendaLoading !== undefined ? agendaLoading : query.isLoading;
   const meetings = data?.meetings;
 
   return (
@@ -46,7 +54,7 @@ export function MeetingsPanel({ date }: { date?: string }) {
             <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />
           ))}
         </div>
-      ) : isError || !meetings || meetings.length === 0 ? (
+      ) : !meetings || meetings.length === 0 ? (
         <div className="flex flex-col items-center justify-center flex-1 min-h-0 gap-2 text-muted-foreground">
           <span className="opacity-40"><CalendarPlus2 className="w-4 h-4 text-[#6264A7]" /></span>
           <p className="text-xs">No meetings today</p>

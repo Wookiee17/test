@@ -859,11 +859,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Subscribe to contact updates
     webSocketService.onContactUpdated(handleContactUpdated);
 
-    // Cleanup on unmount
+    // Only deregister this callback — do NOT call stopConnection() here.
+    // The WebSocket is a singleton shared across all consumers; stopping it on
+    // every selectedContactId change would kill the connection on every click.
     return () => {
-      console.log("[Dashboard] Cleaning up WebSocket connection");
       webSocketService.offContactUpdated(handleContactUpdated);
-      webSocketService.stopConnection();
     };
   }, [selectedContactId]);
 

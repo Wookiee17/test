@@ -4,6 +4,7 @@ import viviLogo from '@/assets/vivi-logo.png';
 import { MeetingsPanel } from './home/MeetingsPanel';
 import { CrmCardsRow } from './home/CrmCardsRow';
 import { CrmPanel } from './home/CrmPanel';
+import { useAgendaQuery } from './home/useAgendaQuery';
 
 interface AskViviHomeProps {
   onSubmit: (question: string) => void;
@@ -25,6 +26,7 @@ const PROMPT_BUTTONS = [
 
 export function AskViviHome({ onSubmit }: AskViviHomeProps) {
   const [value, setValue] = useState('');
+  const { data: agendaData, isLoading: agendaLoading } = useAgendaQuery();
 
   const handleSubmit = () => {
     const trimmed = value.trim();
@@ -109,26 +111,26 @@ export function AskViviHome({ onSubmit }: AskViviHomeProps) {
 
         {/* CRM Cards Row */}
         <div className="w-full max-w-2xl relative px-4 mt-6">
-          <CrmCardsRow onCardClick={(name) => setValue(name)} />
+          <CrmCardsRow onCardClick={(name) => setValue(name)} agendaData={agendaData} agendaLoading={agendaLoading} />
         </div>
 
         {/* Content Panels */}
         <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
           <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 min-h-[200px]">
             <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
-            <CrmPanel type="accounts" label="Accounts" />
+            <CrmPanel type="accounts" label="Accounts" agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>
           <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 min-h-[200px]">
             <h3 className="text-sm font-semibold text-foreground">People</h3>
-            <CrmPanel type="people" label="People" />
+            <CrmPanel type="people" label="People" agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>
           <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 min-h-[200px]">
             <h3 className="text-sm font-semibold text-foreground">Deals</h3>
-            <CrmPanel type="deals" label="Deals" />
+            <CrmPanel type="deals" label="Deals" agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>
           <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 min-h-[200px]">
             <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
-            <MeetingsPanel />
+            <MeetingsPanel agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>
         </div>
       </div>
