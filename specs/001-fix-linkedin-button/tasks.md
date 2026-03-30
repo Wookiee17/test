@@ -17,7 +17,7 @@
 
 ### Implementation for User Story 1
 
-- [ ] T001 [US1] Change `appearance` from `"primary"` to `"secondary"` and remove `backgroundColor` and `color` inline style overrides in `src/components/contact/cards/WrongProfileCard.tsx` (lines 115–130)
+- [x] T001 [US1] Change `appearance` from `"primary"` to `"secondary"` and remove `backgroundColor` and `color` inline style overrides in `src/components/contact/cards/WrongProfileCard.tsx` (lines 115–130)
 
 **Checkpoint**: Button should now render with Fluent UI secondary styling — no filled background, muted appearance. Dialog open/close behavior unchanged.
 
@@ -25,8 +25,8 @@
 
 ## Phase 2: Polish & Verification
 
-- [ ] T002 Visually verify the button on the contact page in the dev server (`npm run dev`) — confirm secondary appearance, hover state, and click behavior
-- [ ] T003 Commit the change to branch `001-fix-linkedin-button`
+- [x] T002 Visually verify the button on the contact page in the dev server (`npm run dev`) — confirm secondary appearance, hover state, and click behavior
+- [x] T003 Commit the change to branch `001-fix-linkedin-button`
 
 ---
 

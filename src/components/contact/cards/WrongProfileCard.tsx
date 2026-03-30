@@ -113,13 +113,11 @@ export default function WrongProfileCard({
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <FluentButton
-        appearance="primary"
+        appearance="secondary"
         size="medium"
         icon={<Warning20Regular />}
         onClick={() => setIsOpen(true)}
         style={{
-          backgroundColor: "#444791",
-          color: "white",
           width: "100%",
           height: "36px",
           borderRadius: "6px",
