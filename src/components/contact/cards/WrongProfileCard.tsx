@@ -122,7 +122,8 @@ export default function WrongProfileCard({
           height: "36px",
           borderRadius: "6px",
           fontSize: "13px",
-          border: `1px solid ${tokens.colorNeutralStroke1}`,
+          border: `1px solid ${tokens.colorNeutralStroke2}`,
+          outline: `1px solid ${tokens.colorNeutralStroke2}`,
         }}
       >
         Wrong LinkedIn Match?
