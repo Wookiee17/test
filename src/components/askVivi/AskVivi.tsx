@@ -43,6 +43,7 @@ import { ChatHistorySidebar, ChatSession } from "./ChatHistorySidebar";
 import { FilesSidebar } from "./FilesSidebar";
 import { MeetingsPanel } from "./home/MeetingsPanel";
 import { CrmPanel } from "./home/CrmPanel";
+import { useAgendaQuery } from "./home/useAgendaQuery";
 import { uploadFile } from "@/api/filesApi";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -263,6 +264,7 @@ export function AskVivi() {
   const { sessionId } = useParams();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const { data: agendaData, isLoading: agendaLoading } = useAgendaQuery();
   const [messages, setMessages] = useState<Message[]>([]);
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
@@ -1683,19 +1685,19 @@ export function AskVivi() {
               <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
                   <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
-                  <CrmPanel type="accounts" label="Accounts" />
+                  <CrmPanel type="accounts" label="Accounts" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
                   <h3 className="text-sm font-semibold text-foreground">People</h3>
-                  <CrmPanel type="people" label="People" />
+                  <CrmPanel type="people" label="People" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
                   <h3 className="text-sm font-semibold text-foreground">Deals</h3>
-                  <CrmPanel type="deals" label="Deals" />
+                  <CrmPanel type="deals" label="Deals" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
                   <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
-                  <MeetingsPanel />
+                  <MeetingsPanel agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
               </div>
             </div>

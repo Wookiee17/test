@@ -1,10 +1,12 @@
-﻿import React, { useEffect, useMemo, useRef } from "react";
+﻿import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { API_BASE_URL } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CardLoadingState, CardError } from "@/types/loading";
 import { normalizeApiError } from "@/utils/cardLoadingUtils";
 import { useContactCardData } from "../hooks/useContactCardData";
+import { useWebSocket } from "@/hooks/useWebSocket";
+import { Contact } from "@/types";
 
 interface ContactDMsCardProps {
   contactId?: string;
@@ -75,7 +77,7 @@ export default function ContactDMsCard({
   const listRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
 
-  const { data: items, isLoading, error } = useContactCardData<LinkedinOutreach[]>({
+  const { data: items, isLoading, error, refresh } = useContactCardData<LinkedinOutreach[]>({
     contactId: contactId || "",
     cardType: "dms",
     enabled: !!contactId && !apisHaveFailed,
@@ -101,6 +103,13 @@ export default function ContactDMsCard({
     onSuccess: (data) => onLoadingComplete?.(data),
     onError: (err) => onLoadingError?.(normalizeApiError(err)),
   });
+
+  const handleContactUpdated = useCallback((updatedContact: Contact) => {
+    if (updatedContact.id !== contactId) return;
+    refresh();
+  }, [contactId, refresh]);
+
+  useWebSocket({ onContactUpdated: handleContactUpdated });
 
   const empty = useMemo(() => items !== null && items.length === 0, [items]);
 
