@@ -71,7 +71,9 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       offContactUpdated(handleContactUpdated);
       offWebhookUpdate(handleWebhookUpdate);
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      stopConnection();
+      // Do NOT call stopConnection() here — the service is a singleton and
+      // calling stop from any one consumer would kill the connection for all others.
+      // stopConnection() is only called via the beforeunload handler above.
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
