@@ -1052,11 +1052,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactPhone(null);
         setSelectedSecondaryItem(null);
       } else if (contactId || isNewContactRoute) {
+        // Prevent contact reset effects from clearing state while we hydrate data
+        skipContactsResetRef.current = true;
         // Set the menu to contacts
         setSelectedMenu("contacts");
 
         // Get the ID from either the old or new route structure
         const id = isNewContactRoute ? pathLower.split("/")[2] : contactId;
+
+        // Clear stale data immediately when switching to a different contact so the
+        // previous contact's content isn't shown while waiting for fetchContacts/fetchContactData.
+        // NOTE: Do NOT update currentContactIdRef here — fetchContactData manages the ref
+        // internally. Updating it early causes the fetch guard below to evaluate false and
+        // suppresses the fetchContactData call entirely.
+        if (currentContactIdRef.current !== id) {
+          setContactApiResponse(null);
+          setPersonalityInsightsApiResponse(null);
+          setContactApiResponseKeyPersonnel(null);
+          setLinkedInPostsApiResponse(null);
+          setLoading(true);
+          // Open the contact tab immediately so the skeleton shows while we fetch data.
+          // Without this, selectedContactId stays null until after the async fetchContacts
+          // call completes (1–3 s), causing a blank screen instead of a skeleton.
+          setSelectedContactId(id);
+          setSelectedSecondaryItem(id);
+          // Use navigate state for immediate name display (e.g. from Ask Vivi People card)
+          const navContactState = location.state as { name?: string | null; email?: string | null } | null;
+          if (navContactState?.name) {
+            setSelectedContact(navContactState.name);
+          }
+        }
 
         // First try to find the contact in the existing contacts state
         // This prevents race conditions during rapid clicking
@@ -1177,15 +1202,43 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // 1. Contact was deleted by another user
           // 2. User doesn't have permission to view this contact
           // 3. Contact ID is invalid
+          // 4. Contact came from Ask Vivi agenda API (not in CRM paginated list)
           console.warn(`Contact ${id} not found after searching multiple pages.`);
 
-          // Reset state since contact doesn't exist
-          console.log(`All attempts to find contact ${id} failed, resetting state`);
-          setSelectedContact(null);
-          setSelectedContactId(null);
-          setSelectedContactEmail(null);
-          setSelectedContactPhone(null);
-          setSelectedSecondaryItem(null);
+          // Check if navigate state carries email/linkedIn (e.g. from Ask Vivi People card)
+          const locationContactState = location.state as { email?: string | null; linkedIn?: string | null } | null;
+          const fallbackEmail = locationContactState?.email ?? null;
+          const fallbackLinkedIn = locationContactState?.linkedIn ?? null;
+
+          if (fallbackEmail || fallbackLinkedIn) {
+            // We have enough contact data to attempt loading — build minimal object
+            console.log(`Using location.state fallback for contact ${id}: email=${fallbackEmail}, linkedIn=${fallbackLinkedIn}`);
+            const minimalContact = {
+              id: id!,
+              firstName: '',
+              lastName: '',
+              displayName: '',
+              email: fallbackEmail || '',
+              linkedin: fallbackLinkedIn || '',
+              designation: '',
+              isActive: true,
+              userId: '',
+              orgId: '',
+              createdDate: '',
+              modifiedDate: '',
+            } as Contact;
+            setSelectedContactId(id!);
+            setSelectedSecondaryItem(id!);
+            fetchContactData(minimalContact, false);
+          } else {
+            // No fallback data — reset state since contact truly doesn't exist
+            console.log(`All attempts to find contact ${id} failed, resetting state`);
+            setSelectedContact(null);
+            setSelectedContactId(null);
+            setSelectedContactEmail(null);
+            setSelectedContactPhone(null);
+            setSelectedSecondaryItem(null);
+          }
         }
       } else if (meetingId || isNewMeetingRoute) {
         console.log("Dashboard - Handling meeting route");

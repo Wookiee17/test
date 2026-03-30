@@ -80,6 +80,7 @@ import { useCardLoading } from "./hooks/useCardLoading";
 import { DynamicSkeleton } from "./skeletons/DynamicSkeleton";
 import { CardErrorFallback } from "./cards/CardErrorFallback";
 import { CardConfig, GlobalStatus } from "@/types/loading";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -266,6 +267,9 @@ export default function ContactTabularView({
   const [isEnrichmentLoading, setIsEnrichmentLoading] = useState(false);
   // Track if we're waiting for 74683A13 response after B49DF23F failure (B49DF23F is now commented out)
   const [waitForEnrichmentApi, setWaitForEnrichmentApi] = useState(false);
+  // True when a new contact ID has been detected but contact data has not yet arrived.
+  // Declared here (before showEnrichmentBanner) so it's available for the banner calculation.
+  const [isNewContactLoading, setIsNewContactLoading] = useState(false);
   // Store contact data fetched from indexedDB
   const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
@@ -275,9 +279,12 @@ export default function ContactTabularView({
   // Cycling dynamic messages for enrichment banner
   const [enrichmentMessageIndex, setEnrichmentMessageIndex] = useState(0);
 
-  // Show secondary "please wait" message after 3 seconds of enrichment banner visibility
-  const showEnrichmentBanner = isContactEnriched;
-  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "showEnrichmentBanner:", showEnrichmentBanner);
+  // Show the loading banner while any enrichment/personality API is running, not only
+  // when the contact explicitly needs enrichment. isEnrichmentLoading = 391ECA2F is running;
+  // waitForEnrichmentApi = contact data loaded but personality/key-personnel not yet arrived.
+  // isNewContactLoading = true from the first render of a new contact (covers the skeleton phase).
+  const showEnrichmentBanner = isContactEnriched || isNewContactLoading || isEnrichmentLoading || waitForEnrichmentApi;
+  console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "isNewContactLoading:", isNewContactLoading, "isEnrichmentLoading:", isEnrichmentLoading, "waitForEnrichmentApi:", waitForEnrichmentApi, "showEnrichmentBanner:", showEnrichmentBanner);
   useEffect(() => {
     if (showEnrichmentBanner) {
       const timer = setTimeout(() => {
@@ -473,10 +480,6 @@ export default function ContactTabularView({
   const [loading, setLoading] = useState(false);
   // Tracks the previously seen contact ID to detect navigation to a new contact
   const prevSelectedContactIdRef = useRef<string>("");
-  // True when a new contact ID has been detected but contact data (74683A13 API response)
-  // has not yet arrived. This data-driven flag keeps skeletons visible regardless of
-  // Dashboard's shared loading state timing. Cleared when contactData?.data arrives.
-  const [isNewContactLoading, setIsNewContactLoading] = useState(false);
   // Tracks whether externalLoading was ever true during the current contact loading cycle,
   // so we can detect when Dashboard's fetch completed (true→false) for the no-data case.
   const sawExternalLoadingTrueRef = useRef(false);
@@ -982,8 +985,8 @@ export default function ContactTabularView({
 
   // Handle tab change and URL update
   const handleTabChange = (tabName: string) => {
-    // Prevent tab switching during loading states
-    if (loading || externalLoading || isSubmittingEdit || isEnrichmentLoading || waitForEnrichmentApi) {
+    // Prevent tab switching only when contact data is not yet available or submitting an edit
+    if ((loading || externalLoading) && !hasContactData || isSubmittingEdit) {
       console.log("Tab switching disabled during loading state");
       return;
     }
@@ -1019,6 +1022,8 @@ export default function ContactTabularView({
     const pathLower = location.pathname.toLowerCase();
     if (pathLower.startsWith('/m/') || pathLower.startsWith('/d/') || pathLower.startsWith('/a/')) {
       console.log('Skipping /c route navigation because current route is a meeting, deal, or company route:', location.pathname);
+      setActiveTab(tabName);
+      setIsFirstLoad(false);
       return;
     }
 
@@ -2548,36 +2553,47 @@ export default function ContactTabularView({
 
         {/* Tabs with styling similar to CompanyTabularView */}
         <div className="sticky top-0 z-10 flex px-4 pt-2 bg-teams-background border-b border-teams-divider overflow-x-auto">
-          {contactTabs.map((tabCard) => {
-            const tabName = tabCard.name.toLowerCase();
-            return (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleTabChange(tabName);
-                }}
-                key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}
-                className={`
-                px-3 py-2 font-medium text-sm relative overflow-visible
-                rounded-t-lg min-w-0
-                ${activeTab === tabName
-                    ? "dark:text-white text-black bg-teams-selected font-semibold"
-                    : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
-                  }
-                focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
-                ${(loading || externalLoading || isSubmittingEdit) && !hasContactData ? 'opacity-50 cursor-not-allowed' : ''}
-              `}
-                disabled={(loading || externalLoading || isSubmittingEdit) && !hasContactData}
-              >
-                <span
-                  className="relative z-10 capitalize block"
-                >
-                  {tabCard.name}
-                </span>
-              </button>
-            );
-          })}
+          <TooltipProvider>
+            {contactTabs.map((tabCard) => {
+              const tabName = tabCard.name.toLowerCase();
+              const isTabDisabled = ((loading || externalLoading) && !hasContactData) || isSubmittingEdit;
+              return (
+                <Tooltip key={`${tabCard.id}-${tabCard.name}-${tabCard.showSequence}`}>
+                  <TooltipTrigger asChild>
+                    <span className="inline-block">
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleTabChange(tabName);
+                        }}
+                        className={`
+                        px-3 py-2 font-medium text-sm relative overflow-visible
+                        rounded-t-lg min-w-0
+                        ${activeTab === tabName
+                            ? "dark:text-white text-black bg-teams-selected font-semibold"
+                            : "text-teams-foreground dark:hover:text-white hover:bg-teams-hover"
+                          }
+                        focus:outline-none focus:ring-0 mx-0 first:ml-0 last:mr-0 flex-shrink
+                        ${isTabDisabled ? 'opacity-50 cursor-not-allowed' : ''}
+                      `}
+                        disabled={isTabDisabled}
+                      >
+                        <span className="relative z-10 capitalize block">
+                          {tabCard.name}
+                        </span>
+                      </button>
+                    </span>
+                  </TooltipTrigger>
+                  {isTabDisabled && (
+                    <TooltipContent side="bottom">
+                      <p>Loading your contact data, hang tight...</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              );
+            })}
+          </TooltipProvider>
         </div>
 
         <div className="flex-1 p-4 overflow-y-auto">

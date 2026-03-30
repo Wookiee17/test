@@ -1256,6 +1256,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
           window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+      const role = getPersonRole(p.id);
+      const persona = getPersonPersona(p.id);
       const payload = {
         domain: cleanedDomain,
         fullName: p.fullName || '',
@@ -1263,7 +1265,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         linkedInUrl: p.linkedInUrl || '',
         managerId: resolvedManagerId,
         title: p.title || '',
-        companyId: companyId || ''
+        companyId: companyId || '',
+        isAlumni: p.isAlumni ?? false,
+        ...(role ? { role } : {}),
+        ...(persona ? { persona } : {}),
       };
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
         method: 'POST',
@@ -1310,7 +1315,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       console.error('Error adding to My Org Chart:', e);
       toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
     }
-  }, [domain, fetchOrgChartData, companyId, orgData]);
+  }, [domain, fetchOrgChartData, companyId, orgData, getPersonRole, getPersonPersona]);
 
   // Delete from My Org Chart
   const handleDeleteFromMyOrgChart = useCallback(async (p: OrgChartPosition) => {
@@ -2276,7 +2281,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || '',
-                companyId: companyId || ''
+                companyId: companyId || '',
               };
 
               const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
