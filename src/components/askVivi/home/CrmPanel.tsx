@@ -80,7 +80,7 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
       return data.deals.map((d) => ({
         id: d.id,
         name: (d.name ?? 'Unnamed Deal') as string,
-        pic: null,
+        pic: (d.logo as string) || null,
         linkedIn: null,
         email: null,
       }));
