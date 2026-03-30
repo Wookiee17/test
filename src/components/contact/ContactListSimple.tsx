@@ -1524,6 +1524,7 @@ export default function ContactListSimple({
                       placeholder="https://linkedin.com/in/username"
                       disabled={isSubmitting}
                     />
+                    {/* 
                     <button
                       type="button"
                       title="Search LinkedIn"
@@ -1539,6 +1540,7 @@ export default function ContactListSimple({
                     >
                       <Search className="w-4 h-4" />
                     </button>
+                    */}
                   </div>
                 </div>
                 <div>

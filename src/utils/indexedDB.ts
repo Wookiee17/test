@@ -1,5 +1,5 @@
 const DB_NAME = "saleslife";
-const DB_VERSION = 13; // Increment version to trigger upgrade — must exceed any existing browser DB version
+const DB_VERSION = 14; // Increment version to trigger upgrade — must exceed any existing browser DB version
 const CONTACT_STORE = "contacts";
 const COMPANY_STORE = "companies";
 const KEY_PERSONNEL_STORE = "key_personnel";
@@ -12,6 +12,7 @@ const CONTACT_CARD_CACHE_STORE = "contact_card_cache"; // Per-card API data cach
 const DEAL_CACHE_STORE = "deal_cache"; // Per-section deal page cache
 const MEETING_CACHE_STORE = "meeting_cache"; // Per-section meeting page cache
 const SIDEBAR_CACHE_STORE = "sidebar_cache"; // Sidebar menu items cache
+const AGENDA_CACHE_STORE = "agenda_cache"; // Daily agenda cache (stale-while-revalidate)
 
 // LRU eviction limits per store
 const DEAL_CACHE_MAX = 200;
@@ -636,6 +637,12 @@ export const initDB = (): Promise<void> => {
         });
         store.createIndex("timestamp", "timestamp");
       }
+      if (!db.objectStoreNames.contains(AGENDA_CACHE_STORE)) {
+        const store = db.createObjectStore(AGENDA_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
     };
   });
 };
@@ -733,6 +740,12 @@ export const getDB = (): Promise<IDBDatabase> => {
 
       if (!db.objectStoreNames.contains(SIDEBAR_CACHE_STORE)) {
         const store = db.createObjectStore(SIDEBAR_CACHE_STORE, {
+          keyPath: "id",
+        });
+        store.createIndex("timestamp", "timestamp");
+      }
+      if (!db.objectStoreNames.contains(AGENDA_CACHE_STORE)) {
+        const store = db.createObjectStore(AGENDA_CACHE_STORE, {
           keyPath: "id",
         });
         store.createIndex("timestamp", "timestamp");
@@ -2517,6 +2530,47 @@ export const getDealListCache = async (
     });
   } catch (error) {
     console.error("Error getting deal list cache:", error);
+    return null;
+  }
+};
+
+// ===== AGENDA CACHE FUNCTIONS =====
+
+const AGENDA_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+export const saveAgendaCache = async (date: string, data: unknown): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([AGENDA_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(AGENDA_CACHE_STORE);
+      const request = store.put({ id: date, data, timestamp: now });
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve();
+    });
+  } catch (error) {
+    console.error("Error saving agenda cache:", error);
+  }
+};
+
+export const getAgendaCache = async (date: string): Promise<unknown | null> => {
+  try {
+    const db = await getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([AGENDA_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(AGENDA_CACHE_STORE);
+      const request = store.get(date);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result;
+        if (!result) return resolve(null);
+        if (Date.now() - result.timestamp > AGENDA_CACHE_TTL) return resolve(null);
+        resolve(result.data);
+      };
+    });
+  } catch (error) {
+    console.error("Error getting agenda cache:", error);
     return null;
   }
 };

@@ -31,6 +31,7 @@ export interface AgendaAccount {
 export interface AgendaDeal {
   id: string;
   name?: string;
+  logo?: string | null;
   [key: string]: unknown;
 }
 
