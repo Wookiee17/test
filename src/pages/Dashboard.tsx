@@ -348,7 +348,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [deals, setDeals] = useState<Deal[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
   const [dealsIsLoading, setDealsIsLoading] = useState(false);
-  const [dealsHasMore, setDealsHasMore] = useState(false);
+  const [dealsHasMore, setDealsHasMore] = useState(true);
   const [dealsIsSearching, setDealsIsSearching] = useState(false);
   const [isDealListCollapsed, setIsDealListCollapsed] = useState(false);
   // Prevent repeated calls when the deals API fails once in this session
@@ -939,7 +939,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Set the menu to companies
         setSelectedMenu("companies");
         const normalizedSegments = pathLower.split("/");
-        const id = companyId || (isNewCompanyRoute ? normalizedSegments[2] : null) || "";
+        const id = isNewCompanyRoute ? normalizedSegments[2] : companyId;
 
         // If the company ID in the URL is the same as the currently selected company,
         // this is likely just a tab change (e.g., /a/{id}/financialintelligence).
@@ -1011,10 +1011,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             }
           }
 
-          const stateCompanyName = (location.state as { companyName?: string } | null)?.companyName;
           const fallbackCompany = {
             id,
-            name: stateCompanyName || parsedDomain || "Company",
+            name: parsedDomain || "Company",
             website: fallbackWebsite,
             domain: parsedDomain,
           } as Company;
@@ -1053,21 +1052,36 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactPhone(null);
         setSelectedSecondaryItem(null);
       } else if (contactId || isNewContactRoute) {
-        // Prevent the selectedMenu useEffect from resetting contact state
-        // (it runs after the render triggered by setSelectedMenu and would clear selectedContactId)
+        // Prevent contact reset effects from clearing state while we hydrate data
         skipContactsResetRef.current = true;
         // Set the menu to contacts
         setSelectedMenu("contacts");
 
-        // Clear previous contact data immediately so stale profile isn't shown
-        setContactApiResponse(null);
-        setPersonalityInsightsApiResponse(null);
-        setContactApiResponseKeyPersonnel(null);
-        setLinkedInPostsApiResponse(null);
-        setLoading(true);
-
         // Get the ID from either the old or new route structure
-        const id = contactId || (isNewContactRoute ? pathLower.split("/")[2] : null) || "";
+        const id = isNewContactRoute ? pathLower.split("/")[2] : contactId;
+
+        // Clear stale data immediately when switching to a different contact so the
+        // previous contact's content isn't shown while waiting for fetchContacts/fetchContactData.
+        // NOTE: Do NOT update currentContactIdRef here — fetchContactData manages the ref
+        // internally. Updating it early causes the fetch guard below to evaluate false and
+        // suppresses the fetchContactData call entirely.
+        if (currentContactIdRef.current !== id) {
+          setContactApiResponse(null);
+          setPersonalityInsightsApiResponse(null);
+          setContactApiResponseKeyPersonnel(null);
+          setLinkedInPostsApiResponse(null);
+          setLoading(true);
+          // Open the contact tab immediately so the skeleton shows while we fetch data.
+          // Without this, selectedContactId stays null until after the async fetchContacts
+          // call completes (1–3 s), causing a blank screen instead of a skeleton.
+          setSelectedContactId(id);
+          setSelectedSecondaryItem(id);
+          // Use navigate state for immediate name display (e.g. from Ask Vivi People card)
+          const navContactState = location.state as { name?: string | null; email?: string | null } | null;
+          if (navContactState?.name) {
+            setSelectedContact(navContactState.name);
+          }
+        }
 
         // First try to find the contact in the existing contacts state
         // This prevents race conditions during rapid clicking
@@ -1081,26 +1095,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             ? fetchedContacts
             : contacts;
           contact = contactsList.find((c) => c.id === id);
-        }
-
-        // Fast path: if navigated from the home page (agenda) with contact state data,
-        // construct a minimal contact so the normal if(contact) block handles it properly.
-        // This avoids the slow multi-page search and preserves currentContactIdRef management.
-        if (!contact) {
-          const agendaState = location.state as { contactName?: string; contactLinkedIn?: string; contactEmail?: string } | null;
-          if (agendaState?.contactName) {
-            const nameParts = agendaState.contactName.trim().split(/\s+/);
-            const firstName = nameParts[0] || agendaState.contactName;
-            const lastName = nameParts.slice(1).join(' ') || '';
-            contact = {
-              id,
-              firstName,
-              lastName,
-              displayName: agendaState.contactName,
-              email: agendaState.contactEmail || '',
-              linkedin: agendaState.contactLinkedIn || '',
-            } as unknown as Contact;
-          }
         }
 
         // If still not found after page 1, search across more pages using F4012DB6 API
@@ -1208,15 +1202,43 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // 1. Contact was deleted by another user
           // 2. User doesn't have permission to view this contact
           // 3. Contact ID is invalid
+          // 4. Contact came from Ask Vivi agenda API (not in CRM paginated list)
           console.warn(`Contact ${id} not found after searching multiple pages.`);
 
-          // Reset state since contact doesn't exist
-          console.log(`All attempts to find contact ${id} failed, resetting state`);
-          setSelectedContact(null);
-          setSelectedContactId(null);
-          setSelectedContactEmail(null);
-          setSelectedContactPhone(null);
-          setSelectedSecondaryItem(null);
+          // Check if navigate state carries email/linkedIn (e.g. from Ask Vivi People card)
+          const locationContactState = location.state as { email?: string | null; linkedIn?: string | null } | null;
+          const fallbackEmail = locationContactState?.email ?? null;
+          const fallbackLinkedIn = locationContactState?.linkedIn ?? null;
+
+          if (fallbackEmail || fallbackLinkedIn) {
+            // We have enough contact data to attempt loading — build minimal object
+            console.log(`Using location.state fallback for contact ${id}: email=${fallbackEmail}, linkedIn=${fallbackLinkedIn}`);
+            const minimalContact = {
+              id: id!,
+              firstName: '',
+              lastName: '',
+              displayName: '',
+              email: fallbackEmail || '',
+              linkedin: fallbackLinkedIn || '',
+              designation: '',
+              isActive: true,
+              userId: '',
+              orgId: '',
+              createdDate: '',
+              modifiedDate: '',
+            } as Contact;
+            setSelectedContactId(id!);
+            setSelectedSecondaryItem(id!);
+            fetchContactData(minimalContact, false);
+          } else {
+            // No fallback data — reset state since contact truly doesn't exist
+            console.log(`All attempts to find contact ${id} failed, resetting state`);
+            setSelectedContact(null);
+            setSelectedContactId(null);
+            setSelectedContactEmail(null);
+            setSelectedContactPhone(null);
+            setSelectedSecondaryItem(null);
+          }
         }
       } else if (meetingId || isNewMeetingRoute) {
         console.log("Dashboard - Handling meeting route");
@@ -2172,8 +2194,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const fetchDeals = useCallback(
     async (pageNum: number = 1, isInitialLoad: boolean = true) => {
 
-      // Prevent multiple simultaneous calls (use ref to avoid stale closure)
-      if (dealsIsLoadingRef.current) {
+      // Prevent multiple simultaneous calls
+      if (dealsIsLoading) {
         console.log('Deals already loading, skipping duplicate call');
         return;
       }
@@ -2439,7 +2461,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Load deals when the component mounts or when the selected menu changes to "deals"
   // Using a ref to prevent repeated API calls
   const dealsLoadedRef = useRef(false);
-  const dealsIsLoadingRef = useRef(false); // ref-based guard to avoid stale closure issues
 
   useEffect(() => {
     if (selectedMenu === "deals" && !dealsLoadedRef.current) {
@@ -3472,7 +3493,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               console.log("Enrichment status API response:", data);
               console.log("[EnrichmentBanner] is_enriched raw:", data?.data?.is_enriched, "type:", typeof data?.data?.is_enriched, "will set isContactEnriched to:", data?.data?.is_enriched === false);
               console.log("[EnrichmentBanner] currentContactIdRef:", currentContactIdRef.current, "contactId:", contactId, "match:", currentContactIdRef.current === contactId);
-              if (currentContactIdRef.current === contactId || currentContactIdRef.current === null) {
+              if (currentContactIdRef.current === contactId) {
                 setIsContactEnriched(data?.data?.is_enriched === false);
                 console.log("[EnrichmentBanner] setIsContactEnriched called with:", data?.data?.is_enriched === false);
               } else {

@@ -16,8 +16,7 @@ interface CrmRecord {
   name: string;
   pic: string | null;
   linkedIn: string | null;
-  website?: string | null;
-  email?: string | null;
+  email: string | null;
 }
 
 const iconMap: Record<PanelType, React.ReactNode> = {
@@ -75,14 +74,15 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
         name: a.name as string,
         pic: (a.logo as string) || null,
         linkedIn: (a.linkedin as string) || null,
-        website: (a.website as string) || (a.domain as string) || null,
+        email: null,
       }));
     if (type === 'deals')
       return data.deals.map((d) => ({
         id: d.id,
         name: (d.name ?? 'Unnamed Deal') as string,
-        pic: (d.logo as string) || null,
+        pic: null,
         linkedIn: null,
+        email: null,
       }));
     return [];
   })();
@@ -109,21 +109,7 @@ export function CrmPanel({ type, label, date }: CrmPanelProps) {
   return (
     <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 scrollbar-none">
       {records.map((record) => (
-        <CrmRow
-            key={record.id}
-            record={record}
-            fallbackIcon={icon}
-            onClick={() => {
-              if (type === 'accounts') {
-                const domainParam = record.website ? `?domain=${encodeURIComponent(record.website)}` : '';
-                navigate(`${prefix}${record.id}${domainParam}`, { state: { companyName: record.name } });
-              } else if (type === 'people') {
-                navigate(`${prefix}${record.id}`, { state: { contactName: record.name, contactLinkedIn: record.linkedIn, contactEmail: record.email } });
-              } else {
-                navigate(`${prefix}${record.id}`);
-              }
-            }}
-          />
+        <CrmRow key={record.id} record={record} fallbackIcon={icon} onClick={() => navigate(`${prefix}${record.id}`, { state: { email: record.email, linkedIn: record.linkedIn, name: record.name } })} />
       ))}
     </div>
   );

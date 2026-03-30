@@ -157,7 +157,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       newErrors.fullName = 'Full name is required';
     }
 
-    if (!formData.title.trim()) {
+    if (orgView !== 'my' && !formData.title.trim()) {
       newErrors.title = 'Job title is required';
     }
 
@@ -298,7 +298,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
 
               <div className="space-y-2">
                 <Label htmlFor="title" className="text-foreground">
-                  Job Title <span className="text-destructive">*</span>
+                  Job Title {orgView !== 'my' && <span className="text-destructive">*</span>}
                 </Label>
                 <Input
                   id="title"
