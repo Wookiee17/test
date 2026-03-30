@@ -348,7 +348,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [deals, setDeals] = useState<Deal[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
   const [dealsIsLoading, setDealsIsLoading] = useState(false);
-  const [dealsHasMore, setDealsHasMore] = useState(true);
+  const [dealsHasMore, setDealsHasMore] = useState(false);
   const [dealsIsSearching, setDealsIsSearching] = useState(false);
   const [isDealListCollapsed, setIsDealListCollapsed] = useState(false);
   // Prevent repeated calls when the deals API fails once in this session
@@ -939,7 +939,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Set the menu to companies
         setSelectedMenu("companies");
         const normalizedSegments = pathLower.split("/");
-        const id = isNewCompanyRoute ? normalizedSegments[2] : companyId;
+        const id = companyId || (isNewCompanyRoute ? normalizedSegments[2] : null) || "";
 
         // If the company ID in the URL is the same as the currently selected company,
         // this is likely just a tab change (e.g., /a/{id}/financialintelligence).
@@ -1011,9 +1011,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             }
           }
 
+          const stateCompanyName = (location.state as { companyName?: string } | null)?.companyName;
           const fallbackCompany = {
             id,
-            name: parsedDomain || "Company",
+            name: stateCompanyName || parsedDomain || "Company",
             website: fallbackWebsite,
             domain: parsedDomain,
           } as Company;
@@ -1052,11 +1053,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setSelectedContactPhone(null);
         setSelectedSecondaryItem(null);
       } else if (contactId || isNewContactRoute) {
+        // Prevent the selectedMenu useEffect from resetting contact state
+        // (it runs after the render triggered by setSelectedMenu and would clear selectedContactId)
+        skipContactsResetRef.current = true;
         // Set the menu to contacts
         setSelectedMenu("contacts");
 
+        // Clear previous contact data immediately so stale profile isn't shown
+        setContactApiResponse(null);
+        setPersonalityInsightsApiResponse(null);
+        setContactApiResponseKeyPersonnel(null);
+        setLinkedInPostsApiResponse(null);
+        setLoading(true);
+
         // Get the ID from either the old or new route structure
-        const id = isNewContactRoute ? pathLower.split("/")[2] : contactId;
+        const id = contactId || (isNewContactRoute ? pathLower.split("/")[2] : null) || "";
 
         // First try to find the contact in the existing contacts state
         // This prevents race conditions during rapid clicking
@@ -1070,6 +1081,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             ? fetchedContacts
             : contacts;
           contact = contactsList.find((c) => c.id === id);
+        }
+
+        // Fast path: if navigated from the home page (agenda) with contact state data,
+        // construct a minimal contact so the normal if(contact) block handles it properly.
+        // This avoids the slow multi-page search and preserves currentContactIdRef management.
+        if (!contact) {
+          const agendaState = location.state as { contactName?: string; contactLinkedIn?: string; contactEmail?: string } | null;
+          if (agendaState?.contactName) {
+            const nameParts = agendaState.contactName.trim().split(/\s+/);
+            const firstName = nameParts[0] || agendaState.contactName;
+            const lastName = nameParts.slice(1).join(' ') || '';
+            contact = {
+              id,
+              firstName,
+              lastName,
+              displayName: agendaState.contactName,
+              email: agendaState.contactEmail || '',
+              linkedin: agendaState.contactLinkedIn || '',
+            } as unknown as Contact;
+          }
         }
 
         // If still not found after page 1, search across more pages using F4012DB6 API
@@ -2141,8 +2172,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const fetchDeals = useCallback(
     async (pageNum: number = 1, isInitialLoad: boolean = true) => {
 
-      // Prevent multiple simultaneous calls
-      if (dealsIsLoading) {
+      // Prevent multiple simultaneous calls (use ref to avoid stale closure)
+      if (dealsIsLoadingRef.current) {
         console.log('Deals already loading, skipping duplicate call');
         return;
       }
@@ -2408,6 +2439,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Load deals when the component mounts or when the selected menu changes to "deals"
   // Using a ref to prevent repeated API calls
   const dealsLoadedRef = useRef(false);
+  const dealsIsLoadingRef = useRef(false); // ref-based guard to avoid stale closure issues
 
   useEffect(() => {
     if (selectedMenu === "deals" && !dealsLoadedRef.current) {
@@ -3440,7 +3472,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               console.log("Enrichment status API response:", data);
               console.log("[EnrichmentBanner] is_enriched raw:", data?.data?.is_enriched, "type:", typeof data?.data?.is_enriched, "will set isContactEnriched to:", data?.data?.is_enriched === false);
               console.log("[EnrichmentBanner] currentContactIdRef:", currentContactIdRef.current, "contactId:", contactId, "match:", currentContactIdRef.current === contactId);
-              if (currentContactIdRef.current === contactId) {
+              if (currentContactIdRef.current === contactId || currentContactIdRef.current === null) {
                 setIsContactEnriched(data?.data?.is_enriched === false);
                 console.log("[EnrichmentBanner] setIsContactEnriched called with:", data?.data?.is_enriched === false);
               } else {

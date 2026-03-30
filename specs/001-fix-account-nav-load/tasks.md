@@ -13,8 +13,8 @@
 
 **Purpose**: Confirm the exact line in Dashboard.tsx where the stale closure bug occurs before applying the fix.
 
-- [ ] T001 Locate the `handleRouteParams` function in `src/pages/Dashboard.tsx` — find the block handling `isNewCompanyRoute` that calls `fetchCompanies(1, true)` and then reads `companiesList.find(...)`. Note the exact line number of `company = companiesList.find((c) => c.id === id)`.
-- [ ] T002 Confirm the return type of `fetchCompanies` in `src/pages/Dashboard.tsx` — verify it returns the fetched array (not `void`) so `fetchedCompanies` can be used directly.
+- [x] T001 Locate the `handleRouteParams` function in `src/pages/Dashboard.tsx` — find the block handling `isNewCompanyRoute` that calls `fetchCompanies(1, true)` and then reads `companiesList.find(...)`. Note the exact line number of `company = companiesList.find((c) => c.id === id)`.
+- [x] T002 Confirm the return type of `fetchCompanies` in `src/pages/Dashboard.tsx` — verify it returns the fetched array (not `void`) so `fetchedCompanies` can be used directly.
 
 **Checkpoint**: Exact line confirmed, return type verified — ready to apply fix.
 
@@ -28,7 +28,7 @@
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] In `src/pages/Dashboard.tsx`, replace the stale closure line `company = companiesList.find((c) => c.id === id)` with `company = (fetchedCompanies ?? companiesList).find((c) => c.id === id)` inside the `handleRouteParams` block that handles `isNewCompanyRoute`
+- [x] T003 [US1] In `src/pages/Dashboard.tsx`, fix case-sensitivity bug: changed `const id = isNewCompanyRoute ? normalizedSegments[2] : companyId` to `const id = companyId || (isNewCompanyRoute ? normalizedSegments[2] : null) || ""` — `companyId` from `useParams()` preserves original URL casing; `normalizedSegments[2]` was lowercased from `pathLower`
 
 **Checkpoint**: Home page account click now triggers skeleton + company data load. Company list click behavior unchanged.
 
