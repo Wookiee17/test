@@ -1901,8 +1901,18 @@ export default function CompanyTabularView({
     }
   };
 
-  // Show empty state if no company is selected
+  // Show empty state if no company is selected, or not-found if an ID was provided but resolved nothing
   if (!selectedItemName) {
+    if (selectedCompanyId) {
+      return (
+        <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+          <CompanyHeader title="" />
+          <div className="flex-1 flex items-center justify-center">
+            <p className="text-sm font-medium text-muted-foreground">Company not found</p>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <CompanyHeader title="No Company Selected" />
