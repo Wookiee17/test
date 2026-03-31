@@ -81,6 +81,7 @@ import { DynamicSkeleton } from "./skeletons/DynamicSkeleton";
 import { CardErrorFallback } from "./cards/CardErrorFallback";
 import { CardConfig, GlobalStatus } from "@/types/loading";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import NotFoundState from "@/components/ui/NotFoundState";
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -2348,26 +2349,11 @@ export default function ContactTabularView({
   // Show "not found" when all loading has settled but no contact ID could be resolved
   if (!selectedContactId && !loading && !isNewContactLoading && !externalLoading) {
     return (
-      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""}`}>
-        <ContactHeader
-          title=""
-          onToggleDetails={onToggleDetails}
-          onRefresh={handleRefresh}
-          onToggleContactList={onToggleContactList}
-          isContactListCollapsed={isContactListCollapsed}
-          showRolePlayIcon={false}
-          onAddToOrgChart={handleAddToOrgChart}
-          isAddToOrgChartDisabled={true}
-          onAddToOrgChartDisabledClick={() => {}}
-          isAddingToOrg={false}
-          isInMyOrgChart={false}
-          crmRedirectUrl={crmRedirectUrl}
-          providerId={providerId}
-        />
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-sm font-medium text-muted-foreground">Contact not found</p>
-        </div>
-      </div>
+      <NotFoundState
+        entityType="Contact"
+        onReturnHome={() => navigate("/")}
+        onViewList={() => navigate("/c/")}
+      />
     );
   }
 
