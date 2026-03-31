@@ -68,6 +68,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import NotFoundState from "@/components/ui/NotFoundState";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingSummaryCard } from "./MeetingSummaryCard";
@@ -2010,9 +2011,20 @@ export function MeetingDetail({
     );
   }
 
-  // Show message when no meeting ID is present in the route or no meeting data is available
-  if (!meetingId || !meeting) {
-    console.log(`Dashboard - No meeting ID in route: ${!meetingId}, No meeting data: ${!meeting}`);
+  // Show not-found state when meeting ID is present but no meeting data is available
+  if (meetingId && !meeting) {
+    console.log(`Dashboard - No meeting data found for ID: ${meetingId}`);
+    return (
+      <NotFoundState
+        entityType="Meeting"
+        onReturnHome={() => navigate("/")}
+        onViewList={() => navigate("/m/")}
+      />
+    );
+  }
+
+  // Show empty state when no meeting ID is present
+  if (!meetingId) {
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
@@ -2023,17 +2035,13 @@ export function MeetingDetail({
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
-            {meetingId ? (
-              <p className="text-sm font-medium text-muted-foreground">Meeting not found</p>
-            ) : (
-              <div className="flex flex-col items-center justify-center gap-4">
-                <Calendar className="w-12 h-12 text-muted-foreground opacity-50" />
-                <h3 className="text-xs font-medium">No Meeting Selected</h3>
-                <p className="text-muted-foreground max-w-md">
-                  Please select a meeting from the list to view its details.
-                </p>
-              </div>
-            )}
+            <div className="flex flex-col items-center justify-center gap-4">
+              <Calendar className="w-12 h-12 text-muted-foreground opacity-50" />
+              <h3 className="text-xs font-medium">No Meeting Selected</h3>
+              <p className="text-muted-foreground max-w-md">
+                Please select a meeting from the list to view its details.
+              </p>
+            </div>
           </div>
         </div>
       </div>
