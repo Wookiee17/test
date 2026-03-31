@@ -2346,8 +2346,14 @@ export default function ContactTabularView({
     );
   }
 
-  // Show "not found" when all loading has settled but no contact ID could be resolved
-  if (!selectedContactId && !loading && !isNewContactLoading && !externalLoading) {
+  // Show "not found" when:
+  // 1. No contact ID provided, OR
+  // 2. Contact ID provided but no data found after loading complete
+  const shouldShowNotFound =
+    (!selectedContactId && !loading && !isNewContactLoading && !externalLoading) ||
+    (selectedContactId && !contactData && !loading && !isNewContactLoading && !externalLoading);
+
+  if (shouldShowNotFound) {
     return (
       <NotFoundState
         entityType="Contact"
