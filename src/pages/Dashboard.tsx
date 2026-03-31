@@ -1376,42 +1376,57 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               // Force refresh to ensure APIs run even if we already have cached data
               fetchContactData(existingContact, true);
             } else {
-              // Contact not in contacts list — try IndexedDB cache for name/email before fetching
+              // Contact not in in-memory list — try all available sources for name/email/linkedin
               setSelectedContactId(nestedId);
               try {
+                // 1. Try localStorage metadata (saved by TabManager when tab was first opened)
+                let metaName = '';
+                let metaEmail = '';
+                let metaLinkedin = '';
+                try {
+                  const stored = localStorage.getItem(`contactMeta:${nestedId}`);
+                  if (stored) {
+                    const meta = JSON.parse(stored);
+                    metaName = meta.name || '';
+                    metaEmail = meta.email || '';
+                    metaLinkedin = meta.linkedin || '';
+                  }
+                } catch { /* ignore */ }
+
+                // 2. Try the contact API cache (has full enriched data)
                 const cached = await getContactApiCache(nestedId);
                 const cachedData = cached?.data?.contactApiData?.data;
-                if (cachedData) {
-                  const cachedName = `${cachedData.first_name} ${cachedData.last_name}`.trim() || cachedData.display_name;
-                  setSelectedContact(cachedName || null);
-                  setSelectedContactEmail(cachedData.email || null);
-                  const minimalContact: Contact = {
-                    id: nestedId,
-                    firstName: cachedData.first_name,
-                    lastName: cachedData.last_name,
-                    displayName: cachedData.display_name,
-                    email: cachedData.email,
-                    designation: cachedData.current_work?.title || "",
-                    linkedin: cachedData.linkedin_url || "",
-                    isActive: true,
-                    userId: localStorage.getItem("userId") || "",
-                    orgId: localStorage.getItem("orgId") || "",
-                    createdDate: new Date().toISOString(),
-                    modifiedDate: new Date().toISOString(),
-                  };
-                  fetchContactData(minimalContact, true);
+
+                // Build best contact from available sources
+                const resolvedContact: Contact = {
+                  id: nestedId,
+                  firstName: cachedData?.first_name || (metaName.split(' ')[0] ?? ''),
+                  lastName: cachedData?.last_name || (metaName.split(' ').slice(1).join(' ') ?? ''),
+                  displayName: cachedData?.display_name || metaName || '',
+                  email: cachedData?.email || metaEmail || '',
+                  designation: cachedData?.current_work?.title || '',
+                  linkedin: cachedData?.linkedin_url || metaLinkedin || '',
+                  isActive: true,
+                  userId: localStorage.getItem("userId") || "",
+                  orgId: localStorage.getItem("orgId") || "",
+                  createdDate: new Date().toISOString(),
+                  modifiedDate: new Date().toISOString(),
+                };
+
+                const resolvedName = `${resolvedContact.firstName} ${resolvedContact.lastName}`.trim() || resolvedContact.displayName || metaName;
+                if (resolvedName) setSelectedContact(resolvedName);
+                if (resolvedContact.email) setSelectedContactEmail(resolvedContact.email);
+
+                // If we have email or linkedin, fetch enrichment data
+                if (resolvedContact.email || resolvedContact.linkedin) {
+                  fetchContactData(resolvedContact, true);
                 } else {
-                  // No cache — don't null out selectedContact (would clear the tab), just set ID
-                  setSelectedContactEmail(null);
-                  setSelectedContactPhone(null);
                   await fetchContactById(nestedId, undefined, undefined, undefined, {
                     skipNavigation: true,
                     refreshData: true,
                   });
                 }
               } catch {
-                setSelectedContactEmail(null);
-                setSelectedContactPhone(null);
                 await fetchContactById(nestedId, undefined, undefined, undefined, {
                   skipNavigation: true,
                   refreshData: true,

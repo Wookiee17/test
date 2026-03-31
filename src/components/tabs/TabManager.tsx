@@ -300,11 +300,29 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       const contactTabId = `contact-${nestedId}`;
       const exists = tabs.some((t) => t.id === contactTabId);
       if (!exists) {
+        // Try to restore contact name from localStorage (saved when tab was first opened)
+        let restoredName = `Contact ${nestedId}`;
+        let restoredEmail = '';
+        let restoredLinkedin = '';
+        try {
+          const stored = localStorage.getItem(`contactMeta:${nestedId}`);
+          if (stored) {
+            const meta = JSON.parse(stored);
+            restoredName = meta.name || restoredName;
+            restoredEmail = meta.email || '';
+            restoredLinkedin = meta.linkedin || '';
+          }
+        } catch { /* ignore */ }
         const newTab: Tab = {
           id: contactTabId,
-          title: `Contact ${nestedId}`,
+          title: restoredName,
           type: 'contact',
-          data: { contactId: nestedId, contactName: `Contact ${nestedId}` },
+          data: {
+            contactId: nestedId,
+            contactName: restoredName,
+            contactEmail: restoredEmail || undefined,
+            linkedinUrl: restoredLinkedin || undefined,
+          },
           icon: <Building2 size={16} />,
         };
         setTabs((prevTabs) => [...prevTabs, newTab]);
@@ -625,6 +643,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       contactEmail,
       linkedinUrl: effectiveLinkedinUrl || undefined
     };
+
+    // Persist contact metadata so the tab title survives a page refresh
+    if (contactName) {
+      try {
+        localStorage.setItem(`contactMeta:${contactId}`, JSON.stringify({
+          name: contactName,
+          email: contactEmail || '',
+          linkedin: effectiveLinkedinUrl || '',
+        }));
+      } catch { /* ignore storage errors */ }
+    }
 
     if (existingTabIndex === -1) {
       // Create new tab
