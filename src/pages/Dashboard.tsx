@@ -1080,6 +1080,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           const navContactState = location.state as { name?: string | null; email?: string | null } | null;
           if (navContactState?.name) {
             setSelectedContact(navContactState.name);
+          } else {
+            // If the contact is already in the loaded list (e.g. tab switch or back-navigation),
+            // set the name immediately so the tab chip is never blank.
+            const existingContact = contacts.find((c) => c.id === id);
+            if (existingContact) {
+              setSelectedContact(
+                existingContact.displayName ||
+                [existingContact.firstName, existingContact.lastName].filter(Boolean).join(" ")
+              );
+            }
           }
         }
 
@@ -1180,7 +1190,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         if (contact) {
           // Contact found in our list, use it directly
-          setSelectedContact(contact.firstName + " " + contact.lastName);
+          setSelectedContact(
+            contact.displayName ||
+            [contact.firstName, contact.lastName].filter(Boolean).join(" ")
+          );
           setSelectedContactEmail(contact.email);
           setSelectedContactPhone(contact.phone);
           // Only fetch if this is a different contact than what's already loaded.

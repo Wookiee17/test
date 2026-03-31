@@ -192,11 +192,11 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // Create new tab
       const newTab: Tab = {
         id: contactTabId,
-        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}` || `Contact ${selectedContact.id}`,
+        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || `Contact ${selectedContact.id}`,
         type: "contact",
         data: {
           contactId: selectedContact.id,
-          contactName: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`,
+          contactName: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim(),
           contactEmail: selectedContact.email,
           linkedinUrl: selectedContact.linkedin,
           crmRedirectUrl: selectedContact.crmRedirectUrl,
@@ -220,6 +220,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       }
 
       setActiveTabId(contactTabId);
+    } else if (selectedContact && selectedContact.id && prevContactIdRef.current === selectedContact.id) {
+      // Same contact id — update tab title/data in case contact loaded asynchronously (e.g. after page reload)
+      const contactTabId = `contact-${selectedContact.id}`;
+      const resolvedTitle = selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || `Contact ${selectedContact.id}`;
+      setTabs(prevTabs =>
+        prevTabs.map(tab =>
+          tab.id === contactTabId
+            ? { ...tab, title: resolvedTitle, data: { ...tab.data, contactName: resolvedTitle } }
+            : tab
+        )
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDeal, selectedCompany, selectedContact, companyData]);

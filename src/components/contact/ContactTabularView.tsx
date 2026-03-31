@@ -231,14 +231,21 @@ export default function ContactTabularView({
   providerId,
 }: ContactTabularViewProps) {
 
-  // Reset failed state when contact changes
+  // Reset failed state when contact changes, but restore tab from URL if present
   useEffect(() => {
     setApisHaveFailed(false);
     setWaitForEnrichmentApi(false);
     setIsEnrichmentLoading(false);
     setIsContactLongLoading(false);
-    setActiveTab("");
-    setIsFirstLoad(true);
+    // Read active tab from current URL path (window.location avoids TDZ from hooks declared later)
+    const segments = window.location.pathname.split("/");
+    const lastSegment = segments[segments.length - 1];
+    const urlTab: TabCategory | null =
+      lastSegment !== "ask-vivi" && urlToTabMap[lastSegment]
+        ? urlToTabMap[lastSegment]
+        : null;
+    setActiveTab(urlTab || "");
+    setIsFirstLoad(!urlTab);
   }, [selectedContactId]);
 
   // Fetch contact data from indexedDB when selectedContactId changes
@@ -2333,6 +2340,32 @@ export default function ContactTabularView({
               Saving changes and refreshing contact data...
             </p>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show "not found" when all loading has settled but no contact ID could be resolved
+  if (!selectedContactId && !loading && !isNewContactLoading && !externalLoading) {
+    return (
+      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""}`}>
+        <ContactHeader
+          title=""
+          onToggleDetails={onToggleDetails}
+          onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
+          showRolePlayIcon={false}
+          onAddToOrgChart={handleAddToOrgChart}
+          isAddToOrgChartDisabled={true}
+          onAddToOrgChartDisabledClick={() => {}}
+          isAddingToOrg={false}
+          isInMyOrgChart={false}
+          crmRedirectUrl={crmRedirectUrl}
+          providerId={providerId}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-sm font-medium text-muted-foreground">Contact not found</p>
         </div>
       </div>
     );
