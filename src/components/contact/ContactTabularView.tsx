@@ -81,7 +81,6 @@ import { DynamicSkeleton } from "./skeletons/DynamicSkeleton";
 import { CardErrorFallback } from "./cards/CardErrorFallback";
 import { CardConfig, GlobalStatus } from "@/types/loading";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-
 // Card interfaces for the API response
 interface CardFeature {
   id: string;
@@ -231,14 +230,21 @@ export default function ContactTabularView({
   providerId,
 }: ContactTabularViewProps) {
 
-  // Reset failed state when contact changes
+  // Reset failed state when contact changes, but restore tab from URL if present
   useEffect(() => {
     setApisHaveFailed(false);
     setWaitForEnrichmentApi(false);
     setIsEnrichmentLoading(false);
     setIsContactLongLoading(false);
-    setActiveTab("");
-    setIsFirstLoad(true);
+    // Read active tab from current URL path (window.location avoids TDZ from hooks declared later)
+    const segments = window.location.pathname.split("/");
+    const lastSegment = segments[segments.length - 1];
+    const urlTab: TabCategory | null =
+      lastSegment !== "ask-vivi" && urlToTabMap[lastSegment]
+        ? urlToTabMap[lastSegment]
+        : null;
+    setActiveTab(urlTab || "");
+    setIsFirstLoad(!urlTab);
   }, [selectedContactId]);
 
   // Fetch contact data from indexedDB when selectedContactId changes
@@ -1269,13 +1275,15 @@ export default function ContactTabularView({
     const designation = (
       form.elements.namedItem("designation") as HTMLInputElement
     ).value;
+    const phoneValue = ((form.elements.namedItem("phone") as HTMLInputElement)?.value || "").trim();
 
     console.log("DEBUG: handleSubmitContactEdit form values:", {
       firstName,
       lastName,
       email,
       linkedin,
-      designation
+      designation,
+      phone: phoneValue,
     });
 
     if (!selectedContactId) {
@@ -1324,6 +1332,7 @@ export default function ContactTabularView({
             linkedin,
             designation,
             industry: selectedIndustry?.name || "",
+            phone: phoneValue,
           }),
         }
       );
@@ -1370,6 +1379,7 @@ export default function ContactTabularView({
               first_name: firstName,
               last_name: lastName,
               email: email,
+              phone: phoneValue,
               linkedin_url: linkedin,
               current_work: {
                 ...(existingApiCache.data.contactApiData.data.current_work ||
@@ -1405,6 +1415,7 @@ export default function ContactTabularView({
                 first_name: firstName,
                 last_name: lastName,
                 email: email,
+                phone: phoneValue,
                 linkedin_url: linkedin,
                 current_work: {
                   ...(existingContact.data.contactData.data.current_work || {}),
@@ -2338,6 +2349,32 @@ export default function ContactTabularView({
     );
   }
 
+  // Show "not found" when no contact ID could be resolved after all loading settled
+  if (!selectedContactId && !loading && !isNewContactLoading && !externalLoading) {
+    return (
+      <div className={`flex-1 flex flex-col h-full bg-teams overflow-hidden ${showContactDetailsPanel ? "w-full" : ""}`}>
+        <ContactHeader
+          title=""
+          onToggleDetails={onToggleDetails}
+          onRefresh={handleRefresh}
+          onToggleContactList={onToggleContactList}
+          isContactListCollapsed={isContactListCollapsed}
+          showRolePlayIcon={false}
+          onAddToOrgChart={handleAddToOrgChart}
+          isAddToOrgChartDisabled={true}
+          onAddToOrgChartDisabledClick={() => {}}
+          isAddingToOrg={false}
+          isInMyOrgChart={false}
+          crmRedirectUrl={crmRedirectUrl}
+          providerId={providerId}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-sm font-medium text-muted-foreground">Contact not found</p>
+        </div>
+      </div>
+    );
+  }
+
   // Show skeleton cards within tab structure when loading data
   if (shouldShowSkeletons && activeTab !== "ask vivi") {
     return (
@@ -2796,6 +2833,25 @@ export default function ContactTabularView({
                 </div>
 
                 <div className="space-y-2">
+                  <label
+                    htmlFor="phone"
+                    className="block text-sm font-medium"
+                  >
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                    defaultValue={contactBasicInfoData?.data?.phone || phone || ""}
+                    placeholder="+1 (555) 123-4567"
+                    maxLength={20}
+                    disabled={isSubmittingEdit}
+                  />
+                </div>
+
+                <div className="space-y-2">
                   <label className="block text-sm font-medium">Industry</label>
                   <Popover
                     open={industryPopoverOpen}
@@ -3135,6 +3191,25 @@ export default function ContactTabularView({
                   id="designation"
                   className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   defaultValue={contactData?.data?.current_work?.position || ""}
+                  disabled={isSubmittingEdit}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="phone"
+                  className="block text-sm font-medium"
+                >
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  className="w-full p-2 border border-teams-divider rounded bg-teams-hover text-teams-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                  defaultValue={contactData?.data?.phone || phone || ""}
+                  placeholder="+1 (555) 123-4567"
+                  maxLength={20}
                   disabled={isSubmittingEdit}
                 />
               </div>

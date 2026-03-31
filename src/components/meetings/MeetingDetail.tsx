@@ -2023,13 +2023,17 @@ export function MeetingDetail({
         />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center p-8">
-            <div className="flex flex-col items-center justify-center gap-4">
-              <Calendar className="w-12 h-12 text-muted-foreground opacity-50" />
-              <h3 className="text-xs font-medium">No Meeting Selected</h3>
-              <p className="text-muted-foreground max-w-md">
-                Please select a meeting from the list to view its details.
-              </p>
-            </div>
+            {meetingId ? (
+              <p className="text-sm font-medium text-muted-foreground">Meeting not found</p>
+            ) : (
+              <div className="flex flex-col items-center justify-center gap-4">
+                <Calendar className="w-12 h-12 text-muted-foreground opacity-50" />
+                <h3 className="text-xs font-medium">No Meeting Selected</h3>
+                <p className="text-muted-foreground max-w-md">
+                  Please select a meeting from the list to view its details.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>

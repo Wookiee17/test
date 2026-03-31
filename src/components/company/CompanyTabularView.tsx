@@ -119,7 +119,6 @@ import { CompanyContactsCard } from "./CompanyContactsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
 import { GoLang_Company_Url } from "@/lib/utils";
-
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
 // Define tab categories
@@ -1903,6 +1902,16 @@ export default function CompanyTabularView({
 
   // Show empty state if no company is selected
   if (!selectedItemName) {
+    if (selectedCompanyId) {
+      return (
+        <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
+          <CompanyHeader title="" />
+          <div className="flex-1 flex items-center justify-center">
+            <p className="text-sm font-medium text-muted-foreground">Company not found</p>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <CompanyHeader title="No Company Selected" />

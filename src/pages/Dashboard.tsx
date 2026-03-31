@@ -684,6 +684,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
   const crmAutoSyncRef = useRef<boolean>(false);
 
+  // When contactApiResponse loads and selectedContact name is still missing, hydrate it from API data
+  useEffect(() => {
+    if (!contactApiResponse?.data) return;
+    const data = contactApiResponse.data;
+    const name = `${data.first_name} ${data.last_name}`.trim() || data.display_name;
+    if (name && !selectedContact) {
+      setSelectedContact(name);
+    }
+  }, [contactApiResponse]);
+
   useEffect(() => {
     const fetchCrmAutoSync = async () => {
       try {
@@ -1080,6 +1090,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           const navContactState = location.state as { name?: string | null; email?: string | null } | null;
           if (navContactState?.name) {
             setSelectedContact(navContactState.name);
+          } else {
+            // If the contact is already in the loaded list (e.g. tab switch or back-navigation),
+            // set the name immediately so the tab chip is never blank.
+            const existingContact = contacts.find((c) => c.id === id);
+            if (existingContact) {
+              setSelectedContact(
+                existingContact.displayName ||
+                [existingContact.firstName, existingContact.lastName].filter(Boolean).join(" ")
+              );
+            }
           }
         }
 
@@ -1180,7 +1200,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         if (contact) {
           // Contact found in our list, use it directly
-          setSelectedContact(contact.firstName + " " + contact.lastName);
+          setSelectedContact(
+            contact.displayName ||
+            [contact.firstName, contact.lastName].filter(Boolean).join(" ")
+          );
           setSelectedContactEmail(contact.email);
           setSelectedContactPhone(contact.phone);
           // Only fetch if this is a different contact than what's already loaded.
@@ -1353,16 +1376,62 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               // Force refresh to ensure APIs run even if we already have cached data
               fetchContactData(existingContact, true);
             } else {
-              // Track the contact so ContactTabularView knows which record to render
-              setSelectedContact(null);
-              setSelectedContactEmail(null);
-              setSelectedContactPhone(null);
+              // Contact not in in-memory list — try all available sources for name/email/linkedin
               setSelectedContactId(nestedId);
+              try {
+                // 1. Try localStorage metadata (saved by TabManager when tab was first opened)
+                let metaName = '';
+                let metaEmail = '';
+                let metaLinkedin = '';
+                try {
+                  const stored = localStorage.getItem(`contactMeta:${nestedId}`);
+                  if (stored) {
+                    const meta = JSON.parse(stored);
+                    metaName = meta.name || '';
+                    metaEmail = meta.email || '';
+                    metaLinkedin = meta.linkedin || '';
+                  }
+                } catch { /* ignore */ }
 
-              await fetchContactById(nestedId, undefined, undefined, undefined, {
-                skipNavigation: true,
-                refreshData: true,
-              });
+                // 2. Try the contact API cache (has full enriched data)
+                const cached = await getContactApiCache(nestedId);
+                const cachedData = cached?.data?.contactApiData?.data;
+
+                // Build best contact from available sources
+                const resolvedContact: Contact = {
+                  id: nestedId,
+                  firstName: cachedData?.first_name || (metaName.split(' ')[0] ?? ''),
+                  lastName: cachedData?.last_name || (metaName.split(' ').slice(1).join(' ') ?? ''),
+                  displayName: cachedData?.display_name || metaName || '',
+                  email: cachedData?.email || metaEmail || '',
+                  designation: cachedData?.current_work?.title || '',
+                  linkedin: cachedData?.linkedin_url || metaLinkedin || '',
+                  isActive: true,
+                  userId: localStorage.getItem("userId") || "",
+                  orgId: localStorage.getItem("orgId") || "",
+                  createdDate: new Date().toISOString(),
+                  modifiedDate: new Date().toISOString(),
+                };
+
+                const resolvedName = `${resolvedContact.firstName} ${resolvedContact.lastName}`.trim() || resolvedContact.displayName || metaName;
+                if (resolvedName) setSelectedContact(resolvedName);
+                if (resolvedContact.email) setSelectedContactEmail(resolvedContact.email);
+
+                // If we have email or linkedin, fetch enrichment data
+                if (resolvedContact.email || resolvedContact.linkedin) {
+                  fetchContactData(resolvedContact, true);
+                } else {
+                  await fetchContactById(nestedId, undefined, undefined, undefined, {
+                    skipNavigation: true,
+                    refreshData: true,
+                  });
+                }
+              } catch {
+                await fetchContactById(nestedId, undefined, undefined, undefined, {
+                  skipNavigation: true,
+                  refreshData: true,
+                });
+              }
             }
           }
         }
@@ -6277,13 +6346,24 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             return;
           }
 
-          // If we don't have attendee information, show error
+          // No attendee info — still proceed with fetchContactData using minimal contact
+          // so the skeleton clears and the enrichment API runs
           if (currentContactIdRef.current === contactId) {
-            setNotification({
-              message: "Failed to fetch contact details",
-              type: "error",
-            });
-            setTimeout(() => setNotification(null), 3000);
+            const minimalContact: Contact = {
+              id: contactId,
+              firstName: "",
+              lastName: "",
+              displayName: "",
+              email: attendeeEmail || "",
+              designation: "",
+              linkedin: attendeeLinkedin || "",
+              isActive: true,
+              userId: localStorage.getItem("userId") || "",
+              orgId: localStorage.getItem("orgId") || "",
+              createdDate: new Date().toISOString(),
+              modifiedDate: new Date().toISOString(),
+            };
+            fetchContactData(minimalContact, options?.refreshData ?? false);
           }
           return;
         }
@@ -9212,6 +9292,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         if (selectedContact) {
@@ -9425,6 +9506,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         if (selectedContact) {
@@ -9679,6 +9761,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       contactApiResponseKeyPersonnel: contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact, selectedContact });
@@ -10503,6 +10586,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         const buildContactFromApi = (id?: string) => {

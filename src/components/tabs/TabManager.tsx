@@ -192,11 +192,11 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // Create new tab
       const newTab: Tab = {
         id: contactTabId,
-        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}` || `Contact ${selectedContact.id}`,
+        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || `Contact ${selectedContact.id}`,
         type: "contact",
         data: {
           contactId: selectedContact.id,
-          contactName: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`,
+          contactName: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim(),
           contactEmail: selectedContact.email,
           linkedinUrl: selectedContact.linkedin,
           crmRedirectUrl: selectedContact.crmRedirectUrl,
@@ -220,6 +220,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       }
 
       setActiveTabId(contactTabId);
+    } else if (selectedContact && selectedContact.id && prevContactIdRef.current === selectedContact.id) {
+      // Same contact id — update tab title/data in case contact loaded asynchronously (e.g. after page reload)
+      const contactTabId = `contact-${selectedContact.id}`;
+      const resolvedTitle = selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || `Contact ${selectedContact.id}`;
+      setTabs(prevTabs =>
+        prevTabs.map(tab =>
+          tab.id === contactTabId
+            ? { ...tab, title: resolvedTitle, data: { ...tab.data, contactName: resolvedTitle } }
+            : tab
+        )
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDeal, selectedCompany, selectedContact, companyData]);
@@ -289,11 +300,29 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       const contactTabId = `contact-${nestedId}`;
       const exists = tabs.some((t) => t.id === contactTabId);
       if (!exists) {
+        // Try to restore contact name from localStorage (saved when tab was first opened)
+        let restoredName = `Contact ${nestedId}`;
+        let restoredEmail = '';
+        let restoredLinkedin = '';
+        try {
+          const stored = localStorage.getItem(`contactMeta:${nestedId}`);
+          if (stored) {
+            const meta = JSON.parse(stored);
+            restoredName = meta.name || restoredName;
+            restoredEmail = meta.email || '';
+            restoredLinkedin = meta.linkedin || '';
+          }
+        } catch { /* ignore */ }
         const newTab: Tab = {
           id: contactTabId,
-          title: `Contact ${nestedId}`,
+          title: restoredName,
           type: 'contact',
-          data: { contactId: nestedId, contactName: `Contact ${nestedId}` },
+          data: {
+            contactId: nestedId,
+            contactName: restoredName,
+            contactEmail: restoredEmail || undefined,
+            linkedinUrl: restoredLinkedin || undefined,
+          },
           icon: <Building2 size={16} />,
         };
         setTabs((prevTabs) => [...prevTabs, newTab]);
@@ -614,6 +643,17 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       contactEmail,
       linkedinUrl: effectiveLinkedinUrl || undefined
     };
+
+    // Persist contact metadata so the tab title survives a page refresh
+    if (contactName) {
+      try {
+        localStorage.setItem(`contactMeta:${contactId}`, JSON.stringify({
+          name: contactName,
+          email: contactEmail || '',
+          linkedin: effectiveLinkedinUrl || '',
+        }));
+      } catch { /* ignore storage errors */ }
+    }
 
     if (existingTabIndex === -1) {
       // Create new tab
