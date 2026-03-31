@@ -684,6 +684,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
   const crmAutoSyncRef = useRef<boolean>(false);
 
+  // When contactApiResponse loads and selectedContact name is still missing, hydrate it from API data
+  useEffect(() => {
+    if (!contactApiResponse?.data) return;
+    const data = contactApiResponse.data;
+    const name = `${data.first_name} ${data.last_name}`.trim() || data.display_name;
+    if (name && !selectedContact) {
+      setSelectedContact(name);
+    }
+  }, [contactApiResponse]);
+
   useEffect(() => {
     const fetchCrmAutoSync = async () => {
       try {
@@ -1366,16 +1376,47 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               // Force refresh to ensure APIs run even if we already have cached data
               fetchContactData(existingContact, true);
             } else {
-              // Track the contact so ContactTabularView knows which record to render
-              setSelectedContact(null);
-              setSelectedContactEmail(null);
-              setSelectedContactPhone(null);
+              // Contact not in contacts list — try IndexedDB cache for name/email before fetching
               setSelectedContactId(nestedId);
-
-              await fetchContactById(nestedId, undefined, undefined, undefined, {
-                skipNavigation: true,
-                refreshData: true,
-              });
+              try {
+                const cached = await getContactApiCache(nestedId);
+                const cachedData = cached?.data?.contactApiData?.data;
+                if (cachedData) {
+                  const cachedName = `${cachedData.first_name} ${cachedData.last_name}`.trim() || cachedData.display_name;
+                  setSelectedContact(cachedName || null);
+                  setSelectedContactEmail(cachedData.email || null);
+                  const minimalContact: Contact = {
+                    id: nestedId,
+                    firstName: cachedData.first_name,
+                    lastName: cachedData.last_name,
+                    displayName: cachedData.display_name,
+                    email: cachedData.email,
+                    designation: cachedData.current_work?.title || "",
+                    linkedin: cachedData.linkedin_url || "",
+                    isActive: true,
+                    userId: localStorage.getItem("userId") || "",
+                    orgId: localStorage.getItem("orgId") || "",
+                    createdDate: new Date().toISOString(),
+                    modifiedDate: new Date().toISOString(),
+                  };
+                  fetchContactData(minimalContact, true);
+                } else {
+                  // No cache — don't null out selectedContact (would clear the tab), just set ID
+                  setSelectedContactEmail(null);
+                  setSelectedContactPhone(null);
+                  await fetchContactById(nestedId, undefined, undefined, undefined, {
+                    skipNavigation: true,
+                    refreshData: true,
+                  });
+                }
+              } catch {
+                setSelectedContactEmail(null);
+                setSelectedContactPhone(null);
+                await fetchContactById(nestedId, undefined, undefined, undefined, {
+                  skipNavigation: true,
+                  refreshData: true,
+                });
+              }
             }
           }
         }
@@ -6290,13 +6331,24 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             return;
           }
 
-          // If we don't have attendee information, show error
+          // No attendee info — still proceed with fetchContactData using minimal contact
+          // so the skeleton clears and the enrichment API runs
           if (currentContactIdRef.current === contactId) {
-            setNotification({
-              message: "Failed to fetch contact details",
-              type: "error",
-            });
-            setTimeout(() => setNotification(null), 3000);
+            const minimalContact: Contact = {
+              id: contactId,
+              firstName: "",
+              lastName: "",
+              displayName: "",
+              email: attendeeEmail || "",
+              designation: "",
+              linkedin: attendeeLinkedin || "",
+              isActive: true,
+              userId: localStorage.getItem("userId") || "",
+              orgId: localStorage.getItem("orgId") || "",
+              createdDate: new Date().toISOString(),
+              modifiedDate: new Date().toISOString(),
+            };
+            fetchContactData(minimalContact, options?.refreshData ?? false);
           }
           return;
         }
