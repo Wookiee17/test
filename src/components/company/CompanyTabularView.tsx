@@ -119,7 +119,6 @@ import { CompanyContactsCard } from "./CompanyContactsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL } from "@/lib/utils";
 import { GoLang_Company_Url } from "@/lib/utils";
-
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
 // Define tab categories
@@ -1901,7 +1900,7 @@ export default function CompanyTabularView({
     }
   };
 
-  // Show empty state if no company is selected, or not-found if an ID was provided but resolved nothing
+  // Show empty state if no company is selected
   if (!selectedItemName) {
     if (selectedCompanyId) {
       return (
