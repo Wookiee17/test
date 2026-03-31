@@ -43,10 +43,10 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
 
   const [showAdditionalEmails, setShowAdditionalEmails] = useState(false);
 
-  // Best-effort extraction of phone from possible data locations (optional fields not in ContactData)
-  const phoneFromRoot = (data as (Partial<ContactData> & { phone?: string })).phone;
-  const phoneFromWork = (data.current_work as (CurrentWork & { phone?: string }) | undefined)?.phone;
-  const phone: string | undefined = phoneFromRoot || phoneFromWork;
+  const phone: string | undefined =
+    (data.phone && data.phone.trim()) ||
+    ((data.current_work as (CurrentWork & { phone?: string }) | undefined)?.phone?.trim()) ||
+    undefined;
 
   const linkedinUrl = formatUrl(data.linkedin_url);
   const twitterUrl = formatUrl(data.current_work?.twitter);

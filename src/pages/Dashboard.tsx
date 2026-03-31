@@ -9225,6 +9225,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         if (selectedContact) {
@@ -9438,6 +9439,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         if (selectedContact) {
@@ -9692,6 +9694,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       contactApiResponseKeyPersonnel: contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         console.log("DEBUG: Dashboard onRefreshContact called with:", { refreshData, updatedContact, selectedContact });
@@ -10516,6 +10519,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         contactApiResponseKeyPersonnel,
                       personalityInsightsData: personalityInsightsApiResponse,
                       linkedInPostsData: linkedInPostsApiResponse,
+                      phone: selectedContactPhone || "",
                       onAddContact: handleAddContactFromPersonnel,
                       onRefreshContact: (refreshData, updatedContact) => {
                         const buildContactFromApi = (id?: string) => {
