@@ -232,7 +232,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
 
     setIsDownloading(documentId);
     try {
-      const downloadUrl = `https://saleslife-documents-api.azurewebsites.net/documents/download/document/${documentId}`;
+      const downloadUrl = `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
       
       await download(downloadUrl, fileName || 'document');
 
@@ -268,7 +268,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
       const orgID = localStorage.getItem('orgId') || '';
 
       // Use the API endpoint for listing documents
-      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/list/success/${orgID}/${successId}`, {
+      const response = await fetch(`https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/list/success/${orgID}/${successId}`, {
         method: 'GET',
         headers: {
           'accept': 'application/json',

@@ -143,7 +143,7 @@ export function SuccessDetailView({
       const successID = success.id || '';
 
       // Use the new API endpoint for listing documents
-      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/list/success/${orgID}/${successID}`, {
+      const response = await fetch(`https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/list/success/${orgID}/${successID}`, {
         method: 'GET',
         headers: {
           'accept': 'application/json',
@@ -625,7 +625,7 @@ export function SuccessDetailView({
       const successID = success.id || '';
 
       // Use the new API endpoint
-      fetch(`https://saleslife-documents-api.azurewebsites.net/documents/upload/success/${orgID}/${successID}`, {
+      fetch(`https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/upload/success/${orgID}/${successID}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
@@ -689,7 +689,7 @@ export function SuccessDetailView({
 
     setIsDownloading(documentId);
     try {
-      const downloadUrl = `https://saleslife-documents-api.azurewebsites.net/documents/download/document/${documentId}`;
+      const downloadUrl = `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
       
       await download(downloadUrl, fileName || 'document');
 
@@ -732,7 +732,7 @@ export function SuccessDetailView({
       const successID = success.id;
 
       // Call the delete document API with document ID in the URL
-      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/delete/document/${documentId}`, {
+      const response = await fetch(`https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/delete/document/${documentId}`, {
         method: 'DELETE',
         headers: {
           'accept': 'application/json',

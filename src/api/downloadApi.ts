@@ -113,7 +113,7 @@ export const downloadDocument = async (
   filename: string,
   options?: DownloadOptions
 ): Promise<Blob> => {
-  const downloadUrl = `https://saleslife-documents-api.azurewebsites.net/documents/download/document/${documentId}`;
+  const downloadUrl = `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
   return downloadFileFromUrl(downloadUrl, options);
 };
 
@@ -138,5 +138,5 @@ export const getFileDownloadUrl = (
  * Get download URL for a document (for direct linking)
  */
 export const getDocumentDownloadUrl = (documentId: string): string => {
-  return `https://saleslife-documents-api.azurewebsites.net/documents/download/document/${documentId}`;
+  return `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
 };
