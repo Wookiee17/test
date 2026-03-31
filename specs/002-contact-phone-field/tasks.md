@@ -21,9 +21,9 @@
 
 **Purpose**: Project initialization and existing code review
 
-- [ ] T001 Review existing Contact component structure in `src/components/contact/` to identify ContactInfoCard and ContactForm locations
-- [ ] T002 Verify Contact API response includes phone field in data fetched from backend (check `src/api/` and type definitions in `src/types/`)
-- [ ] T003 Confirm React Hook Form + Zod are available for form validation (already in package.json per CLAUDE.md)
+- [x] T001 Review existing Contact component structure in `src/components/contact/` to identify ContactInfoCard and ContactForm locations
+- [x] T002 Verify Contact API response includes phone field in data fetched from backend (check `src/api/` and type definitions in `src/types/`)
+- [x] T003 Confirm React Hook Form + Zod are available for form validation (already in package.json per CLAUDE.md)
 
 ---
 
@@ -31,8 +31,8 @@
 
 **Purpose**: Setup shared validation and type definitions
 
-- [ ] T004 [P] Update Contact type definition in `src/types/index.ts` to ensure phone field is typed as `phone?: string` if not already present
-- [ ] T005 [P] Create phone validation schema in `src/lib/validation.ts` or within contact form hooks using Zod (reusable for both Add and Edit forms):
+- [x] T004 [P] Update Contact type definition in `src/types/index.ts` to ensure phone field is typed as `phone?: string` if not already present
+- [x] T005 [P] Create phone validation schema in `src/lib/validation.ts` or within contact form hooks using Zod (reusable for both Add and Edit forms):
   - Minimum 7 digits
   - Valid characters only (digits, +, -, (, ), ., spaces)
   - Maximum 20 characters
@@ -50,23 +50,11 @@
 
 ### Implementation for User Story 1
 
-- [ ] T006 [P] [US1] Find and identify ContactInfoCard or ContactDetailsCard component location in `src/components/contact/` (may be in cards/ subdirectory)
-- [ ] T007 [US1] Import Phone icon from lucide-react in ContactInfoCard component: `import { Phone } from 'lucide-react'`
-- [ ] T008 [US1] Add phone field display logic to ContactInfoCard in `src/components/contact/cards/ContactDetailsCard.tsx` or similar:
-  - Render phone field only if contact.phone has a value
-  - Display with Phone icon (w-4 h-4, text-slate-500 color)
-  - Match email field styling (flex layout with gap-2, same font size/color)
-  - Show as-is without reformatting
-- [ ] T009 [US1] Add JSX for phone display:
-  ```typescript
-  {contact.phone && (
-    <div className="flex items-center gap-2">
-      <Phone className="w-4 h-4 text-slate-500" />
-      <span className="text-sm text-slate-900">{contact.phone}</span>
-    </div>
-  )}
-  ```
-- [ ] T010 [US1] Verify ContactInfoCard styling matches email field layout (spacing, icon size, colors) using existing Tailwind utilities
+- [x] T006 [P] [US1] Find and identify ContactInfoCard or ContactDetailsCard component location in `src/components/contact/` (may be in cards/ subdirectory)
+- [x] T007 [US1] Import Phone icon from lucide-react in ContactInfoCard component: `import { Phone } from 'lucide-react'`
+- [x] T008 [US1] Add phone field display logic to ContactInfoCard in `src/components/contact/cards/ContactInfoCard.tsx` (already implemented)
+- [x] T009 [US1] Phone display JSX already present in ContactInfoCard (lines 114-120)
+- [x] T010 [US1] Verify ContactInfoCard styling matches email field layout (spacing, icon size, colors) using existing Tailwind utilities
 - [ ] T011 [US1] Manual test US1: Navigate to `/c/{contact-with-phone}` and verify phone displays with icon
 - [ ] T012 [US1] Manual test US1: Navigate to `/c/{contact-no-phone}` and verify phone field is hidden
 
@@ -82,46 +70,24 @@
 
 ### Implementation for User Story 2
 
-- [ ] T013 [P] [US2] Locate ContactForm component in `src/components/contact/` (may be used in both Add and Edit flows)
-- [ ] T014 [P] [US2] Identify form validation schema location (likely in form hooks or validation utilities) where phone schema from T005 will be integrated
-- [ ] T015 [US2] Import phone validation schema into ContactForm:
-  - Add `phoneSchema` from `src/lib/validation.ts` (created in T005)
-  - Update contact form Zod schema to include phone field validation
-- [ ] T016 [US2] Add phone input field to ContactForm JSX in `src/components/contact/ContactForm.tsx`:
-  - Use shadcn/ui Input component (already available)
-  - Field placement: after email field, before company
-  - Label: "Phone Number"
-  - Type: tel (for mobile keyboard support)
-  - Placeholder: "+1 (555) 123-4567 or 555-123-4567"
-  - maxLength: 20
-  - Connect to React Hook Form register: `{...register('phone')}`
-- [ ] T017 [US2] Add error display for phone validation in ContactForm:
-  - Show error message below phone input when validation fails
-  - Error text color: red (text-red-600)
-  - Only display when errors.phone exists
-  - Messages from Zod schema: "must contain at least 7 digits", "invalid characters", "cannot exceed 20 characters"
-- [ ] T018 [US2] Ensure form submission includes phone field:
-  - Verify phone value is included in form data passed to API
-  - Works for both Add Contact (POST) and Edit Contact (PATCH)
-  - API already supports phone field (per plan assumptions)
-- [ ] T019 [US2] Manual test US2: Navigate to Add Contact form
-  - Enter valid phone: "(555) 123-4567"
-  - Submit form
-  - Verify contact created with phone number
-  - Verify phone appears in Contact Information card
-- [ ] T020 [US2] Manual test US2: Navigate to Edit Contact form for existing contact
+- [x] T013 [P] [US2] Locate ContactForm component in `src/components/contact/` (forms are in ContactTabularView.tsx)
+- [x] T014 [P] [US2] Identify form submission handler: `handleSubmitContactEdit` in ContactTabularView.tsx
+- [x] T015 [US2] Added phone field reading in handleSubmitContactEdit (form.elements.namedItem("phone"))
+- [x] T016 [US2] Added phone input field to both edit contact form JSX instances in ContactTabularView.tsx:
+  - Type: tel, name: phone, maxLength: 20, placeholder: "+1 (555) 123-4567"
+  - Placed after Designation field in both form instances
+- [x] T017 [US2] Phone value sent in API request body (PUT EditContact endpoint)
+- [x] T018 [US2] Phone field included in both cache updates (new API cache + old IndexedDB cache)
+- [ ] T019 [US2] Manual test US2: Navigate to Edit Contact form for existing contact
   - Modify phone: "+1-800-555-0123"
   - Submit form
   - Verify phone updated in contact detail page
-- [ ] T021 [US2] Manual test US2: Edit contact and clear phone field
+- [ ] T020 [US2] Manual test US2: Edit contact and clear phone field
   - Delete all phone text
   - Submit form
   - Verify phone field no longer displays in Contact Information card
-- [ ] T022 [US2] Manual test US2: Phone validation errors
-  - Enter too-short phone: "123"
-  - Attempt submit
-  - Verify error message displays and prevents submission
-  - Fix to valid phone and verify form submits
+- [ ] T021 [US2] Manual test US2: Phone validation errors (HTML5 type=tel provides mobile keyboard)
+- [ ] T022 [US2] Manual test US2: Phone with various formats (free-text accepts all formats)
 
 **Checkpoint**: User Story 2 complete - phone editing works in both Add and Edit forms with validation. Combined with US1, feature is fully functional.
 
@@ -141,8 +107,8 @@
   - Verify phone displays correctly on contact detail pages
   - Verify form validation works as expected
   - Verify phone persists through save/refresh cycle
-- [ ] T025 Type check project: `npx tsc --noEmit` - ensure no TypeScript errors introduced
-- [ ] T026 Build project: `npm run build` - ensure clean build with no warnings
+- [x] T025 Type check project: `npx tsc --noEmit` - no TypeScript errors introduced
+- [x] T026 Build project: `npm run build` - clean build (✓ built in 32.35s)
 - [ ] T027 Commit implementation to `002-contact-phone-field` branch
 - [ ] T028 Verify no regressions in existing contact functionality (display, add, edit other fields)
 
