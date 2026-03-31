@@ -39,6 +39,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
+import NotFoundState from "@/components/ui/NotFoundState";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 
 
@@ -533,7 +534,18 @@ const DealView = ({
     );
   }
 
-  // Early return for error state
+  // Early return for 404 not found
+  if (error?.includes("not found")) {
+    return (
+      <NotFoundState
+        entityType="Deal"
+        onReturnHome={() => navigate("/")}
+        onViewList={() => navigate("/d/")}
+      />
+    );
+  }
+
+  // Early return for other errors
   if (error) {
     return (
       <div className="p-4 text-center">
@@ -548,12 +560,11 @@ const DealView = ({
   // Early return for no deal found
   if (!deal) {
     return (
-      <div className="p-4 text-center">
-        <div className={`p-4 rounded-md ${getStatusBadgeClasses('warning')}`}>
-          <h3 className="text-lg font-medium">Deal Not Found</h3>
-          <p>The requested deal could not be found.</p>
-        </div>
-      </div>
+      <NotFoundState
+        entityType="Deal"
+        onReturnHome={() => navigate("/")}
+        onViewList={() => navigate("/d/")}
+      />
     );
   }
 
