@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { releaseNotesApi } from '@/api/releaseNotesApi';
 import { toast } from '@/hooks/use-toast';
 import ReleaseNoteList from './ReleaseNoteList';
@@ -9,12 +10,14 @@ import type { ReleaseNote, AppVersion } from '@/types';
 type PanelMode = 'view' | 'add' | 'edit';
 
 export default function ReleaseNotesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
   // Data
   const [notes, setNotes] = useState<ReleaseNote[]>([]);
   const [versions, setVersions] = useState<AppVersion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Panel
+  // Panel — selectedNote is derived from URL noteId after notes load
   const [selectedNote, setSelectedNote] = useState<ReleaseNote | null>(null);
   const [panelMode, setPanelMode] = useState<PanelMode>('view');
 
@@ -31,32 +34,60 @@ export default function ReleaseNotesPage() {
   const [formErrors, setFormErrors] = useState<{ title?: string; body?: string; appVersionId?: string }>({});
   const [isSaving, setIsSaving] = useState(false);
 
+  // ── URL helpers ────────────────────────────────────────────
+  const setNoteIdInUrl = useCallback((id: string | null) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (id) {
+        next.set('noteId', id);
+      } else {
+        next.delete('noteId');
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   // ── Fetch ──────────────────────────────────────────────────
   const fetchNotes = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await releaseNotesApi.list(1, 200);
-      setNotes(data.releaseNotes ?? []);
+      const loaded = data.releaseNotes ?? [];
+      setNotes(loaded);
+      return loaded;
     } catch (err) {
       toast({
         title: 'Error',
         description: err instanceof Error ? err.message : 'Failed to load release notes',
         variant: 'destructive',
       });
+      return [];
     } finally {
       setIsLoading(false);
     }
   }, []);
 
+  // On mount: fetch notes + restore selected note from URL
   useEffect(() => {
-    fetchNotes();
+    const noteIdFromUrl = searchParams.get('noteId');
+    fetchNotes().then(loaded => {
+      if (noteIdFromUrl) {
+        const match = loaded.find(n => n.id === noteIdFromUrl);
+        if (match) {
+          setSelectedNote(match);
+          setPanelMode('view');
+        }
+      }
+    });
     releaseNotesApi.listVersions().then(d => setVersions(d.versions ?? [])).catch(() => {});
-  }, [fetchNotes]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── List handlers ──────────────────────────────────────────
   const handleSelectNote = (note: ReleaseNote) => {
     setSelectedNote(note);
     setPanelMode('view');
+    setNoteIdInUrl(note.id);
   };
 
   const handleAdd = () => {
@@ -66,6 +97,7 @@ export default function ReleaseNotesPage() {
     setFormVersionId('');
     setFormErrors({});
     setPanelMode('add');
+    setNoteIdInUrl(null);
   };
 
   const handleEdit = (note: ReleaseNote, e: React.MouseEvent) => {
@@ -76,6 +108,7 @@ export default function ReleaseNotesPage() {
     setFormVersionId(note.appVersionId);
     setFormErrors({});
     setPanelMode('edit');
+    setNoteIdInUrl(note.id);
   };
 
   const handleDelete = (note: ReleaseNote, e: React.MouseEvent) => {
@@ -91,6 +124,7 @@ export default function ReleaseNotesPage() {
     } else {
       setPanelMode('view');
       setSelectedNote(null);
+      setNoteIdInUrl(null);
     }
   };
 
@@ -114,6 +148,7 @@ export default function ReleaseNotesPage() {
       await fetchNotes();
       setSelectedNote(saved);
       setPanelMode('view');
+      setNoteIdInUrl(saved.id);
     } catch (err) {
       toast({
         title: 'Error',
@@ -130,6 +165,7 @@ export default function ReleaseNotesPage() {
     if (deletingNote && selectedNote?.id === deletingNote.id) {
       setSelectedNote(null);
       setPanelMode('view');
+      setNoteIdInUrl(null);
     }
     setDeletingNote(null);
     fetchNotes();
