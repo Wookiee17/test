@@ -1,28 +1,37 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Pencil, Trash2, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Skeleton } from '@/components/ui/skeleton';
 import { releaseNotesApi } from '@/api/releaseNotesApi';
 import { toast } from '@/hooks/use-toast';
-import ReleaseNoteDialog from './ReleaseNoteDialog';
+import ReleaseNoteList from './ReleaseNoteList';
+import ReleaseNoteDetail from './ReleaseNoteDetail';
 import ReleaseNoteDeleteDialog from './ReleaseNoteDeleteDialog';
-import type { ReleaseNote } from '@/types';
+import type { ReleaseNote, AppVersion } from '@/types';
+
+type PanelMode = 'view' | 'add' | 'edit';
 
 export default function ReleaseNotesPage() {
+  // Data
   const [notes, setNotes] = useState<ReleaseNote[]>([]);
+  const [versions, setVersions] = useState<AppVersion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [editingNote, setEditingNote] = useState<ReleaseNote | null>(null);
+
+  // Panel
+  const [selectedNote, setSelectedNote] = useState<ReleaseNote | null>(null);
+  const [panelMode, setPanelMode] = useState<PanelMode>('view');
+
+  // List search
+  const [search, setSearch] = useState('');
+
+  // Delete dialog
   const [deletingNote, setDeletingNote] = useState<ReleaseNote | null>(null);
 
+  // Form state
+  const [formTitle, setFormTitle] = useState('');
+  const [formBody, setFormBody] = useState('');
+  const [formVersionId, setFormVersionId] = useState('');
+  const [formErrors, setFormErrors] = useState<{ title?: string; body?: string; appVersionId?: string }>({});
+  const [isSaving, setIsSaving] = useState(false);
+
+  // ── Fetch ──────────────────────────────────────────────────
   const fetchNotes = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -41,117 +50,129 @@ export default function ReleaseNotesPage() {
 
   useEffect(() => {
     fetchNotes();
+    releaseNotesApi.listVersions().then(d => setVersions(d.versions ?? [])).catch(() => {});
   }, [fetchNotes]);
 
-  const handleSuccess = () => {
-    setShowCreateDialog(false);
-    setEditingNote(null);
+  // ── List handlers ──────────────────────────────────────────
+  const handleSelectNote = (note: ReleaseNote) => {
+    setSelectedNote(note);
+    setPanelMode('view');
+  };
+
+  const handleAdd = () => {
+    setSelectedNote(null);
+    setFormTitle('');
+    setFormBody('');
+    setFormVersionId('');
+    setFormErrors({});
+    setPanelMode('add');
+  };
+
+  const handleEdit = (note: ReleaseNote, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedNote(note);
+    setFormTitle(note.title);
+    setFormBody(note.body);
+    setFormVersionId(note.appVersionId);
+    setFormErrors({});
+    setPanelMode('edit');
+  };
+
+  const handleDelete = (note: ReleaseNote, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDeletingNote(note);
+  };
+
+  // ── Detail panel handlers ──────────────────────────────────
+  const handleCancel = () => {
+    setFormErrors({});
+    if (selectedNote) {
+      setPanelMode('view');
+    } else {
+      setPanelMode('view');
+      setSelectedNote(null);
+    }
+  };
+
+  const handleSave = async () => {
+    const errs: { title?: string; body?: string; appVersionId?: string } = {};
+    if (!formTitle.trim()) errs.title = 'Title is required';
+    if (!formBody.trim()) errs.body = 'Body is required';
+    if (panelMode === 'add' && !formVersionId) errs.appVersionId = 'Version is required';
+    setFormErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
+    setIsSaving(true);
+    try {
+      let saved: ReleaseNote;
+      if (panelMode === 'add') {
+        saved = await releaseNotesApi.create({ title: formTitle.trim(), body: formBody.trim(), appVersionId: formVersionId });
+      } else {
+        saved = await releaseNotesApi.update(selectedNote!.id, { title: formTitle.trim(), body: formBody.trim() });
+      }
+      toast({ title: panelMode === 'add' ? 'Release note created' : 'Release note updated' });
+      await fetchNotes();
+      setSelectedNote(saved);
+      setPanelMode('view');
+    } catch (err) {
+      toast({
+        title: 'Error',
+        description: err instanceof Error ? err.message : 'Something went wrong',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // ── Delete success ─────────────────────────────────────────
+  const handleDeleteSuccess = () => {
+    if (deletingNote && selectedNote?.id === deletingNote.id) {
+      setSelectedNote(null);
+      setPanelMode('view');
+    }
     setDeletingNote(null);
     fetchNotes();
   };
 
-  const formatDate = (dateStr: string) => {
-    try {
-      return new Date(dateStr).toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
   return (
-    <div className="flex flex-col gap-6 p-6 w-full">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Release Notes</h1>
-        <Button onClick={() => setShowCreateDialog(true)} size="sm" className="bg-[#444791] text-white hover:bg-[#444791]/90">
-          <Plus className="w-4 h-4 mr-1" />
-          New Release Note
-        </Button>
-      </div>
+    <div className="flex flex-1 flex-row h-full w-full overflow-hidden">
+      {/* Left — list */}
+      <ReleaseNoteList
+        notes={notes}
+        isLoading={isLoading}
+        selectedNote={selectedNote}
+        search={search}
+        onSearchChange={setSearch}
+        onSelectNote={handleSelectNote}
+        onAdd={handleAdd}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
 
-      {/* Table */}
-      {isLoading ? (
-        <div className="flex flex-col gap-2">
-          {[1, 2, 3].map(i => (
-            <Skeleton key={i} className="h-12 w-full rounded" />
-          ))}
-        </div>
-      ) : notes.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
-          <p className="text-sm text-muted-foreground">
-            No release notes yet. Click "New Release Note" to create one.
-          </p>
-        </div>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Version</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {notes.map(note => (
-              <TableRow key={note.id}>
-                <TableCell className="font-medium">{note.title}</TableCell>
-                <TableCell>
-                  {note.version && (
-                    <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-                      {note.version}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {formatDate(note.createdDate)}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setEditingNote(note)}
-                      className="p-1 rounded hover:bg-teams-hover teams-transition"
-                      title="Edit"
-                    >
-                      <Pencil className="w-4 h-4 text-muted-foreground" />
-                    </button>
-                    <button
-                      onClick={() => setDeletingNote(note)}
-                      className="p-1 rounded hover:bg-teams-hover teams-transition"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4 text-muted-foreground" />
-                    </button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      {/* Right — detail / form */}
+      <ReleaseNoteDetail
+        panelMode={panelMode}
+        selectedNote={selectedNote}
+        versions={versions}
+        formTitle={formTitle}
+        formBody={formBody}
+        formVersionId={formVersionId}
+        formErrors={formErrors}
+        isSaving={isSaving}
+        onFormTitleChange={setFormTitle}
+        onFormBodyChange={setFormBody}
+        onFormVersionChange={setFormVersionId}
+        onSave={handleSave}
+        onCancel={handleCancel}
+        onEdit={() => selectedNote && handleEdit(selectedNote, { stopPropagation: () => {} } as React.MouseEvent)}
+      />
 
-      {/* Create / Edit dialog */}
-      {(showCreateDialog || editingNote) && (
-        <ReleaseNoteDialog
-          mode={editingNote ? 'edit' : 'create'}
-          note={editingNote ?? undefined}
-          onSuccess={handleSuccess}
-          onClose={() => {
-            setShowCreateDialog(false);
-            setEditingNote(null);
-          }}
-        />
-      )}
-
-      {/* Delete dialog */}
+      {/* Delete confirmation */}
       {deletingNote && (
         <ReleaseNoteDeleteDialog
           note={deletingNote}
-          onSuccess={handleSuccess}
+          onSuccess={handleDeleteSuccess}
           onClose={() => setDeletingNote(null)}
         />
       )}
