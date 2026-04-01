@@ -3,6 +3,7 @@ import { Search, Loader2, Tag as TagIcon, X, Building, Calendar, CheckCircle, Fi
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { config } from "@/config/env";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SuccessModel, Tag } from "../success/SuccessList";
 import { useToast } from "@/hooks/use-toast";
@@ -232,7 +233,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
 
     setIsDownloading(documentId);
     try {
-      const downloadUrl = `https://saleslife-documents-api.azurewebsites.net/documents/download/document/${documentId}`;
+      const downloadUrl = `${config.apis.documents}/documents/download/document/${documentId}`;
       
       await download(downloadUrl, fileName || 'document');
 
@@ -268,7 +269,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
       const orgID = localStorage.getItem('orgId') || '';
 
       // Use the API endpoint for listing documents
-      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/list/success/${orgID}/${successId}`, {
+      const response = await fetch(`${config.apis.documents}/documents/list/success/${orgID}/${successId}`, {
         method: 'GET',
         headers: {
           'accept': 'application/json',
