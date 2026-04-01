@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { RichTextEditor } from '@/components/common/RichTextEditor';
 import { releaseNotesApi } from '@/api/releaseNotesApi';
 import { toast } from '@/hooks/use-toast';
-import appVersion from '@/version';
 import type { ReleaseNote } from '@/types';
 
 interface ReleaseNoteDialogProps {
@@ -42,7 +41,7 @@ export default function ReleaseNoteDialog({
     } else {
       setTitle('');
       setBody('');
-      setAppVersionId(appVersion.version);
+      setAppVersionId('');
     }
     setErrors({});
   }, [mode, note]);
@@ -118,7 +117,7 @@ export default function ReleaseNoteDialog({
               placeholder="UUID from backend"
             />
             <p className="text-xs text-muted-foreground">
-              Pre-filled with current app version ({appVersion.version}). Replace with the backend UUID for this version.
+              Enter the UUID of the app version from the backend (e.g. a GUID like <code>550e8400-e29b-41d4-a716-446655440000</code>).
             </p>
           </div>
         </div>
