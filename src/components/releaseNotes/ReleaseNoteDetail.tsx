@@ -1,6 +1,6 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Newspaper, Pencil } from 'lucide-react';
+import { Newspaper } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,7 +35,6 @@ interface ReleaseNoteDetailProps {
   onFormVersionChange: (v: string) => void;
   onSave: () => void;
   onCancel: () => void;
-  onEdit: () => void;
 }
 
 export default function ReleaseNoteDetail({
@@ -52,7 +51,6 @@ export default function ReleaseNoteDetail({
   onFormVersionChange,
   onSave,
   onCancel,
-  onEdit,
 }: ReleaseNoteDetailProps) {
 
   // ── Header ──────────────────────────────────────────────────
@@ -98,7 +96,7 @@ export default function ReleaseNoteDetail({
 
     // View mode
     return (
-      <div className="h-14 border-b border-teams-divider px-4 flex items-center justify-between bg-teams">
+      <div className="h-14 border-b border-teams-divider px-4 flex items-center bg-teams">
         <div className="flex items-center gap-3 min-w-0">
           {icon}
           <h2 className="font-semibold text-[15px] truncate max-w-[280px]" title={selectedNote.title}>
@@ -110,13 +108,6 @@ export default function ReleaseNoteDetail({
             </span>
           )}
         </div>
-        <button
-          onClick={onEdit}
-          className="w-8 h-8 rounded-md flex items-center justify-center teams-transition bg-teams-hover hover:bg-[#444791] hover:text-white shrink-0"
-          title="Edit"
-        >
-          <Pencil className="w-4 h-4" />
-        </button>
       </div>
     );
   };
@@ -239,7 +230,7 @@ export default function ReleaseNoteDetail({
               href={RELEASE_NOTES_CALENDLY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-primary hover:underline"
+              className="text-sm hover:underline" style={{ color: '#444791' }}
             >
               Talk to Success Team →
             </a>

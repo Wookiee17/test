@@ -344,3 +344,17 @@ export const retryFileProcessing = async (fileId: string): Promise<void> => {
         throw error;
     }
 };
+
+/**
+ * Fetches the raw text content of a file via its download URL.
+ * Uses authToken so the request goes through the authenticated API proxy.
+ * @param downloadUrl - Pre-signed download URL from getFileDownloadUrl
+ */
+export const getFileContent = async (downloadUrl: string): Promise<string> => {
+    const token = localStorage.getItem("authToken");
+    const response = await fetch(downloadUrl, {
+        headers: token ? { authToken: token } : {},
+    });
+    if (!response.ok) throw new Error(`Failed to fetch file content (${response.status})`);
+    return response.text();
+};

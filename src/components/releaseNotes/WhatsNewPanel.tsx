@@ -3,7 +3,7 @@ import { Info, Loader2 } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import WhatsNewCard from './WhatsNewCard';
 import { releaseNotesApi } from '@/api/releaseNotesApi';
-import { RELEASE_NOTES_PAGE_SIZE } from './releaseNotes.constants';
+import { RELEASE_NOTES_PAGE_SIZE, RELEASE_NOTES_CALENDLY_URL } from './releaseNotes.constants';
 import type { ReleaseNote } from '@/types';
 
 export default function WhatsNewPanel() {
@@ -118,10 +118,23 @@ export default function WhatsNewPanel() {
             {/* Sentinel + loader */}
             <div ref={loadingRef} className="flex items-center justify-center py-3">
               {isLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
-              {!hasMore && items.length > 0 && (
-                <p className="text-xs text-muted-foreground">All caught up!</p>
-              )}
             </div>
+
+            {/* Bottom CTA */}
+            {!hasMore && items.length > 0 && (
+              <div className="px-4 py-3 border-t flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">All caught up!</p>
+                <a
+                  href={RELEASE_NOTES_CALENDLY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs hover:underline"
+                  style={{ color: '#444791' }}
+                >
+                  Talk to Success Team →
+                </a>
+              </div>
+            )}
           </>
         )}
       </PopoverContent>

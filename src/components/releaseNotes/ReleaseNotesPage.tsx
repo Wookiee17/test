@@ -201,7 +201,6 @@ export default function ReleaseNotesPage() {
         onFormVersionChange={setFormVersionId}
         onSave={handleSave}
         onCancel={handleCancel}
-        onEdit={() => selectedNote && handleEdit(selectedNote, { stopPropagation: () => {} } as React.MouseEvent)}
       />
 
       {/* Delete confirmation */}
