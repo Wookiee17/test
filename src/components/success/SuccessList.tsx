@@ -276,8 +276,8 @@ export function SuccessList({
                             key={`${tag.id}-${tagIndex}`} 
                             className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs"
                             style={{
-                              backgroundColor: tag.bColor ? (tag.bColor.startsWith('#') ? tag.bColor : `#${tag.bColor}`) : '#444791',
-                              color: tag.fColor ? (tag.fColor.startsWith('#') ? tag.fColor : `#${tag.fColor}`) : '#ffffff'
+                              backgroundColor: '#444791',
+                              color: '#ffffff'
                             }}
                           >
                             <span className="truncate max-w-[80px]">
