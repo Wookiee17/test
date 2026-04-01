@@ -4,6 +4,7 @@ import type {
   ReleaseNotesListResponse,
   CreateReleaseNoteRequest,
   UpdateReleaseNoteRequest,
+  AppVersion,
 } from '@/types';
 
 const BASE = config.apis.main;
@@ -56,6 +57,14 @@ export const releaseNotesApi = {
   delete: async (id: string): Promise<{ message: string }> => {
     const res = await fetch(`${BASE}/B8E5C6F7/${id}`, {
       method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (!res.ok) throw new Error(`${res.status}`);
+    return res.json();
+  },
+
+  listVersions: async (page = 1, pageSize = 30): Promise<{ versions: AppVersion[] }> => {
+    const res = await fetch(`${BASE}/C3D8F9B1?page=${page}&pageSize=${pageSize}`, {
       headers: authHeaders(),
     });
     if (!res.ok) throw new Error(`${res.status}`);

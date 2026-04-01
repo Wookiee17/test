@@ -1538,3 +1538,11 @@ export interface UpdateReleaseNoteRequest {
 export interface ReleaseNotesListResponse {
   releaseNotes: ReleaseNote[];
 }
+
+export interface AppVersion {
+  id: string;
+  version: string;
+  isLive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+}

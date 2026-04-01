@@ -9,10 +9,17 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { RichTextEditor } from '@/components/common/RichTextEditor';
 import { releaseNotesApi } from '@/api/releaseNotesApi';
 import { toast } from '@/hooks/use-toast';
-import type { ReleaseNote } from '@/types';
+import type { ReleaseNote, AppVersion } from '@/types';
 
 interface ReleaseNoteDialogProps {
   mode: 'create' | 'edit';
@@ -30,8 +37,13 @@ export default function ReleaseNoteDialog({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [appVersionId, setAppVersionId] = useState('');
-  const [errors, setErrors] = useState<{ title?: string; body?: string }>({});
+  const [versions, setVersions] = useState<AppVersion[]>([]);
+  const [errors, setErrors] = useState<{ title?: string; body?: string; appVersionId?: string }>({});
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    releaseNotesApi.listVersions().then(data => setVersions(data.versions ?? [])).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (mode === 'edit' && note) {
@@ -47,9 +59,10 @@ export default function ReleaseNoteDialog({
   }, [mode, note]);
 
   const validate = () => {
-    const errs: { title?: string; body?: string } = {};
+    const errs: { title?: string; body?: string; appVersionId?: string } = {};
     if (!title.trim()) errs.title = 'Title is required';
     if (!body.trim()) errs.body = 'Body is required';
+    if (mode === 'create' && !appVersionId) errs.appVersionId = 'Version is required';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -59,7 +72,7 @@ export default function ReleaseNoteDialog({
     setIsSaving(true);
     try {
       if (mode === 'create') {
-        await releaseNotesApi.create({ title: title.trim(), body: body.trim(), appVersionId: appVersionId.trim() });
+        await releaseNotesApi.create({ title: title.trim(), body: body.trim(), appVersionId });
       } else if (note) {
         await releaseNotesApi.update(note.id, { title: title.trim(), body: body.trim() });
       }
@@ -107,19 +120,32 @@ export default function ReleaseNoteDialog({
             {errors.body && <p className="text-xs text-destructive">{errors.body}</p>}
           </div>
 
-          {/* App Version ID */}
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="rn-version">App Version ID</Label>
-            <Input
-              id="rn-version"
-              value={appVersionId}
-              onChange={(e) => setAppVersionId(e.target.value)}
-              placeholder="UUID from backend"
-            />
-            <p className="text-xs text-muted-foreground">
-              Enter the UUID of the app version from the backend (e.g. a GUID like <code>550e8400-e29b-41d4-a716-446655440000</code>).
-            </p>
-          </div>
+          {/* App Version — select in create, read-only in edit */}
+          {mode === 'create' ? (
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="rn-version">App Version *</Label>
+              <Select value={appVersionId} onValueChange={setAppVersionId}>
+                <SelectTrigger id="rn-version">
+                  <SelectValue placeholder="Select a version" />
+                </SelectTrigger>
+                <SelectContent>
+                  {versions.map(v => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.version}{v.isLive ? ' (live)' : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.appVersionId && <p className="text-xs text-destructive">{errors.appVersionId}</p>}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <Label>App Version</Label>
+              <p className="text-sm text-muted-foreground">
+                {versions.find(v => v.id === appVersionId)?.version ?? note?.version ?? appVersionId}
+              </p>
+            </div>
+          )}
         </div>
 
         <DialogFooter>
