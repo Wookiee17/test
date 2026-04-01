@@ -2,6 +2,7 @@
 import { ChevronLeft, Pencil, Loader2, Save, Users, X, Plus, Tag as TagIcon, Upload, FileText, Download, Check, ChevronsUpDown } from "lucide-react";
 import { trackEvent } from "@/utils/analytics";
 import { cn, API_ENDPOINTS, GoLang_API_BASE_URL, API_BASE_URL } from "@/lib/utils";
+import { config } from "@/config/env";
 import { SuccessModel, Tag } from "./SuccessList";
 // import { AddSuccessForm } from "./AddSuccessForm";
 import { RichTextEditor } from "../common/RichTextEditor";
@@ -143,7 +144,7 @@ export function SuccessDetailView({
       const successID = success.id || '';
 
       // Use the new API endpoint for listing documents
-      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/list/success/${orgID}/${successID}`, {
+      const response = await fetch(`${config.apis.documents}/documents/list/success/${orgID}/${successID}`, {
         method: 'GET',
         headers: {
           'accept': 'application/json',
@@ -625,7 +626,7 @@ export function SuccessDetailView({
       const successID = success.id || '';
 
       // Use the new API endpoint
-      fetch(`https://saleslife-documents-api.azurewebsites.net/documents/upload/success/${orgID}/${successID}`, {
+      fetch(`${config.apis.documents}/documents/upload/success/${orgID}/${successID}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
@@ -689,7 +690,7 @@ export function SuccessDetailView({
 
     setIsDownloading(documentId);
     try {
-      const downloadUrl = `https://saleslife-documents-api.azurewebsites.net/documents/download/document/${documentId}`;
+      const downloadUrl = `${config.apis.documents}/documents/download/document/${documentId}`;
       
       await download(downloadUrl, fileName || 'document');
 
@@ -732,7 +733,7 @@ export function SuccessDetailView({
       const successID = success.id;
 
       // Call the delete document API with document ID in the URL
-      const response = await fetch(`https://saleslife-documents-api.azurewebsites.net/documents/delete/document/${documentId}`, {
+      const response = await fetch(`${config.apis.documents}/documents/delete/document/${documentId}`, {
         method: 'DELETE',
         headers: {
           'accept': 'application/json',
