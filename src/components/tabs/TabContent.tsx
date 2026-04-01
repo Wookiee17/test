@@ -70,6 +70,7 @@ interface TabContentProps {
     showOnlyPersonalIntelligence?: boolean;
     contacts?: Contact[];
     isContactEnriched?: boolean;
+    phone?: string;
   };
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
@@ -181,6 +182,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             isContactEnriched={contactData.isContactEnriched}
             selectedContactId={contactId}
             email={typeof tab.data?.contactEmail === 'string' ? tab.data.contactEmail : ''}
+            phone={contactData.phone || ''}
             linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
             onCompanyClick={onCompanyClick}
             contacts={contactData.contacts}

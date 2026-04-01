@@ -84,7 +84,7 @@ export const downloadMyFile = async (
   options?: DownloadOptions
 ): Promise<Blob> => {
   const baseUrl = import.meta.env.VITE_FILE_SEARCH_API_URL || 
-    "https://saleslife-file-search-dev-811039469089.europe-north1.run.app";
+    "https://saleslife-file-search-dev.azurewebsites.net";
   
   const downloadUrl = `${baseUrl}/files/${fileId}/download`;
   return downloadFileFromUrl(downloadUrl, options);
@@ -99,7 +99,7 @@ export const downloadContentManagerFile = async (
   options?: DownloadOptions
 ): Promise<Blob> => {
   const baseUrl = import.meta.env.VITE_FILE_SEARCH_API_URL || 
-    "https://saleslife-file-search-dev-811039469089.europe-north1.run.app";
+    "https://saleslife-file-search-dev.azurewebsites.net";
   
   const downloadUrl = `${baseUrl}/content/${fileId}/download`;
   return downloadFileFromUrl(downloadUrl, options);
@@ -113,7 +113,8 @@ export const downloadDocument = async (
   filename: string,
   options?: DownloadOptions
 ): Promise<Blob> => {
-  const downloadUrl = `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
+  const documentsBaseUrl = import.meta.env.VITE_DOCUMENTS_API_BASE_URL || "https://saleslife-documents-api.azurewebsites.net";
+  const downloadUrl = `${documentsBaseUrl}/documents/download/document/${documentId}`;
   return downloadFileFromUrl(downloadUrl, options);
 };
 
@@ -125,7 +126,7 @@ export const getFileDownloadUrl = (
   isMyFile: boolean = true
 ): string => {
   const baseUrl = import.meta.env.VITE_FILE_SEARCH_API_URL || 
-    "https://saleslife-file-search-dev-811039469089.europe-north1.run.app";
+    "https://saleslife-file-search-dev.azurewebsites.net";
   
   if (isMyFile) {
     return `${baseUrl}/files/${fileId}/download`;
@@ -138,5 +139,6 @@ export const getFileDownloadUrl = (
  * Get download URL for a document (for direct linking)
  */
 export const getDocumentDownloadUrl = (documentId: string): string => {
-  return `https://saleslife-documents-api-811039469089.europe-north1.run.app/documents/download/document/${documentId}`;
+  const documentsBaseUrl = import.meta.env.VITE_DOCUMENTS_API_BASE_URL || "https://saleslife-documents-api.azurewebsites.net";
+  return `${documentsBaseUrl}/documents/download/document/${documentId}`;
 };
