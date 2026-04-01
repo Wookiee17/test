@@ -69,13 +69,13 @@ As a SalesLife admin, I want a dedicated Release Notes management page accessibl
 - **FR-003**: The "What's New" panel MUST display a vertically scrollable list of release note cards, each showing: title (bold), body (markdown-rendered), version badge, and a "Talk to Success Team" CTA button.
 - **FR-004**: The panel MUST implement infinite scroll — automatically fetching the next page (30 items per page) when the user scrolls near the bottom.
 - **FR-005**: The panel MUST show a loading spinner at the bottom while fetching additional pages.
-- **FR-006**: The panel MUST be dismissible by clicking outside it or pressing the Escape key.
+- **FR-006**: The panel MUST be dismissible by clicking outside it or pressing the Escape key. On each open, the panel MUST reset scroll position to the top and reload from page 1.
 - **FR-007**: The panel MUST show a user-friendly empty state when no release notes exist.
 - **FR-008**: The panel MUST show a user-friendly error state with a retry option when the data fetch fails.
-- **FR-009**: The sidebar navigation MUST include a "Release Notes" menu item with a distinct icon.
+- **FR-009**: The sidebar navigation MUST render the "Release Notes" menu item with a distinct icon when it is included in the sidebar API response (admin visibility is controlled server-side via the sidebar data API).
 - **FR-010**: Clicking "Release Notes" in the sidebar MUST navigate to the Release Notes admin page.
 - **FR-011**: The admin page MUST display a table of all release notes with columns: Title, Version, Created Date, and Actions (Edit, Delete).
-- **FR-012**: The admin page MUST provide a "New Release Note" button that opens a create dialog with fields: Title (required), Body (required, markdown editor), App Version ID (required).
+- **FR-012**: The admin page MUST provide a "New Release Note" button that opens a create dialog with fields: Title (required), Body (required, using the existing `RichTextEditor` component with markdown input and preview toggle), App Version ID (auto-populated from the current app version in `version.ts`, manually overridable).
 - **FR-013**: The admin create/edit form MUST validate that Title and Body are non-empty before allowing submission.
 - **FR-014**: The admin page MUST allow editing any release note via an edit dialog pre-filled with existing data.
 - **FR-015**: The admin page MUST allow deleting a release note with a confirmation dialog before executing the deletion.
@@ -110,11 +110,23 @@ As a SalesLife admin, I want a dedicated Release Notes management page accessibl
 
 ---
 
+## Clarifications
+
+### Session 2026-04-01
+
+- Q: Who should see the "Release Notes" sidebar item and CRUD admin page? → A: Admin-only sidebar item; regular users never see it.
+- Q: How should the `appVersionId` field be populated in the admin create/edit form? → A: Auto-populated from current app version in `version.ts`; admin can override manually.
+- Q: Should the "What's New" panel remember its scroll position when closed and reopened? → A: Reset to top every time the panel is opened.
+- Q: How should admin-only sidebar visibility be controlled for the "Release Notes" item? → A: No frontend check needed — the item is included/excluded by the sidebar API response, same as all other menu items.
+- Q: What input style should be used for the release note body field in the admin form? → A: Reuse existing `RichTextEditor` component (markdown input with preview toggle).
+
+---
+
 ## Assumptions
 
 - **A-001**: The Calendly booking URL for the "Talk to Success Team" CTA will be provided before implementation; a placeholder constant will be used during development.
-- **A-002**: The "Release Notes" sidebar item is visible to all authenticated users; server-side auth enforces write permissions on CRUD endpoints.
-- **A-003**: Markdown rendering in release note body uses an existing markdown library already available in the project.
-- **A-004**: The `appVersionId` field in the create/edit form is a free-text UUID input; no version selector dropdown is required.
+- **A-002**: The "Release Notes" sidebar item visibility is controlled entirely by the sidebar data API — it is included in the menu response only for admin users. No frontend role check is needed. Server-side auth enforces write permissions on CRUD endpoints.
+- **A-003**: The release note body field in the admin form uses the existing `RichTextEditor` component (`src/components/common/RichTextEditor`), which provides markdown input with a preview toggle. The "What's New" viewer panel renders the body as formatted markdown using the same library.
+- **A-004**: The `appVersionId` field in the create/edit form is auto-populated from the current app version string in `src/version.ts`; the admin can override it manually. The version string (e.g., `1.3.12-production`) serves as the display label; the UUID sent to the API is the `appVersionId` returned by the backend for that version.
 - **A-005**: Pagination on the admin table uses standard page-based controls (prev/next), not infinite scroll — infinite scroll applies only to the "What's New" viewer panel.
-- **A-006**: No frontend RBAC is added for the admin page — access control is enforced server-side by the API returning 401/403 for unauthorized users.
+- **A-006**: No frontend RBAC is implemented — sidebar visibility and CRUD access are both enforced entirely server-side. The frontend renders whatever menu items the sidebar API returns.
