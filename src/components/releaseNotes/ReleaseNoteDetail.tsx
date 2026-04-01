@@ -105,7 +105,7 @@ export default function ReleaseNoteDetail({
             {selectedNote.title}
           </h2>
           {selectedNote.version && (
-            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full shrink-0">
+            <span className="text-sm text-muted-foreground shrink-0">
               {selectedNote.version}
             </span>
           )}
@@ -217,7 +217,7 @@ export default function ReleaseNoteDetail({
           {/* Meta */}
           <div className="flex items-center gap-3 mb-4">
             {selectedNote.version && (
-              <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+              <span className="text-xs text-muted-foreground">
                 {selectedNote.version}
               </span>
             )}
