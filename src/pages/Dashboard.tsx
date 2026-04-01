@@ -165,6 +165,7 @@ import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RolesPageView from "@/components/roles/RolesPageView";
+import ReleaseNotesPage from "@/components/releaseNotes/ReleaseNotesPage";
 import RoleConfigPageView from "@/components/role-config/RoleConfigPageView";
 import RoleList from "@/components/roleManagement/RoleList";
 import RoleDetailView from "@/components/roleManagement/RoleDetailView";
@@ -10165,6 +10166,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   />
                 )}
               </>
+            ) : selectedMenu === "release-notes" ? (
+              <ReleaseNotesPage />
             ) : selectedMenu === "customers" ? (
               <>
                 <CustomerList

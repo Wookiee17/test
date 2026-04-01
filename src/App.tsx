@@ -309,6 +309,11 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
+                    <Route path="/release-notes" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="release-notes" />
+                      </AuthWrapper>
+                    } />
 
                     <Route path="/customers" element={
                       <AuthWrapper>
