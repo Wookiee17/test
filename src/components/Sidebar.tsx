@@ -325,6 +325,8 @@ export default function Sidebar({
                             navigate("/content-manager");
                           } else if (normalized === "teams") {
                             navigate("/teams");
+                          } else if (normalized === "release-notes") {
+                            navigate("/release-notes");
                           } else if (normalized === "knowledge-base") {
                             navigate("/knowledgebase");
                           } else if (normalized === "knowledge-base-groups") {

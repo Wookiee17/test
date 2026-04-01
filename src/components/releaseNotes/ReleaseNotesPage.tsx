@@ -67,7 +67,7 @@ export default function ReleaseNotesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Release Notes</h1>
-        <Button onClick={() => setShowCreateDialog(true)} size="sm">
+        <Button onClick={() => setShowCreateDialog(true)} size="sm" className="bg-[#444791] text-white hover:bg-[#444791]/90">
           <Plus className="w-4 h-4 mr-1" />
           New Release Note
         </Button>

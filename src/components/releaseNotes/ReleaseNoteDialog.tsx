@@ -127,7 +127,7 @@ export default function ReleaseNoteDialog({
           <Button variant="outline" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSaving}>
+          <Button onClick={handleSubmit} disabled={isSaving} className="bg-[#444791] text-white hover:bg-[#444791]/90">
             {isSaving ? 'Saving…' : mode === 'create' ? 'Create' : 'Save'}
           </Button>
         </DialogFooter>

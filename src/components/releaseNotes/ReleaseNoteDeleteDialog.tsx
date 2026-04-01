@@ -57,7 +57,7 @@ export default function ReleaseNoteDeleteDialog({
           <AlertDialogCancel onClick={onClose} disabled={isDeleting}>
             Cancel
           </AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirm} disabled={isDeleting}>
+          <AlertDialogAction onClick={handleConfirm} disabled={isDeleting} className="bg-[#444791] text-white hover:bg-[#444791]/90">
             {isDeleting ? 'Deleting…' : 'Delete'}
           </AlertDialogAction>
         </AlertDialogFooter>
