@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import type { ComponentType, SVGProps, MouseEvent as ReactMouseEvent, FocusEvent as ReactFocusEvent } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
 import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
@@ -8,7 +8,8 @@ import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, Ed
 import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
-import { Contact } from "@/types";
+import { Badge } from "@/components/ui/badge";
+import { Contact, TeamMember } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
@@ -202,6 +203,11 @@ type SecondaryNavProps = {
   roleFilters?: RoleFilterItem[];
   selectedRoleFilterId?: string | null;
   onRoleFilterChange?: (filterId: string | null) => void;
+  isTeamManager?: boolean;
+  currentUserId?: string;
+  teamMembers?: TeamMember[];
+  selectedMemberUserIds?: string[];
+  onMemberFilterChange?: (ids: string[]) => void;
 };
 
 export default function ContactListSimple({
@@ -234,6 +240,11 @@ export default function ContactListSimple({
   roleFilters,
   selectedRoleFilterId,
   onRoleFilterChange,
+  isTeamManager = false,
+  currentUserId = "",
+  teamMembers = [],
+  selectedMemberUserIds = [],
+  onMemberFilterChange,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -245,6 +256,7 @@ export default function ContactListSimple({
   const [roleFilterExpanded, setRoleFilterExpanded] = useState(false);
   const [stageFilterExpanded, setStageFilterExpanded] = useState(false);
   const [industryFilterExpanded, setIndustryFilterExpanded] = useState(false);
+  const [memberFilterExpanded, setMemberFilterExpanded] = useState(false);
   const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -281,6 +293,12 @@ export default function ContactListSimple({
   const [interactionPanelPosition, setInteractionPanelPosition] = useState<{ x: number; y: number } | null>(null);
   const [filteredIndustriesAdd, setFilteredIndustriesAdd] = useState<Industry[]>([]);
   const [filteredIndustriesEdit, setFilteredIndustriesEdit] = useState<Industry[]>([]);
+
+  // Team member filter options from API
+  const teamMemberFilterOptions = teamMembers.map((m) => ({
+    userId: m.id,
+    name: `${m.firstName} ${m.lastName}`,
+  }));
 
   const handleRealtimeContactUpdate = useCallback(async (updatedContact: Contact) => {
     if (onContactUpdated) {
@@ -935,6 +953,45 @@ export default function ContactListSimple({
             </div>
           )}
 
+          {/* Team Members Filter Section - manager only */}
+          {isTeamManager && teamMemberFilterOptions.length > 0 && (
+            <div className="mb-1">
+              <button
+                onClick={() => setMemberFilterExpanded(!memberFilterExpanded)}
+                className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+              >
+                <span>By Team Member</span>
+                {memberFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+              {memberFilterExpanded && (
+                <div className="flex flex-col gap-1 mt-1 mb-2">
+                  {teamMemberFilterOptions.map((member) => {
+                    const isSelected = selectedMemberUserIds.includes(member.userId);
+                    return (
+                      <button
+                        key={member.userId}
+                        onClick={() => {
+                          const next = isSelected
+                            ? selectedMemberUserIds.filter((id) => id !== member.userId)
+                            : [...selectedMemberUserIds, member.userId];
+                          onMemberFilterChange?.(next);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                          isSelected
+                            ? 'bg-teams-icon-hover text-white'
+                            : 'bg-teams-hover hover:bg-teams-hover-darker'
+                        }`}
+                      >
+                        <span>{member.name}</span>
+                        {isSelected && <Check className="w-4 h-4 flex-shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Stage Filter Section */}
           <div className="mb-1">
             <button
@@ -1194,6 +1251,11 @@ export default function ContactListSimple({
                       <h3 className={cn("text-sm font-medium truncate")}>
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
+                      {isTeamManager && contact.ownerName && contact.ownerUserId !== currentUserId && (
+                        <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
+                          {contact.ownerName}
+                        </Badge>
+                      )}
                       {contact.linkedin && (
                         <button
                           onClick={(e) => {

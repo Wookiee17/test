@@ -1,11 +1,12 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown } from "lucide-react";
+﻿import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown, Filter, Check } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
-import { Deal } from "@/types";
+import { Deal, TeamMember } from "@/types";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Skeleton component for deal card loading state
@@ -59,6 +60,11 @@ type SecondaryNavProps = {
   onLoadMore: () => void;
   isSearching: boolean;
   className?: string;
+  isTeamManager?: boolean;
+  currentUserId?: string;
+  teamMembers?: TeamMember[];
+  selectedMemberUserIds?: string[];
+  onMemberFilterChange?: (ids: string[]) => void;
 };
 
 export default function DealList({
@@ -77,7 +83,12 @@ export default function DealList({
   hasMore,
   onLoadMore,
   isSearching,
-  className
+  className,
+  isTeamManager = false,
+  currentUserId = "",
+  teamMembers = [],
+  selectedMemberUserIds = [],
+  onMemberFilterChange,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -86,6 +97,8 @@ export default function DealList({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSorting, setShowSorting] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [memberFilterExpanded, setMemberFilterExpanded] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'date'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
@@ -94,6 +107,7 @@ export default function DealList({
   const loadingRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const sortRef = useRef<HTMLDivElement>(null);
+  const filterRef = useRef<HTMLDivElement>(null);
 
   // Handle click outside for sort options
   useEffect(() => {
@@ -115,6 +129,31 @@ export default function DealList({
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showSorting]);
+
+  // Handle click outside for filter panel
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
+        const toggleButton = document.getElementById('deal-filter-toggle');
+        if (toggleButton && toggleButton.contains(event.target as Node)) {
+          return;
+        }
+        setShowFilters(false);
+      }
+    }
+    if (showFilters) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showFilters]);
+
+  // Team member filter options from API
+  const dealMemberFilterOptions = teamMembers.map((m) => ({
+    userId: m.id,
+    name: `${m.firstName} ${m.lastName}`,
+  }));
 
   // Initialize intersection observer for infinite scrolling
   useEffect(() => {
@@ -208,9 +247,19 @@ export default function DealList({
         <div className="flex gap-2">
           {!className?.includes('w-20') && (
             <>
+              {isTeamManager && dealMemberFilterOptions.length > 0 && (
+                <button
+                  id="deal-filter-toggle"
+                  onClick={() => { setShowFilters(!showFilters); setShowSorting(false); }}
+                  className={`w-8 h-8 rounded-md flex items-center justify-center teams-transition ${showFilters ? 'bg-teams-icon-hover text-white' : 'bg-teams-hover'}`}
+                  title="Filter deals"
+                >
+                  <Filter className="w-4 h-4" />
+                </button>
+              )}
               <button
                 id="deal-sort-toggle"
-                onClick={() => setShowSorting(!showSorting)}
+                onClick={() => { setShowSorting(!showSorting); setShowFilters(false); }}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                 title="Sort deals"
               >
@@ -251,6 +300,56 @@ export default function DealList({
                 sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
               )}
             </button>
+          </div>
+        </div>
+      )}
+
+      {showFilters && !className?.includes('w-20') && (
+        <div ref={filterRef} className="mx-4 mb-3 p-3 bg-teams-hover rounded-md">
+          <div className="flex justify-between items-center mb-2">
+            <div className="text-xs font-medium">Filter deals</div>
+            <button
+              onClick={() => setShowFilters(false)}
+              className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-hover-darker teams-transition"
+            >
+              <X className="w-4 h-4 text-foreground" />
+            </button>
+          </div>
+          {/* Team Members Filter */}
+          <div className="mb-1">
+            <button
+              onClick={() => setMemberFilterExpanded(!memberFilterExpanded)}
+              className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+            >
+              <span>By Team Member</span>
+              {memberFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+            {memberFilterExpanded && (
+              <div className="flex flex-col gap-1 mt-1 mb-2">
+                {dealMemberFilterOptions.map((member) => {
+                  const isSelected = selectedMemberUserIds.includes(member.userId);
+                  return (
+                    <button
+                      key={member.userId}
+                      onClick={() => {
+                        const next = isSelected
+                          ? selectedMemberUserIds.filter((id) => id !== member.userId)
+                          : [...selectedMemberUserIds, member.userId];
+                        onMemberFilterChange?.(next);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                        isSelected
+                          ? 'bg-teams-icon-hover text-white'
+                          : 'bg-teams-hover hover:bg-teams-hover-darker'
+                      }`}
+                    >
+                      <span>{member.name}</span>
+                      {isSelected && <Check className="w-4 h-4 flex-shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -325,9 +424,16 @@ export default function DealList({
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center">
-                    <h3 className={cn("text-sm font-medium truncate")}>
-                      {toTitleCase(deal.name)}
-                    </h3>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h3 className={cn("text-sm font-medium truncate")}>
+                        {toTitleCase(deal.name)}
+                      </h3>
+                      {isTeamManager && deal.ownerName && deal.ownerUserId !== currentUserId && (
+                        <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
+                          {deal.ownerName}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                   <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
                     {deal.description}

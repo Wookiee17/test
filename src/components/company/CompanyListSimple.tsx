@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
@@ -31,7 +31,8 @@ import {
 } from "@/utils/indexedDB";
 import { toast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import { Company } from "@/types";
+import { Company, TeamMember } from "@/types";
+import { Badge } from "@/components/ui/badge";
 import { SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
 import {
@@ -130,6 +131,11 @@ type SecondaryNavProps = {
   roleFilters?: RoleFilterItem[];
   selectedRoleFilterId?: string | null;
   onRoleFilterChange?: (filterId: string | null) => void;
+  isTeamManager?: boolean;
+  currentUserId?: string;
+  teamMembers?: TeamMember[];
+  selectedMemberUserIds?: string[];
+  onMemberFilterChange?: (ids: string[]) => void;
 };
 
 export default function CompanyListSimple({
@@ -159,6 +165,11 @@ export default function CompanyListSimple({
   roleFilters,
   selectedRoleFilterId,
   onRoleFilterChange,
+  isTeamManager = false,
+  currentUserId = "",
+  teamMembers = [],
+  selectedMemberUserIds = [],
+  onMemberFilterChange,
 }: SecondaryNavProps) {
   const navigate = useNavigate();
 
@@ -176,6 +187,7 @@ export default function CompanyListSimple({
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [roleFilterExpanded, setRoleFilterExpanded] = useState(false);
+  const [memberFilterExpanded, setMemberFilterExpanded] = useState(false);
   const [industryFilterExpanded, setIndustryFilterExpanded] = useState(false);
   const [showSorting, setShowSorting] = useState(false);
   const [sortBy, setSortBy] = useState<"name" | "date">("name");
@@ -189,6 +201,12 @@ export default function CompanyListSimple({
       setSortOrder(controlledSortOrder);
     }
   }, [controlledSortBy, controlledSortOrder]);
+
+  // Team member filter options from API
+  const companyMemberFilterOptions = teamMembers.map((m) => ({
+    userId: m.id,
+    name: `${m.firstName} ${m.lastName}`,
+  }));
 
   // Industry interfaces
   interface Industry {
@@ -1255,10 +1273,49 @@ export default function CompanyListSimple({
             </div>
           )}
 
-          {/* Divider - only when role filters are present */}
-          {roleFilters && roleFilters.length > 0 && (
-            <div className="border-t border-teams-border my-2" />
+          {/* Team Members Filter — manager only */}
+          {isTeamManager && companyMemberFilterOptions.length > 0 && (
+            <div className="mb-1">
+              <button
+                onClick={() => setMemberFilterExpanded(!memberFilterExpanded)}
+                className="w-full flex items-center justify-between py-1.5 text-xs text-muted-foreground hover:text-foreground teams-transition"
+              >
+                <span>By Team Member</span>
+                {memberFilterExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+              {memberFilterExpanded && (
+                <div className="flex flex-col gap-1 mt-1 mb-2">
+                  {companyMemberFilterOptions.map((member) => {
+                    const isSelected = selectedMemberUserIds.includes(member.userId);
+                    return (
+                      <button
+                        key={member.userId}
+                        onClick={() => {
+                          const next = isSelected
+                            ? selectedMemberUserIds.filter((id) => id !== member.userId)
+                            : [...selectedMemberUserIds, member.userId];
+                          onMemberFilterChange?.(next);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm ${
+                          isSelected
+                            ? 'bg-teams-icon-hover text-white'
+                            : 'bg-teams-hover hover:bg-teams-hover-darker'
+                        }`}
+                      >
+                        <span>{member.name}</span>
+                        {isSelected && <Check className="w-4 h-4 flex-shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
+
+          {/* Divider - only when role filters or team member filter are present */}
+          {(roleFilters && roleFilters.length > 0) || (isTeamManager && companyMemberFilterOptions.length > 0) ? (
+            <div className="border-t border-teams-border my-2" />
+          ) : null}
 
           {/* Industry Filter Section */}
           <div className="mb-1">
@@ -1435,9 +1492,16 @@ export default function CompanyListSimple({
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center">
-                  <h3 className={cn("text-sm font-medium truncate")}>
-                    {company.name}
-                  </h3>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className={cn("text-sm font-medium truncate")}>
+                      {company.name}
+                    </h3>
+                    {isTeamManager && company.ownerName && company.ownerUserId !== currentUserId && (
+                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
+                        {company.ownerName}
+                      </Badge>
+                    )}
+                  </div>
                   <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={async (e) => {
