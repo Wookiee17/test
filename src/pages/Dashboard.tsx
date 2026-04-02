@@ -308,10 +308,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const { roleId: currentUserRoleId } = useCurrentUserRole();
   const { filters: roleFilters } = useRoleFiltersForList(currentUserRoleId);
 
-  // Team manager detection: user is a manager if they are the manager of any loaded team
-  const currentUserId = localStorage.getItem("userId") ?? "";
-  const isTeamManager = teams.some((t) => t.manager.id === currentUserId);
-
   // Parse query parameters
   const queryParams = new URLSearchParams(location.search);
   const searchParam = queryParams.get("search");
@@ -495,6 +491,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesIndustryFilter, setCompaniesIndustryFilter] = useState<string | null>(null); // industry NAME
   const [companiesRoleFilterId, setCompaniesRoleFilterId] = useState<string | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  // Show team member chips/filter when the contact list contains contacts from multiple owners
+  // (i.e., a combined team view where ownerUserId varies across contacts)
+  const currentUserId = localStorage.getItem("userId") ?? "";
+  const uniqueOwnerIds = new Set(contacts.map((c) => c.ownerUserId).filter(Boolean));
+  const isTeamManager = uniqueOwnerIds.size > 1 || (uniqueOwnerIds.size === 1 && !uniqueOwnerIds.has(currentUserId));
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(100);
   const [contactsHasMore, setContactsHasMore] = useState(true);

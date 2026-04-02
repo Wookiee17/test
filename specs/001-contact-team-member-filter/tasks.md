@@ -83,11 +83,11 @@
 
 **Purpose**: Final validation, edge case verification, and cleanup.
 
-- [ ] T022 Verify edge case: contact with no `ownerName` renders no chip and no broken UI in `src/components/contact/ContactListSimple.tsx`
-- [ ] T023 [P] Verify edge case: when all team members are deselected (empty array), `memberUserIds` param is absent from API URL in `src/pages/Dashboard.tsx`
-- [ ] T024 [P] Verify edge case: when `teams` state is empty (not yet loaded), `isTeamManager` evaluates to `false` and no chips or filter appear
-- [ ] T025 Run `npm run build` to confirm production build passes with no errors
-- [ ] T026 Commit all changes to branch `001-contact-team-member-filter` with message `[subir] contact team member chip and filter`
+- [x] T022 Verify edge case: contact with no `ownerName` renders no chip and no broken UI in `src/components/contact/ContactListSimple.tsx`
+- [x] T023 [P] Verify edge case: when all team members are deselected (empty array), `memberUserIds` param is absent from API URL in `src/pages/Dashboard.tsx`
+- [x] T024 [P] Verify edge case: when `teams` state is empty (not yet loaded), `isTeamManager` evaluates to `false` and no chips or filter appear
+- [x] T025 Run `npm run build` to confirm production build passes with no errors
+- [x] T026 Commit all changes to branch `001-contact-team-member-filter` with message `[subir] contact team member chip and filter`
 
 ---
 
