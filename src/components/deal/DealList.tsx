@@ -5,7 +5,7 @@ import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
-import { Deal } from "@/types";
+import { Deal, TeamMember } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -62,6 +62,7 @@ type SecondaryNavProps = {
   className?: string;
   isTeamManager?: boolean;
   currentUserId?: string;
+  teamMembers?: TeamMember[];
   selectedMemberUserIds?: string[];
   onMemberFilterChange?: (ids: string[]) => void;
 };
@@ -85,6 +86,7 @@ export default function DealList({
   className,
   isTeamManager = false,
   currentUserId = "",
+  teamMembers = [],
   selectedMemberUserIds = [],
   onMemberFilterChange,
 }: SecondaryNavProps) {
@@ -147,18 +149,11 @@ export default function DealList({
     };
   }, [showFilters]);
 
-  const dealMemberFilterOptions = useMemo(() => {
-    if (!isTeamManager) return [];
-    const seen = new Set<string>();
-    const options: { userId: string; name: string }[] = [];
-    for (const deal of deals) {
-      if (deal.ownerUserId && deal.ownerName && !seen.has(deal.ownerUserId)) {
-        seen.add(deal.ownerUserId);
-        options.push({ userId: deal.ownerUserId, name: deal.ownerName });
-      }
-    }
-    return options.sort((a, b) => a.name.localeCompare(b.name));
-  }, [deals, isTeamManager]);
+  // Team member filter options from API
+  const dealMemberFilterOptions = teamMembers.map((m) => ({
+    userId: m.id,
+    name: `${m.firstName} ${m.lastName}`,
+  }));
 
   // Initialize intersection observer for infinite scrolling
   useEffect(() => {

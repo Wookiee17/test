@@ -9,7 +9,7 @@ import { addContactToCache, updateContactInCache, removeContactFromCache, saveCo
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Contact } from "@/types";
+import { Contact, TeamMember } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
@@ -205,6 +205,7 @@ type SecondaryNavProps = {
   onRoleFilterChange?: (filterId: string | null) => void;
   isTeamManager?: boolean;
   currentUserId?: string;
+  teamMembers?: TeamMember[];
   selectedMemberUserIds?: string[];
   onMemberFilterChange?: (ids: string[]) => void;
 };
@@ -241,6 +242,7 @@ export default function ContactListSimple({
   onRoleFilterChange,
   isTeamManager = false,
   currentUserId = "",
+  teamMembers = [],
   selectedMemberUserIds = [],
   onMemberFilterChange,
 }: SecondaryNavProps) {
@@ -292,19 +294,11 @@ export default function ContactListSimple({
   const [filteredIndustriesAdd, setFilteredIndustriesAdd] = useState<Industry[]>([]);
   const [filteredIndustriesEdit, setFilteredIndustriesEdit] = useState<Industry[]>([]);
 
-  // Derive team member filter options from contacts (manager view only)
-  const teamMemberFilterOptions = useMemo(() => {
-    if (!isTeamManager) return [];
-    const seen = new Set<string>();
-    const options: { userId: string; name: string }[] = [];
-    for (const contact of contacts) {
-      if (contact.ownerUserId && contact.ownerName && !seen.has(contact.ownerUserId)) {
-        seen.add(contact.ownerUserId);
-        options.push({ userId: contact.ownerUserId, name: contact.ownerName });
-      }
-    }
-    return options.sort((a, b) => a.name.localeCompare(b.name));
-  }, [contacts, isTeamManager]);
+  // Team member filter options from API
+  const teamMemberFilterOptions = teamMembers.map((m) => ({
+    userId: m.id,
+    name: `${m.firstName} ${m.lastName}`,
+  }));
 
   const handleRealtimeContactUpdate = useCallback(async (updatedContact: Contact) => {
     if (onContactUpdated) {

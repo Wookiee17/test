@@ -213,7 +213,7 @@ import {
 import SoundBiteList, {
   SoundBite,
 } from "@/components/soundbites/SoundBiteList";
-import { Deal } from "@/types";
+import { Deal, TeamMember } from "@/types";
 import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
 import DealList from "@/components/deal/DealList";
 import DealView from "@/components/deal/DealView";
@@ -493,17 +493,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesRoleFilterId, setCompaniesRoleFilterId] = useState<string | null>(null);
   const [companiesMemberUserIds, setCompaniesMemberUserIds] = useState<string[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
-  // Show team member chips/filter when the contact list contains contacts from multiple owners
-  // (i.e., a combined team view where ownerUserId varies across contacts)
   const currentUserId = localStorage.getItem("userId") ?? "";
-  const uniqueOwnerIds = new Set(contacts.map((c) => c.ownerUserId).filter(Boolean));
-  const isTeamManager = uniqueOwnerIds.size > 1 || (uniqueOwnerIds.size === 1 && !uniqueOwnerIds.has(currentUserId));
-  // Show team member chips/filter when the company list contains companies from multiple owners
-  const uniqueCompanyOwnerIds = new Set(companies.map((c) => c.ownerUserId).filter(Boolean));
-  const isCompanyTeamManager = uniqueCompanyOwnerIds.size > 1 || (uniqueCompanyOwnerIds.size === 1 && !uniqueCompanyOwnerIds.has(currentUserId));
-  // Show team member chips/filter when the deals list contains deals from multiple owners
-  const uniqueDealOwnerIds = new Set(deals.map((d) => d.ownerUserId).filter(Boolean) as string[]);
-  const isDealsTeamManager = uniqueDealOwnerIds.size > 1 || (uniqueDealOwnerIds.size === 1 && !uniqueDealOwnerIds.has(currentUserId));
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  // isTeamManager is true when the API returns team members for this user
+  const isTeamManager = teamMembers.length > 0;
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(100);
   const [contactsHasMore, setContactsHasMore] = useState(true);
@@ -732,6 +725,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     };
     fetchCrmAutoSync();
+  }, []);
+
+  // Fetch team members on mount to determine if current user is a team manager
+  useEffect(() => {
+    fetchTeamMembers();
   }, []);
 
   // Refs to track the current contact/company ID being fetched to prevent race conditions
@@ -5142,6 +5140,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const fetchTeamMembers = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/F8C2A7B6`, {
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      setTeamMembers(Array.isArray(data?.members) ? data.members : []);
+    } catch (error) {
+      console.error("Error fetching team members:", error);
+    }
+  };
+
   const fetchTeams = async () => {
     setLoadingTeams(true);
     try {
@@ -9291,8 +9303,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     roleFilters={roleFilters}
                     selectedRoleFilterId={companiesRoleFilterId}
                     onRoleFilterChange={handleCompanyRoleFilterChange}
-                    isTeamManager={isCompanyTeamManager}
+                    isTeamManager={isTeamManager}
                     currentUserId={currentUserId}
+                    teamMembers={teamMembers}
                     selectedMemberUserIds={companiesMemberUserIds}
                     onMemberFilterChange={handleCompanyMemberFilterChange}
                   />
@@ -9511,8 +9524,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     hasMore={dealsHasMore}
                     onLoadMore={loadMoreDeals}
                     isSearching={dealsIsSearching}
-                    isTeamManager={isDealsTeamManager}
+                    isTeamManager={isTeamManager}
                     currentUserId={currentUserId}
+                    teamMembers={teamMembers}
                     selectedMemberUserIds={dealsMemberUserIds}
                     onMemberFilterChange={handleDealsMemberFilterChange}
                   />
@@ -9761,6 +9775,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   onRoleFilterChange={handleContactRoleFilterChange}
                   isTeamManager={isTeamManager}
                   currentUserId={currentUserId}
+                  teamMembers={teamMembers}
                   selectedMemberUserIds={contactsMemberUserIds}
                   onMemberFilterChange={handleContactMemberFilterChange}
                 />

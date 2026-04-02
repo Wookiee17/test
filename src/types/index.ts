@@ -104,6 +104,12 @@ export interface Deal {
   ownerName?: string | null; // Display name of the owning team member (manager view only)
 }
 
+export interface TeamMember {
+  id: string;
+  firstName: string;
+  lastName: string;
+}
+
 export interface FilterOption {
   id: number;
   name: string;
