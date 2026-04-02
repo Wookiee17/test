@@ -308,6 +308,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const { roleId: currentUserRoleId } = useCurrentUserRole();
   const { filters: roleFilters } = useRoleFiltersForList(currentUserRoleId);
 
+  // Team manager detection: user is a manager if they are the manager of any loaded team
+  const currentUserId = localStorage.getItem("userId") ?? "";
+  const isTeamManager = teams.some((t) => t.manager.id === currentUserId);
+
   // Parse query parameters
   const queryParams = new URLSearchParams(location.search);
   const searchParam = queryParams.get("search");
@@ -503,6 +507,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsIndustryFilter, setContactsIndustryFilter] = useState<string | null>(null);
   const [contactsStageFilter, setContactsStageFilter] = useState<'green' | 'yellow' | 'red' | null>(null);
   const [contactsRoleFilterId, setContactsRoleFilterId] = useState<string | null>(null);
+  const [contactsMemberUserIds, setContactsMemberUserIds] = useState<string[]>([]);
   const [contactsSortBy, setContactsSortBy] = useState<'name' | 'date'>('name');
   const [contactsSortOrder, setContactsSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
@@ -1126,7 +1131,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Try fetching up to 10 pages to find the contact
           for (let page = 2; page <= 10 && !contact; page++) {
             try {
-              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+              const memberParam1134 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam1134}`;
               console.log(`Dashboard - Searching page ${page} for contact ${id}`);
 
               const response = await fetch(url, {
@@ -3958,7 +3964,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else {
       // If industry filter is cleared, explicitly call the regular contacts API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const memberParam3963 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam3963}`;
 
 
       console.log(`Dashboard - Industry filter cleared, explicitly calling regular contacts API: ${url}`);
@@ -4056,13 +4063,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (contactsStageFilter) {
       setContactsStageFilter(null);
     }
+    if (contactsMemberUserIds.length > 0) {
+      setContactsMemberUserIds([]);
+    }
 
     // Reset page and fetch contacts with the new filter
     setContactsPage(1);
     setContactsIsLoading(true);
 
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+    const memberParam4069 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam4069}`;
 
     fetch(url, {
       method: "GET",
@@ -4122,7 +4133,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const roleFilterParams = filterId && currentUserRoleId
       ? `&filterId=${encodeURIComponent(filterId)}&roleId=${encodeURIComponent(currentUserRoleId)}`
       : "";
-    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${roleFilterParams}`;
+    const memberParam4132 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${roleFilterParams}${memberParam4132}`;
 
     fetch(url, {
       method: "GET",
@@ -4148,6 +4160,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       .finally(() => {
         setContactsIsLoading(false);
       });
+  };
+
+  // Handle team member filter change (manager view)
+  const handleContactMemberFilterChange = (ids: string[]) => {
+    setContactsMemberUserIds(ids);
+    setContactsPage(1);
+    fetchContacts(1, true);
   };
 
   // Handle company role filter change
@@ -5825,7 +5844,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=${pageNum}&pageSize=${contactsPageSize}`;
         } else {
           // Default to regular contacts API
-          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+          const memberParam = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam}`;
         }
 
         console.log(`[fetchContacts] Making background API call to: ${url}`);
@@ -5965,7 +5985,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactsIsLoading(false);
       }
     },
-    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter, contactsRoleFilterId, currentUserRoleId]
+    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter, contactsRoleFilterId, currentUserRoleId, contactsMemberUserIds]
   );
 
   // New function to fetch contacts filtered by industry using API 236492DD
@@ -7361,7 +7381,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Use the /F4012DB6 API endpoint for fetching all contacts instead of search API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const memberParam7379 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam7379}`;
 
 
       console.log(`Dashboard - Fetching all contacts using /F4012DB6 endpoint`);
@@ -7556,7 +7577,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.log(`Dashboard - Clearing search with active industry filter, using industry API: ${url}`);
     } else {
       // If no industry filter, use regular contacts API
-      url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const memberParam7574 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+      url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam7574}`;
       console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
     }
 
@@ -9701,6 +9723,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   roleFilters={roleFilters}
                   selectedRoleFilterId={contactsRoleFilterId}
                   onRoleFilterChange={handleContactRoleFilterChange}
+                  isTeamManager={isTeamManager}
+                  selectedMemberUserIds={contactsMemberUserIds}
+                  onMemberFilterChange={handleContactMemberFilterChange}
                 />
                 <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden">
                   <ContactTabWrapper

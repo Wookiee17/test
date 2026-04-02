@@ -848,6 +848,8 @@ export type Contact = {
   modifiedDate: string;
   crmRedirectUrl?: string;
   providerId?: string;
+  ownerUserId?: string; // UUID of the team member who owns this contact (manager view only)
+  ownerName?: string; // Display name of the owning team member (manager view only)
 };
 
 export type WebSocketConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
