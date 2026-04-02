@@ -12,7 +12,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RichTextEditor } from '@/components/common/RichTextEditor';
-import { RELEASE_NOTES_CALENDLY_URL } from './releaseNotes.constants';
 import type { ReleaseNote, AppVersion } from '@/types';
 
 interface FormErrors {
@@ -224,17 +223,6 @@ export default function ReleaseNoteDetail({
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{selectedNote.body}</ReactMarkdown>
           </div>
 
-          {/* CTA */}
-          <div className="mt-6 pt-4 border-t border-teams-divider">
-            <a
-              href={RELEASE_NOTES_CALENDLY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm hover:underline" style={{ color: '#444791' }}
-            >
-              Talk to Success Team →
-            </a>
-          </div>
         </div>
       </div>
     );
