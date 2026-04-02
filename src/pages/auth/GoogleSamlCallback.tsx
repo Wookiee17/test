@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 import { trackEvent } from '@/utils/tracking';
+import { resetFetchOnlineFlag } from '@/api/agendaSession';
 
 export function GoogleSamlCallback() {
   const navigate = useNavigate();
@@ -65,7 +66,8 @@ export function GoogleSamlCallback() {
         
         // Store authentication data
         localStorage.setItem('authToken', token);
-        
+        resetFetchOnlineFlag();
+
         // Store additional required data
         localStorage.setItem('orgId', orgId || '');
         localStorage.setItem('isOnboardingDone', isOnboardingDone || 'false');
