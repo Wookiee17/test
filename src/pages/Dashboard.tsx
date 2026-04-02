@@ -2413,6 +2413,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Handle deals member filter change
   const handleDealsMemberFilterChange = (ids: string[]) => {
     setDealsMemberUserIds(ids);
+    setDeals([]);
     fetchDeals(1, true);
   };
 
@@ -4181,6 +4182,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Handle team member filter change (manager view)
   const handleContactMemberFilterChange = (ids: string[]) => {
     setContactsMemberUserIds(ids);
+    setContacts([]);
     setContactsPage(1);
     fetchContacts(1, true);
   };
@@ -4227,6 +4229,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Handle company member filter change
   const handleCompanyMemberFilterChange = (ids: string[]) => {
     setCompaniesMemberUserIds(ids);
+    setCompanies([]);
     fetchCompanies(1, true);
   };
 
