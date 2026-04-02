@@ -354,6 +354,28 @@ export default function DealList({
         </div>
       )}
 
+      {selectedMemberUserIds.length > 0 && !className?.includes('w-20') && (
+        <div className="px-4 mb-2 flex items-center justify-between">
+          <div className="flex items-center gap-1 flex-wrap">
+            <span className="text-xs text-muted-foreground">Filtered by:</span>
+            {selectedMemberUserIds.map(id => {
+              const member = teamMembers.find(m => m.id === id);
+              return member ? (
+                <span key={id} className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                  {member.firstName} {member.lastName}
+                </span>
+              ) : null;
+            })}
+          </div>
+          <button
+            onClick={() => onMemberFilterChange?.([])}
+            className="text-xs text-muted-foreground hover:text-foreground teams-transition"
+          >
+            Clear filter
+          </button>
+        </div>
+      )}
+
       {!className?.includes('w-20') && (
         <div className="px-4 mb-3">
           <div className="relative">

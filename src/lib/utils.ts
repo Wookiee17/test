@@ -46,7 +46,7 @@ export const {
   CORE_API_BASE_URL: config.apis.core,
   GoLang_API_BASE_URL: config.apis.golang,
   Person_enrichment_GoLang_API_BASE_URL: config.apis.personEnrichment,
-  GoLang_API_BASE_URL2: config.apis.googleAI,
+  GoLang_API_BASE_URL2: config.apis.fileSearch,
   GoLang_API_BASE_URL3: config.apis.neo4j,
   GoLang_API_BASE_URL4: config.apis.roleplay,
   GoLang_Company_Url: config.apis.company,
