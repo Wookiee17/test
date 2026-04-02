@@ -43,70 +43,70 @@ export const KnowledgeDetailView = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedGroupRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const loadAnswers = async () => {
-      if (!groups.length) return;
+  const refreshAnswers = useCallback(() => {
+    if (!groups.length) return;
 
-      // Initialize loading states for all questions
-      const initialLoadingStates: Record<string, boolean> = {};
-      groups.forEach(group => {
-        group.questions.forEach(question => {
-          initialLoadingStates[question.questionId] = true;
-        });
+    // Initialize loading states for all questions
+    const initialLoadingStates: Record<string, boolean> = {};
+    groups.forEach(group => {
+      group.questions.forEach(question => {
+        initialLoadingStates[question.questionId] = true;
       });
-      setLoadingAnswers(initialLoadingStates);
+    });
+    setLoadingAnswers(initialLoadingStates);
 
-      // Load answers for each question independently
-      groups.forEach(group => {
-        group.questions.forEach(async (question) => {
-          try {
-            const response = await fetch(`${GoLang_API_BASE_URL2}/answer/${localStorage.getItem('orgId')}/${question.questionId}`, {
-              headers: {
-                authtoken: localStorage.getItem('authToken') || '',
-              },
-            });
+    // Load answers for each question independently
+    groups.forEach(group => {
+      group.questions.forEach(async (question) => {
+        try {
+          const response = await fetch(`${GoLang_API_BASE_URL2}/B3C4D5E6/${question.questionId}`, {
+            headers: {
+              authtoken: localStorage.getItem('authToken') || '',
+            },
+          });
 
-            if (!response.ok) {
-              console.error(`Failed to load answer for question ${question.questionId}`);
-              return;
-            }
+          if (!response.ok) {
+            console.error(`Failed to load answer for question ${question.questionId}`);
+            return;
+          }
 
-            const data = await response.json();
-            if (data?.answers) {
-              const manualAnswer = data.answers.find(a => a.source === "Manual");
-              const aiAnswers = data.answers.filter(a => a.source !== "Manual");
-              
-              setAnswers(prev => ({
-                ...prev,
-                [question.questionId]: {
-                  manualAnswer: manualAnswer ? {
-                    id: manualAnswer.id,
-                    answer: manualAnswer.answer,
-                    source: manualAnswer.source,
-                    documentUrl: ""
-                  } : undefined,
-                  aiAnswers: aiAnswers.map(a => ({
-                    id: a.id,
-                    answer: a.answer,
-                    source: a.source,
-                    documentUrl: ""
-                  }))
-                }
-              }));
-            }
-          } catch (error) {
-            console.error(`Error loading answer for question ${question.questionId}:`, error);
-          } finally {
-            setLoadingAnswers(prev => ({
+          const data = await response.json();
+          if (data?.answers) {
+            const manualAnswer = data.answers.find(a => a.source === "Manual");
+            const aiAnswers = data.answers.filter(a => a.source !== "Manual");
+
+            setAnswers(prev => ({
               ...prev,
-              [question.questionId]: false
+              [question.questionId]: {
+                manualAnswer: manualAnswer ? {
+                  id: manualAnswer.id,
+                  answer: manualAnswer.answer,
+                  source: manualAnswer.source,
+                  documentUrl: ""
+                } : undefined,
+                aiAnswers: aiAnswers.map(a => ({
+                  id: a.id,
+                  answer: a.answer,
+                  source: a.source,
+                  documentUrl: ""
+                }))
+              }
             }));
           }
-        });
+        } catch (error) {
+          console.error(`Error loading answer for question ${question.questionId}:`, error);
+        } finally {
+          setLoadingAnswers(prev => ({
+            ...prev,
+            [question.questionId]: false
+          }));
+        }
       });
-    };
+    });
+  }, [groups]);
 
-    loadAnswers();
+  useEffect(() => {
+    refreshAnswers();
   }, [groups]);
 
   // Auto-scroll to selected group
@@ -161,7 +161,7 @@ export const KnowledgeDetailView = ({
       formData.append('question_text', question.question);
       formData.append('answer_text', value);
 
-      const response = await fetch(`${GoLang_API_BASE_URL2}/save-answer/${localStorage.getItem('orgId')}/${question.questionId}`, {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/C9D0E1F2/${question.questionId}`, {
         method: "POST",
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -264,7 +264,7 @@ export const KnowledgeDetailView = ({
       formData.append("company_id", localStorage.getItem("orgId") || "");
       formData.append("file", files[0]);
 
-      const response = await fetch(`${GoLang_API_BASE_URL2}/upload-file`, {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/A1B2C3D4`, {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -277,22 +277,7 @@ export const KnowledgeDetailView = ({
         throw new Error("Failed to upload file");
       }
 
-      const data = await response.json();
-      setAnswers(prev => {
-        const updatedAnswer: AnswerWithSource = {
-          manualAnswer: {
-            id: group.groupId,
-            answer: (prev[group.groupId]?.manualAnswer as Answer)?.answer || "",
-            source: "Manual",
-            documentUrl: data.url
-          },
-          aiAnswers: prev[group.groupId]?.aiAnswers || []
-        };
-        return {
-          ...prev,
-          [group.groupId]: updatedAnswer
-        };
-      });
+      refreshAnswers();
     } catch (error) {
       console.error("Error uploading file:", error);
     } finally {
@@ -310,7 +295,7 @@ export const KnowledgeDetailView = ({
       formData.append("company_id", "stringa");
       formData.append("url", url.trim());
 
-      const response = await fetch(`${GoLang_API_BASE_URL2}/provide-url`, {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/E5F6A7B8`, {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -324,18 +309,7 @@ export const KnowledgeDetailView = ({
         throw new Error("Failed to save URL");
       }
 
-      setAnswers(prev => ({
-        ...prev,
-        [questionId]: {
-          manualAnswer: {
-            id: questionId,
-            answer: (prev[questionId]?.manualAnswer as Answer)?.answer || "",
-            source: "Manual",
-            documentUrl: url.trim()
-          },
-          aiAnswers: prev[questionId]?.aiAnswers || []
-        }
-      }));
+      refreshAnswers();
     } catch (error) {
       console.error("Error saving URL:", error);
     }

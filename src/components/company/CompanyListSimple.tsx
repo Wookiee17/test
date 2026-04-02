@@ -1424,9 +1424,9 @@ export default function CompanyListSimple({
             </button>
           )}
         </div>
-        {(selectedIndustry || selectedRoleFilterId) && (
+        {(selectedIndustry || selectedRoleFilterId || selectedMemberUserIds.length > 0) && (
           <div className="mt-2 flex items-center justify-between">
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
               <span className="text-xs text-muted-foreground">
                 Filtered by:
               </span>
@@ -1440,6 +1440,14 @@ export default function CompanyListSimple({
                   By Role: {roleFilters?.find(f => f.id === selectedRoleFilterId)?.name ?? 'Filter'}
                 </span>
               )}
+              {selectedMemberUserIds.map(id => {
+                const member = teamMembers.find(m => m.id === id);
+                return member ? (
+                  <span key={id} className="px-2 py-1 bg-teams-icon-hover text-white text-xs rounded-md">
+                    {member.firstName} {member.lastName}
+                  </span>
+                ) : null;
+              })}
             </div>
             <button
               onClick={() => {
@@ -1451,6 +1459,9 @@ export default function CompanyListSimple({
                 }
                 if (selectedRoleFilterId) {
                   onRoleFilterChange?.(null);
+                }
+                if (selectedMemberUserIds.length > 0) {
+                  onMemberFilterChange?.([]);
                 }
               }}
               className="text-xs text-muted-foreground hover:text-foreground teams-transition"
