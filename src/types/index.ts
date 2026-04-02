@@ -889,6 +889,8 @@ export type Company = {
   modifiedDate: string; // DateTime as ISO string
   crmRedirectUrl?: string;
   providerId?: string;
+  ownerUserId?: string; // UUID of the team member who owns this company (manager view only)
+  ownerName?: string; // Display name of the owning team member (manager view only)
 
   success: boolean;
   status_code: number;
