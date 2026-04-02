@@ -347,6 +347,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [dealsMemberUserIds, setDealsMemberUserIds] = useState<string[]>([]);
+  const dealsMemberUserIdsRef = useRef<string[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
   const [dealsIsLoading, setDealsIsLoading] = useState(false);
   const [dealsHasMore, setDealsHasMore] = useState(true);
@@ -492,6 +493,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesIndustryFilter, setCompaniesIndustryFilter] = useState<string | null>(null); // industry NAME
   const [companiesRoleFilterId, setCompaniesRoleFilterId] = useState<string | null>(null);
   const [companiesMemberUserIds, setCompaniesMemberUserIds] = useState<string[]>([]);
+  const companiesMemberUserIdsRef = useRef<string[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const currentUserId = localStorage.getItem("userId") ?? "";
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -510,6 +512,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsStageFilter, setContactsStageFilter] = useState<'green' | 'yellow' | 'red' | null>(null);
   const [contactsRoleFilterId, setContactsRoleFilterId] = useState<string | null>(null);
   const [contactsMemberUserIds, setContactsMemberUserIds] = useState<string[]>([]);
+  const contactsMemberUserIdsRef = useRef<string[]>([]);
   const [contactsSortBy, setContactsSortBy] = useState<'name' | 'date'>('name');
   const [contactsSortOrder, setContactsSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
@@ -1138,7 +1141,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Try fetching up to 10 pages to find the contact
           for (let page = 2; page <= 10 && !contact; page++) {
             try {
-              const memberParam1134 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+              const memberParam1134 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
               const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam1134}`;
               console.log(`Dashboard - Searching page ${page} for contact ${id}`);
 
@@ -2328,7 +2331,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return;
         }
 
-        const dealsMemberParam = dealsMemberUserIds.length > 0 ? `&memberUserIds=${dealsMemberUserIds.join(",")}` : "";
+        const dealsMemberParam = dealsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${dealsMemberUserIdsRef.current.join(",")}` : "";
         const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical${dealsMemberParam}`;
         const searchUrl = dealsSearchValue
           ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
@@ -2410,6 +2413,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Handle deals member filter change
   const handleDealsMemberFilterChange = (ids: string[]) => {
+    dealsMemberUserIdsRef.current = ids;
     setDealsMemberUserIds(ids);
     setDeals([]);
     fetchDeals(1, true);
@@ -3979,7 +3983,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else {
       // If industry filter is cleared, explicitly call the regular contacts API
       const token = localStorage.getItem("authToken");
-      const memberParam3963 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+      const memberParam3963 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
       const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam3963}`;
 
 
@@ -4078,7 +4082,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (contactsStageFilter) {
       setContactsStageFilter(null);
     }
-    if (contactsMemberUserIds.length > 0) {
+    if (contactsMemberUserIdsRef.current.length > 0) {
+      contactsMemberUserIdsRef.current = [];
       setContactsMemberUserIds([]);
     }
 
@@ -4087,7 +4092,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setContactsIsLoading(true);
 
     const token = localStorage.getItem("authToken");
-    const memberParam4069 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+    const memberParam4069 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
     const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam4069}`;
 
     fetch(url, {
@@ -4148,7 +4153,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const roleFilterParams = filterId && currentUserRoleId
       ? `&filterId=${encodeURIComponent(filterId)}&roleId=${encodeURIComponent(currentUserRoleId)}`
       : "";
-    const memberParam4132 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+    const memberParam4132 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
     const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${roleFilterParams}${memberParam4132}`;
 
     fetch(url, {
@@ -4179,6 +4184,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Handle team member filter change (manager view)
   const handleContactMemberFilterChange = (ids: string[]) => {
+    contactsMemberUserIdsRef.current = ids;
     setContactsMemberUserIds(ids);
     setContacts([]);
     setContactsPage(1);
@@ -4196,7 +4202,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const roleFilterParams = filterId && currentUserRoleId
       ? `&filterId=${encodeURIComponent(filterId)}&roleId=${encodeURIComponent(currentUserRoleId)}`
       : "";
-    const memberParam = companiesMemberUserIds.length > 0 ? `&memberUserIds=${companiesMemberUserIds.join(",")}` : "";
+    const memberParam = companiesMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${companiesMemberUserIdsRef.current.join(",")}` : "";
     const url = `${API_BASE_URL}/${GetCompaniesPaginated}?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}${roleFilterParams}${memberParam}`;
 
     fetch(url, {
@@ -4226,6 +4232,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Handle company member filter change
   const handleCompanyMemberFilterChange = (ids: string[]) => {
+    companiesMemberUserIdsRef.current = ids;
     setCompaniesMemberUserIds(ids);
     setCompanies([]);
     fetchCompanies(1, true);
@@ -5430,7 +5437,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // STEP 2: Always fetch fresh data in background
       const token = localStorage.getItem("authToken");
-      const companiesMemberParam = companiesMemberUserIds.length > 0 ? `&memberUserIds=${companiesMemberUserIds.join(",")}` : "";
+      const companiesMemberParam = companiesMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${companiesMemberUserIdsRef.current.join(",")}` : "";
       const url =
         companiesIsSearching && companiesSearchValue.trim()
           ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(
@@ -5883,7 +5890,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=${pageNum}&pageSize=${contactsPageSize}`;
         } else {
           // Default to regular contacts API
-          const memberParam = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+          const memberParam = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
           url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam}`;
         }
 
@@ -7420,7 +7427,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Use the /F4012DB6 API endpoint for fetching all contacts instead of search API
       const token = localStorage.getItem("authToken");
-      const memberParam7379 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+      const memberParam7379 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
       const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam7379}`;
 
 
@@ -7616,7 +7623,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.log(`Dashboard - Clearing search with active industry filter, using industry API: ${url}`);
     } else {
       // If no industry filter, use regular contacts API
-      const memberParam7574 = contactsMemberUserIds.length > 0 ? `&memberUserIds=${contactsMemberUserIds.join(",")}` : "";
+      const memberParam7574 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
       url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam7574}`;
       console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
     }
@@ -7742,7 +7749,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Use the /47D7D715 API endpoint for fetching all companies instead of search API
       const token = localStorage.getItem("authToken");
-      const memberParam47D = companiesMemberUserIds.length > 0 ? `&memberUserIds=${companiesMemberUserIds.join(",")}` : "";
+      const memberParam47D = companiesMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${companiesMemberUserIdsRef.current.join(",")}` : "";
       const url = `${API_BASE_URL}/47D7D715?page=1&pageSize=${companiesPageSize}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam47D}`;
 
 
