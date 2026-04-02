@@ -132,6 +132,7 @@ type SecondaryNavProps = {
   selectedRoleFilterId?: string | null;
   onRoleFilterChange?: (filterId: string | null) => void;
   isTeamManager?: boolean;
+  currentUserId?: string;
   selectedMemberUserIds?: string[];
   onMemberFilterChange?: (ids: string[]) => void;
 };
@@ -164,6 +165,7 @@ export default function CompanyListSimple({
   selectedRoleFilterId,
   onRoleFilterChange,
   isTeamManager = false,
+  currentUserId = "",
   selectedMemberUserIds = [],
   onMemberFilterChange,
 }: SecondaryNavProps) {
@@ -1499,7 +1501,7 @@ export default function CompanyListSimple({
                     <h3 className={cn("text-sm font-medium truncate")}>
                       {company.name}
                     </h3>
-                    {isTeamManager && company.ownerName && (
+                    {isTeamManager && company.ownerName && company.ownerUserId !== currentUserId && (
                       <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
                         {company.ownerName}
                       </Badge>

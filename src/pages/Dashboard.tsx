@@ -346,6 +346,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [dealsMemberUserIds, setDealsMemberUserIds] = useState<string[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
   const [dealsIsLoading, setDealsIsLoading] = useState(false);
   const [dealsHasMore, setDealsHasMore] = useState(true);
@@ -500,6 +501,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Show team member chips/filter when the company list contains companies from multiple owners
   const uniqueCompanyOwnerIds = new Set(companies.map((c) => c.ownerUserId).filter(Boolean));
   const isCompanyTeamManager = uniqueCompanyOwnerIds.size > 1 || (uniqueCompanyOwnerIds.size === 1 && !uniqueCompanyOwnerIds.has(currentUserId));
+  // Show team member chips/filter when the deals list contains deals from multiple owners
+  const uniqueDealOwnerIds = new Set(deals.map((d) => d.ownerUserId).filter(Boolean) as string[]);
+  const isDealsTeamManager = uniqueDealOwnerIds.size > 1 || (uniqueDealOwnerIds.size === 1 && !uniqueDealOwnerIds.has(currentUserId));
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(100);
   const [contactsHasMore, setContactsHasMore] = useState(true);
@@ -2326,7 +2330,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return;
         }
 
-        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical`;
+        const dealsMemberParam = dealsMemberUserIds.length > 0 ? `&memberUserIds=${dealsMemberUserIds.join(",")}` : "";
+        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical${dealsMemberParam}`;
         const searchUrl = dealsSearchValue
           ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
           : apiUrl;
@@ -2392,7 +2397,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setDealsIsSearching(false);
       }
     },
-    [dealsSearchValue, toast, dealsIsLoading, dealsFetchFailed]
+    [dealsSearchValue, toast, dealsIsLoading, dealsFetchFailed, dealsMemberUserIds]
   );
 
   // Function to load more deals (pagination)
@@ -2404,6 +2409,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const nextPage = Math.floor(deals.length / 20) + 1;
     fetchDeals(nextPage, false);
   }, [deals.length, dealsIsLoading, dealsHasMore, dealsFetchFailed, fetchDeals]);
+
+  // Handle deals member filter change
+  const handleDealsMemberFilterChange = (ids: string[]) => {
+    setDealsMemberUserIds(ids);
+    fetchDeals(1, true);
+  };
 
   // Function to handle adding a new deal
   const handleAddDeal = useCallback(
@@ -9278,6 +9289,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     selectedRoleFilterId={companiesRoleFilterId}
                     onRoleFilterChange={handleCompanyRoleFilterChange}
                     isTeamManager={isCompanyTeamManager}
+                    currentUserId={currentUserId}
                     selectedMemberUserIds={companiesMemberUserIds}
                     onMemberFilterChange={handleCompanyMemberFilterChange}
                   />
@@ -9496,6 +9508,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     hasMore={dealsHasMore}
                     onLoadMore={loadMoreDeals}
                     isSearching={dealsIsSearching}
+                    isTeamManager={isDealsTeamManager}
+                    currentUserId={currentUserId}
+                    selectedMemberUserIds={dealsMemberUserIds}
+                    onMemberFilterChange={handleDealsMemberFilterChange}
                   />
                 </div>
 
@@ -9741,6 +9757,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   selectedRoleFilterId={contactsRoleFilterId}
                   onRoleFilterChange={handleContactRoleFilterChange}
                   isTeamManager={isTeamManager}
+                  currentUserId={currentUserId}
                   selectedMemberUserIds={contactsMemberUserIds}
                   onMemberFilterChange={handleContactMemberFilterChange}
                 />

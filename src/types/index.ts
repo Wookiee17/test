@@ -100,6 +100,8 @@ export interface Deal {
   createddate?: string;
   modifieddate?: string;
   crmRedirectUrl?: string;
+  ownerUserId?: string | null; // UUID of the team member who owns this deal (manager view only)
+  ownerName?: string | null; // Display name of the owning team member (manager view only)
 }
 
 export interface FilterOption {

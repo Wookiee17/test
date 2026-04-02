@@ -204,6 +204,7 @@ type SecondaryNavProps = {
   selectedRoleFilterId?: string | null;
   onRoleFilterChange?: (filterId: string | null) => void;
   isTeamManager?: boolean;
+  currentUserId?: string;
   selectedMemberUserIds?: string[];
   onMemberFilterChange?: (ids: string[]) => void;
 };
@@ -239,6 +240,7 @@ export default function ContactListSimple({
   selectedRoleFilterId,
   onRoleFilterChange,
   isTeamManager = false,
+  currentUserId = "",
   selectedMemberUserIds = [],
   onMemberFilterChange,
 }: SecondaryNavProps) {
@@ -1255,7 +1257,7 @@ export default function ContactListSimple({
                       <h3 className={cn("text-sm font-medium truncate")}>
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
-                      {isTeamManager && contact.ownerName && (
+                      {isTeamManager && contact.ownerName && contact.ownerUserId !== currentUserId && (
                         <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
                           {contact.ownerName}
                         </Badge>
