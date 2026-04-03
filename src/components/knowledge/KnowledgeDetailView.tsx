@@ -76,7 +76,7 @@ export const KnowledgeDetailView = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedGroupRef = useRef<HTMLDivElement>(null);
 
-  const refreshAnswers = useCallback(() => {
+  const refreshAnswers = useCallback(async () => {
     if (!groups.length) return;
 
     // Initialize loading states for all questions
@@ -88,59 +88,60 @@ export const KnowledgeDetailView = ({
     });
     setLoadingAnswers(initialLoadingStates);
 
-    // Load answers for each question independently
-    groups.forEach(group => {
-      group.questions.forEach(async (question) => {
-        try {
-          const response = await fetch(`${GoLang_API_BASE_URL2}/B3C4D5E6/${question.questionId}`, {
-            headers: {
-              authtoken: localStorage.getItem('authToken') || '',
-            },
-          });
+    try {
+      // Single bulk fetch for all answers at once
+      const response = await fetch(`${GoLang_API_BASE_URL2}/F1E2D3C4`, {
+        headers: {
+          authtoken: localStorage.getItem('authToken') || '',
+        },
+      });
 
-          if (!response.ok) {
-            console.error(`Failed to load answer for question ${question.questionId}`);
-            return;
-          }
+      if (!response.ok) {
+        console.error('Failed to load knowledge base answers');
+        return;
+      }
 
-          const data = await response.json();
-          if (data?.answers) {
-            const manualAnswer = data.answers.find(a => a.source === "Manual");
-            const aiAnswers = data.answers.filter(a => a.source !== "Manual");
+      const data = await response.json();
+      // Response shape: { org_id, questions: [{ id, text, group_id, answers: [{id, answer, source}] }] }
+      const allAnswers: any[] = data?.questions ?? [];
 
-            setAnswers(prev => ({
-              ...prev,
-              [question.questionId]: {
-                manualAnswer: manualAnswer ? {
-                  id: manualAnswer.id,
-                  answer: manualAnswer.answer,
-                  source: manualAnswer.source,
-                  documentUrl: ""
-                } : undefined,
-                aiAnswers: aiAnswers.map(a => ({
-                  id: a.id,
-                  answer: a.answer,
-                  source: a.source,
-                  documentUrl: ""
-                }))
-              }
-            }));
+      const newAnswers: Record<string, { manualAnswer: any; aiAnswers: any[] }> = {};
+      const newExpanded: Record<string, boolean> = {};
 
-            // Auto-expand if question has a manual answer
-            if (manualAnswer?.answer) {
-              setExpandedQuestions(prev => ({ ...prev, [question.questionId]: true }));
-            }
-          }
-        } catch (error) {
-          console.error(`Error loading answer for question ${question.questionId}:`, error);
-        } finally {
-          setLoadingAnswers(prev => ({
-            ...prev,
-            [question.questionId]: false
-          }));
+      allAnswers.forEach(item => {
+        const questionId = item.id;
+        if (!questionId) return;
+        const answers: any[] = Array.isArray(item.answers) ? item.answers : [];
+        const manualAnswer = answers.find(a => a.source === "Manual");
+        const aiAnswers = answers.filter(a => a.source !== "Manual");
+
+        newAnswers[questionId] = {
+          manualAnswer: manualAnswer ? {
+            id: manualAnswer.id,
+            answer: manualAnswer.answer,
+            source: manualAnswer.source,
+            documentUrl: ""
+          } : undefined,
+          aiAnswers: aiAnswers.map(a => ({
+            id: a.id,
+            answer: a.answer,
+            source: a.source,
+            documentUrl: ""
+          }))
+        };
+
+        if (manualAnswer?.answer) {
+          newExpanded[questionId] = true;
         }
       });
-    });
+
+      setAnswers(newAnswers);
+      setExpandedQuestions(prev => ({ ...prev, ...newExpanded }));
+    } catch (error) {
+      console.error('Error loading knowledge base answers:', error);
+    } finally {
+      setLoadingAnswers({});
+    }
   }, [groups]);
 
   useEffect(() => {

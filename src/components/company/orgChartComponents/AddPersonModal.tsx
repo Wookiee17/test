@@ -35,6 +35,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
     fullName: '',
     title: '',
     email: '',
+    phoneNumber: '',
     linkedInUrl: '',
     managerId: '',
     notes: '',
@@ -79,6 +80,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
         fullName: personToEdit.fullName || '',
         title: personToEdit.title || '',
         email: personToEdit.email || '',
+        phoneNumber: personToEdit.phoneNumber || '',
         linkedInUrl: personToEdit.linkedInUrl || '',
         managerId: resolvedManagerId,
         notes: '',
@@ -192,6 +194,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
       fullName: '',
       title: '',
       email: '',
+      phoneNumber: '',
       linkedInUrl: '',
       managerId: '',
       notes: '',
@@ -219,6 +222,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
           ...formData,
           managerId: resolvedManagerId,
           email: formData.email || undefined,
+          phoneNumber: formData.phoneNumber || undefined,
           linkedInUrl: formData.linkedInUrl || undefined,
           notes: formData.notes || undefined,
           manages: selectedManages.length > 0 ? selectedManages : undefined
@@ -329,6 +333,22 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                 <p className="text-xs text-destructive">{errors.email}</p>
               )}
             </div>
+
+            {orgView === 'my' && (
+              <div className="space-y-2">
+                <Label htmlFor="phoneNumber" className="text-foreground">
+                  Phone Number
+                </Label>
+                <Input
+                  id="phoneNumber"
+                  type="tel"
+                  placeholder="+1 (555) 123-4567"
+                  value={formData.phoneNumber || ''}
+                  onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                  className="teams-input"
+                />
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="linkedInUrl" className="text-foreground">

@@ -63,6 +63,7 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
           fullName: personData.fullName,
           title: personData.title,
           email: personData.email || '',
+          phoneNumber: personData.phoneNumber || '',
           linkedInUrl: personData.linkedInUrl || '',
           managerId: personData.managerId || '',
           notes: personData.notes || ''
@@ -201,6 +202,7 @@ export function useOrgChart(initialData: OrgChartPosition[], mode: 'default' | '
             fullName: personData.fullName,
             title: personData.title,
             email: personData.email || '',
+            phoneNumber: personData.phoneNumber || '',
             linkedInUrl: personData.linkedInUrl || '',
             managerId: personData.managerId || '',
             notes: personData.notes || '',
