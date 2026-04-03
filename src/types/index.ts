@@ -1524,3 +1524,37 @@ export interface DynamicEmailResponse {
     body: string;
   };
 }
+
+// Release Notes
+export interface ReleaseNote {
+  id: string;
+  title: string;
+  body: string;
+  appVersionId: string;
+  version: string;
+  createdDate: string;
+  modifiedDate: string;
+}
+
+export interface CreateReleaseNoteRequest {
+  title: string;
+  body: string;
+  appVersionId: string;
+}
+
+export interface UpdateReleaseNoteRequest {
+  title: string;
+  body: string;
+}
+
+export interface ReleaseNotesListResponse {
+  releaseNotes: ReleaseNote[];
+}
+
+export interface AppVersion {
+  id: string;
+  version: string;
+  isLive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+}
