@@ -901,7 +901,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                             const { type, url } = previewFile;
                             const cleanType = type.toLowerCase();
 
-                            if (["pdf", "txt"].includes(cleanType)) {
+                            if (["pdf", "txt", "md"].includes(cleanType)) {
                                 return <iframe src={url} className="w-full h-full border-none" title="Preview" />;
                             }
                             if (["jpg", "jpeg", "png", "gif", "svg", "webp"].includes(cleanType)) {
