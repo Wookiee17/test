@@ -520,6 +520,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
   >([]);
+  const [isLoadingKnowledgeGroups, setIsLoadingKnowledgeGroups] = useState(false);
   const [battleCardTemplates, setBattleCardTemplates] = useState<
     BattleCardTemplateModel[]
   >([]);
@@ -8315,6 +8316,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchKnowledgeGroups = async () => {
+    setIsLoadingKnowledgeGroups(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/5D6FBF0C`, {
@@ -8333,6 +8335,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching groups:", error);
       setKnowledgeGroups([]); // Fallback to empty array
+    } finally {
+      setIsLoadingKnowledgeGroups(false);
     }
   };
 
@@ -10324,6 +10328,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <>
                 <KnowledgeList
                   groups={knowledgeGroups}
+                  isLoading={isLoadingKnowledgeGroups}
                   selectedMenu={selectedMenu}
                   selectedGroup={selectedGroup?.name || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
