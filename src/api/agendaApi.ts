@@ -10,9 +10,9 @@ const AGENDA_ENDPOINT = 'A579667E';
 const PROFILE_PIC_ENDPOINT = '4113F7B2';
 
 export const agendaApi = {
-  getAgenda: async (date: string): Promise<AgendaResponse> => {
+  getAgenda: async (date: string, fetchOnline = false): Promise<AgendaResponse> => {
     const res = await fetch(
-      `${config.apis.company}/api/v1/${AGENDA_ENDPOINT}?date=${date}`,
+      `${config.apis.company}/api/v1/${AGENDA_ENDPOINT}?date=${date}&fetchOnline=${fetchOnline}`,
       {
         headers: {
           authToken: getAuthToken(),

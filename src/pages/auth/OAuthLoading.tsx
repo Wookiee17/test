@@ -11,6 +11,7 @@ import {
 import { toast } from "@/components/ui/use-toast";
 import { API_BASE_URL } from "@/lib/utils";
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import { resetFetchOnlineFlag } from "@/api/agendaSession";
 
 export function OAuthLoading() {
   const navigate = useNavigate();
@@ -91,6 +92,7 @@ export function OAuthLoading() {
         console.log("Booking required");
       } else {
         localStorage.setItem("authToken", data.token.id);
+        resetFetchOnlineFlag();
         localStorage.setItem("orgId", data.orgId);
         localStorage.setItem("email", data.userEmail);
         localStorage.setItem("userId", data.userId);

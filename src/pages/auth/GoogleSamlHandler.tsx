@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { resetFetchOnlineFlag } from '@/api/agendaSession';
 
 /**
  * A minimal component to handle Google SAML authentication callback
@@ -48,6 +49,7 @@ const GoogleSamlHandler: React.FC = () => {
         
         // 3. Also use the standard method as backup
         window.localStorage.setItem('authToken', token);
+        resetFetchOnlineFlag();
         
         // 4. Verify storage worked
         const storedToken = window.localStorage.getItem('authToken');
