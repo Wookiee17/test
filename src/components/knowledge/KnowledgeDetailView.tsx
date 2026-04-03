@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload, Sparkles, Copy } from "lucide-react";
+import { Upload, Sparkles, Copy, PenLine } from "lucide-react";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
 import ChatHeader from "../ChatHeader";
@@ -38,7 +38,40 @@ export const KnowledgeDetailView = ({
 }: KnowledgeDetailViewProps) => {
   const [answers, setAnswers] = useState<Record<string, AnswerWithSource>>({});
   const [loadingAnswers, setLoadingAnswers] = useState<Record<string, boolean>>({});
+  const [expandedQuestions, setExpandedQuestions] = useState<Record<string, boolean>>({});
+  const [hoveredSource, setHoveredSource] = useState<{ id: string; url: string } | null>(null);
+  const [previewContent, setPreviewContent] = useState<Record<string, string>>({});
   const [isUploading, setIsUploading] = useState(false);
+
+  const fetchFilePreview = async (id: string, url: string) => {
+    if (previewContent[id] !== undefined) return;
+    setPreviewContent(prev => ({ ...prev, [id]: '' }));
+    try {
+      const res = await fetch(url);
+      const text = await res.text();
+      setPreviewContent(prev => ({ ...prev, [id]: text.slice(0, 800) }));
+    } catch {
+      setPreviewContent(prev => ({ ...prev, [id]: 'Unable to load preview.' }));
+    }
+  };
+
+  const formatSource = (source: string): string => {
+    try {
+      const url = new URL(source);
+      const raw = url.pathname.split('/').filter(Boolean).pop() || url.hostname;
+      // Decode URL encoding, then strip leading UUID prefix (e.g. "cd3f4282-...-Saleslife.ai%20-%20...")
+      const decoded = decodeURIComponent(raw);
+      // Remove UUID prefix pattern at start: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx-
+      const withoutUuid = decoded.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[-_]?/i, '');
+      return withoutUuid || decoded;
+    } catch {
+      return source.split(/[/\\]/).pop() || source;
+    }
+  };
+
+  const toggleQuestion = (questionId: string) => {
+    setExpandedQuestions(prev => ({ ...prev, [questionId]: !prev[questionId] }));
+  };
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedGroupRef = useRef<HTMLDivElement>(null);
@@ -92,6 +125,11 @@ export const KnowledgeDetailView = ({
                 }))
               }
             }));
+
+            // Auto-expand if question has a manual answer
+            if (manualAnswer?.answer) {
+              setExpandedQuestions(prev => ({ ...prev, [question.questionId]: true }));
+            }
           }
         } catch (error) {
           console.error(`Error loading answer for question ${question.questionId}:`, error);
@@ -469,9 +507,23 @@ export const KnowledgeDetailView = ({
                                   {index + 1}.
                                 </span>
                                 <div className="flex-1">
-                                  <h4 className="text-xs font-medium mb-2">
-                                    {question.question}
-                                  </h4>
+                                  <div className="flex items-start justify-between gap-2 mb-2">
+                                    <h4 className="text-xs font-medium">
+                                      {question.question}
+                                    </h4>
+                                    <button
+                                      onClick={() => toggleQuestion(question.questionId)}
+                                      className={cn(
+                                        "flex-shrink-0 p-1 rounded teams-transition",
+                                        expandedQuestions[question.questionId]
+                                          ? "text-teams-accent"
+                                          : "text-muted-foreground hover:text-foreground"
+                                      )}
+                                      title={expandedQuestions[question.questionId] ? "Collapse answer" : "Add your answer"}
+                                    >
+                                      <PenLine className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
                                   {question.hint && (
                                     <p className="text-xs text-muted-foreground mb-3">
                                       {question.hint}
@@ -491,30 +543,73 @@ export const KnowledgeDetailView = ({
                                 </div>
                               ) : (
                                 <div className="space-y-4">
-                                  <textarea
-                                    value={(answers[question.questionId]?.manualAnswer as Answer)?.answer || ""}
-                                    onChange={(e) =>
-                                      handleAnswerChange(
-                                        question.questionId,
-                                        e.target.value as string
-                                      )
-                                    }
-                                    onBlur={(e) =>
-                                      handleAnswerBlur(
-                                        question.questionId,
-                                        e.target.value as string
-                                      )
-                                    }
-                                    placeholder="Enter your answer..."
-                                    className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-                                  />
-                                  {answers[question.questionId]?.aiAnswers.map((aiAnswer, idx) => (
+                                  {answers[question.questionId]?.aiAnswers.map((aiAnswer) => (
                                     <div key={aiAnswer.id} className="p-3 rounded-md bg-teams-input border border-teams-border">
-                                      <div className="flex items-center justify-between mb-2">
-                                        <div className="text-xs text-muted-foreground">
-                                          Source: {(aiAnswer as Answer).source}
+                                      <div className="text-xs text-foreground mb-2">{(aiAnswer as Answer).answer}</div>
+                                      <div className="flex items-center justify-between">
+                                        <div
+                                          className="relative flex items-center gap-1.5 min-w-0 cursor-pointer"
+                                          onMouseEnter={() => {
+                                            setHoveredSource({ id: aiAnswer.id, url: (aiAnswer as Answer).source });
+                                            fetchFilePreview(aiAnswer.id, (aiAnswer as Answer).source);
+                                          }}
+                                          onMouseLeave={() => setHoveredSource(null)}
+                                        >
+                                          <div className="w-3 h-3 rounded-sm bg-teams-accent opacity-70 flex-shrink-0" />
+                                          <span className="text-xs text-muted-foreground truncate max-w-[200px] hover:text-foreground teams-transition">
+                                            {formatSource((aiAnswer as Answer).source)}
+                                          </span>
+                                          {hoveredSource?.id === aiAnswer.id && (() => {
+                                            const src = (aiAnswer as Answer).source;
+                                            const isWebUrl = /^https?:\/\//i.test(src) && !/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|md|txt)(\?|$)/i.test(src);
+                                            return (
+                                              <div className="absolute left-0 top-0 z-50 pt-5 w-80">
+                                                <div className="rounded-lg border border-teams-border bg-teams shadow-xl overflow-hidden">
+                                                  <div className="flex items-center gap-2 px-3 py-2 border-b border-teams-border bg-teams-input">
+                                                    <div className="w-2.5 h-2.5 rounded-sm bg-teams-accent opacity-70 flex-shrink-0" />
+                                                    <span className="text-xs text-muted-foreground truncate flex-1">
+                                                      {formatSource(src)}
+                                                    </span>
+                                                    <a
+                                                      href={src}
+                                                      target="_blank"
+                                                      rel="noopener noreferrer"
+                                                      className="text-xs text-teams-accent hover:underline flex-shrink-0"
+                                                    >
+                                                      Open ↗
+                                                    </a>
+                                                  </div>
+                                                  {isWebUrl ? (
+                                                    <iframe
+                                                      src={src}
+                                                      className="w-full h-48 border-0 bg-white"
+                                                      sandbox="allow-scripts allow-same-origin"
+                                                      title={formatSource(src)}
+                                                    />
+                                                  ) : (
+                                                    <div className="h-48 overflow-y-auto p-3 bg-teams-input">
+                                                      {previewContent[aiAnswer.id] === undefined ? (
+                                                        <div className="flex items-center justify-center h-full gap-2">
+                                                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-current border-t-transparent text-muted-foreground" />
+                                                          <span className="text-xs text-muted-foreground">Loading...</span>
+                                                        </div>
+                                                      ) : previewContent[aiAnswer.id] === '' ? (
+                                                        <div className="flex items-center justify-center h-full">
+                                                          <span className="text-xs text-muted-foreground">Loading...</span>
+                                                        </div>
+                                                      ) : (
+                                                        <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap break-words leading-relaxed font-mono">
+                                                          {previewContent[aiAnswer.id]}
+                                                        </pre>
+                                                      )}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            );
+                                          })()}
                                         </div>
-                                        <div className="flex items-center gap-2 pr-3 mr-3">
+                                        <div className="flex items-center gap-2">
                                           <button
                                             onClick={() => navigator.clipboard.writeText((aiAnswer as Answer).answer)}
                                             className="flex items-center gap-1 text-xs text-teams-accent hover:text-teams-accent-hover teams-transition"
@@ -524,9 +619,28 @@ export const KnowledgeDetailView = ({
                                           <Sparkles className="w-4 h-4 text-teams-accent" />
                                         </div>
                                       </div>
-                                      <div className="text-xs text-foreground">{(aiAnswer as Answer).answer}</div>
                                     </div>
                                   ))}
+                                  {expandedQuestions[question.questionId] && (
+                                    <textarea
+                                      value={(answers[question.questionId]?.manualAnswer as Answer)?.answer || ""}
+                                      onChange={(e) =>
+                                        handleAnswerChange(
+                                          question.questionId,
+                                          e.target.value as string
+                                        )
+                                      }
+                                      onBlur={(e) =>
+                                        handleAnswerBlur(
+                                          question.questionId,
+                                          e.target.value as string
+                                        )
+                                      }
+                                      placeholder="Enter your answer..."
+                                      autoFocus
+                                      className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+                                    />
+                                  )}
                                 </div>
                               )}
                             </div>
