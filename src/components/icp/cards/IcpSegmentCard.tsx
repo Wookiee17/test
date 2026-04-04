@@ -8,71 +8,71 @@ interface Props {
   onClick: () => void;
 }
 
-function TierBadge({ tier }: { tier: 1 | 2 | 3 }) {
-  const styles: Record<1 | 2 | 3, string> = {
-    1: "bg-green-100 text-green-700",
-    2: "bg-amber-100 text-amber-700",
-    3: "bg-gray-100 text-gray-500",
-  };
-  return (
-    <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full", styles[tier])}>
-      T{tier}
-    </span>
-  );
-}
-
-function FitScoreBadge({ pct }: { pct: number | null }) {
-  if (pct === null) return null;
-  const styles =
-    pct > 70
-      ? "bg-green-100 text-green-700"
-      : pct >= 40
-      ? "bg-amber-100 text-amber-700"
-      : "bg-red-100 text-red-700";
-  return (
-    <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-full", styles)}>
-      {pct}%
-    </span>
-  );
-}
+const tierStyles: Record<1 | 2 | 3, { badge: string; border: string; selectedBorder: string }> = {
+  1: {
+    badge: "bg-green-50 text-green-700 border border-green-200",
+    border: "border-gray-200 dark:border-gray-700",
+    selectedBorder: "border-green-400 dark:border-green-500",
+  },
+  2: {
+    badge: "bg-amber-50 text-amber-700 border border-amber-200",
+    border: "border-gray-200 dark:border-gray-700",
+    selectedBorder: "border-amber-400 dark:border-amber-500",
+  },
+  3: {
+    badge: "bg-gray-100 text-gray-500 border border-gray-200",
+    border: "border-gray-200 dark:border-gray-700",
+    selectedBorder: "border-gray-400 dark:border-gray-500",
+  },
+};
 
 export default function IcpSegmentCard({ card, isSelected, onClick }: Props) {
   const { segment, definitionName, resolvedTier, winRatePct, avgAcvFormatted, avgVelocityFormatted } = card;
-
-  // Extract industry from firmographicCriteria if present
-  const industry = segment.firmographicCriteria
-    ? (segment.firmographicCriteria as Record<string, unknown>)["industry"] as string | undefined
-    : undefined;
+  const tc = tierStyles[resolvedTier] ?? tierStyles[2];
 
   return (
     <div
       className={cn(
-        "group cursor-pointer px-4 py-3 border-b border-teams-divider teams-transition",
-        isSelected ? "bg-teams-hover" : "hover:bg-teams-hover"
+        "cursor-pointer mx-3 my-2 p-4 rounded-xl border bg-white dark:bg-gray-900/60 transition-all duration-150",
+        isSelected
+          ? cn(tc.selectedBorder, "shadow-sm")
+          : cn(tc.border, "hover:shadow-sm hover:border-gray-300 dark:hover:border-gray-500")
       )}
       onClick={onClick}
     >
-      {/* Definition name (metadata) */}
-      <div className="text-[10px] text-muted-foreground mb-0.5 truncate">{definitionName}</div>
-
-      {/* Name + badges row */}
-      <div className="flex items-center gap-2 mb-1">
-        <span className="text-sm font-medium truncate flex-1">{segment.name}</span>
-        <TierBadge tier={resolvedTier} />
-        <FitScoreBadge pct={winRatePct} />
+      {/* Top row: definition name + tier badge */}
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[11px] text-muted-foreground truncate mr-2">{definitionName}</span>
+        <span className={cn("text-[11px] font-medium px-2.5 py-0.5 rounded-full flex-shrink-0", tc.badge)}>
+          Tier{resolvedTier}
+        </span>
       </div>
 
-      {/* Industry */}
-      {industry && (
-        <div className="text-[10px] text-muted-foreground mb-1 truncate">{industry}</div>
-      )}
+      {/* Segment name */}
+      <div className="text-[15px] font-bold text-foreground leading-snug mb-3">
+        {segment.name}
+      </div>
 
-      {/* Metrics row */}
-      <div className="flex gap-3 text-xs text-muted-foreground truncate mt-0.5">
-        <span>{segment.dealCount} deal{segment.dealCount !== 1 ? "s" : ""}</span>
-        <span>{avgAcvFormatted}</span>
-        <span>{avgVelocityFormatted}</span>
-        {winRatePct !== null && <span>{winRatePct}% win</span>}
+      {/* 2×2 metrics grid */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+        <div>
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-0.5">Deals</div>
+          <div className="text-sm font-semibold text-foreground">{segment.dealCount}</div>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-0.5">Avg ACV</div>
+          <div className="text-sm font-semibold text-foreground">{avgAcvFormatted}</div>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-0.5">Velocity</div>
+          <div className="text-sm font-semibold text-foreground">{avgVelocityFormatted}</div>
+        </div>
+        <div>
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-0.5">Win Rate</div>
+          <div className="text-sm font-semibold text-foreground">
+            {winRatePct !== null ? `${winRatePct}%` : "—"}
+          </div>
+        </div>
       </div>
     </div>
   );
