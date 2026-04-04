@@ -3534,8 +3534,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Function to update a contact in the contacts list
   const updateContactInList = useCallback((updatedContact: Contact) => {
     console.log("updatedContact: ", updatedContact);
+    setSelectedContactPhone(updatedContact.phone ?? null);
     setLoading(true);
-    fetchContactData(updatedContact, true);
     fetchContactData(updatedContact, true);
     // setContacts(prevContacts => {
     //   return prevContacts.map(contact => {
