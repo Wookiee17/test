@@ -894,6 +894,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     };
   }, [selectedContactId]);
 
+  // Sync selectedContactPhone when contacts[] refreshes with fresh API data
+  useEffect(() => {
+    if (!selectedContactId) return;
+    const freshContact = contacts.find((c) => c.id === selectedContactId);
+    if (freshContact && freshContact.phone !== undefined) {
+      setSelectedContactPhone(freshContact.phone ?? null);
+    }
+  }, [contacts, selectedContactId]);
+
   useEffect(() => {
     // Track dashboard page view
     trackEvent("dashboard_page_viewed", {
@@ -3534,8 +3543,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Function to update a contact in the contacts list
   const updateContactInList = useCallback((updatedContact: Contact) => {
     console.log("updatedContact: ", updatedContact);
+    setSelectedContactPhone(updatedContact.phone ?? null);
     setLoading(true);
-    fetchContactData(updatedContact, true);
     fetchContactData(updatedContact, true);
     // setContacts(prevContacts => {
     //   return prevContacts.map(contact => {
@@ -5163,7 +5172,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchTeams = async () => {
+  const fetchTeams = async (): Promise<Team[]> => {
     setLoadingTeams(true);
     try {
       const token = localStorage.getItem("authToken");
@@ -5172,12 +5181,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
       if (!response.ok) {
         console.error(`Teams HTTP error! status: ${response.status}`);
-        return;
+        return [];
       }
       const data = await response.json();
-      setTeams(Array.isArray(data) ? data : data?.items || data?.teams || data?.data || []);
+      const freshTeams: Team[] = Array.isArray(data) ? data : data?.items || data?.teams || data?.data || [];
+      setTeams(freshTeams);
+      return freshTeams;
     } catch (error) {
       console.error("Error fetching teams:", error);
+      return [];
     } finally {
       setLoadingTeams(false);
     }
@@ -5243,11 +5255,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }),
       });
       if (!response.ok) throw new Error("Failed to update team");
-      await fetchTeams();
-      const updatedTeams = teams.map((t) =>
-        t.id === teamData.id ? { ...t, ...teamData } : t
-      );
-      const updatedTeam = updatedTeams.find((t) => t.id === teamData.id);
+      const freshTeams = await fetchTeams();
+      const updatedTeam = freshTeams.find((t) => t.id === teamData.id);
       if (updatedTeam) setSelectedTeam(updatedTeam);
       setSelectedSecondaryItem("details");
       toast({
@@ -5985,18 +5994,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             return contactsArray;
           }
 
-          // Create a map of existing contacts by ID for faster lookup
-          const existingContactsMap = new Map(
-            prev.map((contact) => [contact.id, contact])
+          // Create a map of fresh contacts by ID for faster lookup
+          const freshContactsMap = new Map(
+            contactsArray.map((contact) => [contact.id, contact])
           );
 
-          // Filter out any contacts that already exist in the current list
-          const newContacts = contactsArray.filter(
-            (contact) => !existingContactsMap.has(contact.id)
+          // Replace existing contacts with fresh data, append new ones
+          const merged = prev.map((contact) =>
+            freshContactsMap.has(contact.id) ? freshContactsMap.get(contact.id)! : contact
           );
-
-          // Only update if we have new contacts to add
-          return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
+          const existingIds = new Set(prev.map((c) => c.id));
+          const brandNewContacts = contactsArray.filter((c) => !existingIds.has(c.id));
+          return brandNewContacts.length > 0 ? [...merged, ...brandNewContacts] : merged;
         });
 
         setContactsHasMore(hasMoreResults);

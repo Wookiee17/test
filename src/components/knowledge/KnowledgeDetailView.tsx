@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
+import mammoth from "mammoth";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
 import { Upload, Sparkles, Copy, PenLine } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
@@ -49,9 +50,18 @@ export const KnowledgeDetailView = ({
     if (previewContent[id] !== undefined) return;
     setPreviewContent(prev => ({ ...prev, [id]: '' }));
     try {
+      const isDocx = /\.(doc|docx)(\?|$)/i.test(url);
       const res = await fetch(url);
-      const text = await res.text();
-      setPreviewContent(prev => ({ ...prev, [id]: text.slice(0, 800) }));
+      if (isDocx) {
+        const arrayBuffer = await res.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        setPreviewContent(prev => ({ ...prev, [id]: '__html__' + result.value }));
+      } else if (/\.(xls|xlsx|ppt|pptx|pdf)(\?|$)/i.test(url)) {
+        setPreviewContent(prev => ({ ...prev, [id]: '__unsupported__' }));
+      } else {
+        const text = await res.text();
+        setPreviewContent(prev => ({ ...prev, [id]: text.slice(0, 800) }));
+      }
     } catch {
       setPreviewContent(prev => ({ ...prev, [id]: 'Unable to load preview.' }));
     }
@@ -610,6 +620,8 @@ export const KnowledgeDetailView = ({
                                           {hoveredSource?.id === aiAnswer.id && (() => {
                                             const src = (aiAnswer as Answer).source;
                                             const isWebUrl = /^https?:\/\//i.test(src) && !/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|md|txt)(\?|$)/i.test(src);
+                                            const content = previewContent[aiAnswer.id];
+                                            const isHtml = typeof content === 'string' && content.startsWith('__html__');
                                             return (
                                               <div className="absolute left-0 top-0 z-50 pt-5 w-80">
                                                 <div className="rounded-lg border border-teams-border bg-teams shadow-xl overflow-hidden">
@@ -636,18 +648,27 @@ export const KnowledgeDetailView = ({
                                                     />
                                                   ) : (
                                                     <div className="h-48 overflow-y-auto p-3 bg-teams-input">
-                                                      {previewContent[aiAnswer.id] === undefined ? (
+                                                      {content === undefined ? (
                                                         <div className="flex items-center justify-center h-full gap-2">
                                                           <div className="animate-spin rounded-full h-3 w-3 border-2 border-current border-t-transparent text-muted-foreground" />
                                                           <span className="text-xs text-muted-foreground">Loading...</span>
                                                         </div>
-                                                      ) : previewContent[aiAnswer.id] === '' ? (
+                                                      ) : content === '' ? (
                                                         <div className="flex items-center justify-center h-full">
                                                           <span className="text-xs text-muted-foreground">Loading...</span>
                                                         </div>
+                                                      ) : content === '__unsupported__' ? (
+                                                        <div className="flex items-center justify-center h-full">
+                                                          <span className="text-xs text-muted-foreground">Preview not available for this file type.</span>
+                                                        </div>
+                                                      ) : isHtml ? (
+                                                        <div
+                                                          className="text-[11px] text-foreground leading-relaxed prose prose-sm max-w-none"
+                                                          dangerouslySetInnerHTML={{ __html: content.slice('__html__'.length) }}
+                                                        />
                                                       ) : (
                                                         <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap break-words leading-relaxed font-mono">
-                                                          {previewContent[aiAnswer.id]}
+                                                          {content}
                                                         </pre>
                                                       )}
                                                     </div>
