@@ -24,9 +24,23 @@ export default function EditTeamForm({
   onCancel,
   isLoading,
 }: EditTeamFormProps) {
-  const initialMembers = (team.members || [])
-    .map((m) => users.find((u) => u.id === m.id))
-    .filter(Boolean) as User[];
+  const initialMembers = (team.members || []).map((m) => {
+    // Try matching by id, then by userId (API may return either field name)
+    const memberAny = m as any;
+    const memberId = m.id || memberAny.userId;
+    const match = users.find((u) => u.id === memberId);
+    if (match) return match;
+    // Fall back: construct a User-like object from the TeamMember fields directly
+    return {
+      id: memberId,
+      firstName: m.firstName,
+      lastName: m.lastName,
+      email: memberAny.email || "",
+      roles: [],
+      isActive: true,
+      canAccess: true,
+    } as User;
+  });
 
   const [name, setName] = useState(team.name);
   const [memberSearch, setMemberSearch] = useState("");
