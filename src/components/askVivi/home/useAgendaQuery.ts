@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { agendaApi } from '@/api/agendaApi';
+import { shouldFetchOnline, markFetchedOnline } from '@/api/agendaSession';
 import { getAgendaCache, saveAgendaCache } from '@/utils/indexedDB';
 import type { AgendaResponse } from './types';
 
@@ -16,9 +17,15 @@ const inflightRequests = new Map<string, Promise<AgendaResponse>>();
 
 function fetchAgenda(date: string): Promise<AgendaResponse> {
   if (!inflightRequests.has(date)) {
-    const promise = agendaApi.getAgenda(date).finally(() => {
-      inflightRequests.delete(date);
-    });
+    const online = shouldFetchOnline();
+    const promise = agendaApi.getAgenda(date, online)
+      .then((result) => {
+        if (online) markFetchedOnline();
+        return result;
+      })
+      .finally(() => {
+        inflightRequests.delete(date);
+      });
     inflightRequests.set(date, promise);
   }
   return inflightRequests.get(date)!;

@@ -6,6 +6,7 @@ import { OTPInput } from "@/components/ui/otp-input";
 import { API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
 import { useToast } from "@/hooks/use-toast";
+import { resetFetchOnlineFlag } from "@/api/agendaSession";
 
 export function Verify() {
   const navigate = useNavigate();
@@ -90,6 +91,7 @@ export function Verify() {
         console.log("Booking required");
       } else {
         localStorage.setItem('authToken', data.token.id);
+        resetFetchOnlineFlag();
         localStorage.setItem('orgId', data.orgId);
         localStorage.setItem('email', data.userEmail);
         localStorage.setItem('userId', data.userId);

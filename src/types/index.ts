@@ -100,6 +100,14 @@ export interface Deal {
   createddate?: string;
   modifieddate?: string;
   crmRedirectUrl?: string;
+  ownerUserId?: string | null; // UUID of the team member who owns this deal (manager view only)
+  ownerName?: string | null; // Display name of the owning team member (manager view only)
+}
+
+export interface TeamMember {
+  id: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface FilterOption {
@@ -848,6 +856,8 @@ export type Contact = {
   modifiedDate: string;
   crmRedirectUrl?: string;
   providerId?: string;
+  ownerUserId?: string; // UUID of the team member who owns this contact (manager view only)
+  ownerName?: string; // Display name of the owning team member (manager view only)
 };
 
 export type WebSocketConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
@@ -887,6 +897,8 @@ export type Company = {
   modifiedDate: string; // DateTime as ISO string
   crmRedirectUrl?: string;
   providerId?: string;
+  ownerUserId?: string; // UUID of the team member who owns this company (manager view only)
+  ownerName?: string; // Display name of the owning team member (manager view only)
 
   success: boolean;
   status_code: number;
@@ -1511,4 +1523,38 @@ export interface DynamicEmailResponse {
     subject: string;
     body: string;
   };
+}
+
+// Release Notes
+export interface ReleaseNote {
+  id: string;
+  title: string;
+  body: string;
+  appVersionId: string;
+  version: string;
+  createdDate: string;
+  modifiedDate: string;
+}
+
+export interface CreateReleaseNoteRequest {
+  title: string;
+  body: string;
+  appVersionId: string;
+}
+
+export interface UpdateReleaseNoteRequest {
+  title: string;
+  body: string;
+}
+
+export interface ReleaseNotesListResponse {
+  releaseNotes: ReleaseNote[];
+}
+
+export interface AppVersion {
+  id: string;
+  version: string;
+  isLive: boolean;
+  createdDate: string;
+  modifiedDate: string;
 }

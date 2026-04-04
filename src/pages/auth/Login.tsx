@@ -21,6 +21,7 @@ import {
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { API_BASE_URL } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
+import { resetFetchOnlineFlag } from "@/api/agendaSession";
 
 const emailSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -240,6 +241,7 @@ export function Login() {
         console.log("Booking required");
       } else {
         localStorage.setItem("authToken", data.token.id);
+        resetFetchOnlineFlag();
         localStorage.setItem("orgId", data.orgId);
         localStorage.setItem("email", data.userEmail);
         localStorage.setItem("userId", data.userId);

@@ -659,6 +659,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         fullName?: string;
         title?: string;
         email?: string;
+        phoneNumber?: string;
         linkedInUrl?: string;
         managerId?: string;
         reportsTo?: string[];
@@ -687,6 +688,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           fullName: item.fullName || 'Unknown',
           title: item.title || '',
           email: item.email || '',
+          phoneNumber: item.phoneNumber || '',
           linkedInUrl: item.linkedInUrl || '',
           managerId: item.managerId || '',
           reportsTo: Array.isArray(item.reportsTo) ? item.reportsTo : undefined,
@@ -1262,6 +1264,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         domain: cleanedDomain,
         fullName: p.fullName || '',
         email: p.email || '',
+        phoneNumber: (p as any).phoneNumber || '',
         linkedInUrl: p.linkedInUrl || '',
         managerId: resolvedManagerId,
         title: p.title || '',
@@ -2278,6 +2281,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
                 email: personData.email || '',
+                phoneNumber: personData.phoneNumber || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || '',
@@ -2497,6 +2501,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 domain: cleanedDomain,
                 fullName: personData.fullName || '',
                 email: personData.email || '',
+                phoneNumber: personData.phoneNumber || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
                 title: personData.title || ''

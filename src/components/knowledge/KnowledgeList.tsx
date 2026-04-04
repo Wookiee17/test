@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+﻿import { useState } from "react";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { KnowledgeGroupQuestionModel } from "@/types";
@@ -25,6 +25,7 @@ type SecondaryNavProps = {
   handleEditClick: (group: KnowledgeGroupQuestionModel) => void;
   selectedGroup: string;
   groups?: KnowledgeGroupQuestionModel[];
+  isLoading?: boolean;
   className?: string;
   selectedSecondaryItem: string | null;
   onAddGroup?: (groupData: {
@@ -41,20 +42,12 @@ export default function KnowledgeList({
   handleGroupClick,
   handleEditClick,
   groups,
+  isLoading = false,
   className,
   onAddGroup,
 }: SecondaryNavProps) {
   const [searchValue, setSearchValue] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // Simulate loading for demo purposes
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, []);
 
   const handleAddGroup = (groupData: {
     name: string;

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2, HelpCircle } from 'lucide-react';
 import SupportDialog from '@/components/support/SupportDialog';
+import WhatsNewPanel from '@/components/releaseNotes/WhatsNewPanel';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
 import { clearAllUserData } from '@/utils/indexedDB';
@@ -448,6 +449,7 @@ const AppHeader = () => {
               <Moon className="w-5 h-5 text-muted-foreground" />
             )}
           </button>
+          <WhatsNewPanel />
           <button
             className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
             onClick={() => setShowSupport(true)}

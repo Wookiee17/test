@@ -165,6 +165,7 @@ import { MeetingDetail } from "@/components/meetings/MeetingDetail";
 import MeetingTabWrapper from "@/components/meetings/MeetingTabWrapper";
 import MeetingPlaybookView from "@/components/meetings/MeetingPlaybookView";
 import RolesPageView from "@/components/roles/RolesPageView";
+import ReleaseNotesPage from "@/components/releaseNotes/ReleaseNotesPage";
 import RoleConfigPageView from "@/components/role-config/RoleConfigPageView";
 import RoleList from "@/components/roleManagement/RoleList";
 import RoleDetailView from "@/components/roleManagement/RoleDetailView";
@@ -213,7 +214,7 @@ import {
 import SoundBiteList, {
   SoundBite,
 } from "@/components/soundbites/SoundBiteList";
-import { Deal } from "@/types";
+import { Deal, TeamMember } from "@/types";
 import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
 import DealList from "@/components/deal/DealList";
 import DealView from "@/components/deal/DealView";
@@ -346,6 +347,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [dealsMemberUserIds, setDealsMemberUserIds] = useState<string[]>([]);
+  const dealsMemberUserIdsRef = useRef<string[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
   const [dealsIsLoading, setDealsIsLoading] = useState(false);
   const [dealsHasMore, setDealsHasMore] = useState(true);
@@ -490,7 +493,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [companiesSortOrder, setCompaniesSortOrder] = useState<'asc' | 'desc'>('asc');
   const [companiesIndustryFilter, setCompaniesIndustryFilter] = useState<string | null>(null); // industry NAME
   const [companiesRoleFilterId, setCompaniesRoleFilterId] = useState<string | null>(null);
+  const [companiesMemberUserIds, setCompaniesMemberUserIds] = useState<string[]>([]);
+  const companiesMemberUserIdsRef = useRef<string[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const currentUserId = localStorage.getItem("userId") ?? "";
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  // isTeamManager is true when the API returns team members for this user
+  const isTeamManager = teamMembers.length > 0;
   const [contactsPage, setContactsPage] = useState(1);
   const [contactsPageSize] = useState(100);
   const [contactsHasMore, setContactsHasMore] = useState(true);
@@ -503,12 +512,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsIndustryFilter, setContactsIndustryFilter] = useState<string | null>(null);
   const [contactsStageFilter, setContactsStageFilter] = useState<'green' | 'yellow' | 'red' | null>(null);
   const [contactsRoleFilterId, setContactsRoleFilterId] = useState<string | null>(null);
+  const [contactsMemberUserIds, setContactsMemberUserIds] = useState<string[]>([]);
+  const contactsMemberUserIdsRef = useRef<string[]>([]);
   const [contactsSortBy, setContactsSortBy] = useState<'name' | 'date'>('name');
   const [contactsSortOrder, setContactsSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isContactListCollapsed, setIsContactListCollapsed] = useState(false);
   const [knowledgeGroups, setKnowledgeGroups] = useState<
     KnowledgeGroupQuestionModel[]
   >([]);
+  const [isLoadingKnowledgeGroups, setIsLoadingKnowledgeGroups] = useState(false);
   const [battleCardTemplates, setBattleCardTemplates] = useState<
     BattleCardTemplateModel[]
   >([]);
@@ -718,6 +730,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       }
     };
     fetchCrmAutoSync();
+  }, []);
+
+  // Fetch team members on mount to determine if current user is a team manager
+  useEffect(() => {
+    fetchTeamMembers();
   }, []);
 
   // Refs to track the current contact/company ID being fetched to prevent race conditions
@@ -1126,7 +1143,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           // Try fetching up to 10 pages to find the contact
           for (let page = 2; page <= 10 && !contact; page++) {
             try {
-              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+              const memberParam1134 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
+              const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam1134}`;
               console.log(`Dashboard - Searching page ${page} for contact ${id}`);
 
               const response = await fetch(url, {
@@ -2315,7 +2333,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           return;
         }
 
-        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical`;
+        const dealsMemberParam = dealsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${dealsMemberUserIdsRef.current.join(",")}` : "";
+        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical${dealsMemberParam}`;
         const searchUrl = dealsSearchValue
           ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
           : apiUrl;
@@ -2381,7 +2400,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setDealsIsSearching(false);
       }
     },
-    [dealsSearchValue, toast, dealsIsLoading, dealsFetchFailed]
+    [dealsSearchValue, toast, dealsIsLoading, dealsFetchFailed, dealsMemberUserIds]
   );
 
   // Function to load more deals (pagination)
@@ -2393,6 +2412,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const nextPage = Math.floor(deals.length / 20) + 1;
     fetchDeals(nextPage, false);
   }, [deals.length, dealsIsLoading, dealsHasMore, dealsFetchFailed, fetchDeals]);
+
+  // Handle deals member filter change
+  const handleDealsMemberFilterChange = (ids: string[]) => {
+    dealsMemberUserIdsRef.current = ids;
+    setDealsMemberUserIds(ids);
+    setDeals([]);
+    fetchDeals(1, true);
+  };
 
   // Function to handle adding a new deal
   const handleAddDeal = useCallback(
@@ -3958,7 +3985,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } else {
       // If industry filter is cleared, explicitly call the regular contacts API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const memberParam3963 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
+      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam3963}`;
 
 
       console.log(`Dashboard - Industry filter cleared, explicitly calling regular contacts API: ${url}`);
@@ -4056,13 +4084,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     if (contactsStageFilter) {
       setContactsStageFilter(null);
     }
+    if (contactsMemberUserIdsRef.current.length > 0) {
+      contactsMemberUserIdsRef.current = [];
+      setContactsMemberUserIds([]);
+    }
 
     // Reset page and fetch contacts with the new filter
     setContactsPage(1);
     setContactsIsLoading(true);
 
     const token = localStorage.getItem("authToken");
-    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+    const memberParam4069 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
+    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${viewFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam4069}`;
 
     fetch(url, {
       method: "GET",
@@ -4122,7 +4155,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const roleFilterParams = filterId && currentUserRoleId
       ? `&filterId=${encodeURIComponent(filterId)}&roleId=${encodeURIComponent(currentUserRoleId)}`
       : "";
-    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${roleFilterParams}`;
+    const memberParam4132 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
+    const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${roleFilterParams}${memberParam4132}`;
 
     fetch(url, {
       method: "GET",
@@ -4150,6 +4184,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
   };
 
+  // Handle team member filter change (manager view)
+  const handleContactMemberFilterChange = (ids: string[]) => {
+    contactsMemberUserIdsRef.current = ids;
+    setContactsMemberUserIds(ids);
+    setContacts([]);
+    setContactsPage(1);
+    fetchContacts(1, true);
+  };
+
   // Handle company role filter change
   const handleCompanyRoleFilterChange = (filterId: string | null) => {
     console.log(`Dashboard - Company role filter changed to: ${filterId}`);
@@ -4161,7 +4204,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     const roleFilterParams = filterId && currentUserRoleId
       ? `&filterId=${encodeURIComponent(filterId)}&roleId=${encodeURIComponent(currentUserRoleId)}`
       : "";
-    const url = `${API_BASE_URL}/${GetCompaniesPaginated}?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}${roleFilterParams}`;
+    const memberParam = companiesMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${companiesMemberUserIdsRef.current.join(",")}` : "";
+    const url = `${API_BASE_URL}/${GetCompaniesPaginated}?page=1&pageSize=${companiesPageSize}&filter=${companiesFilter}${roleFilterParams}${memberParam}`;
 
     fetch(url, {
       method: "GET",
@@ -4186,6 +4230,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       .finally(() => {
         setCompaniesIsLoading(false);
       });
+  };
+
+  // Handle company member filter change
+  const handleCompanyMemberFilterChange = (ids: string[]) => {
+    companiesMemberUserIdsRef.current = ids;
+    setCompaniesMemberUserIds(ids);
+    setCompanies([]);
+    fetchCompanies(1, true);
   };
 
   // Handle contact sorting change
@@ -5097,6 +5149,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const fetchTeamMembers = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/F8C2A7B6`, {
+        headers: { authToken: token || "" },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      setTeamMembers(Array.isArray(data?.members) ? data.members : []);
+    } catch (error) {
+      console.error("Error fetching team members:", error);
+    }
+  };
+
   const fetchTeams = async () => {
     setLoadingTeams(true);
     try {
@@ -5373,12 +5439,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // STEP 2: Always fetch fresh data in background
       const token = localStorage.getItem("authToken");
+      const companiesMemberParam = companiesMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${companiesMemberUserIdsRef.current.join(",")}` : "";
       const url =
         companiesIsSearching && companiesSearchValue.trim()
           ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(
             companiesSearchValue
           )}&page=${pageNum}&pageSize=${companiesPageSize}`
-          : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+          : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${pageNum}&pageSize=${companiesPageSize}&filter=${companiesFilter}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${companiesMemberParam}`;
 
       console.log(`[fetchCompanies] Making background API call to: ${url}`);
 
@@ -5666,7 +5733,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setCompaniesIsLoading(false);
       }
     },
-    [companiesPageSize]
+    [companiesPageSize, companiesIsSearching, companiesSearchValue, companiesFilter, companiesRoleFilterId, currentUserRoleId, companiesMemberUserIds]
   );
 
   // New function to fetch companies filtered by industry using API 96EC1C09
@@ -5825,7 +5892,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           url = `${API_BASE_URL}/236492DD?industry=${encodeURIComponent(contactsIndustryFilter)}&page=${pageNum}&pageSize=${contactsPageSize}`;
         } else {
           // Default to regular contacts API
-          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+          const memberParam = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
+          url = `${API_BASE_URL}/${GetContactsPaginated}?page=${pageNum}&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam}`;
         }
 
         console.log(`[fetchContacts] Making background API call to: ${url}`);
@@ -5965,7 +6033,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setContactsIsLoading(false);
       }
     },
-    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter, contactsRoleFilterId, currentUserRoleId]
+    [contactsIsSearching, contactsSearchValue, contactsPageSize, contactsFilter, contactsIndustryFilter, contactsRoleFilterId, currentUserRoleId, contactsMemberUserIds]
   );
 
   // New function to fetch contacts filtered by industry using API 236492DD
@@ -7361,7 +7429,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Use the /F4012DB6 API endpoint for fetching all contacts instead of search API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const memberParam7379 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
+      const url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam7379}`;
 
 
       console.log(`Dashboard - Fetching all contacts using /F4012DB6 endpoint`);
@@ -7556,7 +7625,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       console.log(`Dashboard - Clearing search with active industry filter, using industry API: ${url}`);
     } else {
       // If no industry filter, use regular contacts API
-      url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const memberParam7574 = contactsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${contactsMemberUserIdsRef.current.join(",")}` : "";
+      url = `${API_BASE_URL}/F4012DB6?page=1&pageSize=${contactsPageSize}&filter=${contactsFilter}${contactsRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(contactsRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam7574}`;
       console.log(`Dashboard - Clearing search, fetching contacts: ${url}`);
     }
 
@@ -7681,7 +7751,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
       // Use the /47D7D715 API endpoint for fetching all companies instead of search API
       const token = localStorage.getItem("authToken");
-      const url = `${API_BASE_URL}/47D7D715?page=1&pageSize=${companiesPageSize}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}`;
+      const memberParam47D = companiesMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${companiesMemberUserIdsRef.current.join(",")}` : "";
+      const url = `${API_BASE_URL}/47D7D715?page=1&pageSize=${companiesPageSize}${companiesRoleFilterId && currentUserRoleId ? `&filterId=${encodeURIComponent(companiesRoleFilterId)}&roleId=${encodeURIComponent(currentUserRoleId)}` : ""}${memberParam47D}`;
 
 
       console.log(`Dashboard - Fetching all companies using /47D7D715 endpoint`);
@@ -8245,6 +8316,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   };
 
   const fetchKnowledgeGroups = async () => {
+    setIsLoadingKnowledgeGroups(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/5D6FBF0C`, {
@@ -8263,6 +8335,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching groups:", error);
       setKnowledgeGroups([]); // Fallback to empty array
+    } finally {
+      setIsLoadingKnowledgeGroups(false);
     }
   };
 
@@ -9241,6 +9315,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     roleFilters={roleFilters}
                     selectedRoleFilterId={companiesRoleFilterId}
                     onRoleFilterChange={handleCompanyRoleFilterChange}
+                    isTeamManager={isTeamManager}
+                    currentUserId={currentUserId}
+                    teamMembers={teamMembers}
+                    selectedMemberUserIds={companiesMemberUserIds}
+                    onMemberFilterChange={handleCompanyMemberFilterChange}
                   />
                 </div>
                 {/* CompanyTabWrapper with overflow handling */}
@@ -9457,6 +9536,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     hasMore={dealsHasMore}
                     onLoadMore={loadMoreDeals}
                     isSearching={dealsIsSearching}
+                    isTeamManager={isTeamManager}
+                    currentUserId={currentUserId}
+                    teamMembers={teamMembers}
+                    selectedMemberUserIds={dealsMemberUserIds}
+                    onMemberFilterChange={handleDealsMemberFilterChange}
                   />
                 </div>
 
@@ -9701,6 +9785,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   roleFilters={roleFilters}
                   selectedRoleFilterId={contactsRoleFilterId}
                   onRoleFilterChange={handleContactRoleFilterChange}
+                  isTeamManager={isTeamManager}
+                  currentUserId={currentUserId}
+                  teamMembers={teamMembers}
+                  selectedMemberUserIds={contactsMemberUserIds}
+                  onMemberFilterChange={handleContactMemberFilterChange}
                 />
                 <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden">
                   <ContactTabWrapper
@@ -10165,6 +10254,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   />
                 )}
               </>
+            ) : selectedMenu === "release-notes" ? (
+              <ReleaseNotesPage />
             ) : selectedMenu === "customers" ? (
               <>
                 <CustomerList
@@ -10237,6 +10328,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <>
                 <KnowledgeList
                   groups={knowledgeGroups}
+                  isLoading={isLoadingKnowledgeGroups}
                   selectedMenu={selectedMenu}
                   selectedGroup={selectedGroup?.name || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
