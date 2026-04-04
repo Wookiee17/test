@@ -894,6 +894,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     };
   }, [selectedContactId]);
 
+  // Sync selectedContactPhone when contacts[] refreshes with fresh API data
+  useEffect(() => {
+    if (!selectedContactId) return;
+    const freshContact = contacts.find((c) => c.id === selectedContactId);
+    if (freshContact && freshContact.phone !== undefined) {
+      setSelectedContactPhone(freshContact.phone ?? null);
+    }
+  }, [contacts, selectedContactId]);
+
   useEffect(() => {
     // Track dashboard page view
     trackEvent("dashboard_page_viewed", {
@@ -5985,18 +5994,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             return contactsArray;
           }
 
-          // Create a map of existing contacts by ID for faster lookup
-          const existingContactsMap = new Map(
-            prev.map((contact) => [contact.id, contact])
+          // Create a map of fresh contacts by ID for faster lookup
+          const freshContactsMap = new Map(
+            contactsArray.map((contact) => [contact.id, contact])
           );
 
-          // Filter out any contacts that already exist in the current list
-          const newContacts = contactsArray.filter(
-            (contact) => !existingContactsMap.has(contact.id)
+          // Replace existing contacts with fresh data, append new ones
+          const merged = prev.map((contact) =>
+            freshContactsMap.has(contact.id) ? freshContactsMap.get(contact.id)! : contact
           );
-
-          // Only update if we have new contacts to add
-          return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
+          const existingIds = new Set(prev.map((c) => c.id));
+          const brandNewContacts = contactsArray.filter((c) => !existingIds.has(c.id));
+          return brandNewContacts.length > 0 ? [...merged, ...brandNewContacts] : merged;
         });
 
         setContactsHasMore(hasMoreResults);
