@@ -24,29 +24,20 @@ export default function EditTeamForm({
   onCancel,
   isLoading,
 }: EditTeamFormProps) {
-  const initialManager = users.find((u) => u.id === team.manager?.id) || null;
   const initialMembers = (team.members || [])
     .map((m) => users.find((u) => u.id === m.id))
     .filter(Boolean) as User[];
 
   const [name, setName] = useState(team.name);
-  const [managerSearch, setManagerSearch] = useState("");
-  const [selectedManager, setSelectedManager] = useState<User | null>(initialManager);
-  const [showManagerDropdown, setShowManagerDropdown] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<User[]>(initialMembers);
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
   const [nameError, setNameError] = useState("");
-  const [managerError, setManagerError] = useState("");
 
-  const managerRef = useRef<HTMLDivElement>(null);
   const memberRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (managerRef.current && !managerRef.current.contains(e.target as Node)) {
-        setShowManagerDropdown(false);
-      }
       if (memberRef.current && !memberRef.current.contains(e.target as Node)) {
         setShowMemberDropdown(false);
       }
@@ -55,17 +46,9 @@ export default function EditTeamForm({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredManagerUsers = users.filter(
-    (u) =>
-      !selectedMembers.some((m) => m.id === u.id) &&
-      (u.firstName + " " + u.lastName + " " + u.email)
-        .toLowerCase()
-        .includes(managerSearch.toLowerCase())
-  );
-
   const filteredMemberUsers = users.filter(
     (u) =>
-      u.id !== selectedManager?.id &&
+      u.id !== team.manager?.id &&
       (u.firstName + " " + u.lastName + " " + u.email)
         .toLowerCase()
         .includes(memberSearch.toLowerCase())
@@ -77,6 +60,8 @@ export default function EditTeamForm({
         ? prev.filter((m) => m.id !== user.id)
         : [...prev, user]
     );
+    setMemberSearch("");
+    // Dropdown stays open for rapid multi-selection
   };
 
   const removeMember = (userId: string) => {
@@ -84,25 +69,16 @@ export default function EditTeamForm({
   };
 
   const handleSubmit = () => {
-    let hasError = false;
     if (!name.trim()) {
       setNameError("Team name is required");
-      hasError = true;
-    } else {
-      setNameError("");
+      return;
     }
-    if (!selectedManager) {
-      setManagerError("Please select a manager");
-      hasError = true;
-    } else {
-      setManagerError("");
-    }
-    if (hasError) return;
+    setNameError("");
 
     onSubmit({
       id: team.id,
       name: name.trim(),
-      managerUserId: selectedManager!.id,
+      managerUserId: team.manager.id,
       memberUserIds: selectedMembers.map((m) => m.id),
     });
   };
@@ -145,71 +121,20 @@ export default function EditTeamForm({
                 )}
               </div>
 
-              {/* Manager Selection */}
-              <div ref={managerRef}>
+              {/* Manager — Read Only */}
+              <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">
-                  Manager <span className="text-red-500">*</span>
+                  Manager
                 </label>
-                {selectedManager ? (
-                  <div className="flex items-center gap-2 p-2 rounded-md bg-teams-input">
-                    <span className="text-sm flex-1">
-                      {selectedManager.firstName} {selectedManager.lastName} ({selectedManager.email})
+                <div className="flex items-center gap-2 p-2 rounded-md bg-teams-input">
+                  {team.manager ? (
+                    <span className="text-sm text-foreground">
+                      {team.manager.firstName} {team.manager.lastName}
                     </span>
-                    <button
-                      onClick={() => {
-                        setSelectedManager(null);
-                        setManagerSearch("");
-                      }}
-                      className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-teams-hover"
-                    >
-                      <X className="w-3 h-3 text-muted-foreground" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <input
-                      type="text"
-                      value={managerSearch}
-                      onChange={(e) => setManagerSearch(e.target.value)}
-                      onFocus={() => setShowManagerDropdown(true)}
-                      placeholder="Search for a manager..."
-                      className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
-                  </div>
-                )}
-                {managerError && (
-                  <p className="text-xs text-red-500 mt-1">{managerError}</p>
-                )}
-                {showManagerDropdown && !selectedManager && (
-                  <div className="mt-1 max-h-48 overflow-y-auto border border-border rounded-md bg-background shadow-md">
-                    {filteredManagerUsers.length === 0 ? (
-                      <p className="p-3 text-xs text-muted-foreground">
-                        No users found
-                      </p>
-                    ) : (
-                      filteredManagerUsers.map((user) => (
-                        <div
-                          key={user.id}
-                          onClick={() => {
-                            setSelectedManager(user);
-                            setShowManagerDropdown(false);
-                            setManagerSearch("");
-                            setManagerError("");
-                          }}
-                          className="px-3 py-2 cursor-pointer hover:bg-teams-hover transition-colors"
-                        >
-                          <p className="text-sm">
-                            {user.firstName} {user.lastName}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {user.email}
-                          </p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
+                  ) : (
+                    <span className="text-sm text-muted-foreground">Not assigned</span>
+                  )}
+                </div>
               </div>
 
               {/* Members Selection */}

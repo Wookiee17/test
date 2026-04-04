@@ -5163,7 +5163,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchTeams = async () => {
+  const fetchTeams = async (): Promise<Team[]> => {
     setLoadingTeams(true);
     try {
       const token = localStorage.getItem("authToken");
@@ -5172,12 +5172,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
       if (!response.ok) {
         console.error(`Teams HTTP error! status: ${response.status}`);
-        return;
+        return [];
       }
       const data = await response.json();
-      setTeams(Array.isArray(data) ? data : data?.items || data?.teams || data?.data || []);
+      const freshTeams: Team[] = Array.isArray(data) ? data : data?.items || data?.teams || data?.data || [];
+      setTeams(freshTeams);
+      return freshTeams;
     } catch (error) {
       console.error("Error fetching teams:", error);
+      return [];
     } finally {
       setLoadingTeams(false);
     }
@@ -5243,11 +5246,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }),
       });
       if (!response.ok) throw new Error("Failed to update team");
-      await fetchTeams();
-      const updatedTeams = teams.map((t) =>
-        t.id === teamData.id ? { ...t, ...teamData } : t
-      );
-      const updatedTeam = updatedTeams.find((t) => t.id === teamData.id);
+      const freshTeams = await fetchTeams();
+      const updatedTeam = freshTeams.find((t) => t.id === teamData.id);
       if (updatedTeam) setSelectedTeam(updatedTeam);
       setSelectedSecondaryItem("details");
       toast({
