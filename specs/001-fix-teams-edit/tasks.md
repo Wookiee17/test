@@ -20,9 +20,9 @@
 
 **Purpose**: Verify environment and confirm the two files are on the correct branch.
 
-- [ ] T001 Confirm branch is `001-fix-teams-edit` via `git branch --show-current`
-- [ ] T002 [P] Read `src/components/teamManagement/EditTeamForm.tsx` to confirm current state before changes
-- [ ] T003 [P] Read relevant section of `src/pages/Dashboard.tsx` — locate `handleUpdateTeam` function (~line 5225)
+- [x] T001 Confirm branch is `001-fix-teams-edit` via `git branch --show-current`
+- [x] T002 [P] Read `src/components/teamManagement/EditTeamForm.tsx` to confirm current state before changes
+- [x] T003 [P] Read relevant section of `src/pages/Dashboard.tsx` — locate `handleUpdateTeam` function (~line 5225)
 
 ---
 
@@ -44,12 +44,12 @@
 
 ### Implementation for User Story 1
 
-- [ ] T004 [US1] Remove `managerSearch`, `selectedManager`, `showManagerDropdown`, `managerError` state declarations from `src/components/teamManagement/EditTeamForm.tsx` (lines 33–35, 39–40)
-- [ ] T005 [US1] Remove `filteredManagerUsers` computed variable from `src/components/teamManagement/EditTeamForm.tsx` (lines 58–64)
-- [ ] T006 [US1] Remove `managerRef` ref declaration and its click-outside handler branch from `src/components/teamManagement/EditTeamForm.tsx` (lines 42, 47–49)
-- [ ] T007 [US1] Replace manager section JSX in `src/components/teamManagement/EditTeamForm.tsx` (lines 148–213) with a read-only display: show `team.manager.firstName + ' ' + team.manager.lastName` in a styled div matching the existing `bg-teams-input` style; show "Not assigned" if `team.manager` is null; remove the required `*` asterisk from the label
-- [ ] T008 [US1] Update `handleSubmit` in `src/components/teamManagement/EditTeamForm.tsx` — replace `selectedManager!.id` with `team.manager.id` and remove the manager validation block (`if (!selectedManager)`)
-- [ ] T009 [US1] Remove unused imports caused by above removals from `src/components/teamManagement/EditTeamForm.tsx` (check if `Search` icon is still used by members; remove only if unused)
+- [x] T004 [US1] Remove `managerSearch`, `selectedManager`, `showManagerDropdown`, `managerError` state declarations from `src/components/teamManagement/EditTeamForm.tsx` (lines 33–35, 39–40)
+- [x] T005 [US1] Remove `filteredManagerUsers` computed variable from `src/components/teamManagement/EditTeamForm.tsx` (lines 58–64)
+- [x] T006 [US1] Remove `managerRef` ref declaration and its click-outside handler branch from `src/components/teamManagement/EditTeamForm.tsx` (lines 42, 47–49)
+- [x] T007 [US1] Replace manager section JSX in `src/components/teamManagement/EditTeamForm.tsx` (lines 148–213) with a read-only display: show `team.manager.firstName + ' ' + team.manager.lastName` in a styled div matching the existing `bg-teams-input` style; show "Not assigned" if `team.manager` is null; remove the required `*` asterisk from the label
+- [x] T008 [US1] Update `handleSubmit` in `src/components/teamManagement/EditTeamForm.tsx` — replace `selectedManager!.id` with `team.manager.id` and remove the manager validation block (`if (!selectedManager)`)
+- [x] T009 [US1] Remove unused imports caused by above removals from `src/components/teamManagement/EditTeamForm.tsx` (check if `Search` icon is still used by members; remove only if unused)
 
 **Checkpoint**: Manager field shows read-only name, form submits with `team.manager.id`, no manager-related errors.
 
@@ -63,8 +63,8 @@
 
 ### Implementation for User Story 2
 
-- [ ] T010 [US2] Verify in `src/components/teamManagement/EditTeamForm.tsx` that `initialMembers` (lines 28–30) correctly maps `team.members` against `users[]` — confirm logic is sound and no change needed; if `users` is empty at mount, log a warning
-- [ ] T011 [US2] In `src/pages/Dashboard.tsx`, locate where `EditTeamForm` is rendered and confirm `users` state is populated (non-empty) before the form is shown — if `EditTeamForm` renders before `users` loads, add a guard so the form only renders when `users.length > 0`
+- [x] T010 [US2] Verify in `src/components/teamManagement/EditTeamForm.tsx` that `initialMembers` (lines 28–30) correctly maps `team.members` against `users[]` — confirm logic is sound and no change needed; if `users` is empty at mount, log a warning
+- [x] T011 [US2] In `src/pages/Dashboard.tsx`, locate where `EditTeamForm` is rendered and confirm `users` state is populated (non-empty) before the form is shown — if `EditTeamForm` renders before `users` loads, add a guard so the form only renders when `users.length > 0`
 
 **Checkpoint**: Existing members appear as removable tags immediately on form open.
 
@@ -78,7 +78,7 @@
 
 ### Implementation for User Story 3
 
-- [ ] T012 [US3] In `toggleMember` function in `src/components/teamManagement/EditTeamForm.tsx` (lines 74–80), add `setMemberSearch("")` after the `setSelectedMembers` call — do NOT add `setShowMemberDropdown(false)`
+- [x] T012 [US3] In `toggleMember` function in `src/components/teamManagement/EditTeamForm.tsx` (lines 74–80), add `setMemberSearch("")` after the `setSelectedMembers` call — do NOT add `setShowMemberDropdown(false)`
 
 **Checkpoint**: Member search clears on selection; dropdown stays open; typing again shows a fresh filtered list.
 
@@ -92,10 +92,10 @@
 
 ### Implementation for User Story 4
 
-- [ ] T013 [P] [US4] Read `handleUpdateTeam` in `src/pages/Dashboard.tsx` (~lines 5225–5264) and verify: (a) `fetchTeams()` is awaited, (b) toast is called on success, (c) `selectedTeam` is updated from the refreshed teams array
-- [ ] T014 [US4] If `selectedTeam` is set from a stale `teams` array (mapped before `fetchTeams` resolves), fix in `src/pages/Dashboard.tsx`: after `await fetchTeams()`, derive the updated team from the freshly fetched data — use `setTeams` callback or read from the API response body to re-set `selectedTeam`
-- [ ] T015 [US4] Confirm the success toast message in `handleUpdateTeam` in `src/pages/Dashboard.tsx` includes the team name (e.g., `Team "${teamData.name}" has been updated successfully`) — add if missing
-- [ ] T016 [US4] Confirm the error toast in `handleUpdateTeam` catch block in `src/pages/Dashboard.tsx` fires correctly and the form stays open on failure — verify `setShowEditTeamForm(false)` (or equivalent) is NOT called on error path
+- [x] T013 [P] [US4] Read `handleUpdateTeam` in `src/pages/Dashboard.tsx` (~lines 5225–5264) and verify: (a) `fetchTeams()` is awaited, (b) toast is called on success, (c) `selectedTeam` is updated from the refreshed teams array
+- [x] T014 [US4] If `selectedTeam` is set from a stale `teams` array (mapped before `fetchTeams` resolves), fix in `src/pages/Dashboard.tsx`: after `await fetchTeams()`, derive the updated team from the freshly fetched data — use `setTeams` callback or read from the API response body to re-set `selectedTeam`
+- [x] T015 [US4] Confirm the success toast message in `handleUpdateTeam` in `src/pages/Dashboard.tsx` includes the team name (e.g., `Team "${teamData.name}" has been updated successfully`) — add if missing
+- [x] T016 [US4] Confirm the error toast in `handleUpdateTeam` catch block in `src/pages/Dashboard.tsx` fires correctly and the form stays open on failure — verify `setShowEditTeamForm(false)` (or equivalent) is NOT called on error path
 
 **Checkpoint**: Save → success toast → list refreshes → detail view shows updated data. On failure → error toast → form stays open.
 
@@ -105,10 +105,10 @@
 
 **Purpose**: Final validation and cleanup across both files.
 
-- [ ] T017 [P] Run `npx tsc --noEmit` from repo root to confirm no TypeScript errors introduced by changes
-- [ ] T018 [P] Run `npm run build` to confirm production build passes
+- [x] T017 [P] Run `npx tsc --noEmit` from repo root to confirm no TypeScript errors introduced by changes
+- [x] T018 [P] Run `npm run build` to confirm production build passes
 - [ ] T019 Manually test all 5 scenarios from `specs/001-fix-teams-edit/quickstart.md` in the browser against staging
-- [ ] T020 Commit changes with message `[subir] fix teams edit: read-only manager, pre-populated members, clear search, refresh toast`
+- [x] T020 Commit changes with message `[subir] fix teams edit: read-only manager, pre-populated members, clear search, refresh toast`
 
 ---
 
