@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
 import { Upload, Sparkles, Copy, PenLine } from "lucide-react";
+import { toast } from "@/components/ui/use-toast";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
 import ChatHeader from "../ChatHeader";
@@ -42,6 +43,7 @@ export const KnowledgeDetailView = ({
   const [hoveredSource, setHoveredSource] = useState<{ id: string; url: string } | null>(null);
   const [previewContent, setPreviewContent] = useState<Record<string, string>>({});
   const [isUploading, setIsUploading] = useState(false);
+  const [isSubmittingUrl, setIsSubmittingUrl] = useState(false);
 
   const fetchFilePreview = async (id: string, url: string) => {
     if (previewContent[id] !== undefined) return;
@@ -75,9 +77,12 @@ export const KnowledgeDetailView = ({
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedGroupRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const refreshAnswers = useCallback(async () => {
     if (!groups.length) return;
+
+    const savedScrollTop = scrollContainerRef.current?.scrollTop ?? 0;
 
     // Initialize loading states for all questions
     const initialLoadingStates: Record<string, boolean> = {};
@@ -137,6 +142,13 @@ export const KnowledgeDetailView = ({
 
       setAnswers(newAnswers);
       setExpandedQuestions(prev => ({ ...prev, ...newExpanded }));
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = savedScrollTop;
+          }
+        });
+      });
     } catch (error) {
       console.error('Error loading knowledge base answers:', error);
     } finally {
@@ -147,16 +159,6 @@ export const KnowledgeDetailView = ({
   useEffect(() => {
     refreshAnswers();
   }, [groups]);
-
-  // Auto-scroll to selected group
-  useEffect(() => {
-    if (group && selectedGroupRef.current) {
-      selectedGroupRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-    }
-  }, [group]);
 
   // Track if an API call is in progress and pending saves
   const saveInProgressRef = useRef(false);
@@ -298,6 +300,11 @@ export const KnowledgeDetailView = ({
   const handleFileUpload = async (files: FileList) => {
     if (!files.length) return;
     setIsUploading(true);
+    const { dismiss } = toast({
+      title: "Processing your data...",
+      description: "Your file is being uploaded.",
+      duration: Infinity,
+    });
     try {
       const formData = new FormData();
       formData.append("company_id", localStorage.getItem("orgId") || "");
@@ -316,9 +323,21 @@ export const KnowledgeDetailView = ({
         throw new Error("Failed to upload file");
       }
 
+      dismiss();
+      toast({
+        title: "Processing completed",
+        description: "Your file has been uploaded successfully.",
+        duration: 3000,
+      });
       refreshAnswers();
     } catch (error) {
       console.error("Error uploading file:", error);
+      dismiss();
+      toast({
+        title: "Upload failed",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsUploading(false);
     }
@@ -328,6 +347,13 @@ export const KnowledgeDetailView = ({
     if (!questionId || !url.trim()) {
       return;
     }
+
+    setIsSubmittingUrl(true);
+    const { dismiss } = toast({
+      title: "Processing your data...",
+      description: "Your URL is being saved.",
+      duration: Infinity,
+    });
 
     try {
       const formData = new URLSearchParams();
@@ -348,9 +374,23 @@ export const KnowledgeDetailView = ({
         throw new Error("Failed to save URL");
       }
 
+      dismiss();
+      toast({
+        title: "Processing completed",
+        description: "Your URL has been saved successfully.",
+        duration: 3000,
+      });
       refreshAnswers();
     } catch (error) {
       console.error("Error saving URL:", error);
+      dismiss();
+      toast({
+        title: "Failed to save URL",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmittingUrl(false);
     }
   };
 
@@ -368,7 +408,7 @@ export const KnowledgeDetailView = ({
         chatName={group?.name || "Knowledge Base"}
         onToggleDetails={onToggleDetails}
       />
-      <div className="flex-1 overflow-y-auto">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
         <div className="p-8">
           <div className="pb-8 border-b border-teams-divider mb-8">
             <h3 className="text-xs font-medium mb-6">Documentation</h3>
@@ -468,13 +508,20 @@ export const KnowledgeDetailView = ({
                       const url = (answers[group?.groupId]?.manualAnswer as Answer)?.documentUrl || "";
                       handleUrlSubmit(group?.groupId, url);
                     }}
-                    disabled={!group?.groupId}
+                    disabled={!group?.groupId || isSubmittingUrl}
                     className={cn(
                       "w-[200px] h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2",
-                      !group?.groupId ? "opacity-50 cursor-not-allowed" : ""
+                      !group?.groupId || isSubmittingUrl ? "opacity-50 cursor-not-allowed" : ""
                     )}
                   >
-                    Submit URL
+                    {isSubmittingUrl ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
+                        <span>Submitting...</span>
+                      </>
+                    ) : (
+                      <span>Submit URL</span>
+                    )}
                   </button>
                 </div>
               </div>
