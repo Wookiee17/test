@@ -4,6 +4,12 @@
 **Created**: 2026-04-04
 **Status**: Draft
 
+## Clarifications
+
+### Session 2026-04-04
+
+- Q: Should the Members dropdown stay open or close after each member selection? → A: Dropdown stays open after selection — user can select multiple members in sequence; closes on click-outside or Escape.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Read-Only Manager Display (Priority: P1)
@@ -47,8 +53,9 @@ After the user selects a member from the Members dropdown, the search input is c
 
 **Acceptance Scenarios**:
 
-1. **Given** the Members search box has text and the dropdown is open, **When** the user clicks a member in the dropdown, **Then** the selected member appears as a tag and the search input clears to empty.
+1. **Given** the Members search box has text and the dropdown is open, **When** the user clicks a member in the dropdown, **Then** the selected member appears as a tag, the search input clears to empty, and the dropdown remains open for further selection.
 2. **Given** a member is selected and search is cleared, **When** the user types again in the search box, **Then** a new filtered list appears for the next selection.
+3. **Given** the dropdown is open, **When** the user clicks outside the dropdown or presses Escape, **Then** the dropdown closes.
 
 ---
 
@@ -80,7 +87,7 @@ After successfully saving team edits, the Teams list and Team Detail view refres
 
 - **FR-001**: The Edit Team form MUST display the current manager's name and email as a read-only field — no search, remove, or change controls for the manager.
 - **FR-002**: The Edit Team form MUST pre-populate the Members field with all current team members as removable tags when the form opens.
-- **FR-003**: After selecting a member from the Members dropdown, the search input MUST be cleared immediately.
+- **FR-003**: After selecting a member from the Members dropdown, the search input MUST be cleared immediately and the dropdown MUST remain open to allow rapid multi-selection. The dropdown closes only when the user clicks outside it or presses Escape.
 - **FR-004**: After a successful team save, the system MUST call the Teams list API to refresh the data shown in the UI.
 - **FR-005**: After a successful team save, the system MUST display a success toast notification confirming the update.
 - **FR-006**: After a failed team save, the system MUST display an error toast and keep the form open.
