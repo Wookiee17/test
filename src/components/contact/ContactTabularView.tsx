@@ -355,8 +355,16 @@ export default function ContactTabularView({
 
   const extractCompanyDomain = useCallback((): string => {
     const currentWork = (contactData?.data?.current_work as unknown as CurrentWorkWithCompany | null) || null;
-    return companyDomain || currentWork?.domain || currentWork?.company?.domain || "";
-  }, [companyDomain, contactData?.data?.current_work]);
+    if (companyDomain) return companyDomain;
+    if (currentWork?.domain) return currentWork.domain;
+    if (currentWork?.company?.domain) return currentWork.company.domain;
+    // Prefer current work_list entries (to is blank) with a domain, then any entry with a domain
+    const workList = contactData?.data?.work_list;
+    const currentJobDomain = workList?.find((w) => (!w.to || !w.to.trim()) && w.domain?.trim())?.domain?.trim();
+    if (currentJobDomain) return currentJobDomain;
+    const workListDomain = workList?.find((w) => w.domain?.trim())?.domain?.trim();
+    return workListDomain || "";
+  }, [companyDomain, contactData?.data?.current_work, contactData?.data?.work_list]);
 
   // Use a ref to store the last successfully used contact ID and domain to prevent multiple calls
   // for the same contact before data is fully loaded
@@ -391,15 +399,50 @@ export default function ContactTabularView({
         return;
       }
 
-      // Prevent duplicate fetching for the same contact/domain combination
+      // Only use the linkedin URL from the current job (is_current=true or to is blank)
+      const workLinkedin = contactData?.data?.work_list?.find(
+        (w) =>
+          (w.is_current || !w.to?.trim()) &&
+          w.linkedin?.trim() &&
+          w.linkedin.trim() !== 'https://www.linkedin.com/company/'
+      )?.linkedin?.trim() ?? '';
+
+      // Prevent duplicate fetching for the same contact/domain/workLinkedin combination
       if (
         lastFetchedOrgChartContactRef.current?.id === selectedContactId &&
-        lastFetchedOrgChartContactRef.current?.domain === currentDomain
+        lastFetchedOrgChartContactRef.current?.domain === (currentDomain + workLinkedin)
       ) {
         return;
       }
 
-      lastFetchedOrgChartContactRef.current = { id: selectedContactId, domain: currentDomain };
+      lastFetchedOrgChartContactRef.current = { id: selectedContactId, domain: currentDomain + workLinkedin };
+
+      // If we have a current-job LinkedIn URL, resolve domain directly via 0F3A1C2D
+      // (skips 7B2F4C19 which requires an email)
+      if (workLinkedin) {
+        try {
+          const authToken = localStorage.getItem('authToken');
+          const linkedinResp = await fetch(
+            `${GoLang_Company_Url}/api/v1/0F3A1C2D?x-client=saleslife&linkedin=${encodeURIComponent(workLinkedin)}`,
+            {
+              method: 'GET',
+              headers: { accept: 'application/json', authToken: authToken || '' },
+            }
+          );
+          if (!active) { lastFetchedOrgChartContactRef.current = null; return; }
+          if (linkedinResp.ok) {
+            const linkedinResult = await linkedinResp.json();
+            const resolvedDomain = linkedinResult?.data?.domain || linkedinResult?.domain;
+            if (resolvedDomain) {
+              setFetchedCompanyInfo({ companyId: '', companyName: '', companyDomain: resolvedDomain });
+              setIsAddToOrgChartDisabled(false);
+              return;
+            }
+          }
+        } catch {
+          // fall through to 7B2F4C19
+        }
+      }
 
       try {
         const authToken = localStorage.getItem('authToken');
@@ -435,9 +478,6 @@ export default function ContactTabularView({
             setIsAddToOrgChartDisabled(true);
           }
         } else {
-          // 7B2F4C19 failure (e.g. 400 = contact email missing) should NOT hide
-          // skeletons — it only affects the "Add to Org Chart" button, not the
-          // contact enrichment data from 74683A13 which may still be loading.
           if (response.status === 400) {
             console.log('7B2F4C19 API returned 400 - contact email missing');
           }
@@ -460,7 +500,7 @@ export default function ContactTabularView({
     return () => {
       active = false;
     };
-  }, [selectedContactId, extractCompanyDomain]);
+  }, [selectedContactId, extractCompanyDomain, contactData?.data?.work_list]);
 
   // Extract the current tab from the URL path
   const getTabFromUrl = useCallback((): TabCategory | null => {

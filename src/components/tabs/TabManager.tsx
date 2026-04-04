@@ -91,6 +91,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   const prevContactIdRef = React.useRef<string | null>(null);
   const prevCompanyIdRef = React.useRef<string | null>(null);
   const prevMeetingIdRef = React.useRef<string | null>(null);
+  // Tracks tab IDs currently being added by a click handler so the nested route
+  // useEffect doesn't race and add a duplicate before React commits the state update.
+  const pendingTabIdsRef = React.useRef<Set<string>>(new Set());
 
   useEffect(() => {
     // Handle deal deletion - clear tabs when selectedDeal becomes null
@@ -241,12 +244,11 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       if (!meetingId) return;
       const meetingTabId = `meeting-${meetingId}`;
 
-      // If we've already processed this meetingId, only short-circuit when the tab is already open/active.
-      // This prevents getting stuck on the empty state when navigating directly to /meetings/:id.
-      if (
-        prevMeetingIdRef.current === meetingId &&
-        (activeTabId === meetingTabId || tabs.some((t) => t.id === meetingTabId))
-      ) {
+      // Only re-initialize if this is a genuinely different meeting.
+      // Using prevMeetingIdRef avoids reading tabs/activeTabId from closure
+      // (which would force them into the dependency array and cause infinite loops
+      // when nested contact/meeting tabs are added).
+      if (prevMeetingIdRef.current === meetingId) {
         return;
       }
 
@@ -267,7 +269,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         icon: <Calendar size={16} />,
       };
 
-      setTabs([newTab]);
+      // Use functional updater so we don't need `tabs` in the dependency array.
+      // If this meeting tab already exists (e.g. opened via a nested route effect),
+      // keep all current tabs intact; otherwise reset to just the new meeting tab.
+      setTabs(prev => prev.some(t => t.id === meetingTabId) ? prev : [newTab]);
       setActiveTabId(meetingTabId);
     };
 
@@ -285,7 +290,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         openMeetingTab(meetingIdFromPath, null);
       }
     }
-  }, [activeTabId, location.pathname, selectedMeeting, tabs]);
+  }, [location.pathname, selectedMeeting]);
 
   // Handle nested meeting routes (deep links): /m/:meetingId/c/:contactId and /m/:meetingId/a/:companyId
   // This opens/selects the appropriate tab while keeping MeetingDetail as the active view.
@@ -298,34 +303,37 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
     if (nestedType === 'c') {
       const contactTabId = `contact-${nestedId}`;
-      const exists = tabs.some((t) => t.id === contactTabId);
-      if (!exists) {
-        // Try to restore contact name from localStorage (saved when tab was first opened)
-        let restoredName = `Contact ${nestedId}`;
-        let restoredEmail = '';
-        let restoredLinkedin = '';
-        try {
-          const stored = localStorage.getItem(`contactMeta:${nestedId}`);
-          if (stored) {
-            const meta = JSON.parse(stored);
-            restoredName = meta.name || restoredName;
-            restoredEmail = meta.email || '';
-            restoredLinkedin = meta.linkedin || '';
-          }
-        } catch { /* ignore */ }
-        const newTab: Tab = {
-          id: contactTabId,
-          title: restoredName,
-          type: 'contact',
-          data: {
-            contactId: nestedId,
-            contactName: restoredName,
-            contactEmail: restoredEmail || undefined,
-            linkedinUrl: restoredLinkedin || undefined,
-          },
-          icon: <Building2 size={16} />,
-        };
-        setTabs((prevTabs) => [...prevTabs, newTab]);
+      // Try to restore contact name from localStorage (saved when tab was first opened)
+      let restoredName = `Contact ${nestedId}`;
+      let restoredEmail = '';
+      let restoredLinkedin = '';
+      try {
+        const stored = localStorage.getItem(`contactMeta:${nestedId}`);
+        if (stored) {
+          const meta = JSON.parse(stored);
+          restoredName = meta.name || restoredName;
+          restoredEmail = meta.email || '';
+          restoredLinkedin = meta.linkedin || '';
+        }
+      } catch { /* ignore */ }
+      const contactTab: Tab = {
+        id: contactTabId,
+        title: restoredName,
+        type: 'contact',
+        data: {
+          contactId: nestedId,
+          contactName: restoredName,
+          contactEmail: restoredEmail || undefined,
+          linkedinUrl: restoredLinkedin || undefined,
+        },
+        icon: <Building2 size={16} />,
+      };
+      // Atomic check-and-add: reads prevTabs at update time (never stale),
+      // so a tab added by handleContactClick a moment earlier is always visible here.
+      // Also guard against pendingTabIdsRef — click handler may have already queued
+      // an add that hasn't committed yet (rapid clicks / React batching).
+      if (!pendingTabIdsRef.current.has(contactTabId)) {
+        setTabs(prev => prev.some(t => t.id === contactTabId) ? prev : [...prev, contactTab]);
       }
       setActiveTabId(contactTabId);
       return;
@@ -333,20 +341,20 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
     if (nestedType === 'a') {
       const companyTabId = `company-${nestedId}`;
-      const exists = tabs.some((t) => t.id === companyTabId);
-      if (!exists) {
-        const newTab: Tab = {
-          id: companyTabId,
-          title: `Company ${nestedId}`,
-          type: 'company',
-          data: { companyId: nestedId, companyName: `Company ${nestedId}` },
-          icon: <Building2 size={16} />,
-        };
-        setTabs((prevTabs) => [...prevTabs, newTab]);
+      const companyTab: Tab = {
+        id: companyTabId,
+        title: `Company ${nestedId}`,
+        type: 'company',
+        data: { companyId: nestedId, companyName: `Company ${nestedId}` },
+        icon: <Building2 size={16} />,
+      };
+      // Same atomic pattern — prevents duplicate when handleCompanyClick already added the tab.
+      if (!pendingTabIdsRef.current.has(companyTabId)) {
+        setTabs(prev => prev.some(t => t.id === companyTabId) ? prev : [...prev, companyTab]);
       }
       setActiveTabId(companyTabId);
     }
-  }, [meetingRouteContext.isMeetingRoute, meetingRouteContext.meetingId, meetingRouteContext.nestedId, meetingRouteContext.nestedType, tabs]);
+  }, [meetingRouteContext.isMeetingRoute, meetingRouteContext.meetingId, meetingRouteContext.nestedId, meetingRouteContext.nestedType]);
 
   // Handle tab click (switching between tabs)
   const handleTabClick = (tabId: string) => {
@@ -450,7 +458,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // Choose a new active tab
       if (tabs.length === 1) {
         setActiveTabId(null);
+        setTabs([]);
         if (meetingRouteContext.isMeetingRoute && meetingRouteContext.meetingId) {
+          // Reset the meeting ref so the meeting can be re-opened from the sidebar
+          prevMeetingIdRef.current = null;
           navigate(`/m/${meetingRouteContext.meetingId}`);
           return;
         }
@@ -549,6 +560,13 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
   // Handle company click from DealView
   const handleCompanyClick = async (companyId: string, companyName: string, companyWebsite?: string) => {
+    // Create a new tab for the company
+    const companyTabId = `company-${companyId}`;
+
+    // Mark as pending BEFORE navigate() so the nested route useEffect cannot
+    // race-add a duplicate before our setTabs call below commits.
+    pendingTabIdsRef.current.add(companyTabId);
+
     // If we're currently inside a meeting route (but NOT a deal route), update the URL to reflect the nested company selection
     // while keeping the MeetingDetail UI in place.
     // If we're in a deal route, don't navigate - just open the company tab within the current context.
@@ -560,28 +578,21 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       }
     }
 
-    // Create a new tab for the company
-    const companyTabId = `company-${companyId}`;
+    const newCompanyTab: Tab = {
+      id: companyTabId,
+      title: companyName || `Company ${companyId}`,
+      type: "company",
+      data: { companyId, companyName, companyWebsite },
+      icon: <Building2 size={16} />,
+    };
 
-    // Check if tab already exists
-    const existingTabIndex = tabs.findIndex((tab) => tab.id === companyTabId);
-
-    if (existingTabIndex === -1) {
-      // Create new tab
-      const newTab: Tab = {
-        id: companyTabId,
-        title: companyName || `Company ${companyId}`,
-        type: "company",
-        data: { companyId, companyName, companyWebsite },
-        icon: <Building2 size={16} />,
-      };
-
-      setTabs((prevTabs) => [...prevTabs, newTab]);
-      setActiveTabId(companyTabId);
-    } else {
-      // Activate existing tab
-      setActiveTabId(companyTabId);
-    }
+    // Atomic check-and-add: reads prevTabs at update time so navigate() above
+    // cannot cause the nested route useEffect to race and add a duplicate.
+    setTabs(prev => {
+      pendingTabIdsRef.current.delete(companyTabId);
+      return prev.some(t => t.id === companyTabId) ? prev : [...prev, newCompanyTab];
+    });
+    setActiveTabId(companyTabId);
 
     // Load company data if fetchCompanyData is available
     if (fetchCompanyData && companyWebsite) {
@@ -616,6 +627,14 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       linkedinUrl,
     });
 
+    // Create a new tab for the contact
+    const contactTabId = `contact-${contactId}`;
+
+    // Mark as pending BEFORE navigate() — React Router can trigger the nested route
+    // useEffect synchronously before the rest of this function runs, so the guard
+    // must be in place before any URL change.
+    pendingTabIdsRef.current.add(contactTabId);
+
     // If we're currently inside a meeting route (but NOT a deal route), update the URL to reflect the nested contact selection
     // while keeping the MeetingDetail UI in place.
     // If we're in a deal route, don't navigate - just open the contact tab within the current context.
@@ -626,12 +645,6 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         navigate(`/m/${meetingIdFromPath}/c/${contactId}`);
       }
     }
-
-    // Create a new tab for the contact
-    const contactTabId = `contact-${contactId}`;
-
-    // Check if tab already exists
-    const existingTabIndex = tabs.findIndex((tab) => tab.id === contactTabId);
 
     const linkedinOverrideKey = `contactLinkedinOverride:${contactId}`;
     const storedLinkedinOverride = localStorage.getItem(linkedinOverrideKey) || '';
@@ -655,34 +668,32 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       } catch { /* ignore storage errors */ }
     }
 
-    if (existingTabIndex === -1) {
-      // Create new tab
-      const newTab: Tab = {
-        id: contactTabId,
-        title: contactName || `Contact ${contactId}`,
-        type: "contact",
-        data: tabData,
-        icon: <Building2 size={16} />,
-      };
-      console.log("from tab manager contact tab: " + newTab.type);
+    const newTab: Tab = {
+      id: contactTabId,
+      title: contactName || `Contact ${contactId}`,
+      type: "contact",
+      data: tabData,
+      icon: <Building2 size={16} />,
+    };
 
-      setTabs((prevTabs) => [...prevTabs, newTab]);
-      setActiveTabId(contactTabId);
-    } else {
-      // Activate existing tab and update its data/title with the latest values
-      setTabs((prevTabs) =>
-        prevTabs.map((tab) =>
-          tab.id === contactTabId
-            ? {
-              ...tab,
-              title: contactName || tab.title,
-              data: { ...tab.data, ...tabData }
-            }
-            : tab
-        )
+    let isNewTab = false;
+    setTabs(prev => {
+      const exists = prev.some(t => t.id === contactTabId);
+      if (!exists) {
+        isNewTab = true;
+        // Clear the pending marker now that we're committing the add
+        pendingTabIdsRef.current.delete(contactTabId);
+        return [...prev, newTab];
+      }
+      pendingTabIdsRef.current.delete(contactTabId);
+      // Update existing tab title/data in place
+      return prev.map(t =>
+        t.id === contactTabId
+          ? { ...t, title: contactName || t.title, data: { ...t.data, ...tabData } }
+          : t
       );
-      setActiveTabId(contactTabId);
-    }
+    });
+    setActiveTabId(contactTabId);
 
     if (!fetchContactData) {
       return;
@@ -711,7 +722,6 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // the skeleton vanish before the actual enrichment data arrives.
       // For existing tabs that are re-activated, use cached data (refreshData=false) to
       // avoid unnecessary re-fetching of data the user has already seen.
-      const isNewTab = existingTabIndex === -1;
       await fetchContactData(contactObject, isNewTab);
     } catch (error) {
       console.error(`Error loading contact data:`, error);
