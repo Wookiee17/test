@@ -49,6 +49,7 @@ export default function EditTeamForm({
   const [nameError, setNameError] = useState("");
 
   const memberRef = useRef<HTMLDivElement>(null);
+  const memberInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -177,6 +178,7 @@ export default function EditTeamForm({
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
+                    ref={memberInputRef}
                     type="text"
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
@@ -199,6 +201,7 @@ export default function EditTeamForm({
                         return (
                           <div
                             key={user.id}
+                            onMouseDown={(e) => e.preventDefault()}
                             onClick={() => toggleMember(user)}
                             className={cn(
                               "px-3 py-2 cursor-pointer hover:bg-teams-hover transition-colors flex items-center justify-between",
