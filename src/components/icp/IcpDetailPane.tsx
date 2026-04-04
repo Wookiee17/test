@@ -15,18 +15,18 @@ import type {
 
 function toLabel(key: string): string {
   return key
-    .replace(/_([a-z])/g, (_, c) => " " + c.toUpperCase())
+    .replace(/_([a-z])/g, (_, c: string) => " " + c.toUpperCase())
     .replace(/([A-Z])/g, " $1")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/^(.)/, (c) => c.toUpperCase());
+    .replace(/^(.)/, (c: string) => c.toUpperCase());
 }
 
-// ── Chip ─────────────────────────────────────────────────────────────────────
+// ── Chip (blue tag) ───────────────────────────────────────────────────────────
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800">
+    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700 border border-blue-100">
       {children}
     </span>
   );
@@ -47,7 +47,7 @@ function CriteriaValue({ value }: { value: unknown }) {
     return (
       <div className="space-y-1.5">
         {Object.entries(value as Record<string, unknown>).map(([k, v]) => (
-          <div key={k} className="flex gap-2 text-xs items-start">
+          <div key={k} className="flex gap-2 items-start text-xs">
             <span className="text-muted-foreground min-w-[80px] flex-shrink-0">{toLabel(k)}</span>
             <CriteriaValue value={v} />
           </div>
@@ -60,21 +60,15 @@ function CriteriaValue({ value }: { value: unknown }) {
 
 // ── Criteria panel ────────────────────────────────────────────────────────────
 
-function CriteriaPanel({
-  label,
-  criteria,
-}: {
-  label: string;
-  criteria: Record<string, unknown> | null;
-}) {
+function CriteriaPanel({ label, criteria }: { label: string; criteria: Record<string, unknown> | null }) {
   const [open, setOpen] = useState(true);
   const hasData = criteria && Object.keys(criteria).length > 0;
 
   return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+    <div className="border border-teams-divider rounded-lg overflow-hidden">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-900/60 text-left hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
+        className="w-full flex items-center justify-between px-4 py-3 bg-card text-left hover:bg-teams-hover teams-transition"
       >
         <span className="text-sm font-semibold text-foreground">{label}</span>
         {open
@@ -83,10 +77,10 @@ function CriteriaPanel({
         }
       </button>
       {open && (
-        <div className="px-4 pb-4 pt-2 bg-white dark:bg-gray-900/40 space-y-3">
+        <div className="px-4 pb-4 pt-2 bg-card border-t border-teams-divider space-y-3">
           {hasData ? (
             Object.entries(criteria!).map(([key, value]) => (
-              <div key={key} className="flex gap-3 text-xs items-start">
+              <div key={key} className="flex gap-3 items-start text-xs">
                 <span className="text-muted-foreground min-w-[120px] flex-shrink-0 pt-0.5">
                   {toLabel(key)}
                 </span>
@@ -109,9 +103,9 @@ function CriteriaPanel({
 function TierBadge({ tier }: { tier: number }) {
   const t = Math.max(1, Math.min(3, tier)) as 1 | 2 | 3;
   const styles: Record<1 | 2 | 3, string> = {
-    1: "bg-green-50 text-green-700 border border-green-200",
-    2: "bg-amber-50 text-amber-700 border border-amber-200",
-    3: "bg-gray-100 text-gray-500 border border-gray-200",
+    1: "bg-green-100 text-green-700",
+    2: "bg-amber-100 text-amber-700",
+    3: "bg-gray-100 text-muted-foreground",
   };
   return (
     <span className={cn("text-xs font-medium px-3 py-1 rounded-full", styles[t])}>
@@ -124,7 +118,7 @@ function TierBadge({ tier }: { tier: number }) {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-900/40 flex-1 min-w-0">
+    <div className="border border-teams-divider rounded-lg p-4 bg-card flex-1 min-w-0">
       <div className="text-xs text-muted-foreground mb-1">{label}</div>
       <div className="text-2xl font-bold text-foreground leading-tight">{value}</div>
     </div>
@@ -134,13 +128,12 @@ function MetricCard({ label, value }: { label: string; value: string }) {
 // ── Scoring weights ───────────────────────────────────────────────────────────
 
 function ScoringWeightsSection({ weights }: { weights: Record<string, number> | null }) {
-  if (!weights) return <p className="text-sm text-muted-foreground">No scoring weights defined.</p>;
-
+  if (!weights || Object.keys(weights).length === 0) {
+    return <p className="text-sm text-muted-foreground">No scoring weights defined.</p>;
+  }
   const items = Object.entries(weights)
     .map(([key, value]) => ({ label: toLabel(key), value: value || 0 }))
     .sort((a, b) => b.value - a.value);
-
-  if (items.length === 0) return <p className="text-sm text-muted-foreground">No scoring weights defined.</p>;
 
   return (
     <div className="space-y-3">
@@ -149,9 +142,9 @@ function ScoringWeightsSection({ weights }: { weights: Record<string, number> | 
         return (
           <div key={label} className="flex items-center gap-3">
             <div className="w-32 text-sm text-muted-foreground flex-shrink-0">{label}</div>
-            <div className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-full h-2">
+            <div className="flex-1 bg-teams-hover rounded-full h-2">
               <div
-                className="bg-primary h-2 rounded-full transition-all"
+                className="bg-primary h-2 rounded-full"
                 style={{ width: `${pct}%` }}
               />
             </div>
@@ -166,16 +159,18 @@ function ScoringWeightsSection({ weights }: { weights: Record<string, number> | 
 // ── Stance badge ──────────────────────────────────────────────────────────────
 
 const stanceStyles: Record<IcpPersonaStance, string> = {
-  Champion: "bg-green-50 text-green-700 border border-green-200",
-  Blocker: "bg-red-50 text-red-700 border border-red-200",
-  Neutral: "bg-gray-100 text-gray-500 border border-gray-200",
-  Evaluator: "bg-blue-50 text-blue-700 border border-blue-200",
-  Influencer: "bg-purple-50 text-purple-700 border border-purple-200",
+  Champion: "bg-green-100 text-green-700",
+  Blocker: "bg-red-100 text-red-700",
+  Neutral: "bg-gray-100 text-muted-foreground",
+  Evaluator: "bg-blue-100 text-blue-700",
+  Influencer: "bg-purple-100 text-purple-700",
 };
 
 function StanceBadge({ stance }: { stance: IcpPersonaStance }) {
   return (
-    <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full", stanceStyles[stance] ?? "bg-gray-100 text-gray-500 border border-gray-200")}>
+    <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full",
+      stanceStyles[stance] ?? "bg-gray-100 text-muted-foreground"
+    )}>
       {stance}
     </span>
   );
@@ -184,12 +179,12 @@ function StanceBadge({ stance }: { stance: IcpPersonaStance }) {
 // ── Fit score badge ───────────────────────────────────────────────────────────
 
 function FitScoreBadge({ score }: { score: number }) {
-  // score is 0–1, convert to pct
+  // score stored as 0–1 fraction → display as %
   const pct = Math.round(score * 100);
   const styles =
-    pct >= 70 ? "bg-green-50 text-green-700 border border-green-200"
-    : pct >= 40 ? "bg-amber-50 text-amber-700 border border-amber-200"
-    : "bg-red-50 text-red-700 border border-red-200";
+    pct >= 70 ? "bg-green-100 text-green-700"
+    : pct >= 40 ? "bg-amber-100 text-amber-700"
+    : "bg-red-100 text-red-700";
   return (
     <span className={cn("text-xs font-medium px-2.5 py-0.5 rounded-full", styles)}>
       {pct}%
@@ -200,19 +195,21 @@ function FitScoreBadge({ score }: { score: number }) {
 // ── Status badge ──────────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: string }) {
-  const labels: Record<string, string> = {
+  const label: Record<string, string> = {
     ClosedWon: "closed won",
     ClosedLost: "closed lost",
     Active: "active",
   };
   const styles: Record<string, string> = {
-    ClosedWon: "bg-green-50 text-green-700 border border-green-200",
-    ClosedLost: "bg-red-50 text-red-700 border border-red-200",
-    Active: "bg-blue-50 text-blue-700 border border-blue-200",
+    ClosedWon: "bg-green-100 text-green-700",
+    ClosedLost: "bg-red-100 text-red-700",
+    Active: "bg-blue-100 text-blue-700",
   };
   return (
-    <span className={cn("text-xs px-2.5 py-0.5 rounded-full", styles[status] ?? "bg-gray-100 text-gray-500 border border-gray-200")}>
-      {labels[status] ?? status}
+    <span className={cn("text-xs px-2.5 py-0.5 rounded-full",
+      styles[status] ?? "bg-gray-100 text-muted-foreground"
+    )}>
+      {label[status] ?? status}
     </span>
   );
 }
@@ -220,11 +217,13 @@ function StatusBadge({ status }: { status: string }) {
 // ── Deal table ────────────────────────────────────────────────────────────────
 
 function DealTable({ deals }: { deals: IcpSegmentDeal[] }) {
-  if (deals.length === 0) return <p className="text-xs text-muted-foreground py-2">No deals</p>;
+  if (deals.length === 0) {
+    return <p className="text-xs text-muted-foreground py-2">No deals</p>;
+  }
   return (
     <table className="w-full text-xs">
       <thead>
-        <tr className="border-b border-gray-200 dark:border-gray-700">
+        <tr className="border-b border-teams-divider">
           <th className="text-left pb-2 font-medium text-muted-foreground uppercase tracking-wide">Deal</th>
           <th className="text-left pb-2 font-medium text-muted-foreground uppercase tracking-wide">Status</th>
           <th className="text-right pb-2 font-medium text-muted-foreground uppercase tracking-wide">Fit Score</th>
@@ -232,8 +231,8 @@ function DealTable({ deals }: { deals: IcpSegmentDeal[] }) {
       </thead>
       <tbody>
         {deals.map((deal) => (
-          <tr key={deal.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-            <td className="py-2.5 pr-3 text-blue-600 dark:text-blue-400 font-medium truncate max-w-[240px]">
+          <tr key={deal.id} className="border-b border-teams-divider last:border-0">
+            <td className="py-2.5 pr-3 text-primary font-medium truncate max-w-[200px]">
               {deal.dealName || `${deal.dealId.slice(0, 8)}…`}
             </td>
             <td className="py-2.5 pr-3">
@@ -257,7 +256,7 @@ function DealGroup({ label, deals }: { label: string; deals: IcpSegmentDeal[] })
     <div className="mb-4">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 mb-2 hover:opacity-70 transition-opacity"
+        className="flex items-center gap-2 mb-2 hover:opacity-70 teams-transition"
       >
         <span className="text-sm font-semibold text-foreground">{label}</span>
         <span className="text-sm text-muted-foreground">({deals.length})</span>
@@ -285,7 +284,7 @@ function EmptyState() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 h-full">
       <div className="max-w-md text-center">
-        <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
+        <div className="w-16 h-16 bg-teams-hover rounded-full flex items-center justify-center mx-auto mb-6">
           <Target className="w-8 h-8 text-primary" />
         </div>
         <p className="text-sm font-semibold mb-2">No segment selected</p>
@@ -331,26 +330,33 @@ export default function IcpDetailPane({
 
   const resolvedTier = segment.tierOverride ?? segment.tier;
   const winRatePct = segment.winRate != null ? Math.round(segment.winRate * 100) : null;
-  const avgAcvFormatted = segment.avgAcv != null ? `$${(segment.avgAcv / 1000).toFixed(1)}k` : "—";
-  const avgVelocityFormatted = segment.avgVelocityDays != null ? `${Math.round(segment.avgVelocityDays)} days` : "—";
-  const totalDeals = (deals?.closedWon.length ?? 0) + (deals?.active.length ?? 0) + (deals?.closedLost.length ?? 0);
+  const avgAcvFormatted = segment.avgAcv != null
+    ? `$${(Number(segment.avgAcv) / 1000).toFixed(1)}k`
+    : "—";
+  const avgVelocityFormatted = segment.avgVelocityDays != null
+    ? `${Math.round(segment.avgVelocityDays)} days`
+    : "—";
+  const totalDeals =
+    (deals?.closedWon.length ?? 0) +
+    (deals?.active.length ?? 0) +
+    (deals?.closedLost.length ?? 0);
 
   return (
-    <div className="h-full bg-background overflow-y-auto">
-      <div className="max-w-4xl mx-auto p-6 space-y-8">
+    <div className="h-full bg-teams overflow-y-auto">
+      <div className="p-6 space-y-8">
 
         {/* ── Header ── */}
         <div>
-          <div className="flex items-start justify-between gap-4 mb-2">
+          <div className="flex items-start justify-between gap-4 mb-1">
             <h2 className="text-2xl font-bold text-foreground leading-tight">{segment.name}</h2>
-            <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+            <div className="flex items-center gap-2 flex-shrink-0 pt-1">
               <span className="text-sm text-muted-foreground">Tier</span>
               <TierBadge tier={resolvedTier} />
             </div>
           </div>
-          {/* Description placeholder — shown if available */}
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {segment.dealCount} deals · {avgAcvFormatted} avg ACV · {winRatePct !== null ? `${winRatePct}% win rate` : "—"}
+          <p className="text-sm text-muted-foreground">
+            {segment.dealCount} deals · {avgAcvFormatted} avg ACV
+            {winRatePct !== null ? ` · ${winRatePct}% win rate` : ""}
           </p>
         </div>
 
@@ -383,14 +389,14 @@ export default function IcpDetailPane({
         <div>
           <SectionHeading>Persona Map</SectionHeading>
           {personaMap.length === 0 ? (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-6 text-center">
+            <div className="border border-teams-divider rounded-lg p-6 text-center bg-card">
               <p className="text-sm text-muted-foreground">No persona data available.</p>
             </div>
           ) : (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+            <div className="border border-teams-divider rounded-lg overflow-hidden">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40">
+                  <tr className="border-b border-teams-divider bg-teams-hover">
                     {["Role", "Stance", "Inferred Titles", "Frequency", "Confidence"].map((h) => (
                       <th key={h} className="text-left px-4 py-3 font-medium text-muted-foreground uppercase tracking-wide">
                         {h}
@@ -398,21 +404,26 @@ export default function IcpDetailPane({
                     ))}
                   </tr>
                 </thead>
-                <tbody className="bg-white dark:bg-gray-900/40">
+                <tbody className="bg-card">
                   {personaMap.map((entry) => (
-                    <tr key={entry.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                    <tr key={entry.id} className="border-b border-teams-divider last:border-0">
                       <td className="px-4 py-3 font-medium text-foreground">{entry.role}</td>
                       <td className="px-4 py-3"><StanceBadge stance={entry.stance} /></td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td className="px-4 py-3 text-muted-foreground max-w-[180px]">
                         {entry.inferredTitlePatterns?.length > 0
                           ? entry.inferredTitlePatterns.slice(0, 3).join(", ")
-                            + (entry.inferredTitlePatterns.length > 3 ? ` +${entry.inferredTitlePatterns.length - 3} more` : "")
+                            + (entry.inferredTitlePatterns.length > 3
+                              ? ` +${entry.inferredTitlePatterns.length - 3} more`
+                              : "")
                           : "—"}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="w-16 bg-gray-100 dark:bg-gray-800 rounded-full h-1.5">
-                            <div className="bg-primary h-1.5 rounded-full" style={{ width: `${entry.frequencyPct}%` }} />
+                          <div className="w-16 bg-teams-hover rounded-full h-1.5">
+                            <div
+                              className="bg-primary h-1.5 rounded-full"
+                              style={{ width: `${entry.frequencyPct}%` }}
+                            />
                           </div>
                           <span className="text-muted-foreground">{entry.frequencyPct}%</span>
                         </div>
@@ -438,12 +449,12 @@ export default function IcpDetailPane({
               <p className="text-sm text-muted-foreground mb-3">
                 {accounts.length} account{accounts.length !== 1 ? "s" : ""} in this segment
               </p>
-              <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-4 max-h-60 overflow-y-auto bg-white dark:bg-gray-900/40">
+              <div className="border border-teams-divider rounded-lg p-4 max-h-56 overflow-y-auto bg-card">
                 <div className="flex flex-wrap gap-2">
                   {accounts.map((acc) => (
                     <span
                       key={acc.id}
-                      className="inline-flex items-center px-3 py-1 rounded-full border border-gray-200 dark:border-gray-700 text-sm text-foreground bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                      className="inline-flex items-center px-3 py-1 rounded-full border border-teams-divider text-sm text-foreground bg-teams-hover"
                     >
                       {acc.companyName}
                     </span>
@@ -460,11 +471,9 @@ export default function IcpDetailPane({
           {deals ? (
             <>
               <p className="text-sm text-muted-foreground mb-4">{totalDeals} deals total</p>
-              <div className="space-y-2">
-                <DealGroup label="Closed Won" deals={deals.closedWon} />
-                <DealGroup label="Active" deals={deals.active} />
-                <DealGroup label="Closed Lost" deals={deals.closedLost} />
-              </div>
+              <DealGroup label="Closed Won" deals={deals.closedWon} />
+              <DealGroup label="Active" deals={deals.active} />
+              <DealGroup label="Closed Lost" deals={deals.closedLost} />
             </>
           ) : (
             <p className="text-sm text-muted-foreground">No deals data.</p>
