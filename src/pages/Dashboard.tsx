@@ -10339,7 +10339,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   groups={knowledgeGroups}
                   isLoading={isLoadingKnowledgeGroups}
                   selectedMenu={selectedMenu}
-                  selectedGroup={selectedGroup?.name || ""}
+                  selectedGroup={selectedKnowledgeGroup?.groupId || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleKnowledgeGroupClick}
                   handleEditClick={handleEditKnowledgeGroup}
@@ -10350,6 +10350,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       group={selectedKnowledgeGroup}
                       groups={knowledgeGroups}
                       onToggleDetails={toggleDetailsPanel}
+                      onQuestionsUpdated={fetchKnowledgeGroups}
+                      onGroupsUpdated={(groupId, questions) => {
+                        setKnowledgeGroups(prev => prev.map(g =>
+                          g.groupId === groupId ? { ...g, questions } : g
+                        ));
+                        if (selectedKnowledgeGroup?.groupId === groupId) {
+                          setSelectedKnowledgeGroup(prev => prev ? { ...prev, questions } : prev);
+                        }
+                      }}
                     />
                   )}
                   {showDetailsPanel && <KnowledgeChatView />}

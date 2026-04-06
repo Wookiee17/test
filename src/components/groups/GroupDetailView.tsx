@@ -48,7 +48,7 @@ export const GroupDetailView = ({
       const response = await fetch(`${API_BASE_URL}/0C32DF0C`, {
         method: "POST",
         headers: {
-          'authToken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d',
+          'authToken': localStorage.getItem('authToken') || '',
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -102,7 +102,7 @@ export const GroupDetailView = ({
         method: "PUT",
         headers: {
           'accept': '*/*',
-          'authtoken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d',
+          'authToken': localStorage.getItem('authToken') || '',
           'content-type': 'application/json'
         },
         body: JSON.stringify({
@@ -135,6 +135,7 @@ export const GroupDetailView = ({
   };
 
   const handleDeleteQuestion = async (questionId: string) => {
+    setEditingQuestion(null);
     if (!window.confirm("Are you sure you want to delete this question?")) return;
 
     try {
@@ -142,7 +143,7 @@ export const GroupDetailView = ({
         method: "DELETE",
         headers: {
           'accept': '*/*',
-          'authtoken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d',
+          'authToken': localStorage.getItem('authToken') || '',
           'content-type': 'application/json'
         }
       });
@@ -152,6 +153,7 @@ export const GroupDetailView = ({
       }
 
       const updatedQuestions = questions.filter(q => q.id !== questionId);
+      setEditingQuestion(null);
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
     } catch (error) {

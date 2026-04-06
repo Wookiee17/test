@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import mammoth from "mammoth";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload, Sparkles, Copy, PenLine } from "lucide-react";
+import { Upload, Sparkles, Copy, PenLine, Plus, ChevronUp, ChevronDown } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ interface KnowledgeDetailViewProps {
   group: KnowledgeGroupQuestionModel | null;
   groups: KnowledgeGroupQuestionModel[];
   onToggleDetails: () => void;
+  onGroupsUpdated?: (groupId: string, questions: KnowledgeGroupQuestionModel["questions"]) => void;
+  onQuestionsUpdated?: () => void;
 }
 
 interface Answer {
@@ -37,6 +39,8 @@ export const KnowledgeDetailView = ({
   group,
   groups,
   onToggleDetails,
+  onGroupsUpdated,
+  onQuestionsUpdated,
 }: KnowledgeDetailViewProps) => {
   const [answers, setAnswers] = useState<Record<string, AnswerWithSource>>({});
   const [loadingAnswers, setLoadingAnswers] = useState<Record<string, boolean>>({});
@@ -45,6 +49,10 @@ export const KnowledgeDetailView = ({
   const [previewContent, setPreviewContent] = useState<Record<string, string>>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmittingUrl, setIsSubmittingUrl] = useState(false);
+  // Add question state (#194)
+  const [isAddingQuestion, setIsAddingQuestion] = useState<string | null>(null);
+  const [newQuestionText, setNewQuestionText] = useState("");
+  const [addQuestionError, setAddQuestionError] = useState("");
 
   const fetchFilePreview = async (id: string, url: string) => {
     if (previewContent[id] !== undefined) return;
@@ -174,6 +182,13 @@ export const KnowledgeDetailView = ({
   const saveInProgressRef = useRef(false);
   const pendingSaveRef = useRef<{ id: string; value: string } | null>(null);
 
+  // Stable debounce ref — created once, resets timer on each call (fixes #347)
+  const debouncedSaveRef = useRef(
+    debounce((id: string, val: string, fn: (id: string, val: string) => Promise<void>) => {
+      void fn(id, val);
+    }, 1000)
+  );
+
   // Auto-save function with proper delay handling
   const saveAnswer = useCallback(async (questionId: string, value: string) => {
     // Update local state first
@@ -239,30 +254,11 @@ export const KnowledgeDetailView = ({
     }
   }, [groups]);
 
-  // Debounced answer change handler
-  const debouncedSaveAnswer = useCallback(
-    (questionId: string, value: string) => {
-      const save = debounce((id: string, val: string) => {
-        void saveAnswer(id, val);
-      }, 1000) as {
-        (id: string, val: string): void;
-        cancel: () => void;
-      };
-      save(questionId, value);
-      return () => save.cancel();
-    },
-    [saveAnswer]
-  );
-
-  // Cleanup debounced function on unmount
+  // Cleanup stable debounce ref on unmount (fixes #347)
   useEffect(() => {
-    return () => {
-      if (debouncedSaveAnswer) {
-        // @ts-expect-error - cancel property is added by lodash
-        debouncedSaveAnswer.cancel?.();
-      }
-    };
-  }, [debouncedSaveAnswer]);
+    const debounced = debouncedSaveRef.current;
+    return () => { debounced.cancel(); };
+  }, []);
 
   const handleAnswerChange = (questionId: string, value: string) => {
     setAnswers(prev => ({
@@ -273,12 +269,110 @@ export const KnowledgeDetailView = ({
         answer: value,
       }
     }));
-    debouncedSaveAnswer(questionId, value);
+    debouncedSaveRef.current(questionId, value, saveAnswer);
   };
 
   const handleAnswerBlur = (questionId: string, value: string) => {
     if (value.trim() === "") return;
     saveAnswer(questionId, value);
+  };
+
+  // Add question handler (#194)
+  const handleAddQuestion = async (groupId: string) => {
+    if (!newQuestionText.trim()) {
+      setAddQuestionError("Question cannot be empty");
+      return;
+    }
+    setAddQuestionError("");
+    const targetGroup = groups.find(g => g.groupId === groupId);
+    const nextSequence = (targetGroup?.questions.length || 0) + 1;
+    try {
+      const response = await fetch(`${API_BASE_URL}/0C32DF0C`, {
+        method: "POST",
+        headers: {
+          'authToken': localStorage.getItem('authToken') || '',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          Id: "00000000-0000-0000-0000-000000000000",
+          GroupId: groupId,
+          Question: newQuestionText.trim(),
+          Hint: "",
+          CreatedDate: new Date().toISOString(),
+          ModifiedDate: new Date().toISOString(),
+          IsActive: true,
+          ShowSequence: nextSequence
+        })
+      });
+      if (!response.ok) throw new Error("Failed to add question");
+      setNewQuestionText("");
+      setIsAddingQuestion(null);
+      onQuestionsUpdated?.();
+    } catch (error) {
+      console.error("Error adding question:", error);
+      setAddQuestionError("Failed to add question. Please try again.");
+    }
+  };
+
+  // Save question sequence for reorder (#333)
+  const saveQuestionSequence = async (questionId: string, groupId: string, question: string, hint: string, showSequence: number) => {
+    await fetch(`${API_BASE_URL}/E18837CA/${questionId}`, {
+      method: "PUT",
+      headers: {
+        'authToken': localStorage.getItem('authToken') || '',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        Id: questionId,
+        GroupId: groupId,
+        Question: question,
+        Hint: hint || "",
+        ShowSequence: showSequence,
+        IsActive: true,
+        CreatedDate: new Date().toISOString(),
+        ModifiedDate: new Date().toISOString()
+      })
+    });
+  };
+
+  // Move question up/down (#333)
+  const handleMoveQuestion = async (groupId: string, questionIndex: number, direction: 'up' | 'down') => {
+    const targetGroup = groups.find(g => g.groupId === groupId);
+    if (!targetGroup) return;
+    const questions = [...targetGroup.questions];
+    const swapIndex = direction === 'up' ? questionIndex - 1 : questionIndex + 1;
+    if (swapIndex < 0 || swapIndex >= questions.length) return;
+
+    const tempSeq = questions[questionIndex].showSequence;
+    const updatedQuestions = questions.map((q, i) => {
+      if (i === questionIndex) return { ...q, showSequence: questions[swapIndex].showSequence };
+      if (i === swapIndex) return { ...q, showSequence: tempSeq };
+      return q;
+    });
+    const sorted = [...updatedQuestions].sort((a, b) => a.showSequence - b.showSequence);
+    onGroupsUpdated?.(groupId, sorted);
+
+    try {
+      await Promise.all([
+        saveQuestionSequence(
+          updatedQuestions[questionIndex].questionId,
+          groupId,
+          updatedQuestions[questionIndex].question,
+          updatedQuestions[questionIndex].hint,
+          updatedQuestions[questionIndex].showSequence
+        ),
+        saveQuestionSequence(
+          updatedQuestions[swapIndex].questionId,
+          groupId,
+          updatedQuestions[swapIndex].question,
+          updatedQuestions[swapIndex].hint,
+          updatedQuestions[swapIndex].showSequence
+        )
+      ]);
+    } catch (error) {
+      console.error("Error saving question sequence:", error);
+      toast({ title: "Failed to save order", description: "Please try again.", variant: "destructive", duration: 3000 });
+    }
   };
 
   const handleDragOver = (e: DragEvent) => {
@@ -548,11 +642,21 @@ export const KnowledgeDetailView = ({
                   "pb-12 border-b border-teams-divider last:border-0"
                 )}
               >
-                <div className="mb-4">
-                  <h3 className="text-xs font-medium">{g.name}</h3>
-                  {g.description && (
-                    <p className="text-muted-foreground mt-1">{g.description}</p>
-                  )}
+                <div className="mb-4 flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-medium">{g.name}</h3>
+                    {g.description && (
+                      <p className="text-muted-foreground mt-1">{g.description}</p>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => { setIsAddingQuestion(g.groupId); setNewQuestionText(""); setAddQuestionError(""); }}
+                    className="flex items-center gap-1 px-2 py-1 text-xs rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition whitespace-nowrap"
+                    title="Add a new question to this group"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Add Question
+                  </button>
                 </div>
                 {g.questions && (
                   <>
@@ -561,7 +665,25 @@ export const KnowledgeDetailView = ({
                           <div key={question.questionId} className="pt-6 first:pt-0">
                             <div className="mb-3">
                               <div className="flex items-start gap-3">
-                                <span className="text-xs font-medium text-muted-foreground">
+                                <div className="flex flex-col gap-0.5 pt-0.5">
+                                  <button
+                                    onClick={() => handleMoveQuestion(g.groupId, index, 'up')}
+                                    disabled={index === 0}
+                                    className={cn("p-0.5 rounded teams-transition", index === 0 ? "opacity-30 cursor-not-allowed" : "hover:bg-teams-hover text-muted-foreground hover:text-foreground")}
+                                    title="Move question up"
+                                  >
+                                    <ChevronUp className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleMoveQuestion(g.groupId, index, 'down')}
+                                    disabled={index === g.questions.length - 1}
+                                    className={cn("p-0.5 rounded teams-transition", index === g.questions.length - 1 ? "opacity-30 cursor-not-allowed" : "hover:bg-teams-hover text-muted-foreground hover:text-foreground")}
+                                    title="Move question down"
+                                  >
+                                    <ChevronDown className="w-3 h-3" />
+                                  </button>
+                                </div>
+                                <span className="text-xs font-medium text-muted-foreground pt-0.5">
                                   {index + 1}.
                                 </span>
                                 <div className="flex-1">
@@ -717,6 +839,37 @@ export const KnowledgeDetailView = ({
                         ))
                       }
                     </div>
+                    {isAddingQuestion === g.groupId && (
+                      <div className="mt-6 p-4 rounded-lg border border-teams-divider bg-teams-input/50">
+                        <input
+                          type="text"
+                          value={newQuestionText}
+                          onChange={(e) => { setNewQuestionText(e.target.value); setAddQuestionError(""); }}
+                          placeholder="Enter your question..."
+                          autoFocus
+                          className="w-full p-2 mb-1 bg-teams-input rounded-md text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+                          onKeyDown={(e) => { if (e.key === 'Enter') handleAddQuestion(g.groupId); if (e.key === 'Escape') { setIsAddingQuestion(null); setNewQuestionText(""); } }}
+                        />
+                        {addQuestionError && (
+                          <p className="text-xs text-destructive mb-2">{addQuestionError}</p>
+                        )}
+                        <div className="flex justify-end gap-2 mt-2">
+                          <button
+                            onClick={() => { setIsAddingQuestion(null); setNewQuestionText(""); setAddQuestionError(""); }}
+                            className="px-3 py-1 text-xs rounded-md hover:bg-teams-hover teams-transition"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() => handleAddQuestion(g.groupId)}
+                            disabled={!newQuestionText.trim()}
+                            className={cn("px-3 py-1 text-xs rounded-md bg-teams-icon-hover text-white teams-transition", !newQuestionText.trim() ? "opacity-50 cursor-not-allowed" : "hover:bg-teams-icon-hover/90")}
+                          >
+                            Add
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
