@@ -1,4 +1,6 @@
 ﻿import { useState, useRef, useCallback, useEffect } from "react";
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useLocation } from "react-router-dom";
 import {
     Search,
@@ -134,6 +136,29 @@ const formatDate = (dateString: string): { date: string; time: string } => {
     return { date, time };
 };
 
+function MarkdownPreview({ url }: { url: string }) {
+    const [content, setContent] = useState('');
+    const [loading, setLoading] = useState(true);
+    useEffect(() => {
+        // Pre-signed blob URLs must be fetched without custom headers (causes CORS preflight failure)
+        fetch(url, { credentials: 'omit' })
+            .then(r => {
+                if (!r.ok) throw new Error(`${r.status}`);
+                return r.text();
+            })
+            .then(text => { setContent(text); setLoading(false); })
+            .catch(() => { setContent('Failed to load file.'); setLoading(false); });
+    }, [url]);
+    if (loading) return <div className="flex items-center justify-center h-full"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
+    return (
+        <div className="w-full h-full overflow-y-auto p-6">
+            <div className="markdown-content prose prose-sm max-w-none">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+            </div>
+        </div>
+    );
+}
+
 export default function FilesPageView({ mode }: FilesPageViewProps) {
     const { toast } = useToast();
     const { download, state: downloadState } = useDownload();
@@ -176,7 +201,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
 
     const title = mode === "my-files" ? "My Files" : "Content Manager";
     const uploadText = mode === "my-files" ? "Upload Your Files" : "Upload Company Files";
-    const uploadSubtext = "Drag and drop files here or click to select";
+    const uploadSubtext = "Drag and drop files here or click to select (MD, TXT, PDF, DOC, DOCX)";
     const roleBadge = mode === "my-files" ? "User" : "Content Admin";
     const roleBadgeClass = mode === "my-files"
         ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
@@ -291,12 +316,23 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
         handleFileSelect(Array.from(droppedFiles));
     }, [mode]);
 
+    const ALLOWED_EXTENSIONS = ['.md', '.txt', '.pdf', '.doc', '.docx'];
+
     const handleFileSelect = async (selectedFiles: File[]) => {
         // Get user ID and company ID from localStorage
         const userId = localStorage.getItem("userId") || "";
         const companyId = localStorage.getItem("companyId") || null;
 
         for (const file of selectedFiles) {
+            const ext = '.' + file.name.split('.').pop()?.toLowerCase();
+            if (!ALLOWED_EXTENSIONS.includes(ext)) {
+                toast({
+                    title: "Unsupported file type",
+                    description: `"${file.name}" is not allowed. Please upload MD, TXT, PDF, DOC, or DOCX files only.`,
+                    variant: "destructive",
+                });
+                continue;
+            }
             // Optimistic UI update
             const tempId = `temp-${Date.now()}-${Math.random()}`;
             const tempFile: FileItem = {
@@ -558,6 +594,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                         type="file"
                         multiple
                         className="hidden"
+                        accept=".md,.txt,.pdf,.doc,.docx"
                         onChange={handleFileInputChange}
                     />
                     <Upload className="mx-auto h-8 sm:h-10 w-8 sm:w-10 text-muted-foreground mb-1 sm:mb-2" />
@@ -901,7 +938,7 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                             const { type, url } = previewFile;
                             const cleanType = type.toLowerCase();
 
-                            if (["pdf", "txt"].includes(cleanType)) {
+                            if (["pdf", "txt", "md"].includes(cleanType)) {
                                 return <iframe src={url} className="w-full h-full border-none" title="Preview" />;
                             }
                             if (["jpg", "jpeg", "png", "gif", "svg", "webp"].includes(cleanType)) {
@@ -910,6 +947,9 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                             if (["doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(cleanType)) {
                                 const viewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
                                 return <iframe src={viewerUrl} className="w-full h-full border-none" title="Preview" />;
+                            }
+                            if (cleanType === "md") {
+                                return <MarkdownPreview url={url} />;
                             }
 
                             return (
@@ -923,7 +963,8 @@ export default function FilesPageView({ mode }: FilesPageViewProps) {
                                                 setPreviewFile(null);
                                             }
                                         }}
-                                        className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                                        className="px-4 py-2 text-white rounded-md hover:opacity-90 transition-colors"
+                                        style={{ backgroundColor: '#444791' }}
                                     >
                                         Download File
                                     </button>

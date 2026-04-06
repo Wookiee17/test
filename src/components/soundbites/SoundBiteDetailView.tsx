@@ -187,14 +187,14 @@ export default function SoundBiteDetailView({ soundBite, onUpdate }: SoundBiteDe
           <div className="flex gap-2">
             <button
               onClick={() => setShowDeleteConfirm(true)}
-              className="px-3 py-2 rounded-md text-sm bg-red-100 text-red-700 hover:bg-red-200 teams-transition flex items-center gap-1"
+              className="px-3 py-2 rounded-md text-sm bg-teams-hover text-muted-foreground hover:text-foreground teams-transition flex items-center gap-1"
             >
               <Trash2 className="w-4 h-4" />
               Delete
             </button>
             <button
               onClick={() => setIsEditing(true)}
-              className="px-3 py-2 rounded-md text-sm bg-teams-hover text-foreground teams-transition flex items-center gap-1"
+              className="px-3 py-2 rounded-md text-sm bg-teams-hover text-muted-foreground hover:text-foreground teams-transition flex items-center gap-1"
             >
               <Edit className="w-4 h-4" />
               Edit

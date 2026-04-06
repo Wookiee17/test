@@ -1,6 +1,8 @@
 ﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
+import mammoth from "mammoth";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload, Sparkles, Copy } from "lucide-react";
+import { Upload, Sparkles, Copy, PenLine } from "lucide-react";
+import { toast } from "@/components/ui/use-toast";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
 import ChatHeader from "../ChatHeader";
@@ -38,86 +40,135 @@ export const KnowledgeDetailView = ({
 }: KnowledgeDetailViewProps) => {
   const [answers, setAnswers] = useState<Record<string, AnswerWithSource>>({});
   const [loadingAnswers, setLoadingAnswers] = useState<Record<string, boolean>>({});
+  const [expandedQuestions, setExpandedQuestions] = useState<Record<string, boolean>>({});
+  const [hoveredSource, setHoveredSource] = useState<{ id: string; url: string } | null>(null);
+  const [previewContent, setPreviewContent] = useState<Record<string, string>>({});
   const [isUploading, setIsUploading] = useState(false);
+  const [isSubmittingUrl, setIsSubmittingUrl] = useState(false);
+
+  const fetchFilePreview = async (id: string, url: string) => {
+    if (previewContent[id] !== undefined) return;
+    setPreviewContent(prev => ({ ...prev, [id]: '' }));
+    try {
+      const isDocx = /\.(doc|docx)(\?|$)/i.test(url);
+      const res = await fetch(url);
+      if (isDocx) {
+        const arrayBuffer = await res.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        setPreviewContent(prev => ({ ...prev, [id]: '__html__' + result.value }));
+      } else if (/\.(xls|xlsx|ppt|pptx|pdf)(\?|$)/i.test(url)) {
+        setPreviewContent(prev => ({ ...prev, [id]: '__unsupported__' }));
+      } else {
+        const text = await res.text();
+        setPreviewContent(prev => ({ ...prev, [id]: text.slice(0, 800) }));
+      }
+    } catch {
+      setPreviewContent(prev => ({ ...prev, [id]: 'Unable to load preview.' }));
+    }
+  };
+
+  const formatSource = (source: string): string => {
+    try {
+      const url = new URL(source);
+      const raw = url.pathname.split('/').filter(Boolean).pop() || url.hostname;
+      // Decode URL encoding, then strip leading UUID prefix (e.g. "cd3f4282-...-Saleslife.ai%20-%20...")
+      const decoded = decodeURIComponent(raw);
+      // Remove UUID prefix pattern at start: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx-
+      const withoutUuid = decoded.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[-_]?/i, '');
+      return withoutUuid || decoded;
+    } catch {
+      return source.split(/[/\\]/).pop() || source;
+    }
+  };
+
+  const toggleQuestion = (questionId: string) => {
+    setExpandedQuestions(prev => ({ ...prev, [questionId]: !prev[questionId] }));
+  };
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectedGroupRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const loadAnswers = async () => {
-      if (!groups.length) return;
+  const refreshAnswers = useCallback(async () => {
+    if (!groups.length) return;
 
-      // Initialize loading states for all questions
-      const initialLoadingStates: Record<string, boolean> = {};
-      groups.forEach(group => {
-        group.questions.forEach(question => {
-          initialLoadingStates[question.questionId] = true;
-        });
+    const savedScrollTop = scrollContainerRef.current?.scrollTop ?? 0;
+
+    // Initialize loading states for all questions
+    const initialLoadingStates: Record<string, boolean> = {};
+    groups.forEach(group => {
+      group.questions.forEach(question => {
+        initialLoadingStates[question.questionId] = true;
       });
-      setLoadingAnswers(initialLoadingStates);
+    });
+    setLoadingAnswers(initialLoadingStates);
 
-      // Load answers for each question independently
-      groups.forEach(group => {
-        group.questions.forEach(async (question) => {
-          try {
-            const response = await fetch(`${GoLang_API_BASE_URL2}/answer/${localStorage.getItem('orgId')}/${question.questionId}`, {
-              headers: {
-                authtoken: localStorage.getItem('authToken') || '',
-              },
-            });
+    try {
+      // Single bulk fetch for all answers at once
+      const response = await fetch(`${GoLang_API_BASE_URL2}/F1E2D3C4`, {
+        headers: {
+          authtoken: localStorage.getItem('authToken') || '',
+        },
+      });
 
-            if (!response.ok) {
-              console.error(`Failed to load answer for question ${question.questionId}`);
-              return;
-            }
+      if (!response.ok) {
+        console.error('Failed to load knowledge base answers');
+        return;
+      }
 
-            const data = await response.json();
-            if (data?.answers) {
-              const manualAnswer = data.answers.find(a => a.source === "Manual");
-              const aiAnswers = data.answers.filter(a => a.source !== "Manual");
-              
-              setAnswers(prev => ({
-                ...prev,
-                [question.questionId]: {
-                  manualAnswer: manualAnswer ? {
-                    id: manualAnswer.id,
-                    answer: manualAnswer.answer,
-                    source: manualAnswer.source,
-                    documentUrl: ""
-                  } : undefined,
-                  aiAnswers: aiAnswers.map(a => ({
-                    id: a.id,
-                    answer: a.answer,
-                    source: a.source,
-                    documentUrl: ""
-                  }))
-                }
-              }));
-            }
-          } catch (error) {
-            console.error(`Error loading answer for question ${question.questionId}:`, error);
-          } finally {
-            setLoadingAnswers(prev => ({
-              ...prev,
-              [question.questionId]: false
-            }));
+      const data = await response.json();
+      // Response shape: { org_id, questions: [{ id, text, group_id, answers: [{id, answer, source}] }] }
+      const allAnswers: any[] = data?.questions ?? [];
+
+      const newAnswers: Record<string, { manualAnswer: any; aiAnswers: any[] }> = {};
+      const newExpanded: Record<string, boolean> = {};
+
+      allAnswers.forEach(item => {
+        const questionId = item.id;
+        if (!questionId) return;
+        const answers: any[] = Array.isArray(item.answers) ? item.answers : [];
+        const manualAnswer = answers.find(a => a.source === "Manual");
+        const aiAnswers = answers.filter(a => a.source !== "Manual");
+
+        newAnswers[questionId] = {
+          manualAnswer: manualAnswer ? {
+            id: manualAnswer.id,
+            answer: manualAnswer.answer,
+            source: manualAnswer.source,
+            documentUrl: ""
+          } : undefined,
+          aiAnswers: aiAnswers.map(a => ({
+            id: a.id,
+            answer: a.answer,
+            source: a.source,
+            documentUrl: ""
+          }))
+        };
+
+        if (manualAnswer?.answer) {
+          newExpanded[questionId] = true;
+        }
+      });
+
+      setAnswers(newAnswers);
+      setExpandedQuestions(prev => ({ ...prev, ...newExpanded }));
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = savedScrollTop;
           }
         });
       });
-    };
-
-    loadAnswers();
+    } catch (error) {
+      console.error('Error loading knowledge base answers:', error);
+    } finally {
+      setLoadingAnswers({});
+    }
   }, [groups]);
 
-  // Auto-scroll to selected group
   useEffect(() => {
-    if (group && selectedGroupRef.current) {
-      selectedGroupRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-    }
-  }, [group]);
+    refreshAnswers();
+  }, [groups]);
 
   // Track if an API call is in progress and pending saves
   const saveInProgressRef = useRef(false);
@@ -161,7 +212,7 @@ export const KnowledgeDetailView = ({
       formData.append('question_text', question.question);
       formData.append('answer_text', value);
 
-      const response = await fetch(`${GoLang_API_BASE_URL2}/save-answer/${localStorage.getItem('orgId')}/${question.questionId}`, {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/C9D0E1F2/${question.questionId}`, {
         method: "POST",
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -259,12 +310,17 @@ export const KnowledgeDetailView = ({
   const handleFileUpload = async (files: FileList) => {
     if (!files.length) return;
     setIsUploading(true);
+    const { dismiss } = toast({
+      title: "Processing your data...",
+      description: "Your file is being uploaded.",
+      duration: Infinity,
+    });
     try {
       const formData = new FormData();
       formData.append("company_id", localStorage.getItem("orgId") || "");
       formData.append("file", files[0]);
 
-      const response = await fetch(`${GoLang_API_BASE_URL2}/upload-file`, {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/A1B2C3D4`, {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -277,24 +333,21 @@ export const KnowledgeDetailView = ({
         throw new Error("Failed to upload file");
       }
 
-      const data = await response.json();
-      setAnswers(prev => {
-        const updatedAnswer: AnswerWithSource = {
-          manualAnswer: {
-            id: group.groupId,
-            answer: (prev[group.groupId]?.manualAnswer as Answer)?.answer || "",
-            source: "Manual",
-            documentUrl: data.url
-          },
-          aiAnswers: prev[group.groupId]?.aiAnswers || []
-        };
-        return {
-          ...prev,
-          [group.groupId]: updatedAnswer
-        };
+      dismiss();
+      toast({
+        title: "Processing completed",
+        description: "Your file has been uploaded successfully.",
+        duration: 3000,
       });
+      refreshAnswers();
     } catch (error) {
       console.error("Error uploading file:", error);
+      dismiss();
+      toast({
+        title: "Upload failed",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsUploading(false);
     }
@@ -305,12 +358,19 @@ export const KnowledgeDetailView = ({
       return;
     }
 
+    setIsSubmittingUrl(true);
+    const { dismiss } = toast({
+      title: "Processing your data...",
+      description: "Your URL is being saved.",
+      duration: Infinity,
+    });
+
     try {
       const formData = new URLSearchParams();
       formData.append("company_id", "stringa");
       formData.append("url", url.trim());
 
-      const response = await fetch(`${GoLang_API_BASE_URL2}/provide-url`, {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/E5F6A7B8`, {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -324,20 +384,23 @@ export const KnowledgeDetailView = ({
         throw new Error("Failed to save URL");
       }
 
-      setAnswers(prev => ({
-        ...prev,
-        [questionId]: {
-          manualAnswer: {
-            id: questionId,
-            answer: (prev[questionId]?.manualAnswer as Answer)?.answer || "",
-            source: "Manual",
-            documentUrl: url.trim()
-          },
-          aiAnswers: prev[questionId]?.aiAnswers || []
-        }
-      }));
+      dismiss();
+      toast({
+        title: "Processing completed",
+        description: "Your URL has been saved successfully.",
+        duration: 3000,
+      });
+      refreshAnswers();
     } catch (error) {
       console.error("Error saving URL:", error);
+      dismiss();
+      toast({
+        title: "Failed to save URL",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmittingUrl(false);
     }
   };
 
@@ -355,7 +418,7 @@ export const KnowledgeDetailView = ({
         chatName={group?.name || "Knowledge Base"}
         onToggleDetails={onToggleDetails}
       />
-      <div className="flex-1 overflow-y-auto">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
         <div className="p-8">
           <div className="pb-8 border-b border-teams-divider mb-8">
             <h3 className="text-xs font-medium mb-6">Documentation</h3>
@@ -455,13 +518,20 @@ export const KnowledgeDetailView = ({
                       const url = (answers[group?.groupId]?.manualAnswer as Answer)?.documentUrl || "";
                       handleUrlSubmit(group?.groupId, url);
                     }}
-                    disabled={!group?.groupId}
+                    disabled={!group?.groupId || isSubmittingUrl}
                     className={cn(
                       "w-[200px] h-10 bg-teams-icon-hover text-white rounded-md teams-transition text-sm font-medium flex items-center justify-center gap-2",
-                      !group?.groupId ? "opacity-50 cursor-not-allowed" : ""
+                      !group?.groupId || isSubmittingUrl ? "opacity-50 cursor-not-allowed" : ""
                     )}
                   >
-                    Submit URL
+                    {isSubmittingUrl ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
+                        <span>Submitting...</span>
+                      </>
+                    ) : (
+                      <span>Submit URL</span>
+                    )}
                   </button>
                 </div>
               </div>
@@ -495,9 +565,23 @@ export const KnowledgeDetailView = ({
                                   {index + 1}.
                                 </span>
                                 <div className="flex-1">
-                                  <h4 className="text-xs font-medium mb-2">
-                                    {question.question}
-                                  </h4>
+                                  <div className="flex items-start justify-between gap-2 mb-2">
+                                    <h4 className="text-xs font-medium">
+                                      {question.question}
+                                    </h4>
+                                    <button
+                                      onClick={() => toggleQuestion(question.questionId)}
+                                      className={cn(
+                                        "flex-shrink-0 p-1 rounded teams-transition",
+                                        expandedQuestions[question.questionId]
+                                          ? "text-teams-accent"
+                                          : "text-muted-foreground hover:text-foreground"
+                                      )}
+                                      title={expandedQuestions[question.questionId] ? "Collapse answer" : "Add your answer"}
+                                    >
+                                      <PenLine className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
                                   {question.hint && (
                                     <p className="text-xs text-muted-foreground mb-3">
                                       {question.hint}
@@ -517,30 +601,84 @@ export const KnowledgeDetailView = ({
                                 </div>
                               ) : (
                                 <div className="space-y-4">
-                                  <textarea
-                                    value={(answers[question.questionId]?.manualAnswer as Answer)?.answer || ""}
-                                    onChange={(e) =>
-                                      handleAnswerChange(
-                                        question.questionId,
-                                        e.target.value as string
-                                      )
-                                    }
-                                    onBlur={(e) =>
-                                      handleAnswerBlur(
-                                        question.questionId,
-                                        e.target.value as string
-                                      )
-                                    }
-                                    placeholder="Enter your answer..."
-                                    className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-                                  />
-                                  {answers[question.questionId]?.aiAnswers.map((aiAnswer, idx) => (
+                                  {answers[question.questionId]?.aiAnswers.map((aiAnswer) => (
                                     <div key={aiAnswer.id} className="p-3 rounded-md bg-teams-input border border-teams-border">
-                                      <div className="flex items-center justify-between mb-2">
-                                        <div className="text-xs text-muted-foreground">
-                                          Source: {(aiAnswer as Answer).source}
+                                      <div className="text-xs text-foreground mb-2">{(aiAnswer as Answer).answer}</div>
+                                      <div className="flex items-center justify-between">
+                                        <div
+                                          className="relative flex items-center gap-1.5 min-w-0 cursor-pointer"
+                                          onMouseEnter={() => {
+                                            setHoveredSource({ id: aiAnswer.id, url: (aiAnswer as Answer).source });
+                                            fetchFilePreview(aiAnswer.id, (aiAnswer as Answer).source);
+                                          }}
+                                          onMouseLeave={() => setHoveredSource(null)}
+                                        >
+                                          <div className="w-3 h-3 rounded-sm bg-teams-accent opacity-70 flex-shrink-0" />
+                                          <span className="text-xs text-muted-foreground truncate max-w-[200px] hover:text-foreground teams-transition">
+                                            {formatSource((aiAnswer as Answer).source)}
+                                          </span>
+                                          {hoveredSource?.id === aiAnswer.id && (() => {
+                                            const src = (aiAnswer as Answer).source;
+                                            const isWebUrl = /^https?:\/\//i.test(src) && !/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|md|txt)(\?|$)/i.test(src);
+                                            const content = previewContent[aiAnswer.id];
+                                            const isHtml = typeof content === 'string' && content.startsWith('__html__');
+                                            return (
+                                              <div className="absolute left-0 top-0 z-50 pt-5 w-80">
+                                                <div className="rounded-lg border border-teams-border bg-teams shadow-xl overflow-hidden">
+                                                  <div className="flex items-center gap-2 px-3 py-2 border-b border-teams-border bg-teams-input">
+                                                    <div className="w-2.5 h-2.5 rounded-sm bg-teams-accent opacity-70 flex-shrink-0" />
+                                                    <span className="text-xs text-muted-foreground truncate flex-1">
+                                                      {formatSource(src)}
+                                                    </span>
+                                                    <a
+                                                      href={src}
+                                                      target="_blank"
+                                                      rel="noopener noreferrer"
+                                                      className="text-xs text-teams-accent hover:underline flex-shrink-0"
+                                                    >
+                                                      Open ↗
+                                                    </a>
+                                                  </div>
+                                                  {isWebUrl ? (
+                                                    <iframe
+                                                      src={src}
+                                                      className="w-full h-48 border-0 bg-white"
+                                                      sandbox="allow-scripts allow-same-origin"
+                                                      title={formatSource(src)}
+                                                    />
+                                                  ) : (
+                                                    <div className="h-48 overflow-y-auto p-3 bg-teams-input">
+                                                      {content === undefined ? (
+                                                        <div className="flex items-center justify-center h-full gap-2">
+                                                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-current border-t-transparent text-muted-foreground" />
+                                                          <span className="text-xs text-muted-foreground">Loading...</span>
+                                                        </div>
+                                                      ) : content === '' ? (
+                                                        <div className="flex items-center justify-center h-full">
+                                                          <span className="text-xs text-muted-foreground">Loading...</span>
+                                                        </div>
+                                                      ) : content === '__unsupported__' ? (
+                                                        <div className="flex items-center justify-center h-full">
+                                                          <span className="text-xs text-muted-foreground">Preview not available for this file type.</span>
+                                                        </div>
+                                                      ) : isHtml ? (
+                                                        <div
+                                                          className="text-[11px] text-foreground leading-relaxed prose prose-sm max-w-none"
+                                                          dangerouslySetInnerHTML={{ __html: content.slice('__html__'.length) }}
+                                                        />
+                                                      ) : (
+                                                        <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap break-words leading-relaxed font-mono">
+                                                          {content}
+                                                        </pre>
+                                                      )}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            );
+                                          })()}
                                         </div>
-                                        <div className="flex items-center gap-2 pr-3 mr-3">
+                                        <div className="flex items-center gap-2">
                                           <button
                                             onClick={() => navigator.clipboard.writeText((aiAnswer as Answer).answer)}
                                             className="flex items-center gap-1 text-xs text-teams-accent hover:text-teams-accent-hover teams-transition"
@@ -550,9 +688,28 @@ export const KnowledgeDetailView = ({
                                           <Sparkles className="w-4 h-4 text-teams-accent" />
                                         </div>
                                       </div>
-                                      <div className="text-xs text-foreground">{(aiAnswer as Answer).answer}</div>
                                     </div>
                                   ))}
+                                  {expandedQuestions[question.questionId] && (
+                                    <textarea
+                                      value={(answers[question.questionId]?.manualAnswer as Answer)?.answer || ""}
+                                      onChange={(e) =>
+                                        handleAnswerChange(
+                                          question.questionId,
+                                          e.target.value as string
+                                        )
+                                      }
+                                      onBlur={(e) =>
+                                        handleAnswerBlur(
+                                          question.questionId,
+                                          e.target.value as string
+                                        )
+                                      }
+                                      placeholder="Enter your answer..."
+                                      autoFocus
+                                      className="w-full min-h-[100px] p-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+                                    />
+                                  )}
                                 </div>
                               )}
                             </div>
