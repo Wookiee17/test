@@ -8452,7 +8452,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const [isLoadingGroups, setIsLoadingGroups] = useState(false);
+
   const fetchGroups = async () => {
+    setIsLoadingGroups(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/1286A54F`, {
@@ -8469,6 +8472,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching groups:", error);
       setGroups([]); // Fallback to empty array
+    } finally {
+      setIsLoadingGroups(false);
     }
   };
 
@@ -10299,12 +10304,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <>
                 <GroupList
                   groups={groups}
+                  isLoading={isLoadingGroups}
                   selectedMenu={selectedMenu}
                   selectedGroup={selectedGroup?.name || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleGroupClick}
                   handleEditClick={handleEditGroup}
                   onAddGroup={handleAddGroup}
+                  onDeleteGroup={(groupId) => {
+                    setGroups(prev => prev.filter(g => g.id !== groupId));
+                    if (selectedGroup?.id === groupId) setSelectedGroup(null);
+                  }}
                 />
                 {selectedSecondaryItem === "edit" ? (
                   <GroupView
@@ -10330,6 +10340,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdateQuestions={handleUpdateQuestions}
+                    onRefetch={fetchGroups}
                   />
                 ) : null}
               </>
@@ -10339,7 +10350,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   groups={knowledgeGroups}
                   isLoading={isLoadingKnowledgeGroups}
                   selectedMenu={selectedMenu}
-                  selectedGroup={selectedGroup?.name || ""}
+                  selectedGroup={selectedKnowledgeGroup?.groupId || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleKnowledgeGroupClick}
                   handleEditClick={handleEditKnowledgeGroup}
@@ -10350,6 +10361,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       group={selectedKnowledgeGroup}
                       groups={knowledgeGroups}
                       onToggleDetails={toggleDetailsPanel}
+                      onQuestionsUpdated={fetchKnowledgeGroups}
+                      onGroupsUpdated={(groupId, questions) => {
+                        setKnowledgeGroups(prev => prev.map(g =>
+                          g.groupId === groupId ? { ...g, questions } : g
+                        ));
+                        if (selectedKnowledgeGroup?.groupId === groupId) {
+                          setSelectedKnowledgeGroup(prev => prev ? { ...prev, questions } : prev);
+                        }
+                      }}
                     />
                   )}
                   {showDetailsPanel && <KnowledgeChatView />}

@@ -939,7 +939,7 @@ export default function ContactTabularView({
       // Call Content Analysis API (391ECA2F) - requires person ID
       console.log('Calling Content Analysis API...');
       const contentAnalysisPromise = personId ?
-        fetch(`${API_BASE_URL}/391ECA2F?personId=${personId}`, {
+        fetch(`${API_BASE_URL}/391ECA2F?personId=${personId}&contact_id=${selectedContactId}`, {
           method: 'GET',
           headers: {
             accept: 'application/json',

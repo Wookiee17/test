@@ -102,7 +102,7 @@ export default function KnowledgeList({
               key={group.groupId}
               className={cn(
                 "px-4 py-3 cursor-pointer teams-transition",
-                selectedGroup === group.name
+                selectedGroup === group.groupId
                   ? "bg-teams-hover"
                   : "hover:bg-teams-hover"
               )}
