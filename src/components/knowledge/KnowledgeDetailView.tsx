@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import mammoth from "mammoth";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload, Sparkles, Copy, PenLine, Plus, ChevronUp, ChevronDown } from "lucide-react";
+import { Upload, Sparkles, Copy, PenLine, Plus, ChevronUp, ChevronDown, Check } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
@@ -53,6 +53,7 @@ export const KnowledgeDetailView = ({
   const [isAddingQuestion, setIsAddingQuestion] = useState<string | null>(null);
   const [newQuestionText, setNewQuestionText] = useState("");
   const [addQuestionError, setAddQuestionError] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const fetchFilePreview = async (id: string, url: string) => {
     if (previewContent[id] !== undefined) return;
@@ -177,6 +178,14 @@ export const KnowledgeDetailView = ({
   useEffect(() => {
     refreshAnswers();
   }, [groups]);
+
+  // Scroll to selected group when sidebar selection changes (#2508)
+  useEffect(() => {
+    if (!group) return;
+    requestAnimationFrame(() => {
+      selectedGroupRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, [group?.groupId]);
 
   // Track if an API call is in progress and pending saves
   const saveInProgressRef = useRef(false);
@@ -307,6 +316,7 @@ export const KnowledgeDetailView = ({
       if (!response.ok) throw new Error("Failed to add question");
       setNewQuestionText("");
       setIsAddingQuestion(null);
+      toast({ title: "Question added" });
       onQuestionsUpdated?.();
     } catch (error) {
       console.error("Error adding question:", error);
@@ -802,10 +812,18 @@ export const KnowledgeDetailView = ({
                                         </div>
                                         <div className="flex items-center gap-2">
                                           <button
-                                            onClick={() => navigator.clipboard.writeText((aiAnswer as Answer).answer)}
+                                            onClick={() => {
+                                              const id = (aiAnswer as Answer).id;
+                                              navigator.clipboard.writeText((aiAnswer as Answer).answer);
+                                              setCopiedId(id);
+                                              setTimeout(() => setCopiedId(null), 2000);
+                                            }}
                                             className="flex items-center gap-1 text-xs text-teams-accent hover:text-teams-accent-hover teams-transition"
                                           >
-                                            <Copy className="w-3.5 h-3.5" />
+                                            {copiedId === (aiAnswer as Answer).id
+                                              ? <Check className="w-3.5 h-3.5 text-green-500" />
+                                              : <Copy className="w-3.5 h-3.5" />
+                                            }
                                           </button>
                                           <Sparkles className="w-4 h-4 text-teams-accent" />
                                         </div>
