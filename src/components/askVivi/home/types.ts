@@ -20,11 +20,13 @@ export interface AgendaContact {
   email?: string | null;
   designation?: string | null;
   profile_pic?: string | null;
+  meeting_times?: { start: string; end: string }[];
 }
 
 export interface AgendaAccount {
   id: string;
   name: string;
+  meeting_times?: { start: string; end: string }[];
   [key: string]: unknown;
 }
 
@@ -32,6 +34,7 @@ export interface AgendaDeal {
   id: string;
   name?: string;
   logo?: string | null;
+  meeting_times?: { start: string; end: string }[];
   [key: string]: unknown;
 }
 

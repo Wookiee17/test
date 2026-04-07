@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building, Users, Handshake } from 'lucide-react';
 import { useAgendaQuery } from './useAgendaQuery';
 import { useLinkedInPic } from './useLinkedInPic';
+import { hasActiveMeetingTime } from './agendaUtils';
 import type { AgendaResponse } from './types';
 
 type PanelType = 'accounts' | 'people' | 'deals';
@@ -41,7 +42,12 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
       className={`flex items-center gap-2 py-1 rounded${onClick ? ' cursor-pointer hover:bg-muted/60 teams-transition' : ''}`}
     >
       {pic ? (
-        <img src={pic} alt={record.name} className="w-7 h-7 rounded-full object-cover flex-shrink-0" />
+        <img
+          src={pic}
+          alt={record.name}
+          className="w-7 h-7 rounded-full object-cover flex-shrink-0"
+          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+        />
       ) : (
         fallbackIcon
       )}
@@ -94,9 +100,25 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
     return [];
   })();
 
+  const filteredRecords = records.filter((record) => {
+    if (type === 'people') {
+      const contact = data?.contacts.find((c) => c.id === record.id);
+      return hasActiveMeetingTime(contact?.meeting_times);
+    }
+    if (type === 'accounts') {
+      const account = data?.accounts.find((a) => a.id === record.id);
+      return hasActiveMeetingTime(account?.meeting_times as { start: string; end: string }[] | undefined);
+    }
+    if (type === 'deals') {
+      const deal = data?.deals.find((d) => d.id === record.id);
+      return hasActiveMeetingTime(deal?.meeting_times as { start: string; end: string }[] | undefined);
+    }
+    return true;
+  });
+
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-2 py-1 flex-1 min-h-0">
+      <div className="flex flex-col gap-2 py-1">
         {[1, 2, 3].map((i) => (
           <div key={i} className="h-5 rounded bg-muted animate-pulse" />
         ))}
@@ -104,9 +126,9 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
     );
   }
 
-  if (records.length === 0) {
+  if (filteredRecords.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center flex-1 min-h-0 gap-2 text-muted-foreground">
+      <div className="flex flex-col items-center justify-center gap-2 py-3 text-muted-foreground">
         <span className="opacity-40">{icon}</span>
         <p className="text-xs">No recent {label.toLowerCase()}</p>
       </div>
@@ -114,8 +136,8 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
   }
 
   return (
-    <div className="flex flex-col gap-1 overflow-y-auto flex-1 min-h-0 scrollbar-none">
-      {records.map((record) => (
+    <div className="flex flex-col gap-1 overflow-y-auto max-h-[176px] scrollbar-none">
+      {filteredRecords.map((record) => (
         <CrmRow
             key={record.id}
             record={record}
