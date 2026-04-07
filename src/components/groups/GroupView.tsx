@@ -20,9 +20,10 @@ interface GroupViewProps {
   onToggleDetails: () => void;
   onUpdate: (group: GroupQuestionModel) => void;
   onDelete: (groupId: string) => void;
+  onRefetch?: () => void;
 }
 
-export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }: GroupViewProps) {
+export default function GroupView({ group, onToggleDetails, onUpdate, onDelete, onRefetch }: GroupViewProps) {
   const [editedGroup, setEditedGroup] = useState<GroupQuestionModel | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -70,9 +71,12 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
 
       const updatedGroup = { ...editedGroup, modifiedDate: utcNow };
       onUpdate(updatedGroup);
+      toast({ title: "Group updated" });
+      onRefetch?.();
       setIsEditing(false);
     } catch (error) {
       console.error('Error updating group:', error);
+      toast({ title: "Failed to update group", variant: "destructive" });
     }
   };
 
@@ -139,6 +143,19 @@ export default function GroupView({ group, onToggleDetails, onUpdate, onDelete }
                 onChange={(e) => {
                   setIsEditing(true);
                   setEditedGroup({ ...editedGroup, name: e.target.value });
+                }}
+                className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1">Sequence</label>
+              <input
+                type="number"
+                value={editedGroup.showSequence ?? 0}
+                onChange={(e) => {
+                  setIsEditing(true);
+                  setEditedGroup({ ...editedGroup, showSequence: parseInt(e.target.value) || 0 });
                 }}
                 className="w-full h-9 px-3 rounded-md bg-teams-input text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
               />

@@ -8587,7 +8587,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     showSequence: number;
   }) => {
     try {
-      const utcNow = new Date("2025-03-08T07:22:32Z").toISOString(); // Converting local time to UTC
+      const utcNow = new Date().toISOString();
       const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
         method: "POST",
         headers: {
@@ -8609,16 +8609,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error("Failed to create group");
       }
 
-      const newGroup: GroupQuestionModel = {
-        id: crypto.randomUUID(),
-        name: groupData.name,
-        description: groupData.description,
-        showSequence: groupData.showSequence,
-        questions: [],
-      };
-      setGroups((prevGroups) => [...prevGroups, newGroup]);
+      toast({ title: "Group added" });
+      await fetchKnowledgeGroups();
     } catch (error) {
       console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
     }
   };
 
@@ -10354,10 +10349,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleKnowledgeGroupClick}
                   handleEditClick={handleEditKnowledgeGroup}
+                  onAddGroup={handleAddGroup}
                 />
                 <div className="flex flex-1">
                   {selectedKnowledgeGroup && (
                     <KnowledgeDetailView
+                      key={selectedKnowledgeGroup.groupId}
                       group={selectedKnowledgeGroup}
                       groups={knowledgeGroups}
                       onToggleDetails={toggleDetailsPanel}
