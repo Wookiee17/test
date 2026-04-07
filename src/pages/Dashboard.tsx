@@ -8627,6 +8627,42 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const handleAddGroupSection = async (groupData: {
+    name: string;
+    description: string;
+    showSequence: number;
+  }) => {
+    try {
+      const utcNow = new Date().toISOString();
+      const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          Id: "00000000-0000-0000-0000-000000000000",
+          Name: groupData.name,
+          Description: groupData.description,
+          CreatedDate: utcNow,
+          ModifiedDate: utcNow,
+          IsActive: true,
+          ShowSequence: groupData.showSequence,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create group");
+      }
+
+      await fetchGroups();
+      toast({ title: "Group added" });
+    } catch (error) {
+      console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
+    }
+  };
+
   const handleAddCustomer = async (customerData: {
     name: string;
     email: string;
@@ -10315,10 +10351,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleGroupClick}
                   handleEditClick={handleEditGroup}
-                  onAddGroup={handleAddGroup}
+                  onAddGroup={handleAddGroupSection}
                   onDeleteGroup={(groupId) => {
-                    setGroups(prev => prev.filter(g => g.id !== groupId));
                     if (selectedGroup?.id === groupId) setSelectedGroup(null);
+                    fetchGroups();
                   }}
                 />
                 {selectedSecondaryItem === "edit" ? (
@@ -10326,18 +10362,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdate={(updatedGroup) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.map((g) =>
-                          g.id === updatedGroup.id ? updatedGroup : g
-                        )
-                      );
                       setSelectedGroup(updatedGroup);
+                      fetchGroups();
                     }}
                     onDelete={(groupId) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.filter((g) => g.id !== groupId)
-                      );
                       setSelectedGroup(null);
+                      fetchGroups();
                     }}
                   />
                 ) : selectedSecondaryItem === "details" ? (
