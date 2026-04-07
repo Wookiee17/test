@@ -8609,8 +8609,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error("Failed to create group");
       }
 
+      // Try to use the POST response body first for immediate UI update
+      try {
+        const created: KnowledgeGroupQuestionModel = await response.json();
+        if (created?.groupId) {
+          setKnowledgeGroups((prev) => [...prev, { ...created, questions: created.questions ?? [] }]);
+        } else {
+          await fetchKnowledgeGroups();
+        }
+      } catch {
+        await fetchKnowledgeGroups();
+      }
       toast({ title: "Group added" });
-      await fetchKnowledgeGroups();
     } catch (error) {
       console.error("Error creating group:", error);
       toast({ title: "Failed to add group", variant: "destructive" });
