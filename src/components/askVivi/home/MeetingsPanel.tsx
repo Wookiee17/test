@@ -48,15 +48,15 @@ export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanel
   const meetings = data?.meetings?.filter((m) => !isPastMeeting(m.end));
 
   return (
-    <div className="flex flex-col gap-2 flex-1 min-h-0">
+    <div className="flex flex-col gap-2">
       {isLoading ? (
-        <div className="flex flex-col gap-2 flex-1 min-h-0">
+        <div className="flex flex-col gap-2">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />
           ))}
         </div>
       ) : !meetings || meetings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center flex-1 min-h-0 gap-2 text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 py-3 text-muted-foreground">
           <span className="opacity-40"><CalendarPlus2 className="w-4 h-4 text-[#6264A7]" /></span>
           <p className="text-xs">No meetings today</p>
         </div>
