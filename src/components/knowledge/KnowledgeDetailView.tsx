@@ -1,7 +1,7 @@
-﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
+import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import mammoth from "mammoth";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload, Sparkles, Copy, PenLine, Plus, ChevronUp, ChevronDown, Check } from "lucide-react";
+import { Upload, Sparkles, Copy, PenLine, ChevronUp, ChevronDown, Check } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
@@ -49,10 +49,6 @@ export const KnowledgeDetailView = ({
   const [previewContent, setPreviewContent] = useState<Record<string, string>>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmittingUrl, setIsSubmittingUrl] = useState(false);
-  // Add question state (#194)
-  const [isAddingQuestion, setIsAddingQuestion] = useState<string | null>(null);
-  const [newQuestionText, setNewQuestionText] = useState("");
-  const [addQuestionError, setAddQuestionError] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const fetchFilePreview = async (id: string, url: string) => {
@@ -284,44 +280,6 @@ export const KnowledgeDetailView = ({
   const handleAnswerBlur = (questionId: string, value: string) => {
     if (value.trim() === "") return;
     saveAnswer(questionId, value);
-  };
-
-  // Add question handler (#194)
-  const handleAddQuestion = async (groupId: string) => {
-    if (!newQuestionText.trim()) {
-      setAddQuestionError("Question cannot be empty");
-      return;
-    }
-    setAddQuestionError("");
-    const targetGroup = groups.find(g => g.groupId === groupId);
-    const nextSequence = (targetGroup?.questions.length || 0) + 1;
-    try {
-      const response = await fetch(`${API_BASE_URL}/0C32DF0C`, {
-        method: "POST",
-        headers: {
-          'authToken': localStorage.getItem('authToken') || '',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          Id: "00000000-0000-0000-0000-000000000000",
-          GroupId: groupId,
-          Question: newQuestionText.trim(),
-          Hint: "",
-          CreatedDate: new Date().toISOString(),
-          ModifiedDate: new Date().toISOString(),
-          IsActive: true,
-          ShowSequence: nextSequence
-        })
-      });
-      if (!response.ok) throw new Error("Failed to add question");
-      setNewQuestionText("");
-      setIsAddingQuestion(null);
-      toast({ title: "Question added" });
-      onQuestionsUpdated?.();
-    } catch (error) {
-      console.error("Error adding question:", error);
-      setAddQuestionError("Failed to add question. Please try again.");
-    }
   };
 
   // Save question sequence for reorder (#333)
@@ -659,14 +617,6 @@ export const KnowledgeDetailView = ({
                       <p className="text-muted-foreground mt-1">{g.description}</p>
                     )}
                   </div>
-                  <button
-                    onClick={() => { setIsAddingQuestion(g.groupId); setNewQuestionText(""); setAddQuestionError(""); }}
-                    className="flex items-center gap-1 px-2 py-1 text-xs rounded-md bg-teams-icon-hover text-white hover:bg-teams-icon-hover/90 teams-transition whitespace-nowrap"
-                    title="Add a new question to this group"
-                  >
-                    <Plus className="w-3 h-3" />
-                    Add Question
-                  </button>
                 </div>
                 {g.questions && (
                   <>
@@ -857,37 +807,6 @@ export const KnowledgeDetailView = ({
                         ))
                       }
                     </div>
-                    {isAddingQuestion === g.groupId && (
-                      <div className="mt-6 p-4 rounded-lg border border-teams-divider bg-teams-input/50">
-                        <input
-                          type="text"
-                          value={newQuestionText}
-                          onChange={(e) => { setNewQuestionText(e.target.value); setAddQuestionError(""); }}
-                          placeholder="Enter your question..."
-                          autoFocus
-                          className="w-full p-2 mb-1 bg-teams-input rounded-md text-sm border border-teams-border focus:outline-none focus:ring-1 focus:ring-teams-accent"
-                          onKeyDown={(e) => { if (e.key === 'Enter') handleAddQuestion(g.groupId); if (e.key === 'Escape') { setIsAddingQuestion(null); setNewQuestionText(""); } }}
-                        />
-                        {addQuestionError && (
-                          <p className="text-xs text-destructive mb-2">{addQuestionError}</p>
-                        )}
-                        <div className="flex justify-end gap-2 mt-2">
-                          <button
-                            onClick={() => { setIsAddingQuestion(null); setNewQuestionText(""); setAddQuestionError(""); }}
-                            className="px-3 py-1 text-xs rounded-md hover:bg-teams-hover teams-transition"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            onClick={() => handleAddQuestion(g.groupId)}
-                            disabled={!newQuestionText.trim()}
-                            className={cn("px-3 py-1 text-xs rounded-md bg-teams-icon-hover text-white teams-transition", !newQuestionText.trim() ? "opacity-50 cursor-not-allowed" : "hover:bg-teams-icon-hover/90")}
-                          >
-                            Add
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </>
                 )}
               </div>

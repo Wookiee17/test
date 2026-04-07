@@ -240,7 +240,7 @@ export const GroupDetailView = ({
                   key={question.id}
                   className="p-4 rounded-lg border border-teams-divider"
                 >
-                  {editingQuestion?.id === question.id ? (
+                  {editingQuestion !== null && editingQuestion?.id === question.id ? (
                     <div>
                       <input
                         type="text"
