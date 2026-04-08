@@ -145,8 +145,10 @@ export const GroupDetailView = ({
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
       setEditingQuestion(null);
+      toast({ title: "Question updated" });
     } catch (error) {
       console.error("Error updating question:", error);
+      toast({ title: "Failed to update question", variant: "destructive" });
     }
   };
 
