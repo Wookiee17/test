@@ -1660,6 +1660,7 @@ export function VisualOrgChart({
               if (dropConfirm.targetNode) {
                 body.managerId = dropConfirm.targetNode.id;
               }
+              body.source = dropConfirm.contact.source === 'orgchart' ? 'Default Org Chart' : 'My Contact';
               const addApiCode = orgView === 'my' ? '3F53259B' : '87B71232';
               const response = await fetch(`${GoLang_Company_Url}/api/v1/${addApiCode}?domain=${encodeURIComponent(domain)}&x-client=${clientEnv}`, {
                 method: 'POST',
