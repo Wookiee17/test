@@ -778,6 +778,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teams, searchParams, selectedMenu]);
 
+  // Auto-select group from URL params after groups load
+  useEffect(() => {
+    const urlGroupId = searchParams.get("groupId");
+    if (urlGroupId && groups.length > 0 && !selectedGroup && selectedMenu === "knowledge-base-groups") {
+      const matchedGroup = groups.find((g) => g.id === urlGroupId);
+      if (matchedGroup) {
+        setSelectedGroup(matchedGroup);
+        setSelectedSecondaryItem("details");
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, searchParams, selectedMenu]);
+
   useEffect(() => {
     if (!playbookId) return;
     const pathLower = location.pathname.toLowerCase();
@@ -2267,6 +2280,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleGroupClick = (group: GroupQuestionModel) => {
     setSelectedGroup(group);
     setSelectedSecondaryItem("details");
+    // Persist group ID in URL for refresh resilience
+    const params = new URLSearchParams(searchParams);
+    params.set("groupId", group.id);
+    setSearchParams(params, { replace: true });
   };
 
   const handleCustomerClick = (customer: GetCustomerModel) => {
@@ -8469,6 +8486,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error(`HTTP error! status: ${response.status}`);
       const data: GroupQuestionModel[] = await response.json();
       setGroups(data);
+      // Sync selectedGroup with fresh data so child components re-render
+      if (selectedGroup) {
+        const refreshed = data.find((g) => g.id === selectedGroup.id);
+        if (refreshed) {
+          setSelectedGroup(refreshed);
+        }
+      }
     } catch (error) {
       console.error("Error fetching groups:", error);
       setGroups([]); // Fallback to empty array
