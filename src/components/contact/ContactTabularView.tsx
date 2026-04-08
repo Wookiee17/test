@@ -1219,6 +1219,7 @@ export default function ContactTabularView({
         title,
         contactId: selectedContactId || '',
         companyId: fetchedCompanyInfo.companyId || '',
+        source: 'My Contact',
       };
 
       // Determine client environment

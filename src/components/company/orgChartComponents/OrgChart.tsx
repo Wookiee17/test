@@ -1272,6 +1272,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         isAlumni: p.isAlumni ?? false,
         ...(role ? { role } : {}),
         ...(persona ? { persona } : {}),
+        source: 'Default Org Chart',
       };
       const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
         method: 'POST',
@@ -2286,6 +2287,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 managerId: personData.managerId || '',
                 title: personData.title || '',
                 companyId: companyId || '',
+                source: 'Manual',
               };
 
               const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
@@ -2496,6 +2498,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                   window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
               const token = localStorage.getItem('authToken') || '';
               const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+              const existingPerson = orgData.find(p => p.id === personId);
               const payload = {
                 id: personId,
                 domain: cleanedDomain,
@@ -2504,7 +2507,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 phoneNumber: personData.phoneNumber || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
-                title: personData.title || ''
+                title: personData.title || '',
+                source: existingPerson?.source || ''
               };
               const resp = await fetch(`${GoLang_Company_Url}/api/v1/17DE284B?x-client=${clientEnv}`, {
                 method: 'PATCH',
