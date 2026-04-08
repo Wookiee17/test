@@ -1262,19 +1262,17 @@ export default function ContactListSimple({
                       <h3 className={cn("text-sm font-medium truncate")}>
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
-                      {isTeamManager && contact.ownerName && contact.ownerUserId !== currentUserId && (
-                        <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
-                          {contact.ownerName}
-                        </Badge>
-                      )}
                       {contact.linkedin && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            const linkedinUrl = contact.linkedin.startsWith('http') 
-                              ? contact.linkedin 
+                            const linkedinUrl = contact.linkedin.startsWith('http')
+                              ? contact.linkedin
                               : `https://linkedin.com/in/${contact.linkedin}`;
-                            window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
+                            const newWindow = window.open(linkedinUrl, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768');
+                            if (!newWindow) {
+                              toast({ title: "Popup blocked", description: "Please allow popups for this site to open LinkedIn profiles." });
+                            }
                           }}
                           className="p-0.5 rounded hover:bg-blue-50 transition-colors"
                           title="View LinkedIn profile"
@@ -1337,6 +1335,13 @@ export default function ContactListSimple({
                       </span>
                     )}
                   </p>
+                  {isTeamManager && contact.ownerName && contact.ownerUserId !== currentUserId && (
+                    <div className="mt-0.5">
+                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal">
+                        {contact.ownerName}
+                      </Badge>
+                    </div>
+                  )}
                   {/* Interaction Indicators */}
                   <div className="mt-2 flex items-center gap-2">
                     {(() => {

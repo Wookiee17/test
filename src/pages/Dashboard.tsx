@@ -8452,7 +8452,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const [isLoadingGroups, setIsLoadingGroups] = useState(false);
+
   const fetchGroups = async () => {
+    setIsLoadingGroups(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/1286A54F`, {
@@ -8469,6 +8472,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     } catch (error) {
       console.error("Error fetching groups:", error);
       setGroups([]); // Fallback to empty array
+    } finally {
+      setIsLoadingGroups(false);
     }
   };
 
@@ -8582,7 +8587,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     showSequence: number;
   }) => {
     try {
-      const utcNow = new Date("2025-03-08T07:22:32Z").toISOString(); // Converting local time to UTC
+      const utcNow = new Date().toISOString();
       const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
         method: "POST",
         headers: {
@@ -8604,16 +8609,57 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error("Failed to create group");
       }
 
-      const newGroup: GroupQuestionModel = {
-        id: crypto.randomUUID(),
-        name: groupData.name,
-        description: groupData.description,
-        showSequence: groupData.showSequence,
-        questions: [],
-      };
-      setGroups((prevGroups) => [...prevGroups, newGroup]);
+      // Try to use the POST response body first for immediate UI update
+      try {
+        const created: KnowledgeGroupQuestionModel = await response.json();
+        if (created?.groupId) {
+          setKnowledgeGroups((prev) => [...prev, { ...created, questions: created.questions ?? [] }]);
+        } else {
+          await fetchKnowledgeGroups();
+        }
+      } catch {
+        await fetchKnowledgeGroups();
+      }
+      toast({ title: "Group added" });
     } catch (error) {
       console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
+    }
+  };
+
+  const handleAddGroupSection = async (groupData: {
+    name: string;
+    description: string;
+    showSequence: number;
+  }) => {
+    try {
+      const utcNow = new Date().toISOString();
+      const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          Id: "00000000-0000-0000-0000-000000000000",
+          Name: groupData.name,
+          Description: groupData.description,
+          CreatedDate: utcNow,
+          ModifiedDate: utcNow,
+          IsActive: true,
+          ShowSequence: groupData.showSequence,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create group");
+      }
+
+      await fetchGroups();
+      toast({ title: "Group added" });
+    } catch (error) {
+      console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
     }
   };
 
@@ -10299,30 +10345,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <>
                 <GroupList
                   groups={groups}
+                  isLoading={isLoadingGroups}
                   selectedMenu={selectedMenu}
                   selectedGroup={selectedGroup?.name || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleGroupClick}
                   handleEditClick={handleEditGroup}
-                  onAddGroup={handleAddGroup}
+                  onAddGroup={handleAddGroupSection}
+                  onDeleteGroup={(groupId) => {
+                    if (selectedGroup?.id === groupId) setSelectedGroup(null);
+                    fetchGroups();
+                  }}
                 />
                 {selectedSecondaryItem === "edit" ? (
                   <GroupView
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdate={(updatedGroup) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.map((g) =>
-                          g.id === updatedGroup.id ? updatedGroup : g
-                        )
-                      );
                       setSelectedGroup(updatedGroup);
+                      fetchGroups();
                     }}
                     onDelete={(groupId) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.filter((g) => g.id !== groupId)
-                      );
                       setSelectedGroup(null);
+                      fetchGroups();
                     }}
                   />
                 ) : selectedSecondaryItem === "details" ? (
@@ -10330,6 +10375,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdateQuestions={handleUpdateQuestions}
+                    onRefetch={fetchGroups}
                   />
                 ) : null}
               </>
@@ -10339,17 +10385,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   groups={knowledgeGroups}
                   isLoading={isLoadingKnowledgeGroups}
                   selectedMenu={selectedMenu}
-                  selectedGroup={selectedGroup?.name || ""}
+                  selectedGroup={selectedKnowledgeGroup?.groupId || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleKnowledgeGroupClick}
                   handleEditClick={handleEditKnowledgeGroup}
+                  onAddGroup={handleAddGroup}
                 />
                 <div className="flex flex-1">
                   {selectedKnowledgeGroup && (
                     <KnowledgeDetailView
+                      key={selectedKnowledgeGroup.groupId}
                       group={selectedKnowledgeGroup}
                       groups={knowledgeGroups}
                       onToggleDetails={toggleDetailsPanel}
+                      onQuestionsUpdated={fetchKnowledgeGroups}
+                      onGroupsUpdated={(groupId, questions) => {
+                        setKnowledgeGroups(prev => prev.map(g =>
+                          g.groupId === groupId ? { ...g, questions } : g
+                        ));
+                        if (selectedKnowledgeGroup?.groupId === groupId) {
+                          setSelectedKnowledgeGroup(prev => prev ? { ...prev, questions } : prev);
+                        }
+                      }}
                     />
                   )}
                   {showDetailsPanel && <KnowledgeChatView />}

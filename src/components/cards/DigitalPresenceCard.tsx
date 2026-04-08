@@ -2,6 +2,7 @@
 import { Globe, Linkedin, Facebook, Instagram, Youtube } from "lucide-react";
 import { DigitalPresence } from "@/types";
 import CardActions from "../ui/CardActions";
+import { toast } from "@/components/ui/use-toast";
 
 interface DigitalPresenceCardProps {
   data: DigitalPresence;
@@ -54,16 +55,19 @@ export default function DigitalPresenceCard({
       </h2>
       <div className="flex items-center gap-4">
         {socialLinks.map((link) => (
-          <a
+          <button
             key={link.name}
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
+            onClick={() => {
+              const newWindow = window.open(link.url, 'social_window', 'noopener,noreferrer,width=1024,height=768');
+              if (!newWindow) {
+                toast({ title: "Popup blocked", description: `Please allow popups for this site to open ${link.name}.` });
+              }
+            }}
             className="text-teams-link hover:text-teams-link-hover transition-colors"
             title={link.name}
           >
             <link.icon className="w-5 h-5" />
-          </a>
+          </button>
         ))}
       </div>
       <CardActions cardName="Digital Presence" />

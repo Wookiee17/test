@@ -1,7 +1,7 @@
-﻿import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
+import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import mammoth from "mammoth";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload, Sparkles, Copy, PenLine } from "lucide-react";
+import { Upload, Sparkles, Copy, PenLine, ChevronUp, ChevronDown, Check } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ interface KnowledgeDetailViewProps {
   group: KnowledgeGroupQuestionModel | null;
   groups: KnowledgeGroupQuestionModel[];
   onToggleDetails: () => void;
+  onGroupsUpdated?: (groupId: string, questions: KnowledgeGroupQuestionModel["questions"]) => void;
+  onQuestionsUpdated?: () => void;
 }
 
 interface Answer {
@@ -37,6 +39,8 @@ export const KnowledgeDetailView = ({
   group,
   groups,
   onToggleDetails,
+  onGroupsUpdated,
+  onQuestionsUpdated,
 }: KnowledgeDetailViewProps) => {
   const [answers, setAnswers] = useState<Record<string, AnswerWithSource>>({});
   const [loadingAnswers, setLoadingAnswers] = useState<Record<string, boolean>>({});
@@ -45,6 +49,7 @@ export const KnowledgeDetailView = ({
   const [previewContent, setPreviewContent] = useState<Record<string, string>>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmittingUrl, setIsSubmittingUrl] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const fetchFilePreview = async (id: string, url: string) => {
     if (previewContent[id] !== undefined) return;
@@ -170,9 +175,24 @@ export const KnowledgeDetailView = ({
     refreshAnswers();
   }, [groups]);
 
+  // Scroll to selected group when sidebar selection changes (#2508)
+  useEffect(() => {
+    if (!group) return;
+    requestAnimationFrame(() => {
+      selectedGroupRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, [group?.groupId]);
+
   // Track if an API call is in progress and pending saves
   const saveInProgressRef = useRef(false);
   const pendingSaveRef = useRef<{ id: string; value: string } | null>(null);
+
+  // Stable debounce ref — created once, resets timer on each call (fixes #347)
+  const debouncedSaveRef = useRef(
+    debounce((id: string, val: string, fn: (id: string, val: string) => Promise<void>) => {
+      void fn(id, val);
+    }, 1000)
+  );
 
   // Auto-save function with proper delay handling
   const saveAnswer = useCallback(async (questionId: string, value: string) => {
@@ -239,30 +259,11 @@ export const KnowledgeDetailView = ({
     }
   }, [groups]);
 
-  // Debounced answer change handler
-  const debouncedSaveAnswer = useCallback(
-    (questionId: string, value: string) => {
-      const save = debounce((id: string, val: string) => {
-        void saveAnswer(id, val);
-      }, 1000) as {
-        (id: string, val: string): void;
-        cancel: () => void;
-      };
-      save(questionId, value);
-      return () => save.cancel();
-    },
-    [saveAnswer]
-  );
-
-  // Cleanup debounced function on unmount
+  // Cleanup stable debounce ref on unmount (fixes #347)
   useEffect(() => {
-    return () => {
-      if (debouncedSaveAnswer) {
-        // @ts-expect-error - cancel property is added by lodash
-        debouncedSaveAnswer.cancel?.();
-      }
-    };
-  }, [debouncedSaveAnswer]);
+    const debounced = debouncedSaveRef.current;
+    return () => { debounced.cancel(); };
+  }, []);
 
   const handleAnswerChange = (questionId: string, value: string) => {
     setAnswers(prev => ({
@@ -273,12 +274,73 @@ export const KnowledgeDetailView = ({
         answer: value,
       }
     }));
-    debouncedSaveAnswer(questionId, value);
+    debouncedSaveRef.current(questionId, value, saveAnswer);
   };
 
   const handleAnswerBlur = (questionId: string, value: string) => {
     if (value.trim() === "") return;
     saveAnswer(questionId, value);
+  };
+
+  // Save question sequence for reorder (#333)
+  const saveQuestionSequence = async (questionId: string, groupId: string, question: string, hint: string, showSequence: number) => {
+    await fetch(`${API_BASE_URL}/E18837CA/${questionId}`, {
+      method: "PUT",
+      headers: {
+        'authToken': localStorage.getItem('authToken') || '',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        Id: questionId,
+        GroupId: groupId,
+        Question: question,
+        Hint: hint || "",
+        ShowSequence: showSequence,
+        IsActive: true,
+        CreatedDate: new Date().toISOString(),
+        ModifiedDate: new Date().toISOString()
+      })
+    });
+  };
+
+  // Move question up/down (#333)
+  const handleMoveQuestion = async (groupId: string, questionIndex: number, direction: 'up' | 'down') => {
+    const targetGroup = groups.find(g => g.groupId === groupId);
+    if (!targetGroup) return;
+    const questions = [...targetGroup.questions];
+    const swapIndex = direction === 'up' ? questionIndex - 1 : questionIndex + 1;
+    if (swapIndex < 0 || swapIndex >= questions.length) return;
+
+    const tempSeq = questions[questionIndex].showSequence;
+    const updatedQuestions = questions.map((q, i) => {
+      if (i === questionIndex) return { ...q, showSequence: questions[swapIndex].showSequence };
+      if (i === swapIndex) return { ...q, showSequence: tempSeq };
+      return q;
+    });
+    const sorted = [...updatedQuestions].sort((a, b) => a.showSequence - b.showSequence);
+    onGroupsUpdated?.(groupId, sorted);
+
+    try {
+      await Promise.all([
+        saveQuestionSequence(
+          updatedQuestions[questionIndex].questionId,
+          groupId,
+          updatedQuestions[questionIndex].question,
+          updatedQuestions[questionIndex].hint,
+          updatedQuestions[questionIndex].showSequence
+        ),
+        saveQuestionSequence(
+          updatedQuestions[swapIndex].questionId,
+          groupId,
+          updatedQuestions[swapIndex].question,
+          updatedQuestions[swapIndex].hint,
+          updatedQuestions[swapIndex].showSequence
+        )
+      ]);
+    } catch (error) {
+      console.error("Error saving question sequence:", error);
+      toast({ title: "Failed to save order", description: "Please try again.", variant: "destructive", duration: 3000 });
+    }
   };
 
   const handleDragOver = (e: DragEvent) => {
@@ -548,11 +610,13 @@ export const KnowledgeDetailView = ({
                   "pb-12 border-b border-teams-divider last:border-0"
                 )}
               >
-                <div className="mb-4">
-                  <h3 className="text-xs font-medium">{g.name}</h3>
-                  {g.description && (
-                    <p className="text-muted-foreground mt-1">{g.description}</p>
-                  )}
+                <div className="mb-4 flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-medium">{g.name}</h3>
+                    {g.description && (
+                      <p className="text-muted-foreground mt-1">{g.description}</p>
+                    )}
+                  </div>
                 </div>
                 {g.questions && (
                   <>
@@ -561,7 +625,25 @@ export const KnowledgeDetailView = ({
                           <div key={question.questionId} className="pt-6 first:pt-0">
                             <div className="mb-3">
                               <div className="flex items-start gap-3">
-                                <span className="text-xs font-medium text-muted-foreground">
+                                <div className="flex flex-col gap-0.5 pt-0.5">
+                                  <button
+                                    onClick={() => handleMoveQuestion(g.groupId, index, 'up')}
+                                    disabled={index === 0}
+                                    className={cn("p-0.5 rounded teams-transition", index === 0 ? "opacity-30 cursor-not-allowed" : "hover:bg-teams-hover text-muted-foreground hover:text-foreground")}
+                                    title="Move question up"
+                                  >
+                                    <ChevronUp className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleMoveQuestion(g.groupId, index, 'down')}
+                                    disabled={index === g.questions.length - 1}
+                                    className={cn("p-0.5 rounded teams-transition", index === g.questions.length - 1 ? "opacity-30 cursor-not-allowed" : "hover:bg-teams-hover text-muted-foreground hover:text-foreground")}
+                                    title="Move question down"
+                                  >
+                                    <ChevronDown className="w-3 h-3" />
+                                  </button>
+                                </div>
+                                <span className="text-xs font-medium text-muted-foreground pt-0.5">
                                   {index + 1}.
                                 </span>
                                 <div className="flex-1">
@@ -680,10 +762,18 @@ export const KnowledgeDetailView = ({
                                         </div>
                                         <div className="flex items-center gap-2">
                                           <button
-                                            onClick={() => navigator.clipboard.writeText((aiAnswer as Answer).answer)}
+                                            onClick={() => {
+                                              const id = (aiAnswer as Answer).id;
+                                              navigator.clipboard.writeText((aiAnswer as Answer).answer);
+                                              setCopiedId(id);
+                                              setTimeout(() => setCopiedId(null), 2000);
+                                            }}
                                             className="flex items-center gap-1 text-xs text-teams-accent hover:text-teams-accent-hover teams-transition"
                                           >
-                                            <Copy className="w-3.5 h-3.5" />
+                                            {copiedId === (aiAnswer as Answer).id
+                                              ? <Check className="w-3.5 h-3.5 text-green-500" />
+                                              : <Copy className="w-3.5 h-3.5" />
+                                            }
                                           </button>
                                           <Sparkles className="w-4 h-4 text-teams-accent" />
                                         </div>

@@ -2,6 +2,7 @@ import { UsersRound, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Team } from "@/types";
 import ChatHeader from "@/components/ChatHeader";
+import { getAvatarColor } from "./TeamList";
 
 interface TeamDetailViewProps {
   team: Team | null;
@@ -62,10 +63,21 @@ export default function TeamDetailView({ team }: TeamDetailViewProps) {
                 <dt className="text-xs font-medium text-muted-foreground">
                   Manager
                 </dt>
-                <dd className="mt-1 text-sm">
-                  {manager
-                    ? `${manager.firstName} ${manager.lastName}`
-                    : "Not assigned"}
+                <dd className="mt-1">
+                  {manager ? (
+                    <div className="flex items-center gap-3 p-2 rounded-md">
+                      <div className={`w-8 h-8 rounded-full ${getAvatarColor(manager.firstName + manager.lastName)} flex items-center justify-center text-white text-xs font-medium`}>
+                        {manager.firstName?.[0]}{manager.lastName?.[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">
+                          {manager.firstName} {manager.lastName}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-sm">Not assigned</span>
+                  )}
                 </dd>
               </div>
             </dl>
@@ -86,7 +98,7 @@ export default function TeamDetailView({ team }: TeamDetailViewProps) {
                     key={member.id}
                     className="flex items-center gap-3 p-2 rounded-md hover:bg-teams-hover transition-colors"
                   >
-                    <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-medium">
+                    <div className={`w-8 h-8 rounded-full ${getAvatarColor(member.firstName + member.lastName)} flex items-center justify-center text-white text-xs font-medium`}>
                       {member.firstName?.[0]}
                       {member.lastName?.[0]}
                     </div>

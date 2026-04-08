@@ -6,6 +6,7 @@ import WhatsNewPanel from '@/components/releaseNotes/WhatsNewPanel';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
 import { clearAllUserData } from '@/utils/indexedDB';
+import { clearAgendaMemoryCache } from '@/components/askVivi/home/useAgendaQuery';
 import { trackEvent } from '@/utils/tracking';
 import { API_BASE_URL, GoLang_Person_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
 
@@ -295,6 +296,7 @@ const AppHeader = () => {
       });
 
       // Clear all user data (IndexedDB, localStorage, sessionStorage)
+      clearAgendaMemoryCache();
       await clearAllUserData();
       window.location.href = '/auth/login';
     } catch (error) {
