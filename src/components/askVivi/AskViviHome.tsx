@@ -116,19 +116,19 @@ export function AskViviHome({ onSubmit }: AskViviHomeProps) {
 
         {/* Content Panels */}
         <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2">
+          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[276px] overflow-hidden">
             <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
             <CrmPanel type="accounts" label="Accounts" agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>
-          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2">
+          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[276px] overflow-hidden">
             <h3 className="text-sm font-semibold text-foreground">People</h3>
             <CrmPanel type="people" label="People" agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>
-          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2">
+          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[276px] overflow-hidden">
             <h3 className="text-sm font-semibold text-foreground">Deals</h3>
             <CrmPanel type="deals" label="Deals" agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>
-          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2">
+          <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[276px] overflow-hidden">
             <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
             <MeetingsPanel agendaData={agendaData} agendaLoading={agendaLoading} />
           </div>

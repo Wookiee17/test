@@ -118,7 +118,7 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-2 py-1">
+      <div className="flex-1 min-h-0 flex flex-col gap-2 py-1">
         {[1, 2, 3].map((i) => (
           <div key={i} className="h-5 rounded bg-muted animate-pulse" />
         ))}
@@ -128,7 +128,7 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
 
   if (filteredRecords.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 py-3 text-muted-foreground">
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-2 py-3 text-muted-foreground">
         <span className="opacity-40">{icon}</span>
         <p className="text-xs">No recent {label.toLowerCase()}</p>
       </div>
@@ -136,7 +136,7 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
   }
 
   return (
-    <div className="flex flex-col gap-1 overflow-y-auto max-h-[176px] scrollbar-none">
+    <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto scrollbar-none">
       {filteredRecords.map((record) => (
         <CrmRow
             key={record.id}
