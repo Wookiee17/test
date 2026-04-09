@@ -3,132 +3,206 @@
 **Input**: Design documents from `/specs/001-audit-log-panel/`
 **Prerequisites**: plan.md ✅ spec.md ✅ research.md ✅ data-model.md ✅ quickstart.md ✅
 
-**Organization**: Tasks grouped by phase. Single user story (US1) covers the full feature.
+---
 
-## Format: `[ID] [P?] [Story] Description`
+## Phase 1 — Foundation (Role-Gating)
 
-- **[P]**: Can run in parallel (different files, no dependencies on each other)
-- **[US1]**: Belongs to User Story 1 (View Audit Log from Any Page)
+### T-001: Add `roleName` to `useCurrentUserRole` hook
+**File**: `src/hooks/useCurrentUserRole.ts`
+**Depends on**: —
+**Status**: ✅ Done
+
+- Extract `entry?.roleName || entry?.name` from API response
+- Return `{ roleId, roleName, isLoading }`
+
+### T-002: Role-gate audit log icon in AppHeader
+**File**: `src/components/AppHeader.tsx`
+**Depends on**: T-001
+**Status**: ✅ Done
+
+- Import `useCurrentUserRole`
+- Derive `isAdmin = roleName.toLowerCase() === 'admin' || roleName.toLowerCase() === 'customer admin'`
+- Wrap audit log icon with `{isAdmin && (...)}`
 
 ---
 
-## Phase 1: Setup (Shared Infrastructure)
+## Phase 2 — Data Hooks
 
-**Purpose**: Verify project structure and confirm existing components are available
+### T-003: Create `AuditLogEntry` and `AuditLogFilters` interfaces
+**File**: `src/components/auditLog/hooks/useAuditLog.ts`
+**Depends on**: —
+**Status**: ✅ Done
 
-- [x] T001 Verify `src/components/ui/sheet.tsx` exists and exports Sheet, SheetContent, SheetHeader
-- [x] T002 Verify `src/config/env.ts` exports the main API base URL (`apiBaseUrl` or equivalent)
-- [x] T003 Create feature folder `src/components/auditLog/` and `src/components/auditLog/hooks/`
-
----
-
-## Phase 2: Foundational (Blocking Prerequisites)
-
-**Purpose**: Core hook that all rendering depends on — must complete before panel component
-
-**⚠️ CRITICAL**: Panel component (Phase 3) cannot be built until this hook exists
-
-- [x] T004 Create `src/components/auditLog/hooks/useAuditLog.ts` — TanStack Query `useQuery` hook that fetches `GET {apiBaseUrl}/7A3F2B1C` with `authToken` header from `localStorage.getItem('authToken')`; accepts `enabled: boolean` param; returns `{ data, isLoading, isError }`
-
-**Checkpoint**: Hook is importable and returns correct TanStack Query shape
-
----
-
-## Phase 3: User Story 1 - View Audit Log from Any Page (Priority: P1) 🎯 MVP
-
-**Goal**: Persistent icon in AppHeader opens a right-side slide-in panel showing all audit log entries with loading, error, and empty states. Closes on navigation or user dismissal.
-
-**Independent Test**: Click the audit log icon on any page → panel slides in from right → entries show entityType, action, userId, timestamp → navigate to another route → panel closes automatically
-
-### Implementation for User Story 1
-
-- [x] T00X [US1] Create `src/components/auditLog/AuditLogPanel.tsx` — Sheet component (`side="right"`) that accepts `open: boolean` and `onClose: () => void` props; calls `useAuditLog(open)` to fetch data
-- [x] T00X [US1] Add loading state to `src/components/auditLog/AuditLogPanel.tsx` — render a simple spinner or skeleton rows when `isLoading` is true
-- [x] T00X [US1] Add error state to `src/components/auditLog/AuditLogPanel.tsx` — render an error message (e.g., "Unable to load audit log. Please try again.") when `isError` is true
-- [x] T00X [US1] Add empty state to `src/components/auditLog/AuditLogPanel.tsx` — render "No audit log entries found." when data is an empty array
-- [x] T00X [US1] Add entries list to `src/components/auditLog/AuditLogPanel.tsx` — render a scrollable list; each row shows: entityType, action, userId (truncated), timestamp formatted as readable date/time
-- [x] T01X [US1] Add route change auto-close to `src/components/auditLog/AuditLogPanel.tsx` — use `useLocation()` from `react-router-dom` in a `useEffect`; call `onClose()` when location changes
-- [x] T01X [US1] Modify `src/components/AppHeader.tsx` — add `isAuditLogOpen` state with `useState(false)`; import `ClipboardList` from `lucide-react`; add icon button in top-right button group (before Help & Support button); button calls `setIsAuditLogOpen(true)` on click
-- [x] T01X [US1] Modify `src/components/AppHeader.tsx` — import and render `<AuditLogPanel open={isAuditLogOpen} onClose={() => setIsAuditLogOpen(false)} />` inside the AppHeader return
-
-**Checkpoint**: User Story 1 fully functional — icon visible on all pages, panel opens/closes, all states render correctly, panel closes on navigation
-
----
-
-## Phase 4: Polish & Cross-Cutting Concerns
-
-**Purpose**: Visual consistency with the app's teams theme and UX polish
-
-- [x] T013 [P] Style entry rows in `src/components/auditLog/AuditLogPanel.tsx` using teams theme Tailwind classes: `bg-teams-secondary`, `border-teams-divider`, `text-teams-foreground` for consistency with the rest of the app
-- [x] T014 [P] Style the SheetHeader in `src/components/auditLog/AuditLogPanel.tsx` — use `bg-teams-header`, add panel title "Audit Log", and ensure the close button is visible
-- [x] T015 [P] Add `title` attribute to truncated userId in `src/components/auditLog/AuditLogPanel.tsx` so full GUID shows on hover
-- [x] T016 [P] Add entityType colored badge in `src/components/auditLog/AuditLogPanel.tsx` — different background color per entityType (Contact, Company, Deal, Meeting) using Tailwind utility classes
-- [x] T017 Validate all quickstart.md test scenarios manually against the running dev server (`npm run dev`)
-
----
-
-## Dependencies & Execution Order
-
-### Phase Dependencies
-
-- **Setup (Phase 1)**: No dependencies — start immediately
-- **Foundational (Phase 2)**: Depends on Phase 1 — **blocks Phase 3**
-- **User Story (Phase 3)**: Depends on Phase 2 (T004 must be complete)
-  - T005 must complete before T006–T010 (panel shell before states)
-  - T005–T010 must complete before T011–T012 (panel before AppHeader wiring)
-- **Polish (Phase 4)**: Depends on Phase 3 completion
-
-### Within Phase 3
-
-```
-T004 (hook) → T005 (panel shell) → T006, T007, T008, T009, T010 (states + close) → T011, T012 (AppHeader wiring)
+```typescript
+interface AuditLogFilters {
+  entityType?: string; action?: string; userId?: string;
+  startDate?: string; endDate?: string; pageSize?: number;
+}
+interface AuditLogEntry {
+  id, userId, orgId, entityType, action, entityId, description,
+  feature, createdDate, userName, featureName, logText
+}
+interface AuditLogResponse {
+  data: AuditLogEntry[]; page; pageSize; totalCount; totalPages;
+}
 ```
 
-### Parallel Opportunities
+### T-004: Implement `fetchAuditLog` function with query params
+**File**: `src/components/auditLog/hooks/useAuditLog.ts`
+**Depends on**: T-003
+**Status**: ✅ Done
 
-- T001, T002, T003 can run in parallel (Phase 1)
-- T006, T007, T008, T009, T010 can run in parallel (all modify different parts of AuditLogPanel.tsx but each adds a distinct state — coordinate carefully or split into clearly separate sections)
-- T013, T014, T015, T016 can run in parallel (Phase 4 polish — all in same file but independent style concerns)
+- Build `URLSearchParams` from `page`, `pageSize`, and all filter fields
+- Fetch `${API_BASE_URL}/7A3F2B1C?${params}` with `authToken` header
+- Normalise response with fallback defaults
 
----
+### T-005: Implement `useAuditLog` hook with manual pagination
+**File**: `src/components/auditLog/hooks/useAuditLog.ts`
+**Depends on**: T-004
+**Status**: ✅ Done
 
-## Parallel Example: Phase 3 States
+- State: `currentPage`, `allEntries`, `totalCount`, `totalPages`
+- Reset page + entries when `JSON.stringify(filters)` changes
+- Use `useQuery` with key `['auditLog', filters, currentPage]`
+- Accumulate: `currentPage === 1 ? data.data : [...prev, ...data.data]`
+- Expose: `allEntries`, `totalCount`, `isLoading`, `isError`, `hasNextPage`, `fetchNextPage`, `isFetchingNextPage`
 
-```
-# After T005 (panel shell) is done, launch these together:
-Task: "Add loading state" (T006)
-Task: "Add error state" (T007)
-Task: "Add empty state" (T008)
-Task: "Add entries list" (T009)
-Task: "Add route change close" (T010)
-```
+### T-006: Create `useAuditLogUsers` hook
+**File**: `src/components/auditLog/hooks/useAuditLogUsers.ts`
+**Depends on**: —
+**Status**: ✅ Done
 
----
-
-## Implementation Strategy
-
-### MVP (Single Developer, ~2 hours)
-
-1. Complete Phase 1: Setup (verify files exist, create folder)
-2. Complete Phase 2: Hook (`useAuditLog`)
-3. Complete Phase 3: Panel + AppHeader wiring
-4. **STOP and VALIDATE**: Click icon → panel opens → entries display → navigate away → panel closes
-5. Complete Phase 4: Polish
-
-### Incremental Delivery
-
-1. T001–T004: Foundation ready
-2. T005–T010: Panel component functional (can test in isolation)
-3. T011–T012: Wired into AppHeader — **feature is live**
-4. T013–T017: Polish and validation
+- Fetch `${API_BASE_URL}/${GetUsers}` with `authToken`
+- Return `{ id, firstName, lastName }[]`
+- `staleTime: 5 * 60_000`
 
 ---
 
-## Notes
+## Phase 3 — Panel UI
 
-- [P] tasks = different concerns, can run in parallel
-- [US1] maps all tasks to User Story 1 (only story in this feature)
-- No tests generated — not requested in spec
-- Commit after T012 (end of Phase 3) before starting Polish phase
-- API endpoint ID `7A3F2B1C` is hardcoded in the hook — matches the curl examples in the original request
-- authToken header key is literally `authToken` (not `Authorization`) — matches existing AppHeader pattern
+### T-007: Panel shell — Sheet, header, custom close/print
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: —
+**Status**: ✅ Done
+
+- `Sheet`, `SheetContent side="right"` with `[&>button]:hidden` to remove default X
+- Header: "Audit Log" title + printer icon (`window.print()`) + custom X (`onClose`)
+- Auto-close via `useEffect` on `location.pathname`
+
+### T-008: Search input
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-007
+**Status**: ✅ Done
+
+- Controlled `<input type="text">` with magnifier icon
+- Clear button (X) visible when non-empty
+- Client-side filter: logText, featureName, entityType, action, userName
+
+### T-009: Filter panel (entity type, action, user, date range)
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-006, T-007
+**Status**: ✅ Done
+
+- Toggle open/close with "Filters" button (shows count badge when active)
+- Entity Type chips: Contact, Company, Deal, Meeting, Content Manager
+- Action chips: Create, Update, Delete, Upload
+- User `<select>` populated from `useAuditLogUsers`
+- Date range: From / To `<input type="date">`
+- All selected states use `#444791`
+
+### T-010: Active filter chips + "Clear all"
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-009
+**Status**: ✅ Done
+
+- Render chips for each active filter below search bar
+- Each chip shows label and X button to remove individual filter
+- "Clear all" text button resets all filters
+- "Filtered by:" label prefix
+- `userId` chip resolves user name from `users` array
+
+### T-011: Entries list with skeleton loading states
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-005, T-007
+**Status**: ✅ Done
+
+- `AuditLogItem` component: badge (featureName/entityType) + action + logText + userName + timestamp
+- All badges use `#444791` background with white text
+- Skeleton: animated pulse rows for 5 entries while `isLoading`
+- Error state: "Unable to load audit log"
+- Empty state: "No audit log entries found"
+- Summary row: "N entries" or "N results found" when searching
+
+---
+
+## Phase 4 — Infinite Scroll
+
+### T-012: IntersectionObserver sentinel
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-005, T-011
+**Status**: ✅ Done
+
+- `<div ref={sentinelRef}>` at bottom of entries list
+- `IntersectionObserver` with `threshold: 0.1`
+- Triggers `fetchNextPage()` when sentinel is visible and `!isFetchingNextPage`
+- Disconnects observer when `!hasNextPage`
+
+### T-013: Scroll indicators
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-012
+**Status**: ✅ Done
+
+- Spinner (spinning border circle, `#444791`) + "Loading more..." while `isFetchingNextPage`
+- "All entries loaded" text when `!hasNextPage && allEntries.length > 0`
+
+---
+
+## Phase 5 — Polish & QA
+
+### T-014: Auto-close on route change
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-007
+**Status**: ✅ Done
+
+- `useEffect(() => { if (open) onClose(); }, [location.pathname])`
+
+### T-015: Accessibility
+**File**: `src/components/auditLog/AuditLogPanel.tsx`
+**Depends on**: T-011
+**Status**: 🔲 Pending
+
+- Ensure `SheetTitle` is present (screen reader label for dialog)
+- Filter buttons have descriptive labels or `aria-pressed`
+- Search input has `aria-label="Search audit log"`
+- Spinner has `aria-label="Loading"` or `role="status"`
+
+### T-016: E2E test scenarios
+**File**: `tests/audit-log-panel.spec.ts` (Playwright)
+**Depends on**: T-001 – T-015
+**Status**: 🔲 Pending
+
+- Admin can open panel
+- Non-admin cannot see icon
+- Filter by entity type → correct API params
+- Scroll to bottom → next page loads
+- Search filters entries without network call
+- Clear all resets to unfiltered state
+- Printer button triggers print dialog (mock `window.print`)
+
+### T-017: Code review & QA sign-off
+**Depends on**: T-016
+**Status**: 🔲 Pending
+
+---
+
+## Summary
+
+| Phase | Tasks | Status |
+|-------|-------|--------|
+| Phase 1 — Foundation | T-001, T-002 | ✅ Done |
+| Phase 2 — Data Hooks | T-003, T-004, T-005, T-006 | ✅ Done |
+| Phase 3 — Panel UI | T-007, T-008, T-009, T-010, T-011 | ✅ Done |
+| Phase 4 — Infinite Scroll | T-012, T-013 | ✅ Done |
+| Phase 5 — Polish & QA | T-014, T-015, T-016, T-017 | 🔲 Partial |
+
+**Total**: 17 tasks — 14 complete, 3 pending (accessibility, E2E tests, QA sign-off)

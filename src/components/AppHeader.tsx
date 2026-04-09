@@ -10,6 +10,7 @@ import { clearAllUserData } from '@/utils/indexedDB';
 import { clearAgendaMemoryCache } from '@/components/askVivi/home/useAgendaQuery';
 import { trackEvent } from '@/utils/tracking';
 import { API_BASE_URL, GoLang_Person_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
+import { useCurrentUserRole } from '@/hooks/useCurrentUserRole';
 
 // Profile data interface
 interface ProfileData {
@@ -36,6 +37,8 @@ const AppHeader = () => {
   const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
+  const { roleName } = useCurrentUserRole();
+  const isAdmin = roleName.toLowerCase() === 'admin' || roleName.toLowerCase() === 'customer admin';
 
   const fetchLinkedInUrlFromD7A434C8 = async (linkedinUrl: string): Promise<string | null> => {
     const authToken = localStorage.getItem('authToken');
@@ -454,13 +457,15 @@ const AppHeader = () => {
             )}
           </button>
           <WhatsNewPanel />
-          <button
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
-            onClick={() => setIsAuditLogOpen(true)}
-            title="Audit Log"
-          >
-            <ClipboardList className="w-5 h-5 text-muted-foreground" />
-          </button>
+          {isAdmin && (
+            <button
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
+              onClick={() => setIsAuditLogOpen(true)}
+              title="Audit Log"
+            >
+              <ClipboardList className="w-5 h-5 text-muted-foreground" />
+            </button>
+          )}
           <button
             className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
             onClick={() => setShowSupport(true)}

@@ -236,6 +236,7 @@ export default function ContactTabularView({
     setWaitForEnrichmentApi(false);
     setIsEnrichmentLoading(false);
     setIsContactLongLoading(false);
+    setShowTimeline(false);
     // Read active tab from current URL path (window.location avoids TDZ from hooks declared later)
     const segments = window.location.pathname.split("/");
     const lastSegment = segments[segments.length - 1];
@@ -280,6 +281,8 @@ export default function ContactTabularView({
   const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
+  // Track whether timeline mode is active in InteractionHistoryCard (lifted state)
+  const [showTimeline, setShowTimeline] = useState(false);
   // Track long loading for enrichment banner (shows secondary message after 3 seconds)
   const [isContactLongLoading, setIsContactLongLoading] = useState(false);
   // Cycling dynamic messages for enrichment banner
@@ -1960,6 +1963,8 @@ export default function ContactTabularView({
             key="interaction-history"
             contactId={contactId}
             outreachCooldown={outreachCooldown}
+            showTimeline={showTimeline}
+            onTimelineChange={setShowTimeline}
           />
         );
       }
@@ -2010,6 +2015,125 @@ export default function ContactTabularView({
     outreachCards.push(...getEmailCards());
 
     return outreachCards;
+  };
+
+  // Render prospecting intelligence as 3 visual columns:
+  // [Col1: Interaction History] [Col2: Emails/DMs/Meetings] — wrapped in shared card
+  // [Col3: Dynamic Email + Personalization] — separate
+  // Responsive: col1+col2 stack first (at md), then col3 joins the stack (at sm)
+  const renderProspectingColumns = () => {
+    if (!contactData?.data && !selectedContactId) return null;
+
+    const contactId = selectedContactId || contactData?.data?.id || '';
+
+    // --- Sub-column 1: Interaction History + DMs ---
+    const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
+    const dmsEnabled =
+      !showTimeline &&
+      contactCards.some((card) => card.name === "DMs") &&
+      contactId &&
+      (contactData?.data?.linkedin_url || linkedinFromList);
+    const dmsCardId = 'dms';
+    const dmsLoadingState = cardStates[dmsCardId];
+    if (dmsEnabled && !dmsLoadingState) {
+      const dmsConfig = cardConfigs.find(config => config.id === dmsCardId);
+      if (dmsConfig) startCardLoading(dmsCardId, dmsConfig);
+    }
+    const subCol1 = (
+      <>
+        {interactionHistoryEnabled && contactId && (
+          <InteractionHistoryCard
+            contactId={contactId}
+            outreachCooldown={outreachCooldown}
+            showTimeline={showTimeline}
+            onTimelineChange={setShowTimeline}
+          />
+        )}
+        {dmsEnabled && (
+          <div className="mt-4">
+            <ContactDMsCard
+              contactId={contactId}
+              linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+              loadingState={dmsLoadingState}
+              apisHaveFailed={apisHaveFailed}
+              onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
+              onLoadingError={(error) => failCardLoading(dmsCardId, error)}
+            />
+          </div>
+        )}
+      </>
+    );
+
+    // --- Sub-column 2: Emails, Past Meetings (hidden when timeline on) ---
+    const subCol2Cards: JSX.Element[] = [];
+    if (!showTimeline) {
+      if (contactData?.data?.email) {
+        subCol2Cards.push(
+          <div key="contact-emails" className="mb-4">
+            <ContactEmailsCard
+              contactEmail={contactData.data.email}
+              contactEmails={(contactData.data.email_ids ?? []).map((e: any) => e.email_address)}
+            />
+          </div>
+        );
+      }
+
+      if (contactData?.data?.email && contactCards.some((card) => card.name === "Past Meetings")) {
+        subCol2Cards.push(
+          <div key="past-meetings" className="mb-4">
+            <ContactPastMeetingsCard emailId={contactData.data.email} />
+          </div>
+        );
+      }
+    }
+
+    // --- Column 3: Dynamic Email Prompt + Email Personalization ---
+    const col3Cards: JSX.Element[] = [];
+    if (contactData?.data?.id) {
+      col3Cards.push(
+        <div key="dynamic-email" className="mb-4">
+          <DynamicEmailCard
+            personId={contactData.data.id}
+            contactName={contactData.data.display_name}
+          />
+        </div>
+      );
+    }
+    if (
+      contactCards.some((card) => card.name === "Email Personalization") &&
+      personalityInsightsData?.data &&
+      !apisHaveFailed
+    ) {
+      col3Cards.push(
+        <div key="email-personalization" className="mb-4">
+          <EmailPersonalizationCard contactId={contactData?.data?.id} />
+        </div>
+      );
+    }
+
+    return (
+      // Responsive stacking order:
+      // lg+ (≥1024px): col1 | col2 | col3  (3 columns)
+      // md–lg (768–1024px): [col1 | col2] stacked above [col3]
+      // < md: col1, col2, col3 each full-width
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Shared wrapper for col1 + col2 — takes 2/3 at lg+ */}
+        <div className="lg:col-span-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>{subCol1}</div>
+            {/* When subCol2 has content show it; otherwise col3 fills the empty slot */}
+            {subCol2Cards.length > 0 ? (
+              <div>{subCol2Cards}</div>
+            ) : (
+              <div>{col3Cards}</div>
+            )}
+          </div>
+        </div>
+
+        {/* Column 3: only rendered in its own slot when subCol2 has content */}
+        {subCol2Cards.length > 0 && <div>{col3Cards}</div>}
+      </div>
+    );
   };
 
   // Get all cards (used for previous layouts; now only used for fallback views)
@@ -3120,6 +3244,15 @@ export default function ContactTabularView({
               style={{ opacity: loading ? 0.5 : 1 }}
             >
               {getActiveTabCards()}
+            </div>
+          </div>
+        ) : activeTab === "prospecting intelligence" ? (
+          <div className="flex-1 p-4 overflow-y-auto">
+            <div
+              className="transition-opacity duration-300 ease-in-out"
+              style={{ opacity: loading ? 0.5 : 1 }}
+            >
+              {renderProspectingColumns()}
             </div>
           </div>
         ) : (

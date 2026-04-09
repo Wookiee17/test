@@ -9,6 +9,9 @@ const AGENDA_ENDPOINT = 'A579667E';
 // 4113F7B2 is the endpoint ID for LinkedIn profile pic enrichment
 const PROFILE_PIC_ENDPOINT = '4113F7B2';
 
+// A7C92E1F is the endpoint ID for company logo enrichment
+const COMPANY_LOGO_ENDPOINT = 'A7C92E1F';
+
 export const agendaApi = {
   getAgenda: async (date: string, fetchOnline = false): Promise<AgendaResponse> => {
     const res = await fetch(
@@ -28,6 +31,27 @@ export const agendaApi = {
       accounts: json.data?.accounts ?? [],
       deals: json.data?.deals ?? [],
     };
+  },
+
+  getCompanyLogo: async (domain?: string | null, linkedin?: string | null): Promise<string | null> => {
+    if (!domain && !linkedin) return null;
+    const params = new URLSearchParams();
+    if (domain) params.set('domain', domain);
+    if (linkedin) params.set('linkedin', linkedin);
+    const res = await fetch(
+      `${config.apis.company}/api/v1/${COMPANY_LOGO_ENDPOINT}?${params.toString()}`,
+      {
+        headers: {
+          authToken: getAuthToken(),
+          accept: 'application/json',
+        },
+      }
+    );
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success) return null;
+    const logo = typeof json.data === 'string' ? json.data.trim() : (json.data?.logo ?? json.data?.url ?? '');
+    return logo || null;
   },
 
   getProfilePic: async (linkedinUrl: string): Promise<string | null> => {
