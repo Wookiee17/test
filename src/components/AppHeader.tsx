@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2, HelpCircle } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2, HelpCircle, ClipboardList } from 'lucide-react';
 import SupportDialog from '@/components/support/SupportDialog';
+import { AuditLogPanel } from '@/components/auditLog/AuditLogPanel';
 import WhatsNewPanel from '@/components/releaseNotes/WhatsNewPanel';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
@@ -20,6 +21,7 @@ interface ProfileData {
 }
 
 const AppHeader = () => {
+  const [isAuditLogOpen, setIsAuditLogOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -454,6 +456,13 @@ const AppHeader = () => {
           <WhatsNewPanel />
           <button
             className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
+            onClick={() => setIsAuditLogOpen(true)}
+            title="Audit Log"
+          >
+            <ClipboardList className="w-5 h-5 text-muted-foreground" />
+          </button>
+          <button
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
             onClick={() => setShowSupport(true)}
             title="Help & Support"
           >
@@ -515,6 +524,9 @@ const AppHeader = () => {
           </div>
         </div>
       </header>
+
+      {/* Audit Log Panel */}
+      <AuditLogPanel open={isAuditLogOpen} onClose={() => setIsAuditLogOpen(false)} />
 
       {/* Support Dialog */}
       <SupportDialog
