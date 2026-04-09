@@ -1,7 +1,17 @@
 import { useState, useEffect, useRef, DragEvent, useCallback } from "react";
 import mammoth from "mammoth";
 import { API_BASE_URL, GoLang_API_BASE_URL2 } from "@/lib/utils";
-import { Upload, Sparkles, Copy, PenLine, ChevronUp, ChevronDown, Check } from "lucide-react";
+import { Upload, Sparkles, Copy, PenLine, ChevronUp, ChevronDown, Check, Trash2, Loader2, LinkIcon } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/use-toast";
 import { debounce } from "lodash";
 import { cn } from "@/lib/utils";
@@ -50,6 +60,10 @@ export const KnowledgeDetailView = ({
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmittingUrl, setIsSubmittingUrl] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [uploadedUrls, setUploadedUrls] = useState<{ id: string; url: string; title?: string }[]>([]);
+  const [isLoadingUrls, setIsLoadingUrls] = useState(false);
+  const [deletingUrlId, setDeletingUrlId] = useState<string | null>(null);
+  const [urlToDelete, setUrlToDelete] = useState<{ id: string; url: string; title?: string } | null>(null);
 
   const fetchFilePreview = async (id: string, url: string) => {
     if (previewContent[id] !== undefined) return;
@@ -175,6 +189,63 @@ export const KnowledgeDetailView = ({
     refreshAnswers();
   }, [groups]);
 
+  const fetchUploadedUrls = useCallback(async () => {
+    setIsLoadingUrls(true);
+    try {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/A2C4E6F8`, {
+        headers: {
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setUploadedUrls(Array.isArray(data) ? data : data.items || []);
+      }
+    } catch (error) {
+      console.error("Error fetching uploaded URLs:", error);
+    } finally {
+      setIsLoadingUrls(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUploadedUrls();
+  }, [fetchUploadedUrls]);
+
+  const handleDeleteUrl = async (urlId: string) => {
+    setDeletingUrlId(urlId);
+    try {
+      const response = await fetch(`${GoLang_API_BASE_URL2}/B3D5F7A9/${urlId}`, {
+        method: "DELETE",
+        headers: {
+          accept: "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+      });
+      if (response.ok) {
+        toast({
+          title: "URL deleted",
+          description: "URL removed successfully.",
+          duration: 3000,
+        });
+        fetchUploadedUrls();
+        refreshAnswers();
+      } else {
+        throw new Error("Delete failed");
+      }
+    } catch (error) {
+      console.error("Error deleting URL:", error);
+      toast({
+        title: "Failed to delete URL",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingUrlId(null);
+    }
+  };
+
   // Scroll to selected group when sidebar selection changes (#2508)
   useEffect(() => {
     if (!group) return;
@@ -270,8 +341,13 @@ export const KnowledgeDetailView = ({
       ...prev,
       [questionId]: {
         ...prev[questionId],
-        id: questionId,
-        answer: value,
+        manualAnswer: {
+          id: questionId,
+          answer: value,
+          source: "Manual",
+          documentUrl: prev[questionId]?.manualAnswer?.documentUrl || ""
+        },
+        aiAnswers: prev[questionId]?.aiAnswers || []
       }
     }));
     debouncedSaveRef.current(questionId, value, saveAnswer);
@@ -452,6 +528,7 @@ export const KnowledgeDetailView = ({
         description: "Your URL has been saved successfully.",
         duration: 3000,
       });
+      fetchUploadedUrls();
       refreshAnswers();
     } catch (error) {
       console.error("Error saving URL:", error);
@@ -484,8 +561,9 @@ export const KnowledgeDetailView = ({
         <div className="p-8">
           <div className="pb-8 border-b border-teams-divider mb-8">
             <h3 className="text-xs font-medium mb-6">Documentation</h3>
-            <div className="flex items-start gap-4">
-              <div className="flex-1">
+            <div className="flex items-start gap-6">
+              {/* Left side: File upload */}
+              <div className="flex-1 space-y-4">
                 <div
                   className={cn(
                     "p-4 border-2 border-dashed border-teams-border rounded-lg cursor-pointer teams-transition",
@@ -502,7 +580,7 @@ export const KnowledgeDetailView = ({
                   <div className="flex flex-col items-center gap-2">
                     <Upload className="w-6 h-6 text-muted-foreground" />
                     <span className="text-xs text-center text-muted-foreground">
-                      {!group?.groupId 
+                      {!group?.groupId
                         ? "Select a group to upload files"
                         : (answers[group?.groupId]?.manualAnswer as Answer)?.documentUrl
                           ? "File uploaded - Drop new file to replace"
@@ -520,7 +598,7 @@ export const KnowledgeDetailView = ({
                     disabled={!group?.groupId}
                   />
                 </div>
-                <div className="flex justify-center mt-4">
+                <div className="flex justify-center">
                   <button
                     onClick={() => group?.groupId && fileInputRef.current?.click()}
                     disabled={!group?.groupId || isUploading}
@@ -543,9 +621,10 @@ export const KnowledgeDetailView = ({
                   </button>
                 </div>
               </div>
-              <div className="text-xs text-muted-foreground self-center">or</div>
-              <div className="flex-1">
-                <div className="pt-4">
+
+              {/* Right side: URL input + Uploaded URLs list */}
+              <div className="flex-1 space-y-4">
+                <div>
                   <input
                     type="url"
                     placeholder={group?.groupId ? "Add URL" : "Select a group first"}
@@ -574,7 +653,7 @@ export const KnowledgeDetailView = ({
                     )}
                   />
                 </div>
-                <div className="flex justify-center mt-4">
+                <div className="flex justify-center">
                   <button
                     onClick={() => {
                       const url = (answers[group?.groupId]?.manualAnswer as Answer)?.documentUrl || "";
@@ -596,6 +675,48 @@ export const KnowledgeDetailView = ({
                     )}
                   </button>
                 </div>
+
+                {/* Uploaded URLs list */}
+                {isLoadingUrls ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                  </div>
+                ) : uploadedUrls.length > 0 && (
+                  <div className="pt-2">
+                    <h4 className="text-xs font-medium mb-3">Uploaded URLs</h4>
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                      {uploadedUrls.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center gap-2 p-2 rounded-md bg-teams-hover/30 border border-teams-border"
+                        >
+                          <LinkIcon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-teams-accent hover:underline truncate flex-1"
+                            title={item.url}
+                          >
+                            {item.title || item.url}
+                          </a>
+                          <button
+                            onClick={() => setUrlToDelete(item)}
+                            disabled={deletingUrlId === item.id}
+                            className="shrink-0 p-1 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 teams-transition"
+                            title="Delete URL"
+                          >
+                            {deletingUrlId === item.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -814,6 +935,34 @@ export const KnowledgeDetailView = ({
           </div>
         </div>
       </div>
+
+      {/* Delete URL confirmation dialog */}
+      <AlertDialog open={!!urlToDelete} onOpenChange={(open) => !open && setUrlToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete URL?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this URL? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setUrlToDelete(null)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-500 text-white hover:bg-red-600"
+              onClick={() => {
+                if (urlToDelete) {
+                  handleDeleteUrl(urlToDelete.id);
+                  setUrlToDelete(null);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
