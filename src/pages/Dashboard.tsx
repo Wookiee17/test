@@ -202,6 +202,7 @@ import CompanyTabularView from "@/components/company/CompanyTabularView";
 import { useToast } from "@/hooks/use-toast";
 import { SuccessList } from "@/components/success/SuccessList";
 import { SuccessDetailView } from "@/components/success/SuccessDetailView";
+import IcpSection from "@/components/icp/IcpSection";
 
 // Import SuccessModel types from the SuccessList component
 import {
@@ -917,6 +918,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isPlaybooksRoute = pathLower.startsWith("/playbooks");
       const isBattleCardsRoute = pathLower.startsWith("/battlecards");
       const isManageBattleCardsRoute = pathLower.startsWith("/managebattlecards");
+      const isIcpRoute = pathLower === "/icp" || pathLower.startsWith("/icp/");
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -1592,6 +1594,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedManageBattleCard(null);
           setSelectedSecondaryItem(null);
         }
+      } else if (isIcpRoute) {
+        setSelectedMenu("icps");
       }
     };
 
@@ -1679,6 +1683,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("vivi");
     } else if (pathLower.startsWith("/prompts")) {
       setSelectedMenu("prompts");
+    } else if (pathLower === "/icp" || pathLower.startsWith("/icp/")) {
+      setSelectedMenu("icps");
     }
   }, [location.pathname]);
 
@@ -4918,7 +4924,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const cachedMenuGroups = await getSidebarCache();
       if (cachedMenuGroups && Array.isArray(cachedMenuGroups) && cachedMenuGroups.length > 0) {
         console.log('[fetchMenuItems] Found cached sidebar data, showing immediately');
-        setMenuGroups(cachedMenuGroups as any);
+        const cached = cachedMenuGroups as { moduleId: string; items: MenuItem[] }[];
+        const hasIcpsCached = cached.some(g =>
+          g.items.some(i => i.name.trim().toLowerCase() === "icps" || i.name.trim().toLowerCase() === "icp")
+        );
+        if (!hasIcpsCached && cached.length > 0) {
+          const targetGroup = cached[0];
+          targetGroup.items.push({ id: "icp-static", name: "ICPs" } as unknown as MenuItem);
+        }
+        setMenuGroups(cached as any);
         setHasMenuLoaded(true);
       }
     } catch (cacheError) {
@@ -4978,6 +4992,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         moduleId,
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
       }));
+
+      // Inject "ICPs" if not already returned by the backend
+      const hasIcps = menuGroupsArray.some(g =>
+        g.items.some(i => i.name.trim().toLowerCase() === "icps" || i.name.trim().toLowerCase() === "icp")
+      );
+      if (!hasIcps) {
+        const icpModuleId = menuGroupsArray[0]?.moduleId ?? "default";
+        const targetGroup = menuGroupsArray.find(g => g.moduleId === icpModuleId);
+        if (targetGroup) {
+          targetGroup.items.push({ id: "icp-static", name: "ICPs" } as unknown as MenuItem);
+        }
+      }
 
       setMenuGroups(menuGroupsArray);
       setHasMenuLoaded(true);
@@ -10894,6 +10920,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <FilesPageView mode="content-manager" />
             ) : selectedMenu === "my-files" ? (
               <FilesPageView mode="my-files" />
+            ) : selectedMenu === "icps" ? (
+              <IcpSection />
             ) : (
               <>
                 <ChatList />

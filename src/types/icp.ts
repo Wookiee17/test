@@ -1,115 +1,77 @@
 // ICP (Ideal Customer Profile) TypeScript interfaces
-// Aligned with v2.backend.fresh IcpController API responses
+// Aligned with v2.backend.fresh SimpleIcpService — industry and company-size segments
 
-export type IcpPersonaStance =
-  | "Champion"
-  | "Blocker"
-  | "Neutral"
-  | "Evaluator"
-  | "Influencer";
-
-export type IcpDealStatus = "ClosedWon" | "Active" | "ClosedLost";
-
-export interface IcpScoringWeights {
-  firmographic: number;
-  technographic: number;
-  painBehavior: number;
-  economic: number;
-}
-
-export interface IcpSegment {
+/** Raw row returned by GET api/Icp/simple/iicp or GET api/Icp/simple/sicp */
+export interface IcpSimpleSegment {
   id: string;
-  orgId: string;
-  icpDefinitionId: string;
-  name: string;
-  tier: number;
-  tierOverride: number | null;
-  dealCount: number;
-  avgAcv: number | null;
-  avgVelocityDays: number | null;
-  winRate: number | null;
-  firmographicCriteria: Record<string, unknown> | null;
-  technographicCriteria: Record<string, unknown> | null;
-  painBehaviorCriteria: Record<string, unknown> | null;
-  economicCriteria: Record<string, unknown> | null;
-  scoringWeights: IcpScoringWeights | null;
-  centroid: string | null;
+  tenantId: string;
+
+  /** "IICP" | "SICP" */
+  icpType: string;
+
+  /** Industry name (IICP) or size band e.g. "51-200" (SICP) */
+  groupKey: string;
+
+  /** Sequential label: I-ICP-1 … or S-ICP-1 … ranked by won count desc */
+  label: string;
+
+  // Win / loss
+  wonCount: number;
+  lostCount: number;
+  /** Won / (Won + Lost) × 100 */
+  winRatePct: number;
+
+  // ACV (won deals only)
+  minAcv: number;
+  avgAcv: number;
+  maxAcv: number;
+  totalAcv: number;
+
+  // Days to close (won deals only)
+  minVelocityDays: number;
+  avgVelocityDays: number;
+  maxVelocityDays: number;
+
+  // Touchpoints — all CRM activities
+  minTouchpoints: number;
+  avgTouchpoints: number;
+  maxTouchpoints: number;
+  totalTouchpoints: number;
+
+  // Unique people contacted
+  minUniqueContacts: number;
+  avgUniqueContacts: number;
+  maxUniqueContacts: number;
+
+  // Emails
+  minEmails: number;
+  avgEmails: number;
+  maxEmails: number;
+  totalEmails: number;
+
+  // Meetings
+  minMeetings: number;
+  avgMeetings: number;
+  maxMeetings: number;
+  totalMeetings: number;
+
+  // Calls
+  minCalls: number;
+  avgCalls: number;
+  maxCalls: number;
+  totalCalls: number;
+
+  // Pain points (zeroed in v2 — kept for schema compatibility)
+  minConfirmedPains: number;
+  avgConfirmedPains: number;
+  maxConfirmedPains: number;
+  totalConfirmedPains: number;
+
+  computedAt: string;
 }
 
-export interface IcpDefinition {
-  id: string;
-  orgId: string;
-  name: string;
-  description: string | null;
-  isDefault: boolean;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  segments: IcpSegment[];
-}
-
-export interface IcpPersonaMapEntry {
-  id: string;
-  icpSegmentId: string;
-  role: string;
-  stance: IcpPersonaStance;
-  inferredTitlePatterns: string[];
-  frequencyPct: number;
-  influenceLevel: string | null;
-  confidence: number;
-}
-
-export interface IcpSegmentDeal {
-  id: string;
-  orgId: string;
-  icpSegmentId: string;
-  dealId: string;
-  dealName?: string | null;
-  fitScore: number;
-  status: IcpDealStatus;
-  predictedClosureDate: string | null;
-  velocityBenchmarkDays: number | null;
-  isRepresentative: boolean;
-}
-
-export interface IcpSegmentAccount {
-  id: string;
-  orgId: string;
-  icpSegmentId: string;
-  companyName: string;
-  domain: string | null;
-}
-
-// API response shapes
-export interface IcpSegmentListResponse {
-  icpDefinitions: IcpDefinition[];
-}
-
-export interface IcpSegmentDetailResponse {
-  segment: IcpSegment;
-  personaMap: IcpPersonaMapEntry[];
-}
-
-export interface IcpSegmentDealsResponse {
-  deals: IcpSegmentDeal[];
-}
-
-export interface IcpSegmentAccountsResponse {
-  accounts: IcpSegmentAccount[];
-}
-
-// Derived / UI types
-export interface IcpSegmentCard {
-  segment: IcpSegment;
-  definitionName: string;
-  resolvedTier: 1 | 2 | 3;
-  winRatePct: number | null;
-  avgAcvFormatted: string;
-  avgVelocityFormatted: string;
-}
-
-export interface IcpDealsGrouped {
-  closedWon: IcpSegmentDeal[];
-  active: IcpSegmentDeal[];
-  closedLost: IcpSegmentDeal[];
+/** Combined response fetched from both /simple/iicp and /simple/sicp */
+export interface IcpSimpleData {
+  iicp: IcpSimpleSegment[];
+  sicp: IcpSimpleSegment[];
 }

@@ -1,21 +1,28 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import type { IcpSegmentCard as IcpSegmentCardType } from "@/types/icp";
+import type { IcpSimpleSegment } from "@/types/icp";
 
 interface Props {
-  card: IcpSegmentCardType;
+  segment: IcpSimpleSegment;
   isSelected: boolean;
   onClick: () => void;
 }
 
-const tierBadge: Record<1 | 2 | 3, string> = {
-  1: "bg-green-100 text-green-700",
-  2: "bg-amber-100 text-amber-700",
-  3: "bg-gray-100 text-muted-foreground",
-};
+function winRateColor(pct: number) {
+  if (pct >= 80) return "text-green-600";
+  if (pct >= 60) return "text-amber-600";
+  return "text-red-500";
+}
 
-export default function IcpSegmentCard({ card, isSelected, onClick }: Props) {
-  const { segment, definitionName, resolvedTier, winRatePct, avgAcvFormatted, avgVelocityFormatted } = card;
+function fmtAcv(value: number) {
+  if (value === 0) return "—";
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `$${Math.round(value / 1_000)}k`;
+  return `$${Math.round(value)}`;
+}
+
+export default function IcpSegmentCard({ segment, isSelected, onClick }: Props) {
+  const winPct = Math.round(segment.winRatePct);
 
   return (
     <div
@@ -27,42 +34,38 @@ export default function IcpSegmentCard({ card, isSelected, onClick }: Props) {
       )}
       onClick={onClick}
     >
-      {/* Top row: definition name + tier badge */}
+      {/* Label badge */}
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] text-muted-foreground truncate mr-2 leading-none">
-          {definitionName}
-        </span>
-        <span className={cn(
-          "text-[11px] font-medium px-2.5 py-0.5 rounded-full flex-shrink-0",
-          tierBadge[resolvedTier] ?? tierBadge[2]
-        )}>
-          Tier{resolvedTier}
+        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+          {segment.label}
         </span>
       </div>
 
-      {/* Segment name */}
-      <div className="text-[15px] font-bold text-foreground leading-snug mb-3">
-        {segment.name}
+      {/* Group key (industry name or size band) */}
+      <div className="text-[15px] font-bold text-foreground leading-snug mb-3 truncate">
+        {segment.groupKey}
       </div>
 
-      {/* 2 × 2 metrics grid */}
+      {/* 2×2 metrics */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div>
-          <div className="text-[10px] text-muted-foreground mb-0.5">Deals</div>
-          <div className="text-sm font-semibold text-foreground">{segment.dealCount}</div>
-        </div>
-        <div>
-          <div className="text-[10px] text-muted-foreground mb-0.5">Avg ACV</div>
-          <div className="text-sm font-semibold text-foreground">{avgAcvFormatted}</div>
-        </div>
-        <div>
-          <div className="text-[10px] text-muted-foreground mb-0.5">Velocity</div>
-          <div className="text-sm font-semibold text-foreground">{avgVelocityFormatted}</div>
+          <div className="text-[10px] text-muted-foreground mb-0.5">Won</div>
+          <div className="text-sm font-semibold text-foreground">{segment.wonCount}</div>
         </div>
         <div>
           <div className="text-[10px] text-muted-foreground mb-0.5">Win Rate</div>
+          <div className={cn("text-sm font-semibold", winRateColor(winPct))}>
+            {winPct}%
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] text-muted-foreground mb-0.5">Avg ACV</div>
+          <div className="text-sm font-semibold text-foreground">{fmtAcv(segment.avgAcv)}</div>
+        </div>
+        <div>
+          <div className="text-[10px] text-muted-foreground mb-0.5">Avg Velocity</div>
           <div className="text-sm font-semibold text-foreground">
-            {winRatePct !== null ? `${winRatePct}%` : "—"}
+            {segment.avgVelocityDays > 0 ? `${Math.round(segment.avgVelocityDays)}d` : "—"}
           </div>
         </div>
       </div>
