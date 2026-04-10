@@ -2066,9 +2066,9 @@ export default function ContactTabularView({
     }
 
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-full">
-        {/* Col 1: Timeline */}
-        <div className="h-full">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-full min-h-0">
+        {/* Col 1: Timeline — fixed height with internal scroll */}
+        <div className="h-full min-h-0 flex flex-col">
           {interactionHistoryEnabled && contactId && (
             <ContactTimelineFeed
               contactId={contactId}
@@ -2078,9 +2078,9 @@ export default function ContactTabularView({
           )}
         </div>
         {/* Col 2: DMs + Emails + Past Meetings */}
-        <div>{col2Cards}</div>
+        <div className="overflow-y-auto">{col2Cards}</div>
         {/* Col 3: Dynamic Email + Personalization + rest */}
-        <div>{col3Cards}</div>
+        <div className="overflow-y-auto">{col3Cards}</div>
       </div>
     );
   };
@@ -3185,9 +3185,9 @@ export default function ContactTabularView({
             </div>
           </div>
         ) : activeTab === "prospecting intelligence" ? (
-          <div className="flex-1 p-4 overflow-y-auto">
+          <div className="flex-1 min-h-0 p-4 overflow-hidden flex flex-col">
             <div
-              className="transition-opacity duration-300 ease-in-out"
+              className="flex-1 min-h-0 transition-opacity duration-300 ease-in-out"
               style={{ opacity: loading ? 0.5 : 1 }}
             >
               {renderProspectingColumns()}

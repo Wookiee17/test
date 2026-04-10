@@ -80,7 +80,7 @@ export default function ContactTimelineFeed({
   contactId,
   contactEmail,
 }: ContactTimelineFeedProps) {
-  const { pastItems, upcomingItems, isLoading, errors, hasMoreEmails, loadMoreEmails } =
+  const { pastItems, upcomingItems, isLoading, pendingLoaders, errors, hasMoreEmails, loadMoreEmails } =
     useContactTimelineData(contactId, contactEmail);
 
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
@@ -148,7 +148,7 @@ export default function ContactTimelineFeed({
         </CardHeader>
 
         <CardContent className="flex-1 min-h-0 overflow-y-auto p-0" ref={scrollContainerRef}>
-          {/* Loading skeleton */}
+          {/* Full skeleton — only when nothing has loaded yet */}
           {isLoading && pastItems.length === 0 && upcomingItems.length === 0 && (
             <TimelineSkeletonRows count={6} />
           )}
@@ -217,6 +217,18 @@ export default function ContactTimelineFeed({
                 }}
               />
               {pastItems.map((item) => renderItem(item))}
+            </div>
+          )}
+
+          {/* Partial skeleton — shown when some APIs still loading but we already have some data */}
+          {!isLoading && (pendingLoaders.emails || pendingLoaders.meetings || pendingLoaders.interactions) && (
+            <div className="px-3 pb-1">
+              <div className="flex items-center gap-2 mb-1.5">
+                <div className="flex-1 h-px bg-muted-foreground/20" />
+                <span className="text-[10px] text-muted-foreground/50 whitespace-nowrap">loading more…</span>
+                <div className="flex-1 h-px bg-muted-foreground/20" />
+              </div>
+              <TimelineSkeletonRows count={3} />
             </div>
           )}
         </CardContent>

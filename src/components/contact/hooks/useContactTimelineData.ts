@@ -362,6 +362,11 @@ export function useContactTimelineData(
     pastItems,
     upcomingItems,
     isLoading,
+    pendingLoaders: {
+      interactions: interactionLoading,
+      emails: emailsLoading && !!contactEmail,
+      meetings: meetingsLoading && !!contactEmail,
+    },
     errors: {
       interaction: interactionError,
       emails: emailsError,

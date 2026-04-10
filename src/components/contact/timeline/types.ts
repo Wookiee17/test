@@ -111,6 +111,11 @@ export interface ContactTimelineState {
   pastItems: TimelineActivityItem[];
   upcomingItems: TimelineActivityItem[];
   isLoading: boolean;
+  pendingLoaders: {
+    interactions: boolean;
+    emails: boolean;
+    meetings: boolean;
+  };
   errors: {
     interaction: string | null;
     emails: string | null;
