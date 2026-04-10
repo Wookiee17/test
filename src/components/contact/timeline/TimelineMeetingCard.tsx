@@ -36,7 +36,7 @@ export default function TimelineMeetingCard({ meeting, onOpen }: TimelineMeeting
       className="w-full flex items-start gap-3 px-3 py-2 text-left hover:bg-muted/50 transition-colors rounded cursor-pointer group"
     >
       {/* Icon */}
-      <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-card"
+      <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
         style={{ boxShadow: "0 0 0 1.5px rgb(168 85 247 / 0.4)" }}>
         <Calendar className="w-3.5 h-3.5 text-purple-500" />
       </div>

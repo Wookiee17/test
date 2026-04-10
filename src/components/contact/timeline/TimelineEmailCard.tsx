@@ -28,7 +28,7 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
       className="w-full flex items-start gap-3 px-3 py-2 text-left hover:bg-muted/50 transition-colors rounded cursor-pointer group"
     >
       {/* Icon */}
-      <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-card"
+      <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
         style={{ boxShadow: "0 0 0 1.5px #10B98160" }}>
         <Mail className="w-3.5 h-3.5" style={{ color: "#10B981" }} />
       </div>

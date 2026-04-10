@@ -139,7 +139,7 @@ export default function ContactTimelineFeed({
 
   return (
     <>
-      <Card className="flex flex-col h-full">
+      <Card className="flex flex-col h-full bg-transparent">
         <CardHeader className="pb-2 pt-3 px-3 flex-shrink-0">
           <CardTitle className="text-sm font-semibold text-teams-foreground flex items-center gap-2">
             <Activity className="w-4 h-4 text-teams-primary" />
