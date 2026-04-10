@@ -55,7 +55,7 @@ export default function TimelineInteractionItem({ item, timestamp }: TimelineInt
   return (
     <div className="flex items-start gap-3 px-3 py-2 text-sm">
       <div
-        className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-card"
+        className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
         style={{ boxShadow: `0 0 0 1.5px ${color}60` }}
       >
         <Icon style={{ color, fontSize: 14 }} />
