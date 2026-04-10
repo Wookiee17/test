@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "@/lib/utils";
 
-export function useCurrentUserRole(): { roleId: string; isLoading: boolean } {
+export function useCurrentUserRole(): { roleId: string; roleName: string; isLoading: boolean } {
   const [roleId, setRoleId] = useState("");
+  const [roleName, setRoleName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -15,8 +16,11 @@ export function useCurrentUserRole(): { roleId: string; isLoading: boolean } {
         if (res.ok) {
           const data = await res.json();
           // Handle { roleId: "..." } or { id: "..." } or array shapes
-          const id = data?.roleId || data?.id || (Array.isArray(data) && data[0]?.id) || "";
+          const entry = Array.isArray(data) ? data[0] : data;
+          const id = entry?.roleId || entry?.id || "";
+          const name = entry?.roleName || entry?.name || "";
           setRoleId(id);
+          setRoleName(name);
         }
       } catch (e) {
         console.error("Failed to fetch current user role", e);
@@ -28,5 +32,5 @@ export function useCurrentUserRole(): { roleId: string; isLoading: boolean } {
     fetchRole();
   }, []);
 
-  return { roleId, isLoading };
+  return { roleId, roleName, isLoading };
 }

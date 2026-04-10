@@ -2,60 +2,86 @@
 
 **Branch**: `001-audit-log-panel` | **Date**: 2026-04-08
 
+---
+
 ## Decision 1: Panel Component
 
 **Decision**: Use existing `Sheet` component from `src/components/ui/sheet.tsx` with `side="right"`
 
 **Rationale**: Already available in the project, built on Radix UI Dialog primitive, supports animated slide-in from right, has overlay, and is consistent with the app's shadcn/ui component library. No new dependencies needed.
 
-**Alternatives considered**: Custom drawer with CSS transitions (more work, less accessible), Drawer component (slides from bottom, wrong direction).
+**Note**: The default `SheetContent` renders a close button via `SheetPrimitive.Close`. Hidden with `[&>button]:hidden` on the `SheetContent` className; replaced by a custom X in the header row.
 
 ---
 
 ## Decision 2: Where to Add the Icon
 
-**Decision**: Add the audit log icon button in `src/components/AppHeader.tsx`, in the top-right button group, between the WhatsNew panel and the Help & Support button.
+**Decision**: Add the audit log icon button in `src/components/AppHeader.tsx`, in the top-right button group.
 
-**Rationale**: AppHeader is the single global navigation component rendered on every page. The top-right button group already contains similar icon buttons (theme toggle, WhatsNew, Help). Inserting here is the lowest-risk, most consistent approach.
-
-**Alternatives considered**: Adding to Sidebar (wrong location — sidebar is left-side navigation), floating button (inconsistent with existing UI patterns).
+**Rationale**: AppHeader is the single global navigation component rendered on every page. Role-gated with `useCurrentUserRole` — only Admin and Customer Admin see it.
 
 ---
 
-## Decision 3: State Management for Panel Open/Close
+## Decision 3: Pagination Strategy
 
-**Decision**: Local `useState` in AppHeader for `isAuditLogOpen` boolean. Pass setter to icon button.
+**Options considered**:
+- A. `useInfiniteQuery` from TanStack Query v5
+- B. Manual pagination: `useQuery` per page + state accumulation
 
-**Rationale**: The panel is a UI-only concern scoped to AppHeader. No other component needs to know about its open state. TanStack Query handles data fetching inside the panel component. No Context needed.
+**Decision**: **B — Manual pagination**
 
-**Alternatives considered**: React Context (overkill for single-panel toggle), URL param (would cause navigation, breaking the spec requirement).
-
----
-
-## Decision 4: Panel Close on Route Navigation
-
-**Decision**: Use `useEffect` with React Router's `useLocation()` inside the panel component to detect route changes and call `onClose()`.
-
-**Rationale**: Cleanest way to respond to navigation without modifying router setup. Location change triggers effect → close panel.
-
-**Alternatives considered**: Listen to `history` events directly (more complex, less idiomatic), `useNavigate` interception (too invasive).
+**Rationale**: TanStack Query v5 (Vite dev bundle) throws `TypeError: Cannot read properties of undefined (reading 'length')` in the internal `getNextPageParam` on initial render when `pages` is `undefined` before the first fetch. Manual pagination with `useQuery(['auditLog', filters, page])` + `useState` accumulator is fully reliable and avoids this entirely.
 
 ---
 
-## Decision 5: API Call Pattern
+## Decision 4: Search Implementation
 
-**Decision**: Direct `fetch` inside the `AuditLogPanel` component using a custom hook `useAuditLog`. Use TanStack Query (`useQuery`) for data fetching, loading, and error states.
+**Options considered**:
+- A. Client-side filtering on loaded entries
+- B. Server-side `?search=` query param (not in documented API)
 
-**Rationale**: Matches existing patterns in the codebase. TanStack Query handles loading/error/success states automatically. `authToken` from `localStorage.getItem('authToken')` passed as header.
+**Decision**: **A — Client-side filtering only**
 
-**Alternatives considered**: useEffect + useState (no automatic loading/error handling), global service function (unnecessary abstraction for single endpoint).
+**Rationale**: The audit log API does not document a `search` parameter. Instant client-side filtering provides sub-millisecond feedback for typical page sizes, consistent with other search UIs in the project.
 
 ---
 
-## Decision 6: Audit Log Icon Choice
+## Decision 5: Filter State Shape
 
-**Decision**: Use `ClipboardList` icon from Lucide React.
+**Decision**: Flat object `{ entityType?, action?, userId?, startDate?, endDate? }`
 
-**Rationale**: Semantically represents a log/audit list. Consistent with existing icon usage (all icons are Lucide React). Visually distinct from existing icons (theme, help, user).
+**Rationale**: Direct mapping to URL query params. `JSON.stringify(filters)` change detection in `useEffect` is reliable for this flat structure. Chips rendered via `Object.entries(filters).filter(([, v]) => v)`.
 
-**Alternatives considered**: `FileText` (too generic), `Activity` (more analytics-focused), `History` (also viable but ClipboardList is more specific to audit/log).
+---
+
+## Decision 6: Selected Colour
+
+**Decision**: Inline style `{ backgroundColor: '#444791' }` for all selected/active states
+
+**Rationale**: `#444791` is the exact brand purple used on the "Generate Email" button and DM badge. Inline styles ensure exact colour match and avoid Tailwind purge issues. Used consistently on filter chips, selected filter buttons, active Filters button, and loading spinner.
+
+---
+
+## Decision 7: User List Caching
+
+**`useAuditLogUsers`** uses `staleTime: 5 * 60_000` (5 minutes).
+
+**Rationale**: User lists change infrequently. 5-minute stale time means instant dropdown population on re-open without a network call, while still refreshing regularly.
+
+---
+
+## API Findings
+
+### Audit Log (`7A3F2B1C`)
+- Supports: `page`, `pageSize`, `entityType`, `action`, `userId`, `startDate`, `endDate`
+- Returns: `{ data[], page, pageSize, totalCount, totalPages }`
+- `featureName` preferred over `entityType` for badge display (more descriptive)
+- `logText` is the human-readable event description
+
+### Users (`9C3189E6` / `GetUsers`)
+- Returns `{ users: User[] }` where `User` has `id`, `firstName`, `lastName`
+- Used to populate the user filter `<select>` dropdown
+
+### Role Check (`3F7E2A91`)
+- Returns `{ roleId, roleName }` (or array)
+- Admin check: `roleName.toLowerCase() === 'admin' || roleName.toLowerCase() === 'customer admin'`

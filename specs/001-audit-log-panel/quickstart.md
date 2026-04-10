@@ -2,93 +2,107 @@
 
 **Branch**: `001-audit-log-panel` | **Date**: 2026-04-08
 
+---
+
 ## Overview
 
-Add a `ClipboardList` icon to AppHeader's top-right button group. Clicking it opens a right-side Sheet panel that fetches and displays audit log entries from `GET /7A3F2B1C`.
+The Audit Log Panel is a right-side `Sheet` accessible from AppHeader for Admin and Customer Admin roles. It shows paginated log entries with infinite scroll, server-side filters, and client-side search.
 
-## Files to Create
+---
 
-| File | Purpose |
-|------|---------|
-| `src/components/auditLog/AuditLogPanel.tsx` | The slide-in panel component |
-| `src/components/auditLog/hooks/useAuditLog.ts` | TanStack Query hook for fetching entries |
+## How to Open the Panel
 
-## Files to Modify
+1. Log in as **Admin** or **Customer Admin**
+2. Look for the audit log icon in the **AppHeader** (top navigation bar)
+3. Click the icon — the panel slides in from the right
 
-| File | Change |
-|------|--------|
-| `src/components/AppHeader.tsx` | Add `isAuditLogOpen` state + icon button + `<AuditLogPanel>` |
-| `src/config/env.ts` | Add `VITE_AUDIT_LOG_ENDPOINT` env var (if needed) |
+> Non-admin users will not see the icon.
 
-## Implementation Steps
+---
 
-### Step 1 — Create the data hook
+## Searching
 
-`src/components/auditLog/hooks/useAuditLog.ts`
+Type in the search box at the top of the panel. Results filter instantly across:
+- Log message text
+- Feature name / entity type
+- Action
+- User name
 
-```typescript
-import { useQuery } from '@tanstack/react-query';
-import { config } from '@/config/env';
+Clear the search by clicking the **X** button inside the search input.
 
-const AUDIT_LOG_ENDPOINT = '7A3F2B1C';
+---
 
-async function fetchAuditLog() {
-  const authToken = localStorage.getItem('authToken');
-  const response = await fetch(`${config.apiBaseUrl}/${AUDIT_LOG_ENDPOINT}`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(authToken ? { authToken } : {}),
-    },
-  });
-  if (!response.ok) throw new Error('Failed to fetch audit log');
-  return response.json();
-}
+## Filtering
 
-export function useAuditLog(enabled: boolean) {
-  return useQuery({
-    queryKey: ['auditLog'],
-    queryFn: fetchAuditLog,
-    enabled,
-    staleTime: 30_000,
-  });
-}
-```
+Click the **Filters** button (slider icon) to open the filter panel.
 
-### Step 2 — Create AuditLogPanel component
+| Filter | Options |
+|--------|---------|
+| Entity Type | Contact, Company, Deal, Meeting, Content Manager |
+| Action | Create, Update, Delete, Upload |
+| User | Dropdown populated from the users API |
+| Date Range | From date + To date |
 
-`src/components/auditLog/AuditLogPanel.tsx`
+- **Selected** filters are highlighted in `#444791` purple
+- Active filters appear as **chips** below the search bar with individual **×** buttons
+- Click **Clear all** to reset all filters at once
 
-- Import `Sheet, SheetContent, SheetHeader` from `@/components/ui/sheet`
-- Import `useAuditLog` hook
-- Import `useLocation` from `react-router-dom` — close panel on route change
-- Render loading skeleton, error message, empty state, or entry list
-- Each entry row shows: entityType badge, action, userId (truncated), timestamp
+---
 
-### Step 3 — Add icon + panel to AppHeader
+## Infinite Scroll
 
-`src/components/AppHeader.tsx`
+Scroll to the bottom of the entries list — the next page loads automatically. A spinner indicates loading. When all entries are loaded, "All entries loaded" is shown.
 
-- Add `useState(false)` for `isAuditLogOpen`
-- Import `ClipboardList` from `lucide-react`
-- Add icon button in the top-right button group (before Help & Support)
-- Render `<AuditLogPanel open={isAuditLogOpen} onClose={() => setIsAuditLogOpen(false)} />`
+---
+
+## Print
+
+Click the **printer icon** in the panel header to open the browser print dialog.
+
+---
 
 ## Test Scenarios
 
-| Scenario | Expected Result |
-|----------|----------------|
-| Click icon on any page | Panel slides in from right, current page unchanged |
-| API returns entries | List of entries shown with entityType, action, userId, timestamp |
-| API returns empty array | "No audit log entries found" empty state message |
-| API returns error / network fail | Error state message shown in panel |
-| Navigate to different route while panel open | Panel closes automatically |
-| Click X button or overlay | Panel closes |
+### Scenario 1 — Basic Load
+1. Open panel as Admin
+2. Verify entries load (badge + action + logText + user + date)
+3. Scroll to bottom — verify next page appends
 
-## API Reference
+### Scenario 2 — Filter by Entity Type
+1. Open Filters → click "Contact"
+2. Verify button highlights purple
+3. Verify API called with `?entityType=Contact`
+4. Verify chip "Contact" appears below search bar
 
-```
-GET {apiBaseUrl}/7A3F2B1C
-Headers: authToken: <token>
-Response: { entries: AuditLogEntry[] }
-```
+### Scenario 3 — Combined Filters
+1. Select "Contact" entity + "Create" action + set date range
+2. Verify API called with all three params
+3. Verify three chips shown
+4. Click "Clear all" → verify chips disappear + API refetches without filters
+
+### Scenario 4 — Search
+1. Load entries
+2. Type a user's name in search
+3. Verify entries filtered without network call
+4. Clear search → verify all entries shown again
+
+### Scenario 5 — Role Gate
+1. Log in as a non-admin user
+2. Verify audit log icon is not present in AppHeader
+
+### Scenario 6 — Route Change
+1. Open panel
+2. Navigate to a different page
+3. Verify panel auto-closes
+
+---
+
+## File Locations
+
+| File | Purpose |
+|------|---------|
+| `src/components/auditLog/AuditLogPanel.tsx` | Main panel component |
+| `src/components/auditLog/hooks/useAuditLog.ts` | Paginated data hook |
+| `src/components/auditLog/hooks/useAuditLogUsers.ts` | User list hook |
+| `src/components/AppHeader.tsx` | Entry point icon (admin-gated) |
+| `src/hooks/useCurrentUserRole.ts` | Role detection |

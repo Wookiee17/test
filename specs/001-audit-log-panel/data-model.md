@@ -2,47 +2,71 @@
 
 **Branch**: `001-audit-log-panel` | **Date**: 2026-04-08
 
+---
+
 ## Entities
 
 ### AuditLogEntry
 
-Represents a single recorded action returned by the audit log API.
+Represents a single audit log record returned by endpoint `7A3F2B1C`.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `entityType` | `string` | Type of entity affected (e.g., "Contact", "Company", "Deal", "Meeting") |
-| `action` | `string` | Action performed (e.g., "Create", "Update", "Delete") |
-| `userId` | `string` | GUID of the user who performed the action |
-| `timestamp` | `string` | ISO 8601 datetime string of when the action occurred |
+| `id` | `string` (UUID) | Unique record identifier |
+| `userId` | `string` (UUID) | ID of the user who performed the action |
+| `orgId` | `string` (UUID) | Organisation ID |
+| `entityType` | `string` | Category of entity affected (e.g. "Contact", "Company") |
+| `action` | `string` | Action performed (e.g. "Create", "Delete", "Upload") |
+| `entityId` | `string` (UUID) | ID of the entity that was affected |
+| `description` | `string \| null` | Optional raw description |
+| `feature` | `string \| null` | Feature area code |
+| `createdDate` | `string` (ISO 8601) | Timestamp when the action occurred |
+| `userName` | `string` | Display name of the user (e.g. "Savitha S") |
+| `featureName` | `string` | Human-readable feature name (e.g. "Content Manager") |
+| `logText` | `string` | Human-readable log message (e.g. "Savitha S created a contact") |
 
-> Note: Additional fields may be returned by the API and should be rendered if present. The four fields above are the minimum required by FR-004.
+**Display priority**: `featureName` > `entityType` for badge label; `logText` as main entry text.
+
+---
+
+### AuditLogFilters
+
+State object representing active server-side filters.
+
+| Field | Type | Query Param | Description |
+|-------|------|-------------|-------------|
+| `entityType` | `string?` | `entityType` | Filter to one entity category |
+| `action` | `string?` | `action` | Filter to one action type |
+| `userId` | `string?` | `userId` | Filter to a specific user (UUID) |
+| `startDate` | `string?` | `startDate` | ISO date string, range start (inclusive) |
+| `endDate` | `string?` | `endDate` | ISO date string, range end (inclusive) |
+| `pageSize` | `number?` | `pageSize` | Entries per page (default: 20) |
 
 ---
 
 ### AuditLogResponse
 
-The shape of the API response from `GET /7A3F2B1C`.
+Paginated API response envelope from `7A3F2B1C`.
 
-```
-{
-  entries: AuditLogEntry[]   // Array of audit log entries
-}
-```
-
-> Note: The exact response envelope (pagination metadata, total count, etc.) is not in scope for this iteration since no pagination UI is included. The component consumes whatever array the API returns.
+| Field | Type | Description |
+|-------|------|-------------|
+| `data` | `AuditLogEntry[]` | Array of entries for the current page |
+| `page` | `number` | Current page number (1-indexed) |
+| `pageSize` | `number` | Entries per page |
+| `totalCount` | `number` | Total entries across all pages |
+| `totalPages` | `number` | Total number of pages |
 
 ---
 
-### UI State
+### AuditLogUser
 
-Managed locally within the `AuditLogPanel` component.
+Simplified user object from `GetUsers` endpoint (`9C3189E6`), used to populate the user filter dropdown.
 
-| State | Type | Default | Description |
-|-------|------|---------|-------------|
-| `isOpen` | `boolean` | `false` | Whether the panel is visible — owned by AppHeader |
-| `data` | `AuditLogEntry[]` | `[]` | Entries returned by the API |
-| `isLoading` | `boolean` | `true` | TanStack Query loading state |
-| `isError` | `boolean` | `false` | TanStack Query error state |
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `string` (UUID) | User identifier (maps to `AuditLogFilters.userId`) |
+| `firstName` | `string` | First name |
+| `lastName` | `string` | Last name |
 
 ---
 
@@ -50,19 +74,93 @@ Managed locally within the `AuditLogPanel` component.
 
 ```
 Panel closed
-    │
-    ▼  [user clicks icon]
-Panel open + loading
-    │
-    ├──▶ [API success]  → Panel open + entries displayed
-    │
-    ├──▶ [API error]    → Panel open + error state shown
-    │
-    └──▶ [empty result] → Panel open + empty state shown
+    │ open icon clicked (admin only)
+    ▼
+Panel open — initial load
+    │ useAuditLog(enabled=true, filters={})
+    ▼
+Page 1 loaded — entries shown
+    │ user scrolls to sentinel
+    ▼
+Page N+1 loaded — entries appended
+    │ page == totalPages
+    ▼
+All entries loaded — "All entries loaded" shown
 
-Panel open
-    │
-    ├──▶ [user clicks X / clicks outside]  → Panel closed
-    │
-    └──▶ [user navigates to different route] → Panel closed
+    ── any filter change ──►  reset page=1, entries=[] → reload from page 1
+    ── route change ──────►  panel closes
 ```
+
+---
+
+## Pagination State Machine
+
+```
+currentPage: 1
+allEntries: []
+              ──► fetch page 1
+              ◄── { data, totalCount, totalPages }
+              ──► allEntries = data (replace)
+
+              ──► sentinel visible
+              ──► fetchNextPage() → currentPage = 2
+              ──► fetch page 2
+              ◄── { data, ... }
+              ──► allEntries = [...prev, ...data]
+
+              ──► currentPage >= totalPages
+              ──► hasNextPage = false → observer disconnected
+```
+
+---
+
+## TypeScript Interfaces
+
+```typescript
+export interface AuditLogEntry {
+  id: string;
+  userId: string;
+  orgId: string;
+  entityType: string;
+  action: string;
+  entityId: string;
+  description: string | null;
+  feature: string | null;
+  createdDate: string;
+  userName: string;
+  featureName: string;
+  logText: string;
+}
+
+export interface AuditLogFilters {
+  entityType?: string;
+  action?: string;
+  userId?: string;
+  startDate?: string;
+  endDate?: string;
+  pageSize?: number;
+}
+
+export interface AuditLogResponse {
+  data: AuditLogEntry[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface AuditLogUser {
+  id: string;
+  firstName: string;
+  lastName: string;
+}
+```
+
+---
+
+## TanStack Query Keys
+
+| Hook | Query Key | Purpose |
+|------|-----------|---------|
+| `useAuditLog` | `['auditLog', filters, currentPage]` | One cache entry per filter+page combo |
+| `useAuditLogUsers` | `['auditLogUsers']` | User list (5 min stale time) |

@@ -2,118 +2,151 @@
 
 **Branch**: `001-audit-log-panel` | **Date**: 2026-04-08 | **Spec**: [spec.md](./spec.md)
 
+---
+
 ## Summary
 
-Add a persistent `ClipboardList` icon to the global `AppHeader` top-right button group. Clicking it opens a right-side slide-in Sheet panel that fetches and displays all audit log entries from `GET /7A3F2B1C` using the authenticated user's token. The panel handles loading, error, and empty states. It closes automatically on route navigation or user dismissal.
+A right-side sliding panel (shadcn `Sheet`) accessible from AppHeader for Admin/Customer Admin roles. It displays paginated audit log entries with infinite scroll, server-side filters (entity type, action, user, date range), and client-side keyword search. Brand colour `#444791` is used for all selected/active states.
+
+---
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5 (strict: false), React 18
-**Primary Dependencies**: TanStack Query v5, React Router v6, shadcn/ui (Sheet component), Lucide React, Tailwind CSS 3
-**Storage**: N/A (read-only API, no local persistence)
-**Testing**: Playwright E2E
-**Target Platform**: Web browser (all pages of the SalesLife app)
-**Project Type**: Web application (frontend React SPA)
-**Performance Goals**: Panel opens in under 1 second; API response renders without noticeable lag
-**Constraints**: No new Context providers; no axios; use native fetch; no new UI libraries
-**Scale/Scope**: Single panel, one API endpoint, two new files + one modified file
+| Concern | Approach |
+|---------|---------|
+| Component | `Sheet` (Radix Dialog) — `side="right"`, `w-[400px]` |
+| State management | Local `useState` for filters, search, page; `useQuery` from TanStack Query v5 |
+| Pagination | Manual — `useQuery` per page + accumulate in state (avoids TQ `useInfiniteQuery` bug) |
+| Infinite scroll | `IntersectionObserver` on a sentinel `<div>` at list bottom |
+| Role check | `useCurrentUserRole` hook → `roleName` compared against "Admin" / "Customer Admin" |
+| User list | `GetUsers` endpoint (`9C3189E6`) via `useAuditLogUsers` hook |
+| Auth | `localStorage.getItem('authToken')` in all fetch calls |
+| Selected colour | Inline `style={{ backgroundColor: '#444791' }}` — not Tailwind to avoid purge issues |
+| Close button | Default `SheetContent` X hidden via `[&>button]:hidden`; custom X in header |
 
-## Constitution Check
-
-Constitution is a blank template with no project-specific gates. Applying CLAUDE.md standards:
-
-- ✅ Uses existing shadcn/ui Sheet component (no new library)
-- ✅ Uses native fetch (no axios)
-- ✅ Uses TanStack Query for server state (no new Context)
-- ✅ Co-located hook inside feature folder (`auditLog/hooks/`)
-- ✅ PascalCase component, camelCase hook
-- ✅ authToken from localStorage
-- ✅ env config from `src/config/env.ts`
+---
 
 ## Project Structure
 
-### Documentation (this feature)
+```
+src/components/auditLog/
+├── AuditLogPanel.tsx          # Main panel component (Sheet)
+└── hooks/
+    ├── useAuditLog.ts          # Manual pagination hook (useQuery + state)
+    └── useAuditLogUsers.ts     # User list hook for filter dropdown
 
-```text
-specs/001-audit-log-panel/
-├── plan.md              ← this file
-├── research.md          ← Phase 0 output
-├── data-model.md        ← Phase 1 output
-├── quickstart.md        ← Phase 1 output
-├── contracts/           ← N/A (internal UI feature)
-└── tasks.md             ← Phase 2 output (/speckit.tasks)
+src/components/AppHeader.tsx    # Modified: role-gated audit log icon
+src/hooks/useCurrentUserRole.ts # Modified: returns roleName
 ```
 
-### Source Code
+---
 
-```text
-src/
-├── components/
-│   ├── AppHeader.tsx                        ← MODIFY: add icon + panel state + render panel
-│   └── auditLog/                            ← NEW feature folder
-│       ├── AuditLogPanel.tsx                ← NEW: slide-in Sheet panel component
-│       └── hooks/
-│           └── useAuditLog.ts              ← NEW: TanStack Query hook
-└── config/
-    └── env.ts                               ← MODIFY if audit log base URL differs from main API
+## Architecture Decisions
+
+### Decision 1: Manual pagination over `useInfiniteQuery`
+
+TanStack Query v5's `useInfiniteQuery` throws `TypeError: Cannot read properties of undefined (reading 'length')` on initial render in the bundled dev version when `pages` is undefined before first fetch. Manual pagination with `useQuery` + `useState` accumulation is reliable and avoids this bug.
+
+**Pattern**:
+```typescript
+const [currentPage, setCurrentPage] = useState(1);
+const [allEntries, setAllEntries] = useState<AuditLogEntry[]>([]);
+// Reset on filter change; accumulate on page change
+// Expose fetchNextPage(), hasNextPage, isFetchingNextPage
 ```
+
+### Decision 2: Client-side search, server-side filters
+
+Search input filters already-loaded entries in-memory (fast, no network call). Structural filters (entityType, action, userId, dates) trigger a server-side API refetch with query params, since they narrow the dataset significantly.
+
+### Decision 3: IntersectionObserver for infinite scroll
+
+A sentinel `<div ref={sentinelRef}>` is placed at the end of the entries list. When it enters the viewport, `fetchNextPage()` is called. The observer is disconnected when `hasNextPage` becomes false.
+
+### Decision 4: Filter state as a flat object
+
+`AuditLogFilters` is a flat object (`{ entityType?, action?, userId?, startDate?, endDate? }`). React state comparison via `JSON.stringify(filters)` detects changes and resets pagination.
+
+---
 
 ## Phase Roadmap
 
-### Phase 1 — Foundation (P1, blocks all)
+### Phase 1 — Foundation (2 tasks)
+- `useCurrentUserRole` returns `roleName`
+- AppHeader conditionally shows audit log icon
 
-**Goal**: Create the hook and panel component. Panel is functional but not yet wired to AppHeader.
+### Phase 2 — Core Hook (3 tasks)
+- `useAuditLog` with manual pagination
+- `useAuditLogUsers` for user dropdown
+- API response normalisation
 
-| Task | File | Description |
-|------|------|-------------|
-| 1.1 | `auditLog/hooks/useAuditLog.ts` | TanStack Query hook — fetch from `/7A3F2B1C` with authToken |
-| 1.2 | `auditLog/AuditLogPanel.tsx` | Sheet panel with loading / error / empty / entries states |
-| 1.3 | `AuditLogPanel.tsx` | Route change listener via `useLocation` to auto-close panel |
+### Phase 3 — Panel UI (5 tasks)
+- Panel shell: Sheet, header, custom close/print buttons
+- Search input with clear button
+- Filter panel: entity type, action, user, date range
+- Active filter chips + "Clear all"
+- Entries list with skeleton loading
 
-**Done when**: Panel renders correctly in isolation with all three states (loading, error, entries).
+### Phase 4 — Infinite Scroll (2 tasks)
+- Sentinel div with IntersectionObserver
+- Loading spinner + "All entries loaded" state
 
----
-
-### Phase 2 — Integration (P1)
-
-**Goal**: Wire the icon and panel into AppHeader. Feature is end-to-end functional.
-
-| Task | File | Description |
-|------|------|-------------|
-| 2.1 | `AppHeader.tsx` | Add `isAuditLogOpen` state and `ClipboardList` icon button |
-| 2.2 | `AppHeader.tsx` | Render `<AuditLogPanel>` with open/onClose props |
-| 2.3 | Manual test | Verify panel opens/closes, entries display, route navigation closes panel |
-
-**Done when**: Clicking the icon on any page opens the panel; all states render correctly; closing works.
-
----
-
-### Phase 3 — Polish & Edge Cases (P2)
-
-**Goal**: Handle all edge cases and ensure the panel looks consistent with the rest of the app.
-
-| Task | Description |
-|------|-------------|
-| 3.1 | Style entry rows with Tailwind teams theme colors (`bg-teams-secondary`, `border-teams-divider`) |
-| 3.2 | Truncate long userId GUIDs with `truncate` / `title` tooltip |
-| 3.3 | Format timestamps to human-readable (e.g., "Apr 8, 2026 at 3:42 PM") |
-| 3.4 | Add entity type colored badge (different color per entityType) |
-| 3.5 | Verify panel does not affect current page scroll position or layout |
-
-**Done when**: Panel is visually polished and handles all edge cases from spec.
+### Phase 5 — Polish (3 tasks)
+- Auto-close on route change
+- Empty / error states
+- Print support
 
 ---
 
-### Phase 4 — Testing (P2)
+## API Contracts
 
-**Goal**: Playwright E2E tests covering the full feature.
+| Endpoint | Method | Auth | Query Params |
+|----------|--------|------|--------------|
+| `7A3F2B1C` | GET | `authToken` header | `page`, `pageSize`, `entityType?`, `action?`, `userId?`, `startDate?`, `endDate?` |
+| `9C3189E6` (GetUsers) | GET | `authToken` header | — |
 
-| Test | Scenario |
-|------|----------|
-| T1 | Click icon → panel opens, current route unchanged |
-| T2 | API returns entries → all entry fields rendered |
-| T3 | API returns empty → empty state shown |
-| T4 | Navigate away → panel closes |
-| T5 | Click X / overlay → panel closes |
+### Audit Log Response
+```json
+{
+  "data": [
+    {
+      "id": "uuid",
+      "userId": "uuid",
+      "orgId": "uuid",
+      "entityType": "Contact",
+      "action": "Create",
+      "entityId": "uuid",
+      "description": null,
+      "feature": "CRM",
+      "createdDate": "2026-04-08T11:41:00Z",
+      "userName": "Savitha S",
+      "featureName": "Contact",
+      "logText": "Savitha S created a contact"
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 87,
+  "totalPages": 5
+}
+```
 
-**Done when**: All tests pass on `npm run dev`.
+### Users Response
+```json
+{
+  "users": [
+    { "id": "uuid", "firstName": "Savitha", "lastName": "S", "email": "..." }
+  ]
+}
+```
+
+---
+
+## Risk Register
+
+| Risk | Likelihood | Impact | Mitigation |
+|------|-----------|--------|-----------|
+| `useInfiniteQuery` TQ bug reappears | Low | High | Manual pagination avoids TQ entirely |
+| Role API (`3F7E2A91`) slow or unavailable | Medium | Medium | Icon hidden while `isLoading`; no crash |
+| User API fails | Low | Low | Dropdown not shown; other filters unaffected |
+| Large orgs with 1000s of entries | Medium | Medium | `pageSize=20` default; infinite scroll prevents full load |
