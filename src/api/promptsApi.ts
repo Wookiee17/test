@@ -1,4 +1,4 @@
-import { API_BASE_URL, CORE_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, CORE_API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 
 // API Endpoints for Prompts
 const PROMPTS_ENDPOINTS = {
@@ -350,7 +350,7 @@ export async function getPromptById(id: string): Promise<ApiPrompt | null> {
 export async function createPrompt(
     prompt: CreatePromptRequest
 ): Promise<ApiPrompt> {
-    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.CREATE}`, {
+    const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.CREATE}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -391,7 +391,7 @@ export async function updatePrompt(
 // Delete a prompt
 export async function deletePrompt(id: string): Promise<void> {
     const response = await fetch(
-        `${API_BASE_URL}/${PROMPTS_ENDPOINTS.DELETE}?id=${id}`,
+        `${API_BASE_URL}/${PROMPTS_ENDPOINTS.DELETE}?id=${id}&${getAppVersionParam()}`,
         {
             method: "DELETE",
             headers: {

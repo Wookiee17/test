@@ -17,7 +17,7 @@ import { cn, GoLang_Company_Url } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import viviLogo from "@/assets/vivi-logo.png";
 import promptIcon from "@/assets/prompt.png";
-import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { ContactApiResponse } from "@/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -293,7 +293,7 @@ export function AskViviSimple({
       const [firstName, ...lastNameParts] = person.name.split(' ');
       const lastName = lastNameParts.join(' ');
 
-      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+      const response = await fetch(`${API_BASE_URL}/8D1FD405?${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
