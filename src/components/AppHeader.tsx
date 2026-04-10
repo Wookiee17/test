@@ -38,7 +38,7 @@ const AppHeader = () => {
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
   const { roleName } = useCurrentUserRole();
-  const isAdmin = roleName.toLowerCase() === 'admin' || roleName.toLowerCase() === 'customer admin';
+  const isAdmin = roleName.toLowerCase() === 'admin' || roleName.toLowerCase().startsWith('customer admin');
 
   const fetchLinkedInUrlFromD7A434C8 = async (linkedinUrl: string): Promise<string | null> => {
     const authToken = localStorage.getItem('authToken');
