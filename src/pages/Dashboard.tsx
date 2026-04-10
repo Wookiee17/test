@@ -779,6 +779,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teams, searchParams, selectedMenu]);
 
+  // Auto-select group from URL params after groups load
+  useEffect(() => {
+    const urlGroupId = searchParams.get("groupId");
+    if (urlGroupId && groups.length > 0 && !selectedGroup && selectedMenu === "knowledge-base-groups") {
+      const matchedGroup = groups.find((g) => g.id === urlGroupId);
+      if (matchedGroup) {
+        setSelectedGroup(matchedGroup);
+        setSelectedSecondaryItem("details");
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, searchParams, selectedMenu]);
+
   useEffect(() => {
     if (!playbookId) return;
     const pathLower = location.pathname.toLowerCase();
@@ -894,6 +907,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       webSocketService.offContactUpdated(handleContactUpdated);
     };
   }, [selectedContactId]);
+
+  // Sync selectedContactPhone when contacts[] refreshes with fresh API data
+  useEffect(() => {
+    if (!selectedContactId) return;
+    const freshContact = contacts.find((c) => c.id === selectedContactId);
+    if (freshContact && freshContact.phone !== undefined) {
+      setSelectedContactPhone(freshContact.phone ?? null);
+    }
+  }, [contacts, selectedContactId]);
 
   useEffect(() => {
     // Track dashboard page view
@@ -2264,6 +2286,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleGroupClick = (group: GroupQuestionModel) => {
     setSelectedGroup(group);
     setSelectedSecondaryItem("details");
+    // Persist group ID in URL for refresh resilience
+    const params = new URLSearchParams(searchParams);
+    params.set("groupId", group.id);
+    setSearchParams(params, { replace: true });
   };
 
   const handleCustomerClick = (customer: GetCustomerModel) => {
@@ -3540,8 +3566,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Function to update a contact in the contacts list
   const updateContactInList = useCallback((updatedContact: Contact) => {
     console.log("updatedContact: ", updatedContact);
+    setSelectedContactPhone(updatedContact.phone ?? null);
     setLoading(true);
-    fetchContactData(updatedContact, true);
     fetchContactData(updatedContact, true);
     // setContacts(prevContacts => {
     //   return prevContacts.map(contact => {
@@ -5189,7 +5215,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
-  const fetchTeams = async () => {
+  const fetchTeams = async (): Promise<Team[]> => {
     setLoadingTeams(true);
     try {
       const token = localStorage.getItem("authToken");
@@ -5198,12 +5224,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
       if (!response.ok) {
         console.error(`Teams HTTP error! status: ${response.status}`);
-        return;
+        return [];
       }
       const data = await response.json();
-      setTeams(Array.isArray(data) ? data : data?.items || data?.teams || data?.data || []);
+      const freshTeams: Team[] = Array.isArray(data) ? data : data?.items || data?.teams || data?.data || [];
+      setTeams(freshTeams);
+      return freshTeams;
     } catch (error) {
       console.error("Error fetching teams:", error);
+      return [];
     } finally {
       setLoadingTeams(false);
     }
@@ -5269,11 +5298,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }),
       });
       if (!response.ok) throw new Error("Failed to update team");
-      await fetchTeams();
-      const updatedTeams = teams.map((t) =>
-        t.id === teamData.id ? { ...t, ...teamData } : t
-      );
-      const updatedTeam = updatedTeams.find((t) => t.id === teamData.id);
+      const freshTeams = await fetchTeams();
+      const updatedTeam = freshTeams.find((t) => t.id === teamData.id);
       if (updatedTeam) setSelectedTeam(updatedTeam);
       setSelectedSecondaryItem("details");
       toast({
@@ -6011,18 +6037,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             return contactsArray;
           }
 
-          // Create a map of existing contacts by ID for faster lookup
-          const existingContactsMap = new Map(
-            prev.map((contact) => [contact.id, contact])
+          // Create a map of fresh contacts by ID for faster lookup
+          const freshContactsMap = new Map(
+            contactsArray.map((contact) => [contact.id, contact])
           );
 
-          // Filter out any contacts that already exist in the current list
-          const newContacts = contactsArray.filter(
-            (contact) => !existingContactsMap.has(contact.id)
+          // Replace existing contacts with fresh data, append new ones
+          const merged = prev.map((contact) =>
+            freshContactsMap.has(contact.id) ? freshContactsMap.get(contact.id)! : contact
           );
-
-          // Only update if we have new contacts to add
-          return newContacts.length > 0 ? [...prev, ...newContacts] : prev;
+          const existingIds = new Set(prev.map((c) => c.id));
+          const brandNewContacts = contactsArray.filter((c) => !existingIds.has(c.id));
+          return brandNewContacts.length > 0 ? [...merged, ...brandNewContacts] : merged;
         });
 
         setContactsHasMore(hasMoreResults);
@@ -8469,7 +8495,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const [isLoadingGroups, setIsLoadingGroups] = useState(false);
+
   const fetchGroups = async () => {
+    setIsLoadingGroups(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await fetch(`${API_BASE_URL}/1286A54F`, {
@@ -8483,9 +8512,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error(`HTTP error! status: ${response.status}`);
       const data: GroupQuestionModel[] = await response.json();
       setGroups(data);
+      // Sync selectedGroup with fresh data so child components re-render
+      if (selectedGroup) {
+        const refreshed = data.find((g) => g.id === selectedGroup.id);
+        if (refreshed) {
+          setSelectedGroup(refreshed);
+        }
+      }
     } catch (error) {
       console.error("Error fetching groups:", error);
       setGroups([]); // Fallback to empty array
+    } finally {
+      setIsLoadingGroups(false);
     }
   };
 
@@ -8599,7 +8637,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     showSequence: number;
   }) => {
     try {
-      const utcNow = new Date("2025-03-08T07:22:32Z").toISOString(); // Converting local time to UTC
+      const utcNow = new Date().toISOString();
       const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
         method: "POST",
         headers: {
@@ -8621,16 +8659,57 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error("Failed to create group");
       }
 
-      const newGroup: GroupQuestionModel = {
-        id: crypto.randomUUID(),
-        name: groupData.name,
-        description: groupData.description,
-        showSequence: groupData.showSequence,
-        questions: [],
-      };
-      setGroups((prevGroups) => [...prevGroups, newGroup]);
+      // Try to use the POST response body first for immediate UI update
+      try {
+        const created: KnowledgeGroupQuestionModel = await response.json();
+        if (created?.groupId) {
+          setKnowledgeGroups((prev) => [...prev, { ...created, questions: created.questions ?? [] }]);
+        } else {
+          await fetchKnowledgeGroups();
+        }
+      } catch {
+        await fetchKnowledgeGroups();
+      }
+      toast({ title: "Group added" });
     } catch (error) {
       console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
+    }
+  };
+
+  const handleAddGroupSection = async (groupData: {
+    name: string;
+    description: string;
+    showSequence: number;
+  }) => {
+    try {
+      const utcNow = new Date().toISOString();
+      const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          Id: "00000000-0000-0000-0000-000000000000",
+          Name: groupData.name,
+          Description: groupData.description,
+          CreatedDate: utcNow,
+          ModifiedDate: utcNow,
+          IsActive: true,
+          ShowSequence: groupData.showSequence,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create group");
+      }
+
+      await fetchGroups();
+      toast({ title: "Group added" });
+    } catch (error) {
+      console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
     }
   };
 
@@ -10316,30 +10395,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <>
                 <GroupList
                   groups={groups}
+                  isLoading={isLoadingGroups}
                   selectedMenu={selectedMenu}
                   selectedGroup={selectedGroup?.name || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleGroupClick}
                   handleEditClick={handleEditGroup}
-                  onAddGroup={handleAddGroup}
+                  onAddGroup={handleAddGroupSection}
+                  onDeleteGroup={(groupId) => {
+                    if (selectedGroup?.id === groupId) setSelectedGroup(null);
+                    fetchGroups();
+                  }}
                 />
                 {selectedSecondaryItem === "edit" ? (
                   <GroupView
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdate={(updatedGroup) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.map((g) =>
-                          g.id === updatedGroup.id ? updatedGroup : g
-                        )
-                      );
                       setSelectedGroup(updatedGroup);
+                      fetchGroups();
                     }}
                     onDelete={(groupId) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.filter((g) => g.id !== groupId)
-                      );
                       setSelectedGroup(null);
+                      fetchGroups();
                     }}
                   />
                 ) : selectedSecondaryItem === "details" ? (
@@ -10347,6 +10425,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdateQuestions={handleUpdateQuestions}
+                    onRefetch={fetchGroups}
                   />
                 ) : null}
               </>
@@ -10356,17 +10435,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   groups={knowledgeGroups}
                   isLoading={isLoadingKnowledgeGroups}
                   selectedMenu={selectedMenu}
-                  selectedGroup={selectedGroup?.name || ""}
+                  selectedGroup={selectedKnowledgeGroup?.groupId || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleKnowledgeGroupClick}
                   handleEditClick={handleEditKnowledgeGroup}
+                  onAddGroup={handleAddGroup}
                 />
                 <div className="flex flex-1">
                   {selectedKnowledgeGroup && (
                     <KnowledgeDetailView
+                      key={selectedKnowledgeGroup.groupId}
                       group={selectedKnowledgeGroup}
                       groups={knowledgeGroups}
                       onToggleDetails={toggleDetailsPanel}
+                      onQuestionsUpdated={fetchKnowledgeGroups}
+                      onGroupsUpdated={(groupId, questions) => {
+                        setKnowledgeGroups(prev => prev.map(g =>
+                          g.groupId === groupId ? { ...g, questions } : g
+                        ));
+                        if (selectedKnowledgeGroup?.groupId === groupId) {
+                          setSelectedKnowledgeGroup(prev => prev ? { ...prev, questions } : prev);
+                        }
+                      }}
                     />
                   )}
                   {showDetailsPanel && <KnowledgeChatView />}

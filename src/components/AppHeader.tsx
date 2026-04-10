@@ -1,13 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2, HelpCircle } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2, HelpCircle, ClipboardList } from 'lucide-react';
 import SupportDialog from '@/components/support/SupportDialog';
+import { AuditLogPanel } from '@/components/auditLog/AuditLogPanel';
 import WhatsNewPanel from '@/components/releaseNotes/WhatsNewPanel';
 import { useNavigate } from 'react-router-dom';
 import { useTeamsTheme } from '@/hooks/useTeamsTheme';
 import { clearAllUserData } from '@/utils/indexedDB';
+import { clearAgendaMemoryCache } from '@/components/askVivi/home/useAgendaQuery';
 import { trackEvent } from '@/utils/tracking';
 import { API_BASE_URL, GoLang_Person_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
+import { useCurrentUserRole } from '@/hooks/useCurrentUserRole';
 
 // Profile data interface
 interface ProfileData {
@@ -19,6 +22,7 @@ interface ProfileData {
 }
 
 const AppHeader = () => {
+  const [isAuditLogOpen, setIsAuditLogOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -33,6 +37,8 @@ const AppHeader = () => {
   const profileButtonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTeamsTheme();
+  const { roleName } = useCurrentUserRole();
+  const isAdmin = roleName.toLowerCase() === 'admin' || roleName.toLowerCase() === 'customer admin';
 
   const fetchLinkedInUrlFromD7A434C8 = async (linkedinUrl: string): Promise<string | null> => {
     const authToken = localStorage.getItem('authToken');
@@ -295,6 +301,7 @@ const AppHeader = () => {
       });
 
       // Clear all user data (IndexedDB, localStorage, sessionStorage)
+      clearAgendaMemoryCache();
       await clearAllUserData();
       window.location.href = '/auth/login';
     } catch (error) {
@@ -450,6 +457,15 @@ const AppHeader = () => {
             )}
           </button>
           <WhatsNewPanel />
+          {isAdmin && (
+            <button
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
+              onClick={() => setIsAuditLogOpen(true)}
+              title="Audit Log"
+            >
+              <ClipboardList className="w-5 h-5 text-muted-foreground" />
+            </button>
+          )}
           <button
             className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition"
             onClick={() => setShowSupport(true)}
@@ -513,6 +529,9 @@ const AppHeader = () => {
           </div>
         </div>
       </header>
+
+      {/* Audit Log Panel */}
+      <AuditLogPanel open={isAuditLogOpen} onClose={() => setIsAuditLogOpen(false)} />
 
       {/* Support Dialog */}
       <SupportDialog

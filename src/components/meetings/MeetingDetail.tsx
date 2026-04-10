@@ -57,6 +57,7 @@ import ChatHeader from "../ChatHeader";
 import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
+import { useCompanyLogo } from "./hooks/useCompanyLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 import {
@@ -420,6 +421,39 @@ const PastMeetingCard = ({
     </div>
   );
 };
+
+function CompanyCard({ company, onClick }: { company: CompanyModel; onClick: () => void }) {
+  const { data: logo } = useCompanyLogo(company.domain, company.linkedin);
+  return (
+    <div
+      className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
+      onClick={onClick}
+    >
+      <div className="w-10 h-10 rounded-md bg-teams-hover flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+        {logo ? (
+          <img
+            src={logo}
+            alt={company.name}
+            className="w-full h-full object-contain"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+          />
+        ) : (
+          <Building2 className="w-5 h-5" />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+          {company.name}
+        </p>
+        {company.domain && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+            <span className="truncate">{company.domain}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function MeetingDetail({
   selectedMeeting,
@@ -2159,27 +2193,11 @@ export function MeetingDetail({
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {companies.map((company, index) => (
-                          <div
+                          <CompanyCard
                             key={`company-${index}-${company.name}`}
-                            className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
+                            company={company}
                             onClick={() => handleCompanyClick(company)}
-                          >
-                            <div className="w-10 h-10 rounded-md bg-teams-hover flex items-center justify-center text-primary font-medium shadow-sm">
-                              <Building2 className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
-                                {company.name}
-                              </p>
-                              {company.domain && (
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                                  <span className="truncate">
-                                    {company.domain}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                          />
                         ))}
                       </div>
 

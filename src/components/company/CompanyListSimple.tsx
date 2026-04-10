@@ -1507,11 +1507,6 @@ export default function CompanyListSimple({
                     <h3 className={cn("text-sm font-medium truncate")}>
                       {company.name}
                     </h3>
-                    {isTeamManager && company.ownerName && company.ownerUserId !== currentUserId && (
-                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
-                        {company.ownerName}
-                      </Badge>
-                    )}
                   </div>
                   <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
@@ -1576,6 +1571,13 @@ export default function CompanyListSimple({
                       </span>
                     )}
                 </p>
+                {isTeamManager && company.ownerName && company.ownerUserId !== currentUserId && (
+                  <div className="mt-0.5">
+                    <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal">
+                      {company.ownerName}
+                    </Badge>
+                  </div>
+                )}
               </div>
             </div>
           </div>

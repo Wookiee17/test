@@ -16,6 +16,7 @@ import {
 import { toTitleCase } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 import React from "react";
+import { toast } from "@/components/ui/use-toast";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
@@ -123,7 +124,10 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
                     const linkedinUrl = contactData.linkedin_url?.startsWith("http")
                       ? contactData.linkedin_url
                       : `https://linkedin.com/in/${contactData.linkedin_url?.replace(/^\/+/g, "")}`;
-                    window.open(linkedinUrl, "_blank", "noopener,noreferrer");
+                    const newWindow = window.open(linkedinUrl, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768');
+                    if (!newWindow) {
+                      toast({ title: "Popup blocked", description: "Please allow popups for this site to open LinkedIn profiles." });
+                    }
                   }}
                   title="View LinkedIn profile"
                 >
