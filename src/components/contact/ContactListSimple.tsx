@@ -4,7 +4,7 @@ import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, Chevr
 import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc, formatDistanceToNow, differenceInHours, differenceInDays } from "date-fns";
-import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated, getAppVersionParam } from "@/lib/utils";
 import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
@@ -646,7 +646,7 @@ export default function ContactListSimple({
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}?${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           'authToken': localStorage.getItem('authToken') || '',
@@ -1761,7 +1761,7 @@ export default function ContactListSimple({
               setIsSubmitting(true);
 
               try {
-                const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactForAction.id}`, {
+                const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactForAction.id}?${getAppVersionParam()}`, {
                   method: 'PUT',
                   headers: {
                     'authToken': localStorage.getItem('authToken') || '',
@@ -2104,7 +2104,7 @@ export default function ContactListSimple({
                   setIsSubmitting(true);
 
                   try {
-                    const response = await fetch(`${API_BASE_URL}/${DeleteContact}/${selectedContactForAction.id}`, {
+                    const response = await fetch(`${API_BASE_URL}/${DeleteContact}/${selectedContactForAction.id}?${getAppVersionParam()}`, {
                       method: 'DELETE',
                       headers: {
                         'authToken': localStorage.getItem('authToken') || '',

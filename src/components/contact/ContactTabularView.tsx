@@ -61,6 +61,7 @@ import {
   GoLang_Company_Url,
   Person_enrichment_GoLang_API_BASE_URL,
   cn,
+  getAppVersionParam,
 } from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
@@ -1362,7 +1363,7 @@ export default function ContactTabularView({
       // Save the contact data to the API
       const authToken = localStorage.getItem("authToken") || "";
       const response = await fetch(
-        `${API_BASE_URL}/${EditContact}/${selectedContactId}`,
+        `${API_BASE_URL}/${EditContact}/${selectedContactId}?${getAppVersionParam()}`,
         {
           method: "PUT",
           headers: {

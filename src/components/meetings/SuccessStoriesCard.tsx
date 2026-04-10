@@ -10,7 +10,7 @@ import {
   Download,
   FileText,
 } from "lucide-react";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -318,7 +318,7 @@ export function SuccessStoriesCard({
           companyIds
         );
 
-        const response = await fetch(`${API_BASE_URL}/DDD97359`, {
+        const response = await fetch(`${API_BASE_URL}/DDD97359?${getAppVersionParam()}`, {
           method: "POST",
           headers: {
             authToken: localStorage.getItem("authToken") || "",

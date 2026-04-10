@@ -78,6 +78,7 @@ import {
   SearchCompaniesPaginated,
   GetCompaniesPaginated,
   GetRoles,
+  getAppVersionParam,
 } from "@/lib/utils";
 import { useCurrentUserRole } from "@/hooks/useCurrentUserRole";
 import { useRoleFiltersForList } from "@/hooks/useRoleFiltersForList";
@@ -2461,7 +2462,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // Using the correct API endpoint format for creating deals
-        const response = await fetch(`${API_BASE_URL}/29E47320`, {
+        const response = await fetch(`${API_BASE_URL}/29E47320?${getAppVersionParam()}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2618,7 +2619,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         modifiedDate: new Date().toISOString(),
       };
 
-      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
           authToken: localStorage.getItem("authToken") || "",
