@@ -48,9 +48,10 @@ import ContactWhatNotToSayCard from "./cards/ContactWhatNotToSayCard";
 import ContactInterestsCard from "./cards/ContactInterestsCard";
 import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
-import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import ContactEventsCard from "./cards/ContactEventsCard";
+import ContactTimelineFeed from "./cards/ContactTimelineFeed";
 import ContactEmailsCard from "./cards/ContactEmailsCard";
+import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
@@ -66,7 +67,6 @@ import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
-import InteractionHistoryCard from "./cards/InteractionHistoryCard";
 import DynamicEmailCard from "./cards/DynamicEmailCard";
 import WrongProfileCard from "./cards/WrongProfileCard";
 import ContactCardSkeleton, {
@@ -236,7 +236,6 @@ export default function ContactTabularView({
     setWaitForEnrichmentApi(false);
     setIsEnrichmentLoading(false);
     setIsContactLongLoading(false);
-    setShowTimeline(false);
     // Read active tab from current URL path (window.location avoids TDZ from hooks declared later)
     const segments = window.location.pathname.split("/");
     const lastSegment = segments[segments.length - 1];
@@ -281,8 +280,6 @@ export default function ContactTabularView({
   const [indexedDBContact, setIndexedDBContact] = useState<Contact | null>(null);
   // Track if APIs have failed (to stop showing skeletons)
   const [apisHaveFailed, setApisHaveFailed] = useState(false);
-  // Track whether timeline mode is active in InteractionHistoryCard (lifted state)
-  const [showTimeline, setShowTimeline] = useState(false);
   // Track long loading for enrichment banner (shows secondary message after 3 seconds)
   const [isContactLongLoading, setIsContactLongLoading] = useState(false);
   // Cycling dynamic messages for enrichment banner
@@ -1913,15 +1910,6 @@ export default function ContactTabularView({
     if (!contactData?.data) return [];
 
     return [
-      // Raw emails list (from mail provider)
-      contactData?.data?.email && (
-        <ContactEmailsCard
-          key="contact-emails"
-          contactEmail={contactData.data.email}
-          contactEmails={(contactData.data.email_ids ?? []).map((e) => e.email_address)}
-        />
-      ),
-
       // Email personalization card - hide if both APIs failed
       contactCards.some((card) => card.name === "Email Personalization") &&
       personalityInsightsData?.data &&
@@ -1932,14 +1920,6 @@ export default function ContactTabularView({
         />
       ),
 
-      // Past Meetings card
-      contactData?.data?.email &&
-      contactCards.some((card) => card.name === "Past Meetings") && (
-        <ContactPastMeetingsCard
-          key="past-meetings"
-          emailId={contactData.data.email}
-        />
-      ),
     ].filter(Boolean);
   };
 
@@ -1949,28 +1929,7 @@ export default function ContactTabularView({
 
     const outreachCards = [] as JSX.Element[];
 
-    // Interaction History card - gated by config + data availability
-    if (selectedContactId || contactData?.data?.id) {
-      // Use selectedContactId for all lookups and construction
-      const contactId = selectedContactId || contactData?.data?.id || '';
-      const contactFromList = contacts.find(c => c.id === contactId);
-
-      const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
-
-      if (interactionHistoryEnabled) {
-        outreachCards.push(
-          <InteractionHistoryCard
-            key="interaction-history"
-            contactId={contactId}
-            outreachCooldown={outreachCooldown}
-            showTimeline={showTimeline}
-            onTimelineChange={setShowTimeline}
-          />
-        );
-      }
-    }
-
-    // DMs card - only show when LinkedIn URL is available
+    // DMs card - repositioned to top of right columns; only show when LinkedIn URL is available
     if (
       contactCards.some((card) => card.name === "DMs") &&
       (selectedContactId || contactData?.data?.id) &&
@@ -2000,6 +1959,19 @@ export default function ContactTabularView({
       );
     }
 
+    // Unified Timeline Feed (replaces InteractionHistoryCard, ContactEmailsCard, ContactPastMeetingsCard)
+    if (contactCards.some((card) => card.name === "Interaction History") && (selectedContactId || contactData?.data?.id)) {
+      const cId = selectedContactId || contactData?.data?.id || '';
+      outreachCards.push(
+        <ContactTimelineFeed
+          key="contact-timeline-feed"
+          contactId={cId}
+          contactEmail={contactData?.data?.email}
+          outreachCooldown={outreachCooldown}
+        />
+      );
+    }
+
     // Dynamic Email card
     if (contactData?.data?.id) {
       outreachCards.push(
@@ -2017,19 +1989,17 @@ export default function ContactTabularView({
     return outreachCards;
   };
 
-  // Render prospecting intelligence as 3 visual columns:
-  // [Col1: Interaction History] [Col2: Emails/DMs/Meetings] — wrapped in shared card
-  // [Col3: Dynamic Email + Personalization] — separate
-  // Responsive: col1+col2 stack first (at md), then col3 joins the stack (at sm)
+  // Render prospecting intelligence as 3 equal columns:
+  // Col1: Timeline feed | Col2: DMs + Emails + Past Meetings | Col3: Dynamic Email + Personalization + rest
   const renderProspectingColumns = () => {
     if (!contactData?.data && !selectedContactId) return null;
 
     const contactId = selectedContactId || contactData?.data?.id || '';
+    const contactEmail = contactData?.data?.email;
 
-    // --- Sub-column 1: Interaction History + DMs ---
     const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
+
     const dmsEnabled =
-      !showTimeline &&
       contactCards.some((card) => card.name === "DMs") &&
       contactId &&
       (contactData?.data?.linkedin_url || linkedinFromList);
@@ -2039,56 +2009,40 @@ export default function ContactTabularView({
       const dmsConfig = cardConfigs.find(config => config.id === dmsCardId);
       if (dmsConfig) startCardLoading(dmsCardId, dmsConfig);
     }
-    const subCol1 = (
-      <>
-        {interactionHistoryEnabled && contactId && (
-          <InteractionHistoryCard
+
+    // --- Col 2: DMs + Emails + Past Meetings ---
+    const col2Cards: JSX.Element[] = [];
+
+    if (dmsEnabled) {
+      col2Cards.push(
+        <div key="contact-dms" className="mb-4">
+          <ContactDMsCard
             contactId={contactId}
-            outreachCooldown={outreachCooldown}
-            showTimeline={showTimeline}
-            onTimelineChange={setShowTimeline}
+            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+            loadingState={dmsLoadingState}
+            apisHaveFailed={apisHaveFailed}
+            onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
+            onLoadingError={(error) => failCardLoading(dmsCardId, error)}
           />
-        )}
-        {dmsEnabled && (
-          <div className="mt-4">
-            <ContactDMsCard
-              contactId={contactId}
-              linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
-              loadingState={dmsLoadingState}
-              apisHaveFailed={apisHaveFailed}
-              onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
-              onLoadingError={(error) => failCardLoading(dmsCardId, error)}
-            />
-          </div>
-        )}
-      </>
-    );
-
-    // --- Sub-column 2: Emails, Past Meetings (hidden when timeline on) ---
-    const subCol2Cards: JSX.Element[] = [];
-    if (!showTimeline) {
-      if (contactData?.data?.email) {
-        subCol2Cards.push(
-          <div key="contact-emails" className="mb-4">
-            <ContactEmailsCard
-              contactEmail={contactData.data.email}
-              contactEmails={(contactData.data.email_ids ?? []).map((e: any) => e.email_address)}
-            />
-          </div>
-        );
-      }
-
-      if (contactData?.data?.email && contactCards.some((card) => card.name === "Past Meetings")) {
-        subCol2Cards.push(
-          <div key="past-meetings" className="mb-4">
-            <ContactPastMeetingsCard emailId={contactData.data.email} />
-          </div>
-        );
-      }
+        </div>
+      );
+    }
+    if (contactEmail) {
+      col2Cards.push(
+        <div key="contact-emails" className="mb-4">
+          <ContactEmailsCard contactEmail={contactEmail} />
+        </div>
+      );
+      col2Cards.push(
+        <div key="contact-past-meetings" className="mb-4">
+          <ContactPastMeetingsCard emailId={contactEmail} />
+        </div>
+      );
     }
 
-    // --- Column 3: Dynamic Email Prompt + Email Personalization ---
+    // --- Col 3: Dynamic Email + Email Personalization + rest ---
     const col3Cards: JSX.Element[] = [];
+
     if (contactData?.data?.id) {
       col3Cards.push(
         <div key="dynamic-email" className="mb-4">
@@ -2112,26 +2066,21 @@ export default function ContactTabularView({
     }
 
     return (
-      // Responsive stacking order:
-      // lg+ (≥1024px): col1 | col2 | col3  (3 columns)
-      // md–lg (768–1024px): [col1 | col2] stacked above [col3]
-      // < md: col1, col2, col3 each full-width
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Shared wrapper for col1 + col2 — takes 2/3 at lg+ */}
-        <div className="lg:col-span-2">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>{subCol1}</div>
-            {/* When subCol2 has content show it; otherwise col3 fills the empty slot */}
-            {subCol2Cards.length > 0 ? (
-              <div>{subCol2Cards}</div>
-            ) : (
-              <div>{col3Cards}</div>
-            )}
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-full">
+        {/* Col 1: Timeline */}
+        <div className="h-full">
+          {interactionHistoryEnabled && contactId && (
+            <ContactTimelineFeed
+              contactId={contactId}
+              contactEmail={contactEmail}
+              outreachCooldown={outreachCooldown}
+            />
+          )}
         </div>
-
-        {/* Column 3: only rendered in its own slot when subCol2 has content */}
-        {subCol2Cards.length > 0 && <div>{col3Cards}</div>}
+        {/* Col 2: DMs + Emails + Past Meetings */}
+        <div>{col2Cards}</div>
+        {/* Col 3: Dynamic Email + Personalization + rest */}
+        <div>{col3Cards}</div>
       </div>
     );
   };
@@ -2657,14 +2606,10 @@ export default function ContactTabularView({
                   />
                 )}
                 {selectedContactId && contactCards.some((card) => card.name === "Interaction History") && (
-                  <InteractionHistoryCard
+                  <ContactTimelineFeed
                     contactId={selectedContactId}
+                    contactEmail={contactData?.data?.email || email}
                     outreachCooldown={outreachCooldown}
-                  />
-                )}
-                {(contactData?.data?.email || email) && contactCards.some((card) => card.name === "Past Meetings") && (
-                  <ContactPastMeetingsCard
-                    emailId={contactData?.data?.email || email || ""}
                   />
                 )}
               </div>
@@ -2823,22 +2768,15 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
-              {/* Interaction History card - show if data exists, regardless of LinkedIn */}
+              {/* Unified Timeline Feed - replaces InteractionHistoryCard and Past Meetings */}
               {contactCards.some((card) => card.name === "Interaction History") &&
                 selectedContactId && (
                   <div className="mb-4">
-                    <InteractionHistoryCard
+                    <ContactTimelineFeed
                       contactId={selectedContactId}
+                      contactEmail={email}
                       outreachCooldown={outreachCooldown}
                     />
-                  </div>
-                )}
-
-              {/* Past Meetings card - show if data exists, regardless of LinkedIn */}
-              {contactCards.some((card) => card.name === "Past Meetings") &&
-                email && (
-                  <div className="mb-4">
-                    <ContactPastMeetingsCard emailId={email} />
                   </div>
                 )}
 
