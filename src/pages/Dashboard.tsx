@@ -2619,7 +2619,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         modifiedDate: new Date().toISOString(),
       };
 
-      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
           authToken: localStorage.getItem("authToken") || "",

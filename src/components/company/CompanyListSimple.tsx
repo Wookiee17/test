@@ -23,6 +23,7 @@ import {
   CreateCompany,
   EditCompany,
   DeleteCompany,
+  getAppVersionParam,
 } from "@/lib/utils";
 import {
   addCompanyToCache,
@@ -701,7 +702,7 @@ export default function CompanyListSimple({
         ? formatWebsiteUrl(trimmedWebsite)
         : "";
 
-      const response = await fetch(`${API_BASE_URL}/${CreateCompany}`, {
+      const response = await fetch(`${API_BASE_URL}/${CreateCompany}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
           authToken: localStorage.getItem("authToken") || "",
@@ -930,7 +931,7 @@ export default function CompanyListSimple({
         : "";
 
       const response = await fetch(
-        `${API_BASE_URL}/${EditCompany}/${companyForUpdate.id}`,
+        `${API_BASE_URL}/${EditCompany}/${companyForUpdate.id}?${getAppVersionParam()}`,
         {
           method: "PUT",
           headers: {
@@ -1880,7 +1881,7 @@ export default function CompanyListSimple({
 
                   try {
                     const response = await fetch(
-                      `${API_BASE_URL}/${EditCompany}/${selectedCompanyForAction.id}`,
+                      `${API_BASE_URL}/${EditCompany}/${selectedCompanyForAction.id}?${getAppVersionParam()}`,
                       {
                         method: "PUT",
                         headers: {
@@ -2245,7 +2246,7 @@ export default function CompanyListSimple({
 
                     try {
                       const response = await fetch(
-                        `${API_BASE_URL}/${DeleteCompany}/${selectedCompanyForAction.id}`,
+                        `${API_BASE_URL}/${DeleteCompany}/${selectedCompanyForAction.id}?${getAppVersionParam()}`,
                         {
                           method: "DELETE",
                           headers: {
