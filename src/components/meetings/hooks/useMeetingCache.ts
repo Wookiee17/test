@@ -14,6 +14,7 @@ export interface CompanyModel {
   id: string;
   name: string;
   domain?: string;
+  linkedin?: string;
   hasDeal?: boolean;
   isDealSyncedToCrm?: boolean;
 }
