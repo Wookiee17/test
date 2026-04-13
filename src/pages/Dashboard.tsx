@@ -2391,7 +2391,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           ...d,
           providerid: d.providerid || crmProviderId,
         }));
-        const hasMoreDeals = data.hasMore || false;
+        // When a search is active, never paginate beyond page 1 — the first 20
+        // matching results are sufficient and avoids flooding the API with one
+        // request per page until the entire deal list is exhausted.
+        const hasMoreDeals = dealsSearchValue ? false : (data.hasMore || false);
 
         // STEP 2: Update state with fresh data
         if (isInitialLoad) {
@@ -2604,7 +2607,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // Skip on initial mount (empty string)
     const timer = setTimeout(() => {
       setDeals([]);
-      setDealsHasMore(true);
+      // Don't set hasMore=true when searching — fetchDeals will set it to false
+      // for search results, preventing the IntersectionObserver from firing extra pages
+      setDealsHasMore(!dealsSearchValue);
       setDealsFetchFailed(false);
       dealsIsLoadingRef.current = false;
       fetchDeals(1, true);
@@ -4963,7 +4968,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const cachedMenuGroups = await getSidebarCache();
       if (cachedMenuGroups && Array.isArray(cachedMenuGroups) && cachedMenuGroups.length > 0) {
         console.log('[fetchMenuItems] Found cached sidebar data, showing immediately');
-        const cached = cachedMenuGroups as { moduleId: string; items: MenuItem[] }[];
+        // Strip stale hardcoded ICP entries injected by an older version of this code
+        const cached = (cachedMenuGroups as { moduleId: string; items: MenuItem[] }[]).map(g => ({
+          ...g,
+          items: g.items.filter((i: any) => i.id !== "icp-static"),
+        }));
         setMenuGroups(cached as any);
         setHasMenuLoaded(true);
       }
