@@ -4964,13 +4964,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (cachedMenuGroups && Array.isArray(cachedMenuGroups) && cachedMenuGroups.length > 0) {
         console.log('[fetchMenuItems] Found cached sidebar data, showing immediately');
         const cached = cachedMenuGroups as { moduleId: string; items: MenuItem[] }[];
-        const hasIcpsCached = cached.some(g =>
-          g.items.some(i => i.name.trim().toLowerCase() === "icps" || i.name.trim().toLowerCase() === "icp")
-        );
-        if (!hasIcpsCached && cached.length > 0) {
-          const targetGroup = cached[0];
-          targetGroup.items.push({ id: "icp-static", name: "ICPs" } as unknown as MenuItem);
-        }
         setMenuGroups(cached as any);
         setHasMenuLoaded(true);
       }
@@ -5032,18 +5025,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
       }));
 
-      // Inject "ICPs" if not already returned by the backend
-      const hasIcps = menuGroupsArray.some(g =>
-        g.items.some(i => i.name.trim().toLowerCase() === "icps" || i.name.trim().toLowerCase() === "icp")
-      );
-      if (!hasIcps) {
-        const icpModuleId = menuGroupsArray[0]?.moduleId ?? "default";
-        const targetGroup = menuGroupsArray.find(g => g.moduleId === icpModuleId);
-        if (targetGroup) {
-          targetGroup.items.push({ id: "icp-static", name: "ICPs" } as unknown as MenuItem);
-        }
-      }
-
       setMenuGroups(menuGroupsArray);
       setHasMenuLoaded(true);
 
@@ -5101,6 +5082,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/managebattlecards')) return 'Manage battle cards';
       if (path.startsWith('/groups')) return 'Knowledge base groups';
       if (path.startsWith('/knowledgebase')) return 'Knowledge base';
+      if (path.startsWith('/icp')) return 'ICPs';
 
       return null;
     };
