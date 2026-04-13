@@ -3,6 +3,18 @@ import { cn } from "@/lib/utils";
 import { Target, ChevronUp, ChevronDown, Search, X } from "lucide-react";
 import type { IcpSimpleSegment, IcpDetailDeal, IcpDealRef, IcpRoleSummary } from "@/types/icp";
 import { useIcpDetail } from "./hooks/useIcpDetail";
+import { useFeatureCards } from "@/hooks/useFeatureCards";
+
+// ── Card keys for ICP feature ──────────────────────────────────────────────────
+// These must match the ComponentKey (or Name) of cards configured in the backend
+// under the "ICP" feature.
+const ICP_CARDS = {
+  BENCHMARKS: "Benchmarks",
+  ROLES_ENGAGED: "Roles Engaged",
+  INPROGRESS_DEALS: "In-Progress Deals",
+  CLOSED_WON_DEALS: "Closed-Won Deals",
+  CLOSED_LOST_DEALS: "Closed-Lost Deals",
+} as const;
 
 // ── Formatters ─────────────────────────────────────────────────────────────────
 
@@ -443,6 +455,7 @@ export default function IcpDetailPane({ segment, hasSelection }: Props) {
     segment?.groupKey ?? null
   );
   const [dealSearch, setDealSearch] = useState("");
+  const hasCard = useFeatureCards("ICP");
 
   if (!hasSelection) return <EmptyState />;
   if (!segment) return <EmptyState />;
@@ -505,7 +518,7 @@ export default function IcpDetailPane({ segment, hasSelection }: Props) {
         </div>
 
         {/* ── Benchmarks ── */}
-        <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
+        {hasCard(ICP_CARDS.BENCHMARKS) && <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
           <div className="px-4 py-3 border-b border-teams-divider bg-teams-hover">
             <SectionHeading>Benchmarks — closed-won deals</SectionHeading>
           </div>
@@ -562,7 +575,7 @@ export default function IcpDetailPane({ segment, hasSelection }: Props) {
               </tbody>
             </table>
           </div>
-        </div>
+        </div>}
 
         {/* ── Detail sections (loaded async) ── */}
         {isLoading ? (
@@ -574,68 +587,78 @@ export default function IcpDetailPane({ segment, hasSelection }: Props) {
         ) : detail ? (
           <>
             {/* ── Roles Engaged ── */}
-            <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
-              <div className="px-4 py-3 border-b border-teams-divider bg-teams-hover">
-                <SectionHeading>Roles Engaged</SectionHeading>
+            {hasCard(ICP_CARDS.ROLES_ENGAGED) && (
+              <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
+                <div className="px-4 py-3 border-b border-teams-divider bg-teams-hover">
+                  <SectionHeading>Roles Engaged</SectionHeading>
+                </div>
+                <div className="px-4 py-4">
+                  <RolesSection roles={detail.rolesSummary} wonCount={segment.wonCount} />
+                </div>
               </div>
-              <div className="px-4 py-4">
-                <RolesSection roles={detail.rolesSummary} wonCount={segment.wonCount} />
-              </div>
-            </div>
+            )}
 
-            {/* ── Deal search bar ── */}
-            <DealSearchBar
-              value={dealSearch}
-              onChange={setDealSearch}
-              totalCount={totalDeals}
-              matchCount={matchDeals}
-            />
+            {/* ── Deal search bar (only if at least one deal table card is enabled) ── */}
+            {(hasCard(ICP_CARDS.INPROGRESS_DEALS) || hasCard(ICP_CARDS.CLOSED_WON_DEALS) || hasCard(ICP_CARDS.CLOSED_LOST_DEALS)) && (
+              <DealSearchBar
+                value={dealSearch}
+                onChange={setDealSearch}
+                totalCount={totalDeals}
+                matchCount={matchDeals}
+              />
+            )}
 
             {/* ── In-Progress Deals ── */}
-            <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
-              <div className="px-4 py-3 border-b border-teams-divider bg-teams-hover flex items-center gap-2">
-                <SectionHeading>In-Progress Deals</SectionHeading>
-                <span className="text-xs text-muted-foreground">
-                  ({q ? `${filteredInProgress.length} of ` : ""}{detail.inProgressDeals.length})
-                </span>
+            {hasCard(ICP_CARDS.INPROGRESS_DEALS) && (
+              <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
+                <div className="px-4 py-3 border-b border-teams-divider bg-teams-hover flex items-center gap-2">
+                  <SectionHeading>In-Progress Deals</SectionHeading>
+                  <span className="text-xs text-muted-foreground">
+                    ({q ? `${filteredInProgress.length} of ` : ""}{detail.inProgressDeals.length})
+                  </span>
+                </div>
+                <div className="px-4 py-2">
+                  <DealRefTable
+                    deals={filteredInProgress}
+                    emptyMessage={q ? "No matching deals." : "No active deals in this profile."}
+                    showDaysSoFar
+                  />
+                </div>
               </div>
-              <div className="px-4 py-2">
-                <DealRefTable
-                  deals={filteredInProgress}
-                  emptyMessage={q ? "No matching deals." : "No active deals in this profile."}
-                  showDaysSoFar
-                />
-              </div>
-            </div>
+            )}
 
             {/* ── Closed-Won Deals ── */}
-            <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
-              <div className="px-4 py-3 border-b border-teams-divider bg-teams-hover flex items-center gap-2">
-                <SectionHeading>Closed-Won Deals</SectionHeading>
-                <span className="text-xs text-muted-foreground">
-                  ({q ? `${filteredWon.length} of ` : ""}{detail.deals.length})
-                </span>
+            {hasCard(ICP_CARDS.CLOSED_WON_DEALS) && (
+              <div className="border border-teams-divider rounded-lg overflow-hidden bg-card">
+                <div className="px-4 py-3 border-b border-teams-divider bg-teams-hover flex items-center gap-2">
+                  <SectionHeading>Closed-Won Deals</SectionHeading>
+                  <span className="text-xs text-muted-foreground">
+                    ({q ? `${filteredWon.length} of ` : ""}{detail.deals.length})
+                  </span>
+                </div>
+                <div className="px-4 py-2">
+                  <WonDealsTable deals={filteredWon} emptyMessage={q ? "No matching deals." : undefined} />
+                </div>
               </div>
-              <div className="px-4 py-2">
-                <WonDealsTable deals={filteredWon} emptyMessage={q ? "No matching deals." : undefined} />
-              </div>
-            </div>
+            )}
 
             {/* ── Closed-Lost Deals ── */}
-            <div className="border border-rose-200 rounded-lg overflow-hidden bg-rose-50/40 dark:bg-rose-950/10">
-              <div className="px-4 py-3 border-b border-rose-200 bg-rose-50/60 dark:bg-rose-950/20 flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-rose-700 dark:text-rose-400">Closed-Lost Deals</h3>
-                <span className="text-xs text-rose-400">
-                  ({q ? `${filteredLost.length} of ` : ""}{detail.lostDeals.length})
-                </span>
+            {hasCard(ICP_CARDS.CLOSED_LOST_DEALS) && (
+              <div className="border border-rose-200 rounded-lg overflow-hidden bg-rose-50/40 dark:bg-rose-950/10">
+                <div className="px-4 py-3 border-b border-rose-200 bg-rose-50/60 dark:bg-rose-950/20 flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-rose-700 dark:text-rose-400">Closed-Lost Deals</h3>
+                  <span className="text-xs text-rose-400">
+                    ({q ? `${filteredLost.length} of ` : ""}{detail.lostDeals.length})
+                  </span>
+                </div>
+                <div className="px-4 py-2">
+                  <DealRefTable
+                    deals={filteredLost}
+                    emptyMessage={q ? "No matching deals." : "No lost deals in this profile."}
+                  />
+                </div>
               </div>
-              <div className="px-4 py-2">
-                <DealRefTable
-                  deals={filteredLost}
-                  emptyMessage={q ? "No matching deals." : "No lost deals in this profile."}
-                />
-              </div>
-            </div>
+            )}
           </>
         ) : null}
 

@@ -22,6 +22,23 @@ import DealNarrative from './DealNarrative';
 import BusinessCase from './BusinessCase';
 import InteractionMap from './InteractionMap';
 import type { DealHealthRingSegment } from '@/types/dealHealth';
+import { useFeatureCards } from '@/hooks/useFeatureCards';
+
+// ── Card keys for Deal Health feature ─────────────────────────────────────────
+// These must match the ComponentKey (or Name) of cards configured in the backend
+// under the "Deal Health" feature.
+const DH_CARDS = {
+  SCORE: "Deal Health Score",
+  SUMMARY: "Deal Summary",
+  ACTIONS: "Recommended Actions",
+  HISTORY: "Score History",
+  NARRATIVE: "AI Narrative",
+  INTERACTION_MAP: "Interaction Map",
+  PAIN_POINTS: "Pain Points",
+  MILESTONES: "Deal Milestones",
+  STAKEHOLDERS: "Stakeholders",
+  ACTIVITY_TIMELINE: "CRM Activity Timeline",
+} as const;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -152,6 +169,7 @@ interface DealHealthTabProps {
 const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
   const { score, status, history, isLoading: scoreLoading, error: scoreError } = useDealScore(dealId);
   const { data: di, isLoading: diLoading, errors: diErrors } = useDiDealData(dealId);
+  const hasCard = useFeatureCards("Deal Health");
 
   if (scoreLoading || diLoading) {
     return (
@@ -236,7 +254,7 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
     <div className="p-5 space-y-6 w-full">
 
       {/* ── 1. Score Header ── */}
-      <Section icon={<HeartPulse className="w-4 h-4" />} title="Deal Health Score">
+      {hasCard(DH_CARDS.SCORE) && (<Section icon={<HeartPulse className="w-4 h-4" />} title="Deal Health Score">
         <Card className="p-4">
           <div className="flex items-start gap-5 flex-wrap">
             <div className="shrink-0">
@@ -287,10 +305,10 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
             </div>
           </div>
         </Card>
-      </Section>
+      </Section>)}
 
       {/* ── 2. Deal Summary ── */}
-      {summary && (
+      {hasCard(DH_CARDS.SUMMARY) && summary && (
         <Section icon={<Target className="w-4 h-4" />} title="Deal Summary">
           <Card className="p-4">
             <div className="flex items-start gap-4 flex-wrap">
@@ -320,7 +338,7 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
       )}
 
       {/* ── 3. Recommended Actions ── */}
-      {actions.length > 0 && (
+      {hasCard(DH_CARDS.ACTIONS) && actions.length > 0 && (
         <Section icon={<Zap className="w-4 h-4" />} title="Recommended Actions" badge={actions.length}>
           <div className="space-y-2">
             {actions.map((a, i) => (
@@ -341,7 +359,7 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
       )}
 
       {/* ── 4. Score History ── */}
-      {history.length >= 2 && (
+      {hasCard(DH_CARDS.HISTORY) && history.length >= 2 && (
         <Section icon={<TrendingUp className="w-4 h-4" />} title="Score History">
           <Card className="p-4">
             <Sparkline history={history} />
@@ -360,144 +378,152 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
       )}
 
       {/* ── 5. AI Deal Summary (Narrative) ── */}
-      <DealNarrative dealId={dealId} />
+      {hasCard(DH_CARDS.NARRATIVE) && <DealNarrative dealId={dealId} />}
 
-      {/* ── 6. Business Case ── hidden */}
-
-      {/* ── 6b. Interaction Map ── */}
-      <section>
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-teams-accent"><Users className="w-4 h-4" /></span>
-          <h3 className="text-xs font-semibold text-teams-foreground uppercase tracking-wider">Interaction Map</h3>
-        </div>
-        <InteractionMap dealId={dealId} />
-      </section>
+      {/* ── 6. Interaction Map ── */}
+      {hasCard(DH_CARDS.INTERACTION_MAP) && (
+        <section>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-teams-accent"><Users className="w-4 h-4" /></span>
+            <h3 className="text-xs font-semibold text-teams-foreground uppercase tracking-wider">Interaction Map</h3>
+          </div>
+          <InteractionMap dealId={dealId} />
+        </section>
+      )}
 
       {/* ── 7. Pain Points / Insights ── */}
-      <Section icon={<Target className="w-4 h-4" />} title="Pain Points" badge={di.insights.length}>
-        {di.insights.length === 0 ? (
-          <Empty text="No insights extracted yet. Run the AI extraction to populate this section." />
-        ) : (
-          <Card>
-            {di.insights.map((ins, i) => (
-              <div key={ins.id || i} className={`flex gap-3 p-3 ${i < di.insights.length - 1 ? 'border-b border-teams-divider' : ''}`}>
-                <div className="flex flex-col gap-1 shrink-0">
-                  <span className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-medium capitalize ${confidenceColor(ins.confidenceLevel)}`}>
-                    {ins.category}
-                  </span>
-                  {ins.verificationStatus && ins.verificationStatus !== 'unverified' && (
-                    <span className="text-[9px] text-teams-foreground-muted">{ins.verificationStatus}</span>
-                  )}
+      {hasCard(DH_CARDS.PAIN_POINTS) && (
+        <Section icon={<Target className="w-4 h-4" />} title="Pain Points" badge={di.insights.length}>
+          {di.insights.length === 0 ? (
+            <Empty text="No insights extracted yet. Run the AI extraction to populate this section." />
+          ) : (
+            <Card>
+              {di.insights.map((ins, i) => (
+                <div key={ins.id || i} className={`flex gap-3 p-3 ${i < di.insights.length - 1 ? 'border-b border-teams-divider' : ''}`}>
+                  <div className="flex flex-col gap-1 shrink-0">
+                    <span className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-medium capitalize ${confidenceColor(ins.confidenceLevel)}`}>
+                      {ins.category}
+                    </span>
+                    {ins.verificationStatus && ins.verificationStatus !== 'unverified' && (
+                      <span className="text-[9px] text-teams-foreground-muted">{ins.verificationStatus}</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-teams-foreground leading-relaxed">{ins.content}</p>
                 </div>
-                <p className="text-xs text-teams-foreground leading-relaxed">{ins.content}</p>
-              </div>
-            ))}
-          </Card>
-        )}
-      </Section>
+              ))}
+            </Card>
+          )}
+        </Section>
+      )}
 
       {/* ── 8. Milestones ── */}
-      <Section icon={<ChevronRight className="w-4 h-4" />} title="Deal Milestones" badge={detectedMilestones.length}>
-        {milestones.length === 0 ? (
-          <Empty text="No milestones detected yet." />
-        ) : (
-          <Card className="px-6 py-5 overflow-x-auto">
-            <div className="flex items-start" style={{ minWidth: 'max-content' }}>
-              {MILESTONE_ORDER.map((type, i) => {
-                const m = milestones.find(x => x.milestoneType === type);
-                const detected = !!m?.detectedDate;
-                const isLast = i === MILESTONE_ORDER.length - 1;
-                return (
-                  <div key={type} className="flex items-start">
-                    {/* Node */}
-                    <div className="flex flex-col items-center" style={{ minWidth: 88 }}>
-                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${detected ? 'bg-green-500 border-green-500' : 'bg-transparent border-teams-divider'}`}>
-                        {detected && <CheckCircle className="w-3.5 h-3.5 text-white" />}
-                      </div>
-                      <div className="mt-2 text-center px-1">
-                        <div className={`text-[10px] font-medium capitalize leading-tight ${detected ? 'text-teams-foreground' : 'text-teams-foreground-muted'}`}>
-                          {type.replace(/_/g, ' ')}
+      {hasCard(DH_CARDS.MILESTONES) && (
+        <Section icon={<ChevronRight className="w-4 h-4" />} title="Deal Milestones" badge={detectedMilestones.length}>
+          {milestones.length === 0 ? (
+            <Empty text="No milestones detected yet." />
+          ) : (
+            <Card className="px-6 py-5 overflow-x-auto">
+              <div className="flex items-start" style={{ minWidth: 'max-content' }}>
+                {MILESTONE_ORDER.map((type, i) => {
+                  const m = milestones.find(x => x.milestoneType === type);
+                  const detected = !!m?.detectedDate;
+                  const isLast = i === MILESTONE_ORDER.length - 1;
+                  return (
+                    <div key={type} className="flex items-start">
+                      {/* Node */}
+                      <div className="flex flex-col items-center" style={{ minWidth: 88 }}>
+                        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${detected ? 'bg-green-500 border-green-500' : 'bg-transparent border-teams-divider'}`}>
+                          {detected && <CheckCircle className="w-3.5 h-3.5 text-white" />}
                         </div>
-                        <div className="text-[9px] text-teams-foreground-muted mt-0.5">
-                          {detected && m?.detectedDate ? formatDate(m.detectedDate) : 'Not yet'}
+                        <div className="mt-2 text-center px-1">
+                          <div className={`text-[10px] font-medium capitalize leading-tight ${detected ? 'text-teams-foreground' : 'text-teams-foreground-muted'}`}>
+                            {type.replace(/_/g, ' ')}
+                          </div>
+                          <div className="text-[9px] text-teams-foreground-muted mt-0.5">
+                            {detected && m?.detectedDate ? formatDate(m.detectedDate) : 'Not yet'}
+                          </div>
                         </div>
                       </div>
+                      {/* Connector line */}
+                      {!isLast && (
+                        <div className={`mt-3 h-0.5 w-8 flex-shrink-0 ${detected ? 'bg-green-400' : 'bg-teams-divider'}`} />
+                      )}
                     </div>
-                    {/* Connector line */}
-                    {!isLast && (
-                      <div className={`mt-3 h-0.5 w-8 flex-shrink-0 ${detected ? 'bg-green-400' : 'bg-teams-divider'}`} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        )}
-      </Section>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+        </Section>
+      )}
 
       {/* ── 9. Stakeholders ── */}
-      <Section icon={<Users className="w-4 h-4" />} title="Stakeholders" badge={stakeholders.length}>
-        {stakeholders.length === 0 ? (
-          <Empty text="No stakeholders found for this deal." />
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {stakeholders.map((s) => (
-              <Card key={s.id} className="p-3 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-teams-foreground truncate">
-                      {s.name ?? s.email ?? 'Unknown'}
+      {hasCard(DH_CARDS.STAKEHOLDERS) && (
+        <Section icon={<Users className="w-4 h-4" />} title="Stakeholders" badge={stakeholders.length}>
+          {stakeholders.length === 0 ? (
+            <Empty text="No stakeholders found for this deal." />
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {stakeholders.map((s) => (
+                <Card key={s.id} className="p-3 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-teams-foreground truncate">
+                        {s.name ?? s.email ?? 'Unknown'}
+                      </div>
+                      {s.designation && (
+                        <div className="text-[10px] text-teams-foreground-muted">{s.designation}</div>
+                      )}
+                      {s.email && s.name && (
+                        <div className="text-[10px] text-teams-foreground-muted truncate">{s.email}</div>
+                      )}
                     </div>
-                    {s.designation && (
-                      <div className="text-[10px] text-teams-foreground-muted">{s.designation}</div>
-                    )}
-                    {s.email && s.name && (
-                      <div className="text-[10px] text-teams-foreground-muted truncate">{s.email}</div>
-                    )}
-                  </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className={`text-[10px] font-medium ${engagementColor(s.engagementLevel)}`}>
-                      {s.engagementLevel}
-                    </span>
-                    {s.role && s.role !== 'unknown' && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded border border-teams-divider bg-teams-bg-secondary text-teams-foreground-muted capitalize">
-                        {s.role}
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className={`text-[10px] font-medium ${engagementColor(s.engagementLevel)}`}>
+                        {s.engagementLevel}
                       </span>
-                    )}
+                      {s.role && s.role !== 'unknown' && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded border border-teams-divider bg-teams-bg-secondary text-teams-foreground-muted capitalize">
+                          {s.role}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="flex gap-3 text-[10px] text-teams-foreground-muted">
-                  <span className="flex items-center gap-1">
-                    <Mail className="w-3 h-3" />
-                    {s.emailsSent + s.emailsReceived}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-3 h-3" />
-                    {s.meetingsCount}
-                  </span>
-                  <span className={`px-1 py-0.5 rounded text-[9px] border ${s.side === 'brite' ? 'text-teams-accent border-teams-accent/30 bg-teams-accent/10' : 'border-teams-divider bg-teams-bg-secondary text-teams-foreground-muted'}`}>
-                    {s.side}
-                  </span>
-                </div>
-                {s.lastInteractionDate && (
-                  <div className="text-[10px] text-teams-foreground-muted">
-                    Last contact: {formatDate(s.lastInteractionDate)}
+                  <div className="flex gap-3 text-[10px] text-teams-foreground-muted">
+                    <span className="flex items-center gap-1">
+                      <Mail className="w-3 h-3" />
+                      {s.emailsSent + s.emailsReceived}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {s.meetingsCount}
+                    </span>
+                    <span className={`px-1 py-0.5 rounded text-[9px] border ${s.side === 'brite' ? 'text-teams-accent border-teams-accent/30 bg-teams-accent/10' : 'border-teams-divider bg-teams-bg-secondary text-teams-foreground-muted'}`}>
+                      {s.side}
+                    </span>
                   </div>
-                )}
-              </Card>
-            ))}
-          </div>
-        )}
-      </Section>
+                  {s.lastInteractionDate && (
+                    <div className="text-[10px] text-teams-foreground-muted">
+                      Last contact: {formatDate(s.lastInteractionDate)}
+                    </div>
+                  )}
+                </Card>
+              ))}
+            </div>
+          )}
+        </Section>
+      )}
 
       {/* ── 10. CRM Activity Timeline ── */}
-      <Section icon={<Clock className="w-4 h-4" />} title="CRM Activity Timeline">
-        <ActivityTimeline
-          dealId={dealId}
-          verdict={verdict}
-          totalCount={summary?.sourceCount}
-        />
-      </Section>
+      {hasCard(DH_CARDS.ACTIVITY_TIMELINE) && (
+        <Section icon={<Clock className="w-4 h-4" />} title="CRM Activity Timeline">
+          <ActivityTimeline
+            dealId={dealId}
+            verdict={verdict}
+            totalCount={summary?.sourceCount}
+          />
+        </Section>
+      )}
 
       {/* ── Non-fatal errors ── */}
       {Object.keys(diErrors).length > 0 && (
