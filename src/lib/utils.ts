@@ -157,6 +157,7 @@ export const API_ENDPOINTS = {
   ICP_SIMPLE_GENERATE: "simple/generate",
   ICP_SIMPLE_SEGMENT: "simple/segment",         // GET /api/Icp/{endpoint}/{segmentId}
   ICP_SIMPLE_STATUS: "simple/generate/status",  // GET /api/Icp/{endpoint}
+  ICP_SIMPLE_DETAIL: "simple/detail",           // GET /api/Icp/simple/detail?type=&group=
 
   // Deal Score — composite scoring, ghost flags, qualification signals
   DEAL_SCORE: "L1M2N3O4",
@@ -176,4 +177,8 @@ export const API_ENDPOINTS = {
   DI_INSIGHTS: "222B54C1",
   DI_INSIGHT_DETAIL: "BC050CD4",
   DI_CRM_ACTIVITIES: "1015AE70",
+  DI_NARRATIVE: "K1L2M3N4",
+  DI_BUSINESS_CASE: "I9J0K1L2",
+  DI_BUSINESS_CASE_GENERATE: "J0K1L2M3",
+  DI_INTERACTION_MAP: "9B77A261",
 } as const;

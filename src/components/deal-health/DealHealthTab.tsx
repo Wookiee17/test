@@ -1,12 +1,9 @@
 import React from 'react';
 import {
   Loader2,
-  AlertTriangle,
   CheckCircle,
   Clock,
   Users,
-  Activity,
-  Briefcase,
   Target,
   Mail,
   Calendar,
@@ -15,12 +12,15 @@ import {
   TrendingDown,
   HeartPulse,
   Zap,
-  FileText,
 } from 'lucide-react';
 import { useDealScore } from './hooks/useDealScore';
 import { useDiDealData } from './hooks/useDiDealData';
-import type { DiStakeholderItem, DiMilestoneItem, DiInsightItem, DiCrmActivityItem } from './hooks/useDiDealData';
+import type { DiStakeholderItem, DiMilestoneItem, DiInsightItem } from './hooks/useDiDealData';
 import DealHealthRing from './DealHealthRing';
+import ActivityTimeline from './ActivityTimeline';
+import DealNarrative from './DealNarrative';
+import BusinessCase from './BusinessCase';
+import InteractionMap from './InteractionMap';
 import type { DealHealthRingSegment } from '@/types/dealHealth';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -65,14 +65,6 @@ function priorityText(label: string): string {
   return label;
 }
 
-function signalColor(status: string): string {
-  if (status === 'identified' || status === 'yes' || status === 'painkiller') return 'text-green-700 bg-green-50 border-green-200';
-  if (status === 'unclear') return 'text-amber-700 bg-amber-50 border-amber-200';
-  if (status === 'vitamin') return 'text-teams-accent bg-teams-accent/10 border-teams-accent/20';
-  if (status === 'not_identified' || status === 'no') return 'text-red-600 bg-red-50 border-red-200';
-  return 'text-teams-foreground-muted bg-teams-bg-secondary border-teams-divider';
-}
-
 function confidenceColor(level: string): string {
   if (level === 'high') return 'text-green-700 bg-green-50 border-green-200';
   if (level === 'medium') return 'text-amber-600 bg-amber-50 border-amber-200';
@@ -83,13 +75,6 @@ function engagementColor(level: string): string {
   if (level === 'high') return 'text-green-600';
   if (level === 'medium') return 'text-amber-600';
   return 'text-teams-foreground-muted';
-}
-
-function activityIcon(type?: string): React.ReactNode {
-  const t = (type ?? '').toLowerCase();
-  if (t.includes('email') || t.includes('mail')) return <Mail className="w-3.5 h-3.5" />;
-  if (t.includes('meet') || t.includes('call')) return <Calendar className="w-3.5 h-3.5" />;
-  return <Activity className="w-3.5 h-3.5" />;
 }
 
 const MILESTONE_ORDER = ['first_outreach', 'first_response', 'first_meeting', 'proposal_sent', 'contract_sent', 'contract_signed', 'onboarding_started', 'closed'];
@@ -248,7 +233,7 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
   const verdict = summary?.verdict ?? 'pending';
 
   return (
-    <div className="p-5 space-y-6 max-w-4xl">
+    <div className="p-5 space-y-6 w-full">
 
       {/* ── 1. Score Header ── */}
       <Section icon={<HeartPulse className="w-4 h-4" />} title="Deal Health Score">
@@ -334,69 +319,28 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
         </Section>
       )}
 
-      {/* ── 3. Ghost Risk ── */}
-      {score.ghostFlag?.isFlagged && (
-        <div className="rounded-lg border border-red-200 bg-red-50/60 p-4 flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
-          <div>
-            <div className="text-xs font-semibold text-red-700">Ghost Risk Detected</div>
-            <div className="text-xs text-red-600 mt-0.5">
-              {score.ghostFlag.consecutiveOutboundCount} consecutive outbound messages without response.
-              {score.ghostFlag.flaggedAt && <> Flagged {formatDate(score.ghostFlag.flaggedAt)}.</>}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 4. Recommended Actions ── */}
+      {/* ── 3. Recommended Actions ── */}
       {actions.length > 0 && (
         <Section icon={<Zap className="w-4 h-4" />} title="Recommended Actions" badge={actions.length}>
           <div className="space-y-2">
             {actions.map((a, i) => (
-              <Card key={i} className="p-3 flex items-start gap-3">
-                <span className={`mt-1 shrink-0 w-2 h-2 rounded-full ${a.high ? 'bg-red-500' : 'bg-amber-400'}`} />
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-medium text-teams-foreground">{a.title}</div>
-                  <div className="text-[10px] text-teams-foreground-muted mt-0.5 leading-relaxed">{a.desc}</div>
+              <Card key={i} className="p-3">
+                <div className="flex items-start gap-3">
+                  <span className={`mt-0.5 shrink-0 text-[10px] font-bold px-2 py-0.5 rounded ${a.high ? 'bg-red-100 text-red-700 border border-red-200' : 'bg-amber-100 text-amber-700 border border-amber-200'}`}>
+                    {a.high ? 'URGENT' : 'THIS WEEK'}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-semibold text-teams-foreground">{a.title}</div>
+                    <div className="text-[10px] text-teams-foreground-muted mt-1 leading-relaxed">{a.desc}</div>
+                  </div>
                 </div>
-                <span className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded border font-medium ${a.high ? 'text-red-600 bg-red-50 border-red-200' : 'text-amber-600 bg-amber-50 border-amber-200'}`}>
-                  {a.high ? 'high' : 'medium'}
-                </span>
               </Card>
             ))}
           </div>
         </Section>
       )}
 
-      {/* ── 5. Qualification Signals ── */}
-      {score.qualificationSignals && (
-        <Section icon={<CheckCircle className="w-4 h-4" />} title="Qualification Signals">
-          <Card className="p-4">
-            <div className="grid grid-cols-3 gap-4">
-              {[
-                { label: 'Decision Maker', sig: score.qualificationSignals.decisionMaker },
-                { label: 'Clear Need', sig: score.qualificationSignals.clearNeed },
-                { label: 'Need Type', sig: score.qualificationSignals.needType },
-              ].map(({ label, sig }) => (
-                <div key={label} className="space-y-1.5">
-                  <div className="text-[10px] font-semibold text-teams-foreground-muted uppercase tracking-wider">{label}</div>
-                  <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-medium ${signalColor(sig.status)}`}>
-                    {sig.status}
-                  </span>
-                  {sig.evidence && (
-                    <div className="text-[10px] text-teams-foreground-muted leading-relaxed">{sig.evidence}</div>
-                  )}
-                  {sig.isOverridden && (
-                    <div className="text-[10px] text-amber-600 font-medium">Overridden</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </Card>
-        </Section>
-      )}
-
-      {/* ── 6. Score History ── */}
+      {/* ── 4. Score History ── */}
       {history.length >= 2 && (
         <Section icon={<TrendingUp className="w-4 h-4" />} title="Score History">
           <Card className="p-4">
@@ -414,6 +358,20 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
           </Card>
         </Section>
       )}
+
+      {/* ── 5. AI Deal Summary (Narrative) ── */}
+      <DealNarrative dealId={dealId} />
+
+      {/* ── 6. Business Case ── hidden */}
+
+      {/* ── 6b. Interaction Map ── */}
+      <section>
+        <div className="flex items-center gap-2 mb-3">
+          <span className="text-teams-accent"><Users className="w-4 h-4" /></span>
+          <h3 className="text-xs font-semibold text-teams-foreground uppercase tracking-wider">Interaction Map</h3>
+        </div>
+        <InteractionMap dealId={dealId} />
+      </section>
 
       {/* ── 7. Pain Points / Insights ── */}
       <Section icon={<Target className="w-4 h-4" />} title="Pain Points" badge={di.insights.length}>
@@ -443,31 +401,36 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
         {milestones.length === 0 ? (
           <Empty text="No milestones detected yet." />
         ) : (
-          <Card>
-            {(milestones.length > 0 ? MILESTONE_ORDER : []).map((type, i) => {
-              const m = milestones.find(x => x.milestoneType === type);
-              const detected = !!m?.detectedDate;
-              return (
-                <div key={type} className={`flex items-center gap-3 px-4 py-2.5 ${i < MILESTONE_ORDER.length - 1 ? 'border-b border-teams-divider' : ''}`}>
-                  <span className={`shrink-0 w-4 h-4 rounded-full border flex items-center justify-center ${detected ? 'bg-green-500 border-green-600' : 'bg-teams-bg-secondary border-teams-divider'}`}>
-                    {detected && <CheckCircle className="w-3 h-3 text-white" />}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-xs font-medium capitalize ${detected ? 'text-teams-foreground' : 'text-teams-foreground-muted'}`}>
-                      {type.replace(/_/g, ' ')}
+          <Card className="px-6 py-5 overflow-x-auto">
+            <div className="flex items-start" style={{ minWidth: 'max-content' }}>
+              {MILESTONE_ORDER.map((type, i) => {
+                const m = milestones.find(x => x.milestoneType === type);
+                const detected = !!m?.detectedDate;
+                const isLast = i === MILESTONE_ORDER.length - 1;
+                return (
+                  <div key={type} className="flex items-start">
+                    {/* Node */}
+                    <div className="flex flex-col items-center" style={{ minWidth: 88 }}>
+                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${detected ? 'bg-green-500 border-green-500' : 'bg-transparent border-teams-divider'}`}>
+                        {detected && <CheckCircle className="w-3.5 h-3.5 text-white" />}
+                      </div>
+                      <div className="mt-2 text-center px-1">
+                        <div className={`text-[10px] font-medium capitalize leading-tight ${detected ? 'text-teams-foreground' : 'text-teams-foreground-muted'}`}>
+                          {type.replace(/_/g, ' ')}
+                        </div>
+                        <div className="text-[9px] text-teams-foreground-muted mt-0.5">
+                          {detected && m?.detectedDate ? formatDate(m.detectedDate) : 'Not yet'}
+                        </div>
+                      </div>
                     </div>
-                    {detected && m?.detectedDate && (
-                      <div className="text-[10px] text-teams-foreground-muted">{formatDate(m.detectedDate)}</div>
+                    {/* Connector line */}
+                    {!isLast && (
+                      <div className={`mt-3 h-0.5 w-8 flex-shrink-0 ${detected ? 'bg-green-400' : 'bg-teams-divider'}`} />
                     )}
                   </div>
-                  {m && detected && (
-                    <span className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded border font-medium ${confidenceColor(m.confidence)}`}>
-                      {m.confidence}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </Card>
         )}
       </Section>
@@ -527,30 +490,13 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
         )}
       </Section>
 
-      {/* ── 10. CRM Activities ── */}
-      <Section icon={<Clock className="w-4 h-4" />} title="CRM Activities" badge={di.crmActivities.length}>
-        {di.crmActivities.length === 0 && timeline.length === 0 ? (
-          <Empty text="No CRM activities found for this deal." />
-        ) : (
-          <Card>
-            {(di.crmActivities.length > 0 ? di.crmActivities : timeline.map(t => ({ id: t.id, type: t.type, subject: t.subject, date: t.occurredAt }))).map((a, i, arr) => (
-              <div key={a.id || i} className={`flex items-start gap-3 p-3 ${i < arr.length - 1 ? 'border-b border-teams-divider' : ''}`}>
-                <span className="mt-0.5 text-teams-foreground-muted shrink-0">{activityIcon(a.type)}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs text-teams-foreground truncate">
-                    {a.subject ?? a.type ?? 'Activity'}
-                  </div>
-                  <div className="text-[10px] text-teams-foreground-muted">{formatDateTime(a.date)}</div>
-                </div>
-                {a.type && (
-                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded border border-teams-divider bg-teams-bg-secondary text-teams-foreground-muted capitalize">
-                    {a.type.replace(/_/g, ' ')}
-                  </span>
-                )}
-              </div>
-            ))}
-          </Card>
-        )}
+      {/* ── 10. CRM Activity Timeline ── */}
+      <Section icon={<Clock className="w-4 h-4" />} title="CRM Activity Timeline">
+        <ActivityTimeline
+          dealId={dealId}
+          verdict={verdict}
+          totalCount={summary?.sourceCount}
+        />
       </Section>
 
       {/* ── Non-fatal errors ── */}

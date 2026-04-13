@@ -75,3 +75,59 @@ export interface IcpSimpleData {
   iicp: IcpSimpleSegment[];
   sicp: IcpSimpleSegment[];
 }
+
+// ── Detail endpoint types ─────────────────────────────────────────────────────
+
+export interface IcpDetailContact {
+  name: string;
+  designation: string | null;
+  role: string;
+  activityCount: number;
+}
+
+export interface IcpDetailMilestone {
+  milestoneType: string;
+  occurredAt: string | null;
+}
+
+export interface IcpDetailDeal {
+  cdealId: string;
+  crmDealId: string | null;
+  dealName: string;
+  accountName: string | null;
+  industry: string | null;
+  staffCount: number | null;
+  acv: number;
+  velocityDays: number | null;
+  startDate: string | null;
+  closeDate: string | null;
+  healthScore: number;
+  healthTrend: string;
+  stakeholders: IcpDetailContact[];
+  milestones: IcpDetailMilestone[];
+}
+
+export interface IcpDealRef {
+  cdealId: string;
+  crmDealId: string | null;
+  dealName: string;
+  accountName: string | null;
+  acv: number | null;
+  stage: string;
+  staffCount: number | null;
+  startDate: string | null;
+  closeDate: string | null;
+}
+
+export interface IcpRoleSummary {
+  role: string;
+  count: number;
+}
+
+export interface IcpSegmentDetail {
+  segment: IcpSimpleSegment;
+  deals: IcpDetailDeal[];
+  inProgressDeals: IcpDealRef[];
+  lostDeals: IcpDealRef[];
+  rolesSummary: IcpRoleSummary[];
+}
