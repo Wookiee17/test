@@ -48,7 +48,7 @@ export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanel
   const meetings = data?.meetings?.filter((m) => !isPastMeeting(m.end));
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex-1 min-h-0 flex flex-col gap-2">
       {isLoading ? (
         <div className="flex flex-col gap-2">
           {[1, 2, 3].map((i) => (
@@ -61,7 +61,7 @@ export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanel
           <p className="text-xs">No meetings today</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 overflow-y-auto max-h-[312px] scrollbar-none">
+        <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0 scrollbar-none">
           {meetings.map((meeting) => (
             <MeetingCard key={meeting.id} meeting={meeting} />
           ))}

@@ -26,7 +26,7 @@ import {
   PersonDetailsModal
 } from './components';
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
-import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
+import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url, getAppVersionParam } from "@/lib/utils";
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
 import { trackEvent, trackEventForTimeSpent } from '@/utils/tracking';
 import { Switch } from '@/components/ui/switch';
@@ -1163,7 +1163,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       const lastName = nameParts.slice(1).join(" ") || "";
 
       // Make API call to create contact
-      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+      const response = await fetch(`${API_BASE_URL}/8D1FD405?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

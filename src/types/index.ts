@@ -601,6 +601,7 @@ export type MeetingModel = {
     id: string;
     name: string;
     domain?: string;
+    linkedin?: string;
     hasDeal?: boolean;
     isDealSyncedToCrm?: boolean;
   }[];

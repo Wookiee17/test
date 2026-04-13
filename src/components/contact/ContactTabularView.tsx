@@ -48,9 +48,10 @@ import ContactWhatNotToSayCard from "./cards/ContactWhatNotToSayCard";
 import ContactInterestsCard from "./cards/ContactInterestsCard";
 import ContactFollowUpActionsCard from "./cards/ContactFollowUpActionsCard";
 import EmailPersonalizationCard from "./cards/EmailPersonalizationCard";
-import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import ContactEventsCard from "./cards/ContactEventsCard";
+import ContactTimelineFeed from "./cards/ContactTimelineFeed";
 import ContactEmailsCard from "./cards/ContactEmailsCard";
+import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
@@ -61,12 +62,12 @@ import {
   GoLang_Company_Url,
   Person_enrichment_GoLang_API_BASE_URL,
   cn,
+  getAppVersionParam,
 } from "@/lib/utils";
 import ContactInsideNineToFiveCard from "./cards/ContactInsideNineToFiveCard";
 import ContactOffTheClockCard from "./cards/ContactOffTheClockCard";
 import ContactIcebreakersCard from "./cards/ContactIcebreakersCard";
 import ContactDMsCard from "./cards/ContactDMsCard";
-import InteractionHistoryCard from "./cards/InteractionHistoryCard";
 import DynamicEmailCard from "./cards/DynamicEmailCard";
 import WrongProfileCard from "./cards/WrongProfileCard";
 import ContactCardSkeleton, {
@@ -1359,7 +1360,7 @@ export default function ContactTabularView({
       // Save the contact data to the API
       const authToken = localStorage.getItem("authToken") || "";
       const response = await fetch(
-        `${API_BASE_URL}/${EditContact}/${selectedContactId}`,
+        `${API_BASE_URL}/${EditContact}/${selectedContactId}?${getAppVersionParam()}`,
         {
           method: "PUT",
           headers: {
@@ -1910,15 +1911,6 @@ export default function ContactTabularView({
     if (!contactData?.data) return [];
 
     return [
-      // Raw emails list (from mail provider)
-      contactData?.data?.email && (
-        <ContactEmailsCard
-          key="contact-emails"
-          contactEmail={contactData.data.email}
-          contactEmails={(contactData.data.email_ids ?? []).map((e) => e.email_address)}
-        />
-      ),
-
       // Email personalization card - hide if both APIs failed
       contactCards.some((card) => card.name === "Email Personalization") &&
       personalityInsightsData?.data &&
@@ -1929,14 +1921,6 @@ export default function ContactTabularView({
         />
       ),
 
-      // Past Meetings card
-      contactData?.data?.email &&
-      contactCards.some((card) => card.name === "Past Meetings") && (
-        <ContactPastMeetingsCard
-          key="past-meetings"
-          emailId={contactData.data.email}
-        />
-      ),
     ].filter(Boolean);
   };
 
@@ -1946,26 +1930,7 @@ export default function ContactTabularView({
 
     const outreachCards = [] as JSX.Element[];
 
-    // Interaction History card - gated by config + data availability
-    if (selectedContactId || contactData?.data?.id) {
-      // Use selectedContactId for all lookups and construction
-      const contactId = selectedContactId || contactData?.data?.id || '';
-      const contactFromList = contacts.find(c => c.id === contactId);
-
-      const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
-
-      if (interactionHistoryEnabled) {
-        outreachCards.push(
-          <InteractionHistoryCard
-            key="interaction-history"
-            contactId={contactId}
-            outreachCooldown={outreachCooldown}
-          />
-        );
-      }
-    }
-
-    // DMs card - only show when LinkedIn URL is available
+    // DMs card - repositioned to top of right columns; only show when LinkedIn URL is available
     if (
       contactCards.some((card) => card.name === "DMs") &&
       (selectedContactId || contactData?.data?.id) &&
@@ -1995,6 +1960,19 @@ export default function ContactTabularView({
       );
     }
 
+    // Unified Timeline Feed (replaces InteractionHistoryCard, ContactEmailsCard, ContactPastMeetingsCard)
+    if (contactCards.some((card) => card.name === "Interaction History") && (selectedContactId || contactData?.data?.id)) {
+      const cId = selectedContactId || contactData?.data?.id || '';
+      outreachCards.push(
+        <ContactTimelineFeed
+          key="contact-timeline-feed"
+          contactId={cId}
+          contactEmail={contactData?.data?.email}
+          outreachCooldown={outreachCooldown}
+        />
+      );
+    }
+
     // Dynamic Email card
     if (contactData?.data?.id) {
       outreachCards.push(
@@ -2010,6 +1988,102 @@ export default function ContactTabularView({
     outreachCards.push(...getEmailCards());
 
     return outreachCards;
+  };
+
+  // Render prospecting intelligence as 3 equal columns:
+  // Col1: Timeline feed | Col2: DMs + Emails + Past Meetings | Col3: Dynamic Email + Personalization + rest
+  const renderProspectingColumns = () => {
+    if (!contactData?.data && !selectedContactId) return null;
+
+    const contactId = selectedContactId || contactData?.data?.id || '';
+    const contactEmail = contactData?.data?.email;
+
+    const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
+
+    const dmsEnabled =
+      contactCards.some((card) => card.name === "DMs") &&
+      contactId &&
+      (contactData?.data?.linkedin_url || linkedinFromList);
+    const dmsCardId = 'dms';
+    const dmsLoadingState = cardStates[dmsCardId];
+    if (dmsEnabled && !dmsLoadingState) {
+      const dmsConfig = cardConfigs.find(config => config.id === dmsCardId);
+      if (dmsConfig) startCardLoading(dmsCardId, dmsConfig);
+    }
+
+    // --- Col 2: DMs + Emails + Past Meetings ---
+    const col2Cards: JSX.Element[] = [];
+
+    if (dmsEnabled) {
+      col2Cards.push(
+        <div key="contact-dms" className="mb-4">
+          <ContactDMsCard
+            contactId={contactId}
+            linkedinUrl={contactData?.data?.linkedin_url || linkedinFromList}
+            loadingState={dmsLoadingState}
+            apisHaveFailed={apisHaveFailed}
+            onLoadingComplete={(data) => handleCardDataComplete(dmsCardId, data)}
+            onLoadingError={(error) => failCardLoading(dmsCardId, error)}
+          />
+        </div>
+      );
+    }
+    if (contactEmail) {
+      col2Cards.push(
+        <div key="contact-emails" className="mb-4">
+          <ContactEmailsCard contactEmail={contactEmail} />
+        </div>
+      );
+      col2Cards.push(
+        <div key="contact-past-meetings" className="mb-4">
+          <ContactPastMeetingsCard emailId={contactEmail} />
+        </div>
+      );
+    }
+
+    // --- Col 3: Dynamic Email + Email Personalization + rest ---
+    const col3Cards: JSX.Element[] = [];
+
+    if (contactData?.data?.id) {
+      col3Cards.push(
+        <div key="dynamic-email" className="mb-4">
+          <DynamicEmailCard
+            personId={contactData.data.id}
+            contactName={contactData.data.display_name}
+          />
+        </div>
+      );
+    }
+    if (
+      contactCards.some((card) => card.name === "Email Personalization") &&
+      personalityInsightsData?.data &&
+      !apisHaveFailed
+    ) {
+      col3Cards.push(
+        <div key="email-personalization" className="mb-4">
+          <EmailPersonalizationCard contactId={contactData?.data?.id} />
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        {/* Col 1: Timeline — sticky, scrolls internally */}
+        <div className="sticky top-0 h-[calc(100vh-10rem)] flex flex-col">
+          {interactionHistoryEnabled && contactId && (
+            <ContactTimelineFeed
+              contactId={contactId}
+              contactEmail={contactEmail}
+              outreachCooldown={outreachCooldown}
+            />
+          )}
+        </div>
+        {/* Col 2: DMs + Emails + Past Meetings — scrolls with page */}
+        <div>{col2Cards}</div>
+        {/* Col 3: Dynamic Email + Personalization + rest — scrolls with page */}
+        <div>{col3Cards}</div>
+      </div>
+    );
   };
 
   // Get all cards (used for previous layouts; now only used for fallback views)
@@ -2533,14 +2607,10 @@ export default function ContactTabularView({
                   />
                 )}
                 {selectedContactId && contactCards.some((card) => card.name === "Interaction History") && (
-                  <InteractionHistoryCard
+                  <ContactTimelineFeed
                     contactId={selectedContactId}
+                    contactEmail={contactData?.data?.email || email}
                     outreachCooldown={outreachCooldown}
-                  />
-                )}
-                {(contactData?.data?.email || email) && contactCards.some((card) => card.name === "Past Meetings") && (
-                  <ContactPastMeetingsCard
-                    emailId={contactData?.data?.email || email || ""}
                   />
                 )}
               </div>
@@ -2699,22 +2769,15 @@ export default function ContactTabularView({
                   isEditable={!contactData}
                 />
               </div>
-              {/* Interaction History card - show if data exists, regardless of LinkedIn */}
+              {/* Unified Timeline Feed - replaces InteractionHistoryCard and Past Meetings */}
               {contactCards.some((card) => card.name === "Interaction History") &&
                 selectedContactId && (
                   <div className="mb-4">
-                    <InteractionHistoryCard
+                    <ContactTimelineFeed
                       contactId={selectedContactId}
+                      contactEmail={email}
                       outreachCooldown={outreachCooldown}
                     />
-                  </div>
-                )}
-
-              {/* Past Meetings card - show if data exists, regardless of LinkedIn */}
-              {contactCards.some((card) => card.name === "Past Meetings") &&
-                email && (
-                  <div className="mb-4">
-                    <ContactPastMeetingsCard emailId={email} />
                   </div>
                 )}
 
@@ -3120,6 +3183,15 @@ export default function ContactTabularView({
               style={{ opacity: loading ? 0.5 : 1 }}
             >
               {getActiveTabCards()}
+            </div>
+          </div>
+        ) : activeTab === "prospecting intelligence" ? (
+          <div className="flex-1 p-4 overflow-y-auto">
+            <div
+              className="transition-opacity duration-300 ease-in-out"
+              style={{ opacity: loading ? 0.5 : 1 }}
+            >
+              {renderProspectingColumns()}
             </div>
           </div>
         ) : (
