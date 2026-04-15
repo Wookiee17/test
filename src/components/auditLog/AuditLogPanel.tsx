@@ -183,22 +183,11 @@ export function AuditLogPanel({ open, onClose }: AuditLogPanelProps) {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useAuditLog(open, filters);
+  } = useAuditLog(open, { ...filters, search: debouncedSearch.trim() || undefined });
 
   const { data: users = [] } = useAuditLogUsers(open);
 
-  // Client-side search across entityType, action, featureName, logText
-  const filteredEntries = debouncedSearch.trim()
-    ? allEntries.filter((e) => {
-        const q = debouncedSearch.toLowerCase();
-        return (
-          e.entityType?.toLowerCase().includes(q) ||
-          e.action?.toLowerCase().includes(q) ||
-          e.featureName?.toLowerCase().includes(q) ||
-          e.logText?.toLowerCase().includes(q)
-        );
-      })
-    : allEntries;
+  const filteredEntries = allEntries;
 
   // Infinite scroll sentinel
   useEffect(() => {

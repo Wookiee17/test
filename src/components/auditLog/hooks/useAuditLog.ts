@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { API_BASE_URL } from '@/lib/utils';
 
-const AUDIT_LOG_ENDPOINT = '7A3F2B1C';
+const AUDIT_LOG_ENDPOINT = 'D4E5F6A7';
 
 export interface AuditLogFilters {
+  search?: string;
   entityType?: string;
   action?: string;
   userId?: string;
@@ -45,6 +46,7 @@ async function fetchAuditLog(
     page: String(page),
     pageSize: String(filters.pageSize ?? 20),
   });
+  if (filters.search) params.set('search', filters.search);
   if (filters.entityType) params.set('entityType', filters.entityType);
   if (filters.action) params.set('action', filters.action);
   if (filters.userId) params.set('userId', filters.userId);
@@ -53,7 +55,7 @@ async function fetchAuditLog(
 
   const response = await fetch(`${API_BASE_URL}/${AUDIT_LOG_ENDPOINT}?${params}`, {
     method: 'GET',
-    headers: { ...(authToken ? { authToken } : {}) },
+    headers: { ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) },
   });
   if (!response.ok) throw new Error('Failed to fetch audit log');
   const json = await response.json();
