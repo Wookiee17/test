@@ -78,6 +78,7 @@ import {
   SearchCompaniesPaginated,
   GetCompaniesPaginated,
   GetRoles,
+  getAppVersionParam,
 } from "@/lib/utils";
 import { useCurrentUserRole } from "@/hooks/useCurrentUserRole";
 import { useRoleFiltersForList } from "@/hooks/useRoleFiltersForList";
@@ -2468,7 +2469,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // Using the correct API endpoint format for creating deals
-        const response = await fetch(`${API_BASE_URL}/29E47320`, {
+        const response = await fetch(`${API_BASE_URL}/29E47320?${getAppVersionParam()}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2642,7 +2643,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         modifiedDate: new Date().toISOString(),
       };
 
-      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
           authToken: localStorage.getItem("authToken") || "",
@@ -3835,15 +3836,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   try {
                     const errorData = await response.json();
                     if (errorData.error_code === 'G010' || errorData.errorCode === 'G010') {
-                      console.log('G010 error detected - showing only Personal Intelligence tab');
-                      // Set flag to show only Personal Intelligence tab
+                      console.log('G010 error detected');
                       if (currentContactIdRef.current === fetchingForContactId) {
-                        toast({
-                          variant: "destructive",
-                          title: "No Data Found",
-                          description: "No data found for this account.",
-                        });
-                        setShowOnlyPersonalIntelligence(true);
+                        if (!linkedinUrl) {
+                          // No LinkedIn URL — show specific toast; keep all tabs visible so
+                          // timeline/meetings data (ADF2E767) remains accessible
+                          console.log('G010 due to missing LinkedIn URL — showing no-linkedin toast');
+                          toast({
+                            variant: "destructive",
+                            title: "No LinkedIn URL found",
+                            description: "Unable to enrich this contact",
+                          });
+                        } else {
+                          // G010 with a LinkedIn URL present — generic data error
+                          toast({
+                            variant: "destructive",
+                            title: "No Data Found",
+                            description: "No data found for this account.",
+                          });
+                          setShowOnlyPersonalIntelligence(true);
+                        }
                         setLoading(false);
                         setError("");
                         setNotification(null);

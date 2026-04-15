@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import appVersion from "@/version";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -182,3 +183,7 @@ export const API_ENDPOINTS = {
   DI_BUSINESS_CASE_GENERATE: "J0K1L2M3",
   DI_INTERACTION_MAP: "9B77A261",
 } as const;
+
+export function getAppVersionParam(): string {
+  return `appVersion=${encodeURIComponent(appVersion.version)}`;
+}

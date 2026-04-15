@@ -20,7 +20,7 @@ import {
   Network,
   Loader2,
 } from "lucide-react";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, DealActivity as DealActivityHook, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
 import { Deal } from "@/types";
 import {
@@ -350,7 +350,7 @@ const DealView = ({
 
 
       // Make API call to create contact
-      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+      const response = await fetch(`${API_BASE_URL}/8D1FD405?${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -49,8 +49,7 @@ export const agendaApi = {
     );
     if (!res.ok) return null;
     const json = await res.json();
-    if (!json.success) return null;
-    const logo = typeof json.data === 'string' ? json.data.trim() : (json.data?.logo ?? json.data?.url ?? '');
+    const logo = json.logo ?? json.data?.logo ?? json.data?.url ?? (typeof json.data === 'string' ? json.data.trim() : '');
     return logo || null;
   },
 
