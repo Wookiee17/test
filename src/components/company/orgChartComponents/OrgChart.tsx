@@ -1274,7 +1274,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         ...(persona ? { persona } : {}),
         source: 'Default Org Chart',
       };
-      const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+      const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}&${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           accept: 'application/json',
@@ -1330,7 +1330,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const token = localStorage.getItem('authToken') || '';
       const id = p.id;
-      let url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      let url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}&${getAppVersionParam()}`;
       if (companyId) {
         url += `&companyId=${encodeURIComponent(companyId)}`;
       }
@@ -2290,7 +2290,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 source: 'Manual',
               };
 
-              const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+              const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}&${getAppVersionParam()}`, {
                 method: 'POST',
                 headers: {
                   accept: 'application/json',
