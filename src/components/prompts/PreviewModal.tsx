@@ -629,7 +629,7 @@ export function PreviewModal({ content, variables, promptTypeId, promptTypeName,
                                 <div className="text-xs font-medium text-muted-foreground">Output</div>
                                 {outputs.map((r, idx) => (
                                     <div key={`${r.name}-${r.model}-${idx}`} className="bg-teams-hover/30 rounded-xl p-4 border border-teams-divider">
-                                        <div className="text-xs text-muted-foreground mb-2">{r.name} â€” {r.model}</div>
+                                        <div className="text-xs text-muted-foreground mb-2">{r.name} &mdash; {r.model}</div>
                                         {containsMarkdown(r.output) ? (
                                             <div className="markdown-content text-sm text-foreground leading-relaxed">
                                                 <ReactMarkdown remarkPlugins={[remarkGfm]}>

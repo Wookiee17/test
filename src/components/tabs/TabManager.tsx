@@ -230,7 +230,16 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       setTabs(prevTabs =>
         prevTabs.map(tab =>
           tab.id === contactTabId
-            ? { ...tab, title: resolvedTitle, data: { ...tab.data, contactName: resolvedTitle } }
+            ? {
+                ...tab,
+                title: resolvedTitle,
+                data: {
+                  ...tab.data,
+                  contactName: resolvedTitle,
+                  // Update email if now available (contacts list may load after tab is first created)
+                  ...(selectedContact.email ? { contactEmail: selectedContact.email } : {}),
+                },
+              }
             : tab
         )
       );
