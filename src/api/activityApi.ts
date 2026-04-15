@@ -62,7 +62,7 @@ export const activityApi = {
       Object.fromEntries(Object.entries(params).filter(([, v]) => v !== ''))
     ).toString();
     const res = await fetch(`${BASE}/D4E5F6A7${query ? `?${query}` : ''}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('authToken') || ''}` },
+      headers: { authToken: localStorage.getItem('authToken') || '' },
     });
     if (!res.ok) throw new Error(`${res.status}`);
     return res.json();

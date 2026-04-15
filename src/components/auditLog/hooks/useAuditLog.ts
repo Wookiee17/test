@@ -55,7 +55,7 @@ async function fetchAuditLog(
 
   const response = await fetch(`${API_BASE_URL}/${AUDIT_LOG_ENDPOINT}?${params}`, {
     method: 'GET',
-    headers: { ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) },
+    headers: { authToken: authToken || '' },
   });
   if (!response.ok) throw new Error('Failed to fetch audit log');
   const json = await response.json();
