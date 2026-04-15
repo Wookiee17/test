@@ -31,7 +31,6 @@ const DH_CARDS = {
   SCORE: "Deal Health Score",
   SUMMARY: "Deal Summary",
   ACTIONS: "Recommended Actions",
-  HISTORY: "Score History",
   NARRATIVE: "AI Narrative",
   INTERACTION_MAP: "Interaction Map",
   PAIN_POINTS: "Pain Points",
@@ -126,40 +125,6 @@ const StatPill: React.FC<{ label: string; value: React.ReactNode; color?: string
   </div>
 );
 
-// ── Score History Sparkline ───────────────────────────────────────────────────
-
-const Sparkline: React.FC<{ history: { scoreDate: string; compositeScore: number; grade: string }[] }> = ({ history }) => {
-  if (history.length < 2) return null;
-  const pts = history.slice(-14);
-  const min = Math.min(...pts.map(p => p.compositeScore));
-  const max = Math.max(...pts.map(p => p.compositeScore));
-  const range = (max - min) || 1;
-  const W = 280, H = 44;
-  const path = pts.map((p, i) => {
-    const x = (i / (pts.length - 1)) * W;
-    const y = H - ((p.compositeScore - min) / range) * H;
-    return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-
-  return (
-    <div className="space-y-2">
-      <svg width="100%" viewBox={`0 0 ${W} ${H + 4}`} className="overflow-visible block">
-        <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" className="text-teams-accent" />
-        {pts.map((p, i) => {
-          const x = (i / (pts.length - 1)) * W;
-          const y = H - ((p.compositeScore - min) / range) * H;
-          return <circle key={i} cx={x} cy={y} r="2.5" className="fill-teams-accent" />;
-        })}
-      </svg>
-      <div className="flex justify-between text-[9px] text-teams-foreground-muted">
-        <span>{pts[0].scoreDate?.slice(0, 10)}</span>
-        <span className="font-medium text-teams-foreground">{pts.length} data points</span>
-        <span>{pts[pts.length - 1].scoreDate?.slice(0, 10)}</span>
-      </div>
-    </div>
-  );
-};
-
 // ── Sample Data ───────────────────────────────────────────────────────────────
 
 const SAMPLE_SCORE = {
@@ -181,15 +146,6 @@ const SAMPLE_SCORE = {
     needType: { status: 'painkiller', evidence: 'Replacing a broken manual process.' },
   },
 };
-
-const SAMPLE_HISTORY = [
-  { scoreDate: '2026-03-01', compositeScore: 45, grade: 'D' },
-  { scoreDate: '2026-03-08', compositeScore: 52, grade: 'C' },
-  { scoreDate: '2026-03-15', compositeScore: 61, grade: 'C' },
-  { scoreDate: '2026-03-22', compositeScore: 68, grade: 'B' },
-  { scoreDate: '2026-03-29', compositeScore: 70, grade: 'B' },
-  { scoreDate: '2026-04-10', compositeScore: 74, grade: 'B' },
-];
 
 const SAMPLE_DI = {
   summary: {
@@ -231,14 +187,13 @@ interface DealHealthTabProps {
 }
 
 const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId, showSampleData = false }) => {
-  const { score: liveScore, status: liveStatus, history: liveHistory, isLoading: scoreLoading, error: scoreError } = useDealScore(dealId);
+  const { score: liveScore, status: liveStatus, isLoading: scoreLoading, error: scoreError } = useDealScore(dealId);
   const { data: liveDi, isLoading: diLoading, errors: diErrors } = useDiDealData(dealId);
   const hasCard = useFeatureCards("Deals");
 
   // When sample mode is active, override live data with sample data
   const score = showSampleData ? SAMPLE_SCORE : liveScore;
   const status = showSampleData ? 'pending' : liveStatus;
-  const history = showSampleData ? SAMPLE_HISTORY : liveHistory;
   const di = showSampleData ? SAMPLE_DI : liveDi;
 
   if (!showSampleData && (scoreLoading || diLoading)) {
@@ -436,24 +391,6 @@ const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId, showSampleData = 
         </Section>
       )}
 
-      {/* ── 4. Score History ── */}
-      {hasCard(DH_CARDS.HISTORY) && history.length >= 2 && (
-        <Section icon={<TrendingUp className="w-4 h-4" />} title="Score History">
-          <Card className="p-4">
-            <Sparkline history={history} />
-            <div className="mt-3 flex gap-3 flex-wrap">
-              {history.slice(-4).map((h, i) => (
-                <div key={i} className="flex items-center gap-1.5 text-[10px]">
-                  <span className={`font-bold ${h.compositeScore >= 85 ? 'text-green-600' : h.compositeScore >= 60 ? 'text-amber-600' : 'text-red-500'}`}>
-                    {Math.round(h.compositeScore)}
-                  </span>
-                  <span className="text-teams-foreground-muted">{h.grade} · {h.scoreDate?.slice(0, 10)}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </Section>
-      )}
 
       {/* ── 5. AI Deal Summary (Narrative) ── */}
       {hasCard(DH_CARDS.NARRATIVE) && <DealNarrative dealId={dealId} />}
