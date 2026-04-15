@@ -39,6 +39,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
+import DealIntelligencePanel from "@/components/deal-health/DealIntelligencePanel";
+import { useFeatureCards } from "@/hooks/useFeatureCards";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 
 
@@ -207,7 +209,7 @@ interface DealViewProps {
     companyName: string,
     companyWebsite?: string
   ) => void;
-  onDealHealthClick?: () => void;
+  onDealHealthClick?: (dealId: string) => void;
 }
 
 const DealView = ({
@@ -274,6 +276,7 @@ const DealView = ({
   const [showAllPeople, setShowAllPeople] = useState(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
+  const [isDealIntelligenceOpen, setIsDealIntelligenceOpen] = useState(false);
 
   // Reset visible events count when deal events change (new deal loaded)
   useEffect(() => {
@@ -496,10 +499,8 @@ const DealView = ({
     deal?.companies?.[0]?.companyDomain ||
     null;
 
-  const shouldShowDealHealthCard = useMemo(
-    () => dealCards.some((card) => card.name?.trim().toLowerCase() === "deal health"),
-    [dealCards]
-  );
+  const dealHealthCards = useFeatureCards("Deals");
+  const shouldShowDealHealthCard = dealHealthCards("Deal Health Score");
 
   console.log("DealView org chart debug", {
     dealId: deal?.id,
@@ -753,7 +754,22 @@ const DealView = ({
           </Card>
 
           {shouldShowDealHealthCard && (
-            <DealHealthCardComponent dealId={dealId} onDealHealthClick={onDealHealthClick} />
+            <DealHealthCardComponent
+              dealId={dealId}
+              onDealHealthClick={
+                onDealHealthClick && dealId
+                  ? () => onDealHealthClick(dealId)
+                  : () => setIsDealIntelligenceOpen(true)
+              }
+            />
+          )}
+
+          {!onDealHealthClick && (
+            <DealIntelligencePanel
+              dealId={dealId}
+              isOpen={isDealIntelligenceOpen}
+              onClose={() => setIsDealIntelligenceOpen(false)}
+            />
           )}
 
           <Card className="relative">

@@ -203,6 +203,7 @@ import CompanyTabularView from "@/components/company/CompanyTabularView";
 import { useToast } from "@/hooks/use-toast";
 import { SuccessList } from "@/components/success/SuccessList";
 import { SuccessDetailView } from "@/components/success/SuccessDetailView";
+import IcpSection from "@/components/icp/IcpSection";
 
 // Import SuccessModel types from the SuccessList component
 import {
@@ -352,6 +353,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const dealsMemberUserIdsRef = useRef<string[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
   const [dealsIsLoading, setDealsIsLoading] = useState(false);
+  const dealsIsLoadingRef = useRef(false);
   const [dealsHasMore, setDealsHasMore] = useState(true);
   const [dealsIsSearching, setDealsIsSearching] = useState(false);
   const [isDealListCollapsed, setIsDealListCollapsed] = useState(false);
@@ -940,6 +942,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isPlaybooksRoute = pathLower.startsWith("/playbooks");
       const isBattleCardsRoute = pathLower.startsWith("/battlecards");
       const isManageBattleCardsRoute = pathLower.startsWith("/managebattlecards");
+      const isIcpRoute = pathLower === "/icp" || pathLower.startsWith("/icp/");
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -1615,6 +1618,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedManageBattleCard(null);
           setSelectedSecondaryItem(null);
         }
+      } else if (isIcpRoute) {
+        setSelectedMenu("icps");
       }
     };
 
@@ -1702,6 +1707,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("vivi");
     } else if (pathLower.startsWith("/prompts")) {
       setSelectedMenu("prompts");
+    } else if (pathLower === "/icp" || pathLower.startsWith("/icp/")) {
+      setSelectedMenu("icps");
     }
   }, [location.pathname]);
 
@@ -2308,8 +2315,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const fetchDeals = useCallback(
     async (pageNum: number = 1, isInitialLoad: boolean = true) => {
 
-      // Prevent multiple simultaneous calls
-      if (dealsIsLoading) {
+      // Prevent multiple simultaneous calls (use ref to avoid stale closure)
+      if (dealsIsLoadingRef.current) {
         console.log('Deals already loading, skipping duplicate call');
         return;
       }
@@ -2320,11 +2327,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return;
       }
 
+      // CRITICAL: Lock ref and state BEFORE the first await so the IntersectionObserver
+      // cannot fire and queue additional pages while the cache/API call is in flight.
+      dealsIsLoadingRef.current = true;
+      setDealsIsLoading(true);
+      if (dealsSearchValue) setDealsIsSearching(true);
+
       const searchQuery = dealsSearchValue || undefined;
 
       // STEP 1: Check cache first
       let cachedData: any = null;
-      let showLoadingIndicator = true;
 
       try {
         cachedData = await getDealListCache(pageNum, searchQuery);
@@ -2337,19 +2349,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             setDeals((prevDeals) => [...prevDeals, ...cachedData.deals]);
           }
           setDealsHasMore(cachedData.hasMore);
-          showLoadingIndicator = false;
         }
       } catch (cacheError) {
         console.log('[fetchDeals] Cache check failed, proceeding with API call:', cacheError);
-      }
-
-      if (showLoadingIndicator) {
-        setDealsIsLoading(true);
-      }
-
-      // Set searching state if there's a search value
-      if (dealsSearchValue) {
-        setDealsIsSearching(true);
       }
 
       try {
@@ -2390,7 +2392,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           ...d,
           providerid: d.providerid || crmProviderId,
         }));
-        const hasMoreDeals = data.hasMore || false;
+        // When a search is active, never paginate beyond page 1 — the first 20
+        // matching results are sufficient and avoids flooding the API with one
+        // request per page until the entire deal list is exhausted.
+        const hasMoreDeals = dealsSearchValue ? false : (data.hasMore || false);
 
         // STEP 2: Update state with fresh data
         if (isInitialLoad) {
@@ -2423,15 +2428,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setDealsHasMore(false);
         }
       } finally {
+        dealsIsLoadingRef.current = false;
         setDealsIsLoading(false);
         setDealsIsSearching(false);
       }
     },
-    [dealsSearchValue, toast, dealsIsLoading, dealsFetchFailed, dealsMemberUserIds]
+    [dealsSearchValue, toast, dealsFetchFailed, dealsMemberUserIds]
   );
 
   // Function to load more deals (pagination)
   const loadMoreDeals = useCallback(() => {
+    if (dealsIsLoadingRef.current) return; // ref check is synchronous — catches in-flight loads before state updates
     if (dealsIsLoading || !dealsHasMore) return;
     if (dealsFetchFailed) return; // avoid loading more if the API previously failed
 
@@ -2594,6 +2601,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       dealsLoadedRef.current = false;
     }
   }, [selectedMenu, fetchDeals]);
+
+  // Debounce search: reset to page 1 when search value changes
+  useEffect(() => {
+    if (selectedMenu !== "deals") return;
+    // Skip on initial mount (empty string)
+    const timer = setTimeout(() => {
+      setDeals([]);
+      // Don't set hasMore=true when searching — fetchDeals will set it to false
+      // for search results, preventing the IntersectionObserver from firing extra pages
+      setDealsHasMore(!dealsSearchValue);
+      setDealsFetchFailed(false);
+      dealsIsLoadingRef.current = false;
+      fetchDeals(1, true);
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dealsSearchValue]);
 
   const handleAddContactFromPersonnel = async (person: Personnel) => {
     // Track contact creation from personnel
@@ -4956,7 +4980,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const cachedMenuGroups = await getSidebarCache();
       if (cachedMenuGroups && Array.isArray(cachedMenuGroups) && cachedMenuGroups.length > 0) {
         console.log('[fetchMenuItems] Found cached sidebar data, showing immediately');
-        setMenuGroups(cachedMenuGroups as any);
+        // Strip stale hardcoded ICP entries injected by an older version of this code
+        const cached = (cachedMenuGroups as { moduleId: string; items: MenuItem[] }[]).map(g => ({
+          ...g,
+          items: g.items.filter((i: any) => i.id !== "icp-static"),
+        }));
+        setMenuGroups(cached as any);
         setHasMenuLoaded(true);
       }
     } catch (cacheError) {
@@ -5074,6 +5103,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/managebattlecards')) return 'Manage battle cards';
       if (path.startsWith('/groups')) return 'Knowledge base groups';
       if (path.startsWith('/knowledgebase')) return 'Knowledge base';
+      if (path.startsWith('/icp')) return 'ICPs';
 
       return null;
     };
@@ -10996,6 +11026,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <FilesPageView mode="content-manager" />
             ) : selectedMenu === "my-files" ? (
               <FilesPageView mode="my-files" />
+            ) : selectedMenu === "icps" ? (
+              <IcpSection />
             ) : (
               <>
                 <ChatList />

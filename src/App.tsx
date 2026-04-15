@@ -315,6 +315,17 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
+                    <Route path="/icp" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="icps" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/icp/:segmentId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="icps" />
+                      </AuthWrapper>
+                    } />
+
                     <Route path="/customers" element={
                       <AuthWrapper>
                         <Dashboard initialMenu="customers" />
