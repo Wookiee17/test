@@ -9,9 +9,10 @@ import type { DealHealthRingSegment } from '@/types/dealHealth';
 interface DealHealthCardProps {
   dealId?: string | null;
   onDealHealthClick?: () => void;
+  onShowSampleDealHealth?: () => void;
 }
 
-const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthClick }) => {
+const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthClick, onShowSampleDealHealth }) => {
   const { score, status, isLoading } = useDealScore(dealId);
   const isClickable = typeof onDealHealthClick === 'function';
 
@@ -31,6 +32,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
   }
 
   if (!score) {
+    const isPending = status !== 'closed_won' && status !== 'closed_lost';
     return (
       <Card className="transition-colors">
         <CardHeader className="p-2 pb-4">
@@ -38,12 +40,20 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
             <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
           </h3>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <div className="text-xs text-teams-foreground-muted">
             {status === 'closed_won' ? 'Deal closed (Won)' :
              status === 'closed_lost' ? 'Deal closed (Lost)' :
              'Score pending — trigger scoring to compute.'}
           </div>
+          {isPending && typeof onShowSampleDealHealth === 'function' && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onShowSampleDealHealth(); }}
+              className="text-[11px] font-medium text-teams-accent border border-teams-accent/30 bg-teams-accent/5 hover:bg-teams-accent/10 rounded px-2.5 py-1 transition-colors"
+            >
+              Show sample data
+            </button>
+          )}
         </CardContent>
       </Card>
     );

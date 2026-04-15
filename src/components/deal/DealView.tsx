@@ -210,6 +210,7 @@ interface DealViewProps {
     companyWebsite?: string
   ) => void;
   onDealHealthClick?: (dealId: string) => void;
+  onShowSampleDealHealth?: (dealId: string) => void;
 }
 
 const DealView = ({
@@ -221,6 +222,7 @@ const DealView = ({
   onMeetingClick,
   onOrgChartClick,
   onDealHealthClick,
+  onShowSampleDealHealth,
 }: DealViewProps) => {
   const { dealId: paramDealId } = useParams<{ dealId: string }>();
   const navigate = useNavigate();
@@ -760,6 +762,11 @@ const DealView = ({
                 onDealHealthClick && dealId
                   ? () => onDealHealthClick(dealId)
                   : () => setIsDealIntelligenceOpen(true)
+              }
+              onShowSampleDealHealth={
+                onShowSampleDealHealth && dealId
+                  ? () => onShowSampleDealHealth(dealId)
+                  : undefined
               }
             />
           )}
