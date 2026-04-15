@@ -169,7 +169,7 @@ interface DealHealthTabProps {
 const DealHealthTab: React.FC<DealHealthTabProps> = ({ dealId }) => {
   const { score, status, history, isLoading: scoreLoading, error: scoreError } = useDealScore(dealId);
   const { data: di, isLoading: diLoading, errors: diErrors } = useDiDealData(dealId);
-  const hasCard = useFeatureCards("Deal Health");
+  const hasCard = useFeatureCards("Deals");
 
   if (scoreLoading || diLoading) {
     return (

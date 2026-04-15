@@ -455,7 +455,7 @@ export default function IcpDetailPane({ segment, hasSelection }: Props) {
     segment?.groupKey ?? null
   );
   const [dealSearch, setDealSearch] = useState("");
-  const hasCard = useFeatureCards("ICP");
+  const hasCard = useFeatureCards("ICPs");
 
   if (!hasSelection) return <EmptyState />;
   if (!segment) return <EmptyState />;

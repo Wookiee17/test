@@ -499,7 +499,7 @@ const DealView = ({
     deal?.companies?.[0]?.companyDomain ||
     null;
 
-  const dealHealthCards = useFeatureCards("Deal Health");
+  const dealHealthCards = useFeatureCards("Deals");
   const shouldShowDealHealthCard = dealHealthCards("Deal Health Score");
 
   console.log("DealView org chart debug", {
