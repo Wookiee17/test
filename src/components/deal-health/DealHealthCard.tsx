@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
 import { HeartPulse, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import DealHealthRing from './DealHealthRing';
@@ -87,24 +88,18 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
               <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
             </h3>
             {canShowSample && (
-              <button
-                onClick={(e) => { e.stopPropagation(); setSampleOn(v => !v); }}
+              <div
                 className="flex items-center gap-1.5 shrink-0"
-                aria-label="Toggle sample data"
+                onClick={(e) => e.stopPropagation()}
               >
                 <span className="text-[10px] text-teams-foreground-muted">Sample</span>
-                {/* Toggle track */}
-                <span className={cn(
-                  'relative inline-flex h-4 w-7 items-center rounded-full transition-colors',
-                  sampleOn ? 'bg-teams-accent' : 'bg-teams-divider'
-                )}>
-                  {/* Thumb */}
-                  <span className={cn(
-                    'inline-block h-3 w-3 rounded-full bg-white shadow transition-transform',
-                    sampleOn ? 'translate-x-3.5' : 'translate-x-0.5'
-                  )} />
-                </span>
-              </button>
+                <Switch
+                  checked={sampleOn}
+                  onCheckedChange={setSampleOn}
+                  className="h-4 w-7 [&>span]:h-3 [&>span]:w-3 [&>span]:data-[state=checked]:translate-x-3.5"
+                  aria-label="Toggle sample data"
+                />
+              </div>
             )}
           </div>
         </CardHeader>
