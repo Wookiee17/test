@@ -164,7 +164,7 @@ export default function LogActivityDialog({
           <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting}>
+          <Button onClick={handleSubmit} disabled={isSubmitting} style={{ backgroundColor: '#444791', borderColor: '#444791' }}>
             {isSubmitting ? 'Saving...' : 'Log Activity'}
           </Button>
         </DialogFooter>
