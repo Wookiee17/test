@@ -1232,7 +1232,7 @@ export default function ContactTabularView({
             : 'saleslife')
         : 'saleslife';
 
-      const response = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+      const response = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}&${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           accept: 'application/json',
