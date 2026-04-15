@@ -40,6 +40,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import DealHeader from "./DealHeader";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
 import DealIntelligencePanel from "@/components/deal-health/DealIntelligencePanel";
+import { useFeatureCards } from "@/hooks/useFeatureCards";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 
 
@@ -498,8 +499,8 @@ const DealView = ({
     deal?.companies?.[0]?.companyDomain ||
     null;
 
-  // Always show Deal Health card — no card configuration gate
-  const shouldShowDealHealthCard = true;
+  const dealHealthCards = useFeatureCards("Deal Health");
+  const shouldShowDealHealthCard = dealHealthCards("Deal Health Score");
 
   console.log("DealView org chart debug", {
     dealId: deal?.id,
