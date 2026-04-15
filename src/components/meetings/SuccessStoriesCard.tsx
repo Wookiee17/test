@@ -172,61 +172,31 @@ export function SuccessStoriesCard({
   const { wsTagsReceived } = useTagsContext();
 
   // Fetch documents related to a success story
-  const fetchDocuments = useCallback(async (successId: string) => {
-    setIsLoadingDocuments(true);
-    try {
-      // Get the required IDs
-      const orgID = localStorage.getItem("orgId") || "";
-
-      // Use the API endpoint for listing documents
-      const response = await fetch(
-        `${config.apis.documents}/documents/list/success/${orgID}/${successId}`,
-        {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken: localStorage.getItem("authToken") || "",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        console.error(`Failed to fetch documents: ${response.status}`);
-        return [];
-      }
-
-      const data = await response.json();
-
-      // Get documents from the response
-      const documentArray = data.documents || [];
-
-      if (documentArray.length > 0) {
-        const docs = documentArray.map((doc: DocumentResponse) => ({
-          id: doc.document_id || "",
-          name: doc.filename || "Unnamed Document",
-          url: doc.gcs_path || "",
-          uploadDate: doc.created_at || new Date().toISOString(),
-          fileType: doc.filename
-            ? doc.filename.split(".").pop() || "unknown"
-            : "unknown",
-        }));
-
-        // Track document list fetched
-        // trackEvent('success_documents_fetched', {
-        //   success_id: successId,
-        //   document_count: documentArray.length
-        // });
-
-        return docs;
-      } else {
-        return [];
-      }
-    } catch (error) {
-      console.error("Error fetching documents:", error);
-      return [];
-    } finally {
-      setIsLoadingDocuments(false);
-    }
+  const fetchDocuments = useCallback(async (_successId: string) => {
+    // Documents API disabled
+    // setIsLoadingDocuments(true);
+    // try {
+    //   const orgID = localStorage.getItem("orgId") || "";
+    //   const response = await fetch(
+    //     `${config.apis.documents}/documents/list/success/${orgID}/${_successId}`,
+    //     { method: "GET", headers: { accept: "application/json", authToken: localStorage.getItem("authToken") || "" } }
+    //   );
+    //   if (!response.ok) { console.error(`Failed to fetch documents: ${response.status}`); return []; }
+    //   const data = await response.json();
+    //   const documentArray = data.documents || [];
+    //   if (documentArray.length > 0) {
+    //     const docs = documentArray.map((doc: DocumentResponse) => ({
+    //       id: doc.document_id || "", name: doc.filename || "Unnamed Document",
+    //       url: doc.gcs_path || "", uploadDate: doc.created_at || new Date().toISOString(),
+    //       fileType: doc.filename ? doc.filename.split(".").pop() || "unknown" : "unknown",
+    //     }));
+    //     return docs;
+    //   } else { return []; }
+    // } catch (error) {
+    //   console.error("Error fetching documents:", error);
+    //   return [];
+    // } finally { setIsLoadingDocuments(false); }
+    return [];
   }, []);
 
   // Function to download a document
@@ -236,64 +206,21 @@ export function SuccessStoriesCard({
 
       setIsDownloading(documentId);
       try {
-        // Call the download API
-        const response = await fetch(
-          `${config.apis.documents}/documents/download/document/${documentId}`,
-          {
-            method: "GET",
-            headers: {
-              accept: "application/json",
-              authToken: localStorage.getItem("authToken") || "",
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(`Failed to download document: ${response.status}`);
-        }
-
-        // Get the blob from the response
-        const blob = await response.blob();
-
-        // Create a URL for the blob
-        const url = window.URL.createObjectURL(blob);
-
-        // Create a temporary link element
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName || "document";
-        document.body.appendChild(a);
-
-        // Click the link to trigger the download
-        a.click();
-
-        // Clean up
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-
-        // Track successful download
-        // trackEvent('success_document_downloaded', {
-        //   document_id: documentId,
-        //   file_name: fileName
-        // });
-
-        // Show success toast
-        toast({
-          title: "Download successful",
-          description: `${fileName} has been downloaded.`,
-          duration: 3000,
-        });
+        // Documents API disabled
+        // const response = await fetch(
+        //   `${config.apis.documents}/documents/download/document/${documentId}`,
+        //   { method: "GET", headers: { accept: "application/json", authToken: localStorage.getItem("authToken") || "" } }
+        // );
+        // if (!response.ok) { throw new Error(`Failed to download document: ${response.status}`); }
+        // const blob = await response.blob();
+        // const url = window.URL.createObjectURL(blob);
+        // const a = document.createElement("a");
+        // a.href = url; a.download = fileName || "document";
+        // document.body.appendChild(a); a.click();
+        // window.URL.revokeObjectURL(url); document.body.removeChild(a);
+        // toast({ title: "Download successful", description: `${fileName} has been downloaded.`, duration: 3000 });
       } catch (error) {
         console.error("Error downloading document:", error);
-
-        // Show error toast
-        toast({
-          title: "Download failed",
-          description:
-            "There was a problem downloading the document. Please try again.",
-          variant: "destructive",
-          duration: 5000,
-        });
       } finally {
         setIsDownloading(null);
       }
