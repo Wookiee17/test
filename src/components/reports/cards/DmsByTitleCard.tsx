@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   dateRange: DateRange;
+  userId?: string;
 };
 
 const LABELS: Array<keyof Required<Omit<DmsByTitleResponse, "From" | "To">>> = [
@@ -32,7 +33,7 @@ const formatRangeLabel = (from?: string, to?: string): string => {
   return `${format(from)} â€“ ${format(to)}`;
 };
 
-const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
+const DmsByTitleCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [data, setData] = useState<DmsByTitleResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +46,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchDmsByTitleV2(dateRange)
+    fetchDmsByTitleV2(dateRange, userId)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -61,7 +62,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       mounted = false;
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   const chartData = useMemo(() => {
     const d = data || {};
@@ -81,7 +82,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
     if (!isDetailOpen || details) return;
     let cancelled = false;
     setDetailsLoading(true);
-    fetchDmsByTitleDetails(dateRange)
+    fetchDmsByTitleDetails(dateRange, userId)
       .then((res) => {
         if (cancelled) return;
         setDetails(res);
@@ -97,7 +98,7 @@ const DmsByTitleCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       cancelled = true;
     };
-  }, [isDetailOpen, details, dateRange]);
+  }, [isDetailOpen, details, dateRange, userId]);
 
   return (
     <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-[box-shadow,border-color] duration-300 hover:border-teams-accent/30" aria-live="polite">

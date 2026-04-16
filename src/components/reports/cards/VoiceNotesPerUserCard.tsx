@@ -5,9 +5,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   dateRange: DateRange;
+  userId?: string;
 };
 
-const VoiceNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
+const VoiceNotesPerUserCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [data, setData] = useState<NotesPerAccountResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +17,7 @@ const VoiceNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchNotesPerAccount(dateRange)
+    fetchNotesPerAccount(dateRange, userId)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -32,7 +33,7 @@ const VoiceNotesPerUserCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       mounted = false;
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   const chartData = useMemo(() => {
     const items = (data?.Items ?? []).filter((item) => item.TotalVoiceNotes > 0);
