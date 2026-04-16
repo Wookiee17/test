@@ -39,7 +39,7 @@ const ReportsPage: React.FC = () => {
   const [customError, setCustomError] = useState<string>("");
   const [isChartsRefreshing, setIsChartsRefreshing] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<ReportsTabKey>("DMs");
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
 
   // Helper: format a UTC date to input[type=date] value (YYYY-MM-DD)
   const toInputDateUtc = (d: Date) => {
@@ -107,10 +107,13 @@ const ReportsPage: React.FC = () => {
     return { preset: "custom", startUtc, endUtc };
   }, [preset, customStart, customEnd]);
 
-  const handleUserSelect = (userId: string | null) => {
-    setSelectedUserId(userId);
-    trackEvent({ page: "Reports", element: "UserFilter", pageAction: userId ? "selected" : "cleared" });
+  const handleUserSelect = (userIds: string[]) => {
+    setSelectedUserIds(userIds);
+    trackEvent({ page: "Reports", element: "UserFilter", pageAction: userIds.length ? "selected" : "cleared" });
   };
+
+  // Comma-joined user IDs for API calls, or undefined for "All Users"
+  const userIdParam = selectedUserIds.length > 0 ? selectedUserIds.join(",") : undefined;
 
   // Visual top progress indicator whenever the charts are refreshing based on dateRange changes
   useEffect(() => {
@@ -237,7 +240,7 @@ const ReportsPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-3">
             <UserFilterSelect
-              selectedUserId={selectedUserId}
+              selectedUserIds={selectedUserIds}
               onSelect={handleUserSelect}
             />
             <div className="flex items-center gap-2 rounded-full border border-teams-border/60 bg-teams-surface/40 p-1 shadow-sm">
@@ -347,25 +350,25 @@ const ReportsPage: React.FC = () => {
                 }
                 return filteredIds.map((id) => (
                   id === "TotalDMs" ? (
-                    <TotalDMsCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <TotalDMsCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "DMsPerAccount" ? (
-                    <DmsPerAccountCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <DmsPerAccountCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "DMsByTitle" ? (
-                    <DmsByTitleCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <DmsByTitleCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "ContactsPerStage" ? (
-                    <ContactsPerStageCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <ContactsPerStageCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "AccountsWithOrgChartBuilt" ? (
-                    <AccountsWithOrgChartBuiltCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <AccountsWithOrgChartBuiltCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "OrgChartContactsPerAccount" ? (
-                    <OrgChartContactsPerAccountCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <OrgChartContactsPerAccountCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "ProspectingStatusPerAccount" ? (
-                    <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <ProspectingStatusPerAccountCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "MeetingsBetweenOrgAndContacts" ? (
-                    <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <MeetingsBetweenOrgAndContactsCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "TotalVoiceNotes" ? (
-                    <VoiceNotesPerUserCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <VoiceNotesPerUserCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "TotalVideoNotes" ? (
-                    <VideoNotesPerUserCard key={id} dateRange={dateRange} userId={selectedUserId ?? undefined} />
+                    <VideoNotesPerUserCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : (
                     <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
                       <div className="text-xs font-semibold">{id}</div>
