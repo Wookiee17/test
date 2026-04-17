@@ -9,7 +9,7 @@ export class ApiError extends Error {
 
 
 const getBaseUrl = () => {
-    return import.meta.env.VITE_FILE_SEARCH_API_URL || "https://saleslife-file-search-dev.azurewebsites.net";
+    return import.meta.env.VITE_FILE_SEARCH_API_URL || "https://dev.filesearch.saleslife.ai";
 };
 
 export interface FileItem {
