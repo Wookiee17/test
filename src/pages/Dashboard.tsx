@@ -8517,7 +8517,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setIsLoadingGroups(true);
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/1286A54F`, {
+      const response = await fetch(`${API_BASE_URL}/5D6FBF0C`, {
         method: "GET",
         headers: {
           authToken: token || "",
@@ -8526,7 +8526,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      const data: GroupQuestionModel[] = await response.json();
+      const rawData = await response.json();
+      // Map groupId to id if needed for GroupQuestionModel compatibility
+      const data: GroupQuestionModel[] = rawData.map((item: any) => ({
+        ...item,
+        id: item.id || item.groupId,
+      }));
       setGroups(data);
       // Sync selectedGroup with fresh data so child components re-render
       if (selectedGroup) {
