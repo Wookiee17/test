@@ -84,7 +84,7 @@ export const downloadMyFile = async (
   options?: DownloadOptions
 ): Promise<Blob> => {
   const baseUrl = import.meta.env.VITE_FILE_SEARCH_API_URL || 
-    "https://saleslife-file-search-dev.azurewebsites.net";
+    "https://dev.filesearch.saleslife.ai";
   
   const downloadUrl = `${baseUrl}/files/${fileId}/download`;
   return downloadFileFromUrl(downloadUrl, options);
@@ -99,7 +99,7 @@ export const downloadContentManagerFile = async (
   options?: DownloadOptions
 ): Promise<Blob> => {
   const baseUrl = import.meta.env.VITE_FILE_SEARCH_API_URL || 
-    "https://saleslife-file-search-dev.azurewebsites.net";
+    "https://dev.filesearch.saleslife.ai";
   
   const downloadUrl = `${baseUrl}/content/${fileId}/download`;
   return downloadFileFromUrl(downloadUrl, options);
@@ -129,7 +129,7 @@ export const getFileDownloadUrl = (
   isMyFile: boolean = true
 ): string => {
   const baseUrl = import.meta.env.VITE_FILE_SEARCH_API_URL || 
-    "https://saleslife-file-search-dev.azurewebsites.net";
+    "https://dev.filesearch.saleslife.ai";
   
   if (isMyFile) {
     return `${baseUrl}/files/${fileId}/download`;

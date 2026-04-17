@@ -3,15 +3,66 @@ import appVersion from '@/version';
 
 const BASE = config.apis.main;
 
-export const ACTIVITY_TYPES = ['EMAIL', 'CALL', 'DM', 'MESSAGE'] as const;
-export type ActivityType = typeof ACTIVITY_TYPES[number];
+/* ─── Activity Types ─── */
+export const ACTIVITY_TYPES = ['CALL', 'EMAIL', 'MEETING', 'DM', 'MESSAGE'] as const;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
+/* ─── Call Enums ─── */
+export const CALL_OUTCOMES = [
+  { value: 'BUSY', label: 'Busy' },
+  { value: 'CONNECTED', label: 'Connected' },
+  { value: 'LEFT_LIVE_MESSAGE', label: 'Left live message' },
+  { value: 'LEFT_VOICEMAIL', label: 'Left voicemail' },
+  { value: 'NO_ANSWER', label: 'No answer' },
+  { value: 'WRONG_NUMBER', label: 'Wrong number' },
+] as const;
+export type CallOutcome = (typeof CALL_OUTCOMES)[number]['value'];
+
+export const CALL_DIRECTIONS = [
+  { value: 'INBOUND', label: 'Inbound' },
+  { value: 'OUTBOUND', label: 'Outbound' },
+] as const;
+export type CallDirection = (typeof CALL_DIRECTIONS)[number]['value'];
+
+/* ─── Email Enums ─── */
+export const EMAIL_DIRECTIONS = [
+  { value: 'INBOUND', label: 'Inbound' },
+  { value: 'OUTBOUND', label: 'Outbound' },
+] as const;
+export type EmailDirection = (typeof EMAIL_DIRECTIONS)[number]['value'];
+
+/* ─── Meeting Enums ─── */
+export const MEETING_OUTCOMES = [
+  { value: 'SCHEDULED', label: 'Scheduled' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'RESCHEDULED', label: 'Rescheduled' },
+  { value: 'NO_SHOW', label: 'No show' },
+  { value: 'CANCELED', label: 'Canceled' },
+] as const;
+export type MeetingOutcome = (typeof MEETING_OUTCOMES)[number]['value'];
+
+/* ─── Request / Response ─── */
 export interface LogActivityRequest {
   contactId: string;
   activityType: ActivityType;
-  subject: string;
-  body?: string;
   occurredAt?: string;
+  // Call-specific
+  callOutcome?: CallOutcome;
+  callDirection?: CallDirection;
+  callDurationSeconds?: number;
+  callNotes?: string;
+  // Email-specific
+  emailBody?: string;
+  emailDirection?: EmailDirection;
+  // Meeting-specific
+  attendees?: string[];
+  meetingOutcome?: MeetingOutcome;
+  meetingStartTime?: string;
+  meetingDurationSeconds?: number;
+  meetingNotes?: string;
+  // DM / Message (generic)
+  subject?: string;
+  body?: string;
 }
 
 export interface LogActivityResponse {
@@ -20,6 +71,7 @@ export interface LogActivityResponse {
   taskId: string;
 }
 
+/* ─── Helpers ─── */
 function authHeaders(): Record<string, string> {
   return {
     authToken: localStorage.getItem('authToken') || '',
@@ -27,6 +79,7 @@ function authHeaders(): Record<string, string> {
   };
 }
 
+/* ─── API ─── */
 export const activityApi = {
   // GET D8F4A291 — fetch audit entity types (with static fallback)
   getEntityTypes: async (): Promise<string[]> => {
