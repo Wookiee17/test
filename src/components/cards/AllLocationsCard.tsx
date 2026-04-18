@@ -3,6 +3,17 @@ import { useCallback, useId, useMemo, useState } from "react";
 import CardActions from "../ui/CardActions";
 import { LocationItem } from "@/types";
 import { trackEvent } from "@/utils/tracking";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
+
+function TranslatableLocation({ text }: { text: string }) {
+    const [displayText, setDisplayText] = useState(text);
+    return (
+        <div className="flex items-start gap-1">
+            <p className="text-xs text-muted-foreground">{displayText}</p>
+            <TranslateIcon text={text} onTranslated={setDisplayText} onRestored={() => setDisplayText(text)} />
+        </div>
+    );
+}
 
 interface AllLocationsCardProps {
     allLocations?: LocationItem[] | null;
@@ -72,11 +83,7 @@ export default function AllLocationsCard({ allLocations, headquartersFallback }:
                         <Building2 className="w-5 h-5 mr-2 text-teams-accent" />
                         Headquarters
                     </h2>
-                    <p className="text-xs text-teams-foreground">
-                        {headquartersLocation
-                            ? formatLocation(headquartersLocation)
-                            : headquartersFallback}
-                    </p>
+                    <TranslatableLocation text={headquartersLocation ? formatLocation(headquartersLocation) : (headquartersFallback || '')} />
                     <CardActions cardName="Headquarters" />
                 </div>
             )}
@@ -90,9 +97,7 @@ export default function AllLocationsCard({ allLocations, headquartersFallback }:
                     </h2>
                     <div id={listId} className="space-y-2">
                         {visibleLocations.map((location, index) => (
-                            <p key={`${formatLocation(location)}-${index}`} className="text-xs text-muted-foreground">
-                                {formatLocation(location)}
-                            </p>
+                            <TranslatableLocation key={`${formatLocation(location)}-${index}`} text={formatLocation(location)} />
                         ))}
                     </div>
                     {shouldShowToggle && (

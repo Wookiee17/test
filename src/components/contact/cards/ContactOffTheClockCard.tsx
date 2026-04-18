@@ -1,6 +1,7 @@
 ﻿import React from "react";
 import { Coffee, ExternalLink } from "lucide-react";
 import { PersonalityInsightsResponse } from "@/types";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 // Function to open URLs without referrer
 const openWithoutReferrer = (url: string) => {
@@ -34,9 +35,9 @@ export default function ContactOffTheClockCard({ data }: Props) {
               {item.topic}
             </div>
             {item.what_to_talk_about && (
-              <p className="text-xs text-muted-foreground mt-1">
-                {item.what_to_talk_about}
-              </p>
+              <div className="mt-1">
+                <TranslatableText text={item.what_to_talk_about} className="text-xs text-muted-foreground" />
+              </div>
             )}
             {item.linkedin_url && (
               <button

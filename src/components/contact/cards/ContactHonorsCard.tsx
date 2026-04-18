@@ -2,6 +2,7 @@
 import { Trophy } from "lucide-react";
 import CardActions from "@/components/ui/CardActions";
 import { GoLang_Person_Url } from "@/lib/utils";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 type Props = {
   linkedinUrl?: string;
@@ -127,8 +128,8 @@ export default function ContactHonorsCard({ linkedinUrl, refresh = false }: Prop
                   </div>
                 )}
                 {it.description && (
-                  <div className="mt-2 text-sm text-teams-foreground/80 whitespace-pre-line break-words">
-                    {it.description}
+                  <div className="mt-2">
+                    <TranslatableText text={it.description} className="text-sm text-teams-foreground/80 whitespace-pre-line break-words" />
                   </div>
                 )}
               </div>

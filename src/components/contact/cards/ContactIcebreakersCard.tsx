@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from "@/components/ui/button";
 import { Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { useContactCardData } from "../hooks/useContactCardData";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface Props {
   data: ContactData;
@@ -105,7 +106,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
           <ul className="list-disc pl-5 space-y-2">
             {starters.map((item, idx) => (
               <li key={idx} className="text-xs text-teams-foreground">
-                {item}
+                <TranslatableText text={item} className="text-xs text-teams-foreground" as="span" />
               </li>
             ))}
           </ul>
@@ -123,7 +124,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
               </div>
               <div className="text-xs text-teams-foreground">
                 <span className="font-medium">{primaryCity}: </span>
-                <span>{cityFacts[primaryCity]}</span>
+                <TranslatableText text={cityFacts[primaryCity]} className="text-xs text-teams-foreground" as="span" />
               </div>
             </div>
           )}
@@ -136,7 +137,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
               </div>
               <div className="text-xs text-teams-foreground">
                 <span className="font-medium">{primaryCollege}: </span>
-                <span>{collegeFacts[primaryCollege]}</span>
+                <TranslatableText text={collegeFacts[primaryCollege]} className="text-xs text-teams-foreground" as="span" />
               </div>
             </div>
           )}
@@ -170,7 +171,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                     <ul className="list-disc pl-5 space-y-2">
                       {starters.map((item, idx) => (
                         <li key={`cs-${idx}`} className="text-xs text-teams-foreground">
-                          {item}
+                          <TranslatableText text={item} className="text-xs text-teams-foreground" as="span" />
                         </li>
                       ))}
                     </ul>
@@ -189,7 +190,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                         return (
                           <li key={`city-${city}-${idx}`} className="text-xs text-teams-foreground">
                             <span className="font-medium">{city}: </span>
-                            <span>{fact}</span>
+                            <TranslatableText text={fact} className="text-xs text-teams-foreground" as="span" />
                           </li>
                         );
                       })}
@@ -210,7 +211,7 @@ export default function ContactIcebreakersCard({ data, contactId }: Props) {
                         return (
                           <li key={`college-${school}-${idx}`} className="text-xs text-teams-foreground">
                             <span className="font-medium">{school}: </span>
-                            <span>{fact}</span>
+                            <TranslatableText text={fact} className="text-xs text-teams-foreground" as="span" />
                           </li>
                         );
                       })}

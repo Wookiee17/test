@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { SuccessModel, Tag } from "../success/SuccessList";
 import { useToast } from "@/hooks/use-toast";
 import { COLORS } from "@/lib/colors";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface SuccessTag {
   id: string;
@@ -341,9 +342,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                   </p>
                 )}
                 {success.description && (
-                  <p className="text-xs line-clamp-2 mt-1">
-                    {success.description}
-                  </p>
+                  <TranslatableText text={success.description} className="text-xs line-clamp-2 mt-1" />
                 )}
 
                 {/* Display tags */}
@@ -442,7 +441,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
               {selectedSuccess.description && (
                 <div className="mt-4">
                   <p className="text-xs font-medium mb-1">Description</p>
-                  <p className="text-xs text-muted-foreground whitespace-pre-wrap">{selectedSuccess.description}</p>
+                  <TranslatableText text={selectedSuccess.description} className="text-xs text-muted-foreground whitespace-pre-wrap" />
                 </div>
               )}
 
@@ -454,7 +453,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                     {selectedSuccess.whatWasBuilt.includes('<') ? (
                       <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasBuilt }} />
                     ) : (
-                      <p>{selectedSuccess.whatWasBuilt}</p>
+                      <TranslatableText text={selectedSuccess.whatWasBuilt} className="text-xs text-muted-foreground" />
                     )}
                   </div>
                 </div>
@@ -468,7 +467,7 @@ export function SuccessCard({ className }: SuccessCardProps) {
                     {selectedSuccess.whatWasAchieved.includes('<') ? (
                       <div dangerouslySetInnerHTML={{ __html: selectedSuccess.whatWasAchieved }} />
                     ) : (
-                      <p>{selectedSuccess.whatWasAchieved}</p>
+                      <TranslatableText text={selectedSuccess.whatWasAchieved} className="text-xs text-muted-foreground" />
                     )}
                   </div>
                 </div>

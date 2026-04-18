@@ -1,6 +1,7 @@
 ﻿import React from "react";
 import { News } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface XNewsCardProps {
   data: News[];
@@ -27,7 +28,7 @@ export const XNewsCard = ({ data }: XNewsCardProps) => {
           <div key={index}>
             <h3 className="text-xs text-muted-foreground mb-1">{item?.news_title}</h3>
             {item?.news_description && (
-              <p className="text-xs text-teams-foreground">{item?.news_description}</p>
+              <TranslatableText text={item.news_description} className="text-xs text-teams-foreground" />
             )}
             {item?.citations && item?.citations.length > 0 && (
               <div className="mt-1">

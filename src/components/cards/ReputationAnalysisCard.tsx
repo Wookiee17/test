@@ -1,6 +1,7 @@
 ﻿import { ReputationAnalysis } from "@/types";
 import { Star, MessageSquare, Building2, Globe2 } from "lucide-react";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ReputationAnalysisCardProps {
   data: ReputationAnalysis;
@@ -24,7 +25,7 @@ const ReviewSection = ({ title, icon, reviews }: ReviewSectionProps) => {
       <div className="space-y-2 pl-6">
         {reviews.map((review, index) => (
           <div key={index} className="text-xs bg-teams-hover p-2 rounded-md">
-            <p className="text-teams-foreground mb-1">{review?.review}</p>
+            <TranslatableText text={review?.review} className="text-teams-foreground mb-1" />
             {review?.url && (
               <a
                 href={review?.url}
@@ -72,7 +73,7 @@ export const ReputationAnalysisCard = ({
               <MessageSquare className="w-4 h-4 text-teams-accent" />
               <h3 className="text-xs font-medium text-teams-foreground">Analyst Ratings</h3>
             </div>
-            <p className="text-xs text-teams-foreground pl-6">{data.analyst_ratings}</p>
+            <div className="pl-6"><TranslatableText text={data.analyst_ratings} className="text-xs text-teams-foreground" /></div>
           </div>
         )}
         {data.forecasts && (
@@ -81,7 +82,7 @@ export const ReputationAnalysisCard = ({
               <MessageSquare className="w-4 h-4 text-teams-accent" />
               <h3 className="text-xs font-medium text-teams-foreground">Forecasts</h3>
             </div>
-            <p className="text-xs text-teams-foreground pl-6">{data.forecasts}</p>
+            <div className="pl-6"><TranslatableText text={data.forecasts} className="text-xs text-teams-foreground" /></div>
           </div>
         )}
       </div>

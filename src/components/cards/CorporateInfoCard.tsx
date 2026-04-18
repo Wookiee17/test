@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CorporateInfo } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface CorporateInfoCardProps {
   data: CorporateInfo;
@@ -38,7 +39,7 @@ const CorporateInfoContent = ({
               >
                 {data.sustainability?.focus_areas?.map((area, index) => (
                   <li key={index} className="text-xs text-teams-foreground">
-                    {area}
+                    <TranslatableText as="span" text={area} className="text-xs text-teams-foreground" />
                   </li>
                 ))}
               </ul>
@@ -49,21 +50,19 @@ const CorporateInfoContent = ({
               <h4 className="text-xs text-muted-foreground">
                 Carbon Neutrality
               </h4>
-              <p
+              <TranslatableText
+                text={data.sustainability?.carbon_neutrality?.status}
                 className={`text-sm text-teams-foreground ${
                   truncate ? "line-clamp-2" : ""
                 }`}
-              >
-                {data.sustainability?.carbon_neutrality?.status}
-              </p>
+              />
               {data.sustainability?.carbon_neutrality?.methods && (
-                <p
+                <TranslatableText
+                  text={data.sustainability?.carbon_neutrality?.methods}
                   className={`text-sm text-teams-foreground mt-1 ${
                     truncate ? "line-clamp-2" : ""
                   }`}
-                >
-                  {data.sustainability?.carbon_neutrality?.methods}
-                </p>
+                />
               )}
             </div>
           )}
@@ -89,7 +88,7 @@ const CorporateInfoContent = ({
                 {data.community_engagement?.csr_focus_areas?.map(
                   (area, index) => (
                     <li key={index} className="text-xs text-teams-foreground">
-                      {area}
+                      <TranslatableText as="span" text={area} className="text-xs text-teams-foreground" />
                     </li>
                   )
                 )}
@@ -99,13 +98,12 @@ const CorporateInfoContent = ({
           {data.community_engagement?.social_impact && (
             <div>
               <h4 className="text-xs text-muted-foreground">Social Impact</h4>
-              <p
+              <TranslatableText
+                text={data.community_engagement?.social_impact}
                 className={`text-sm text-teams-foreground ${
                   truncate ? "line-clamp-2" : ""
                 }`}
-              >
-                {data.community_engagement?.social_impact}
-              </p>
+              />
             </div>
           )}
         </div>
@@ -130,7 +128,7 @@ const CorporateInfoContent = ({
                 {data.compliance_and_ethics?.certifications?.map(
                   (cert, index) => (
                     <li key={index} className="text-xs text-teams-foreground">
-                      {cert}
+                      <TranslatableText as="span" text={cert} className="text-xs text-teams-foreground" />
                     </li>
                   )
                 )}
@@ -140,13 +138,12 @@ const CorporateInfoContent = ({
           {data.compliance_and_ethics?.ethical_recognition && (
             <div>
               <h4 className="text-xs text-muted-foreground">Recognition</h4>
-              <p
+              <TranslatableText
+                text={data.compliance_and_ethics?.ethical_recognition}
                 className={`text-sm text-teams-foreground ${
                   truncate ? "line-clamp-2" : ""
                 }`}
-              >
-                {data.compliance_and_ethics?.ethical_recognition}
-              </p>
+              />
             </div>
           )}
         </div>

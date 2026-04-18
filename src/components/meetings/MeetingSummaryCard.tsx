@@ -15,6 +15,8 @@ import {
   Users,
 } from "lucide-react";
 import type { MeetingSummaryData } from "@/types/index";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface MeetingSummaryCardProps {
   data: MeetingSummaryData | null;
@@ -57,9 +59,12 @@ export function MeetingSummaryCard({
                 <h3 className="text-sm font-medium">Meeting Overview</h3>
               </div>
               <div className="pl-6 bg-muted/50 p-3 rounded-md">
-                <p className="text-sm text-muted-foreground">
-                  {data.overview}
-                </p>
+                <div className="flex items-start gap-1">
+                  <p className="text-sm text-muted-foreground flex-1">
+                    {data.overview}
+                  </p>
+                  <TranslateIcon text={data.overview} />
+                </div>
               </div>
             </div>
           )}
@@ -78,10 +83,11 @@ export function MeetingSummaryCard({
                   </span>
                 </div>
               )}
-              <p className="text-sm text-muted-foreground">
-                {data.meeting_purpose?.objective ||
+              <TranslatableText
+                text={data.meeting_purpose?.objective ||
                   `Discussion related to ${meetingSubject || "the meeting"}`}
-              </p>
+                className="text-sm text-muted-foreground"
+              />
             </div>
           </div>
 
@@ -99,7 +105,7 @@ export function MeetingSummaryCard({
                     className="text-sm text-muted-foreground flex items-start gap-2"
                   >
                     <span className="text-teams-icon-DEFAULT">•</span>
-                    <span>{takeaway}</span>
+                    <TranslatableText text={takeaway} as="span" className="text-sm text-muted-foreground" />
                   </li>
                 ))
               ) : (
@@ -124,7 +130,7 @@ export function MeetingSummaryCard({
                     className="text-sm text-muted-foreground flex items-start gap-2"
                   >
                     <span className="text-teams-icon-DEFAULT">•</span>
-                    <span>{topic}</span>
+                    <TranslatableText text={topic} as="span" className="text-sm text-muted-foreground" />
                   </li>
                 ))
               ) : (
@@ -155,7 +161,7 @@ export function MeetingSummaryCard({
                           className="text-sm text-muted-foreground flex items-start gap-2"
                         >
                           <span className="text-amber-500">•</span>
-                          <span>{point}</span>
+                          <TranslatableText text={point} as="span" className="text-sm text-muted-foreground" />
                         </li>
                       )
                     )
@@ -180,7 +186,7 @@ export function MeetingSummaryCard({
                           className="text-sm text-muted-foreground flex items-start gap-2"
                         >
                           <span className="text-green-500">•</span>
-                          <span>{outcome}</span>
+                          <TranslatableText text={outcome} as="span" className="text-sm text-muted-foreground" />
                         </li>
                       )
                     )
@@ -206,19 +212,21 @@ export function MeetingSummaryCard({
                   <h4 className="text-xs font-medium text-muted-foreground mb-2">
                     Timeline
                   </h4>
-                  <p className="text-sm text-muted-foreground">
-                    {data.timeline_and_urgency.timeline ||
+                  <TranslatableText
+                    text={data.timeline_and_urgency.timeline ||
                       "No timeline information available"}
-                  </p>
+                    className="text-sm text-muted-foreground"
+                  />
                 </div>
                 <div>
                   <h4 className="text-xs font-medium text-muted-foreground mb-2">
                     Urgency
                   </h4>
-                  <p className="text-sm text-muted-foreground">
-                    {data.timeline_and_urgency.urgency ||
+                  <TranslatableText
+                    text={data.timeline_and_urgency.urgency ||
                       "No urgency information available"}
-                  </p>
+                    className="text-sm text-muted-foreground"
+                  />
                 </div>
               </div>
             </div>
@@ -271,9 +279,10 @@ export function MeetingSummaryCard({
                 )}
 
                 {data.sentiment_analysis.details && (
-                  <p className="text-sm text-muted-foreground">
-                    {data.sentiment_analysis.details}
-                  </p>
+                  <TranslatableText
+                    text={data.sentiment_analysis.details}
+                    className="text-sm text-muted-foreground"
+                  />
                 )}
               </div>
             </div>
@@ -327,9 +336,9 @@ export function MeetingSummaryCard({
                 <div className="pl-6 space-y-2">
                   {Object.entries(data.next_steps).map(
                     ([key, value], index) => (
-                      <div key={`next-step-${index}`} className="text-sm">
-                        <span className="font-medium">{key}:</span>{" "}
-                        <span className="text-muted-foreground">{value}</span>
+                      <div key={`next-step-${index}`} className="text-sm flex items-start gap-1">
+                        <span className="font-medium shrink-0">{key}:</span>{" "}
+                        <TranslatableText text={value as string} as="span" className="text-muted-foreground" />
                       </div>
                     )
                   )}
@@ -351,11 +360,9 @@ export function MeetingSummaryCard({
                       key={`action-${index}`}
                       className="bg-muted/50 p-3 rounded-md"
                     >
-                      <p className="text-sm font-medium mb-1">{item.task}</p>
+                      <TranslatableText text={item.task} className="text-sm font-medium mb-1" />
                       {item.sentence && (
-                        <p className="text-xs text-muted-foreground italic">
-                          "{item.sentence}"
-                        </p>
+                        <TranslatableText text={`"${item.sentence}"`} className="text-xs text-muted-foreground italic" />
                       )}
                     </div>
                   ))}
@@ -407,7 +414,7 @@ export function MeetingSummaryCard({
                           <div className="h-6 w-6 rounded-full bg-teams-icon-DEFAULT/20 flex items-center justify-center text-teams-icon-DEFAULT font-medium text-xs shrink-0 mt-0.5">
                             Q
                           </div>
-                          <p className="text-sm">{talk.question}</p>
+                          <TranslatableText text={talk.question} className="text-sm" />
                         </div>
                       )}
                       {talk.answer && (
@@ -415,7 +422,7 @@ export function MeetingSummaryCard({
                           <div className="h-6 w-6 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-medium text-xs shrink-0 mt-0.5">
                             A
                           </div>
-                          <p className="text-sm">{talk.answer}</p>
+                          <TranslatableText text={talk.answer} className="text-sm" />
                         </div>
                       )}
                     </div>
@@ -443,11 +450,9 @@ export function MeetingSummaryCard({
                         {competitor.competitor_name}
                       </span>
                     </div>
-                    <p className="text-sm mb-2">{competitor.summary}</p>
+                    <TranslatableText text={competitor.summary} className="text-sm mb-2" />
                     {competitor.talk && (
-                      <p className="text-xs text-muted-foreground italic">
-                        Original mention: "{competitor.talk}"
-                      </p>
+                      <TranslatableText text={`Original mention: "${competitor.talk}"`} className="text-xs text-muted-foreground italic" />
                     )}
                   </div>
                 ))}
@@ -469,7 +474,7 @@ export function MeetingSummaryCard({
                     className="text-sm text-muted-foreground flex items-start gap-2"
                   >
                     <span className="text-amber-500">•</span>
-                    <span>"{question}"</span>
+                    <TranslatableText text={`"${question}"`} as="span" className="text-sm text-muted-foreground" />
                   </li>
                 ))}
               </ul>

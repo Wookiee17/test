@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Services } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ServicesCardProps {
   data: Services;
@@ -26,26 +27,24 @@ const ServicesContent = ({
     {data?.pricing?.length > 0 && (
       <div>
         <h3 className="text-sm text-muted-foreground mb-1">Pricing</h3>
-        <p
+        <TranslatableText
+          text={data?.pricing?.join(", ")}
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.pricing?.join(", ")}
-        </p>
+        />
       </div>
     )}
 
     {data?.subscription?.length > 0 && (
       <div>
         <h3 className="text-sm text-muted-foreground mb-1">Subscription</h3>
-        <p
+        <TranslatableText
+          text={data?.subscription?.join(", ")}
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.subscription?.join(", ")}
-        </p>
+        />
       </div>
     )}
 
@@ -59,7 +58,7 @@ const ServicesContent = ({
         >
           {data?.support_tiers?.map((tier, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {tier}
+              <TranslatableText as="span" text={tier} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>
@@ -69,13 +68,12 @@ const ServicesContent = ({
     {data?.implementation && (
       <div>
         <h3 className="text-sm text-muted-foreground mb-1">Implementation</h3>
-        <p
+        <TranslatableText
+          text={data?.implementation}
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.implementation}
-        </p>
+        />
       </div>
     )}
 
@@ -89,7 +87,7 @@ const ServicesContent = ({
         >
           {data?.success_metrics?.map((metric, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {metric}
+              <TranslatableText as="span" text={metric} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>
@@ -106,7 +104,7 @@ const ServicesContent = ({
         >
           {data?.customization?.map((option, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {option}
+              <TranslatableText as="span" text={option} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>

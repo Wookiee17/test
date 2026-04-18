@@ -2,6 +2,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { RecentOrgChange } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface RecentOrgChangesCardProps {
   changes: RecentOrgChange[];
@@ -75,16 +76,14 @@ const OrgChangesList = ({
             <p className="text-xs text-muted-foreground">{change?.date}</p>
           </div>
         </div>
-        <p className="mt-2 text-sm text-teams-foreground">
-          {change?.details}
-        </p>
+        {change?.details && (
+          <TranslatableText text={change.details} className="mt-2 text-sm text-teams-foreground" />
+        )}
         {change?.sales_impact && (
-          <p className="mt-2 text-sm font-medium">
-            Sales Impact:{" "}
-            <span className="text-xs text-teams-foreground">
-              {change?.sales_impact}
-            </span>
-          </p>
+          <div className="mt-2 flex items-start gap-1">
+            <span className="text-sm font-medium shrink-0">Sales Impact:</span>
+            <TranslatableText text={change.sales_impact} className="text-xs text-teams-foreground" as="span" />
+          </div>
         )}
         {change?.source && (
           <div className="mt-2">

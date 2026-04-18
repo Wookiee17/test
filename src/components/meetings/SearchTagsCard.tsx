@@ -2,6 +2,7 @@
 import { Search, X, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface TagType {
   id: string;
@@ -330,9 +331,7 @@ export function SearchTagsCard({ className }: SearchTagsCardProps) {
                   </p>
                 )}
                 {story.dealDescription && (
-                  <p className="text-xs line-clamp-2 mt-1">
-                    {story.dealDescription}
-                  </p>
+                  <TranslatableText text={story.dealDescription} className="text-xs line-clamp-2 mt-1" />
                 )}
 
                 {/* Display tags */}
@@ -408,7 +407,7 @@ export function SearchTagsCard({ className }: SearchTagsCardProps) {
               {selectedStory.dealDescription && (
                 <div className="mt-4">
                   <p className="text-xs font-medium mb-1">Description</p>
-                  <p className="text-xs text-muted-foreground whitespace-pre-wrap">{selectedStory.dealDescription}</p>
+                  <TranslatableText text={selectedStory.dealDescription} className="text-xs text-muted-foreground whitespace-pre-wrap" />
                 </div>
               )}
             </div>

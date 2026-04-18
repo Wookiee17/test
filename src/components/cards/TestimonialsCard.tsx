@@ -2,6 +2,7 @@
 import { Quote } from "lucide-react";
 import { Testimonial } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface TestimonialsCardProps {
   data: {
@@ -21,9 +22,9 @@ export default function TestimonialsCard({ data }: TestimonialsCardProps) {
       <div className="space-y-4">
         {data?.testimonials?.map((testimonial, index) => (
           <div key={index} className="border-l-2 border-teams-border pl-3 py-1">
-            <blockquote className="text-xs text-teams-foreground mb-2">
-              "{testimonial.statement}"
-            </blockquote>
+            <div className="text-xs text-teams-foreground mb-2">
+              <TranslatableText text={`"${testimonial.statement}"`} className="text-xs text-teams-foreground" />
+            </div>
             {testimonial?.source && (
               <cite className="text-xs text-muted-foreground not-italic block">
                 - {testimonial.source}

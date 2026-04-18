@@ -89,6 +89,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       return (
         <div className="flex-1 overflow-auto min-w-0">
           <DealView
+            key={`deal-${dealId}`}
             deal={dealData?.deal || null}
             dealId={dealId}
             onCompanyClick={onCompanyClick}
@@ -109,7 +110,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
 
       return (
         <div className="flex-1 overflow-auto min-w-0">
-          <DealHealthTab dealId={dealId} showSampleData={!!tab.data?.showSampleData} />
+          <DealHealthTab key={`dealhealth-${dealId}`} dealId={dealId} showSampleData={!!tab.data?.showSampleData} />
         </div>
       );
     }
@@ -127,6 +128,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       return (
         <div className="flex-1 overflow-auto min-w-0">
           <CompanyTabularView
+            key={`company-${companyId}`}
             companyApiResponse={companyData.companyApiResponse}
             companyApiResponseB={companyData.companyApiResponseB}
             companyApiResponseC={companyData.companyApiResponseC}
@@ -168,6 +170,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       return (
         <div className="flex-1 flex flex-col overflow-hidden min-h-0 min-w-0">
           <ContactTabularView
+            key={`contact-${contactId}`}
             contactData={contactData.contactData}
             contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}
             personalityInsightsData={contactData.personalityInsightsData}
@@ -205,6 +208,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
       return (
         <div className="flex-1 overflow-auto min-w-0">
           <MeetingDetail
+            key={`meeting-${meetingId}`}
             selectedMeeting={undefined}
             onToggleDetails={() => { }}
             playbooks={[]}

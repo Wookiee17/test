@@ -1,5 +1,6 @@
 ﻿import { PersonalityInsightsApiResponse } from "@/types";
 import CardActions from "@/components/ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ContactCommunicationCardProps {
   data: PersonalityInsightsApiResponse["data"];
@@ -21,7 +22,7 @@ export default function ContactCommunicationCard({ data }: ContactCommunicationC
       <div className="space-y-4">
         {data.communication_advice && (
           <div>
-            <p className="text-xs text-teams-foreground">{data.communication_advice}</p>
+            <TranslatableText text={data.communication_advice} className="text-xs text-teams-foreground" />
           </div>
         )}
       </div>

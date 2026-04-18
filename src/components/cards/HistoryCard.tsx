@@ -2,6 +2,7 @@
 import { History } from "lucide-react";
 import { Timeline } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface HistoryCardProps {
   data: {
@@ -36,7 +37,7 @@ export default function HistoryCard({ data }: HistoryCardProps) {
       {data?.history && (
         <div className="mb-4">
           <h3 className="text-sm text-muted-foreground mb-1">Company History</h3>
-          <p className="text-xs text-teams-foreground">{data?.history}</p>
+          <TranslatableText text={data?.history} className="text-xs text-teams-foreground" />
         </div>
       )}
       {formattedTimelines.length > 0 && (
@@ -57,7 +58,7 @@ export default function HistoryCard({ data }: HistoryCardProps) {
                       {timeline?.text}
                     </a>
                   ) : (
-                    <span className="text-xs text-teams-foreground">{timeline?.text}</span>
+                    <TranslatableText as="span" text={timeline?.text} className="text-xs text-teams-foreground" />
                   )}
                 </div>
               </div>
@@ -68,13 +69,13 @@ export default function HistoryCard({ data }: HistoryCardProps) {
       {data?.future_milestones && (
         <div className="mt-4">
           <h3 className="text-xs text-muted-foreground mb-1">Future Milestones</h3>
-          <p className="text-xs text-teams-foreground">{data?.future_milestones}</p>
+          <TranslatableText text={data?.future_milestones} className="text-xs text-teams-foreground" />
         </div>
       )}
       {data?.strategic_planning && (
         <div className="mt-4">
           <h3 className="text-xs text-muted-foreground mb-1">Strategic Planning</h3>
-          <p className="text-xs text-teams-foreground">{data?.strategic_planning}</p>
+          <TranslatableText text={data?.strategic_planning} className="text-xs text-teams-foreground" />
         </div>
       )}
       <CardActions cardName="History & Timeline" />

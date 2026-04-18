@@ -2,6 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExternalLink, Loader2 } from "lucide-react";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface InfluencersCardProps {
   data:
@@ -36,7 +37,9 @@ export default function InfluencersCard({ data }: InfluencersCardProps) {
               <div className="flex flex-col space-y-1">
                 <h3 className="font-semibold">{influencer.name}</h3>
                 <p className="text-xs text-teams-foreground">{influencer.role}</p>
-                <p className="text-xs text-teams-foreground">{influencer.influence}</p>
+                {influencer.influence && (
+                  <TranslatableText text={influencer.influence} className="text-xs text-teams-foreground" />
+                )}
                 {influencer.citations && influencer.citations.length > 0 && (
                   <div className="text-xs text-gray-500 mt-1">
                     <div>Source:</div>

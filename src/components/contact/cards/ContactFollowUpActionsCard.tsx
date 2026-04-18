@@ -1,5 +1,6 @@
 ﻿import { PersonalityInsightsApiResponse } from "@/types";
 import CardActions from "@/components/ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ContactFollowUpActionsCardProps {
   data: PersonalityInsightsApiResponse["data"];
@@ -21,7 +22,7 @@ export default function ContactFollowUpActionsCard({ data }: ContactFollowUpActi
         {Object.entries(data.follow_up_actions).map(([title, description], index) => (
           <div key={index} className="mb-3">
             <h3 className="text-xs font-medium mb-1 text-teams-primary">{title}</h3>
-            <p className="text-xs text-teams-foreground">{description}</p>
+            <TranslatableText text={description as string} className="text-xs text-teams-foreground" />
           </div>
         ))}
       </div>

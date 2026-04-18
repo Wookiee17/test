@@ -4,6 +4,17 @@ import CardActions from "@/components/ui/CardActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CompanyOverview } from "@/types";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
+
+function TranslatableField({ text, truncate, lineClamp = 4 }: { text: string; truncate?: boolean; lineClamp?: number }) {
+  const [displayText, setDisplayText] = useState(text);
+  return (
+    <div className="flex items-start gap-1">
+      <p className={`text-sm text-teams-foreground ${truncate ? `line-clamp-${lineClamp}` : ''}`}>{displayText}</p>
+      <TranslateIcon text={text} onTranslated={setDisplayText} onRestored={() => setDisplayText(text)} />
+    </div>
+  );
+}
 
 interface CompanyOverviewCardProps {
   data: CompanyOverview;
@@ -44,31 +55,31 @@ const CompanyOverviewContent = ({ data, truncate = false }: { data: CompanyOverv
     {data.tagline && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Tagline</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data.tagline}</p>
+        <TranslatableField text={data.tagline} truncate={truncate} lineClamp={2} />
       </div>
     )}
     {data.description && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Description</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-4' : ''}`}>{data.description}</p>
+        <TranslatableField text={data.description} truncate={truncate} lineClamp={4} />
       </div>
     )}
     {data.mission && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Mission</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data.mission}</p>
+        <TranslatableField text={data.mission} truncate={truncate} lineClamp={2} />
       </div>
     )}
     {data.vision && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Vision</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-2' : ''}`}>{data.vision}</p>
+        <TranslatableField text={data.vision} truncate={truncate} lineClamp={2} />
       </div>
     )}
     {data.summary && (
       <div>
         <h3 className="text-xs text-muted-foreground mb-1">Summary</h3>
-        <p className={`text-sm text-teams-foreground ${truncate ? 'line-clamp-3' : ''}`}>{data.summary}</p>
+        <TranslatableField text={data.summary} truncate={truncate} lineClamp={3} />
       </div>
     )}
   </div>

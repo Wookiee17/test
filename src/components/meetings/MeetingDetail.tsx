@@ -76,6 +76,8 @@ import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface PlaybookOption {
   id: string;
@@ -2144,12 +2146,10 @@ export function MeetingDetail({
                           </div>
                         </div>
                       </div>
-                      {/* Always render meeting description as HTML with decoded content */}
-                      <div
+                      {/* Meeting description with translate support */}
+                      <TranslatableText
+                        text={decodeHtml(meeting.description).replace(/<[^>]*>/g, '')}
                         className="text-xs text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
-                        dangerouslySetInnerHTML={{
-                          __html: decodeHtml(meeting.description),
-                        }}
                       />
                       <div className="space-y-2">
                         <h2 className="text-xs font-semibold">Agenda</h2>
@@ -2163,7 +2163,7 @@ export function MeetingDetail({
                                     key={`agenda-item-${index}`}
                                     className="leading-relaxed break-words overflow-wrap-anywhere"
                                   >
-                                    {makeLinksClickable(item)}
+                                    <TranslatableText text={item} as="span" className="text-sm text-muted-foreground" />
                                   </li>
                                 )
                               )}

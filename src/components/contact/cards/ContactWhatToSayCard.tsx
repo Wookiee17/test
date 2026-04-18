@@ -1,5 +1,6 @@
 ﻿import { PersonalityInsightsApiResponse } from "@/types";
 import CardActions from "@/components/ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ContactWhatToSayCardProps {
   data: PersonalityInsightsApiResponse["data"];
@@ -24,7 +25,7 @@ export default function ContactWhatToSayCard({ data }: ContactWhatToSayCardProps
           {data.what_to_say.map((tip, index) => (
             <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
               <span className="text-green-500">✓</span>
-              {tip}
+              <TranslatableText text={tip} className="text-xs text-teams-foreground" as="span" />
             </li>
           ))}
         </ul>

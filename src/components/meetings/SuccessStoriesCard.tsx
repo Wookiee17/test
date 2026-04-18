@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/utils/tracking";
 import CardActions from "../ui/CardActions";
 import { useDownload } from "@/hooks/useDownload";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 // Utility function to format date to show only the date part (YYYY-MM-DD)
 const formatDateOnly = (dateString: string | undefined): string => {
@@ -1095,9 +1096,7 @@ export function SuccessStoriesCard({
                   )}
                   {story.dealDescription &&
                     story.dealDescription.trim() !== "" && (
-                      <p className="text-xs line-clamp-2 mt-1">
-                        {story.dealDescription}
-                      </p>
+                      <TranslatableText text={story.dealDescription} className="text-xs line-clamp-2 mt-1" />
                     )}
 
                   {/* Display tags */}
@@ -1220,9 +1219,7 @@ export function SuccessStoriesCard({
               {selectedStory.dealDescription && (
                 <div className="mt-4">
                   <p className="text-xs font-medium mb-1">Description</p>
-                  <p className="text-xs text-teams-foreground/70 line-clamp-2 mt-1 ml-8">
-                    {selectedStory.dealDescription}
-                  </p>
+                  <TranslatableText text={selectedStory.dealDescription} className="text-xs text-teams-foreground/70 line-clamp-2 mt-1 ml-8" />
                 </div>
               )}
 
@@ -1230,9 +1227,7 @@ export function SuccessStoriesCard({
               {selectedStory.whatWasBuilt && (
                 <div className="mt-4">
                   <p className="text-xs font-medium mb-1">What was built</p>
-                  <p className="text-xs text-teams-foreground/70">
-                    {selectedStory.whatWasBuilt}
-                  </p>
+                  <TranslatableText text={selectedStory.whatWasBuilt} className="text-xs text-teams-foreground/70" />
                 </div>
               )}
 
@@ -1240,9 +1235,7 @@ export function SuccessStoriesCard({
               {selectedStory.whatWasAchived && (
                 <div className="mt-4">
                   <p className="text-xs font-medium mb-1">What was achieved</p>
-                  <p className="text-xs text-teams-foreground/70">
-                    {selectedStory.whatWasAchived}
-                  </p>
+                  <TranslatableText text={selectedStory.whatWasAchived} className="text-xs text-teams-foreground/70" />
                 </div>
               )}
 

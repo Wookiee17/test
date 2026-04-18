@@ -2,6 +2,7 @@ import React from "react";
 import { MessageSquare } from "lucide-react";
 import { Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { useContactCardData } from "../hooks/useContactCardData";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 type Props = {
   contactId: string;
@@ -65,7 +66,7 @@ export default function ContactConversationStartersCard({ contactId }: Props) {
         <ul className="list-disc pl-5 space-y-2">
           {items.map((item, idx) => (
             <li key={idx} className="text-xs text-teams-foreground">
-              {item}
+              <TranslatableText text={item} className="text-xs text-teams-foreground" as="span" />
             </li>
           ))}
         </ul>

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/tooltip";
 import CardActions from "@/components/ui/CardActions";
 import { API_BASE_URL, GoLang_Person_Url } from "@/lib/utils";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface EmailType {
   id: string;
@@ -473,8 +474,8 @@ export default function EmailPersonalizationCard({
                       </Tooltip>
                     </TooltipProvider>
                   </div>
-                  <div className="p-3 bg-teams-hover rounded text-sm whitespace-pre-wrap">
-                    {emailContent.body}
+                  <div className="p-3 bg-teams-hover rounded">
+                    <TranslatableText text={emailContent.body} className="text-sm whitespace-pre-wrap" />
                   </div>
                 </div>
               </div>

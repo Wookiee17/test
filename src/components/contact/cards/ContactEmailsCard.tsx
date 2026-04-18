@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
 
 interface ContactEmailsCardProps {
   contactEmail?: string;

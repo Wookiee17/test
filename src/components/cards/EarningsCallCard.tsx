@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { containsMarkdown } from "../../utils/markdownUtils";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface EarningsCallCardProps {
   data?: string[];
@@ -32,7 +33,7 @@ export default function EarningsCallCard({ data }: EarningsCallCardProps) {
                     </ReactMarkdown>
                   </div>
                 ) : (
-                  <p>{paragraph}</p>
+                  <TranslatableText text={paragraph} />
                 )}
               </div>
             );

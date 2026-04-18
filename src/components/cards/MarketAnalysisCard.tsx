@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MarketAnalysis } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface MarketAnalysisCardProps {
   data: MarketAnalysis;
@@ -26,13 +27,12 @@ const MarketAnalysisContent = ({
     {data?.target_market && (
       <div className="min-w-0">
         <h3 className="text-sm text-muted-foreground mb-1">Target Market</h3>
-        <p
+        <TranslatableText
+          text={data?.target_market}
           className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.target_market}
-        </p>
+        />
       </div>
     )}
 
@@ -41,13 +41,12 @@ const MarketAnalysisContent = ({
         <h3 className="text-sm text-muted-foreground mb-1">
           Industry Reports & Research
         </h3>
-        <p
+        <TranslatableText
+          text={data?.industry_reports_research}
           className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.industry_reports_research}
-        </p>
+        />
       </div>
     )}
 
@@ -56,13 +55,12 @@ const MarketAnalysisContent = ({
         <h3 className="text-sm text-muted-foreground mb-1">
           Market Share Analysis
         </h3>
-        <p
+        <TranslatableText
+          text={data?.market_share_analysis}
           className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.market_share_analysis}
-        </p>
+        />
       </div>
     )}
 
@@ -71,13 +69,12 @@ const MarketAnalysisContent = ({
         <h3 className="text-sm text-muted-foreground mb-1">
           Market Challenges
         </h3>
-        <p
+        <TranslatableText
+          text={data?.market_challenges}
           className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.market_challenges}
-        </p>
+        />
       </div>
     )}
 
@@ -86,13 +83,12 @@ const MarketAnalysisContent = ({
         <h3 className="text-sm text-muted-foreground mb-1">
           Market Opportunities
         </h3>
-        <p
+        <TranslatableText
+          text={data?.market_opportunities}
           className={`text-sm text-teams-foreground break-words ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.market_opportunities}
-        </p>
+        />
       </div>
     )}
 

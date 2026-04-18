@@ -2,6 +2,7 @@
 import { Network } from "lucide-react";
 import { BusinessEcosystem } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface BusinessEcosystemCardProps {
   data: BusinessEcosystem;
@@ -20,19 +21,19 @@ export default function BusinessEcosystemCard({ data }: BusinessEcosystemCardPro
         {data.partnerships && data.partnerships?.length > 0 && (
           <div className="text-teams-muted">
             <span className="text-xs text-muted-foreground mb-1">Partnerships: </span>
-            <p className="text-xs text-teams-foreground">{data.partnerships.join(", ")}</p>
+            <TranslatableText text={data.partnerships.join(", ")} className="text-xs text-teams-foreground" />
           </div>
         )}
         {data.revenue_breakdown && (
           <div className="text-teams-muted">
             <span className="text-xs text-muted-foreground mb-1">Revenue Breakdown: </span>
-            <p className="text-xs text-teams-foreground"> {data.revenue_breakdown}</p>
+            <TranslatableText text={data.revenue_breakdown} className="text-xs text-teams-foreground" />
           </div>
         )}
         {data.resellers && data.resellers?.length > 0 && (
           <div className="text-teams-muted">
             <span className="text-xs text-muted-foreground mb-1">Resellers: </span>
-            <p className="text-xs text-teams-foreground">{data.resellers.join(", ")}</p>
+            <TranslatableText text={data.resellers.join(", ")} className="text-xs text-teams-foreground" />
           </div>
         )}
       </div>

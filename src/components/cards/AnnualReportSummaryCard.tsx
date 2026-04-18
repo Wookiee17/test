@@ -1,6 +1,7 @@
 ﻿import { AnnualReportSummary } from "@/types";
 import { FileText } from "lucide-react";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface AnnualReportSummaryCardProps {
   data: AnnualReportSummary;
@@ -19,7 +20,7 @@ export const AnnualReportSummaryCard = ({
       </h2>
       <div className="space-y-4">
         <div className="border-b pb-4 last:border-b-0">
-          <p className="text-xs text-teams-foreground">{data?.summary}</p>
+          <TranslatableText text={data?.summary} className="text-xs text-teams-foreground" />
           <p className="text-xs text-muted-foreground mt-2">{data?.date}</p>
           {data?.sources && data?.sources?.length > 0 && (
             <div className="mt-2">

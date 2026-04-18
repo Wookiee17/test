@@ -9,6 +9,7 @@ import { useSoundbitesContext } from "@/contexts/useSoundbitesContext";
 import { WebSocketSoundbite } from "@/contexts/SoundbitesTypes";
 import { toast } from "@/components/ui/use-toast";
 import CardActions from "../ui/CardActions";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
 
 // Define the SoundBite type based on the API response
 export interface SoundBite {
@@ -893,9 +894,12 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
                   </div>
                   
                   {soundBite.context && (
-                    <p className="text-xs text-teams-foreground/70 line-clamp-2 mt-1 ml-8">
-                      {soundBite.context}
-                    </p>
+                    <div className="flex items-start gap-1 mt-1 ml-8">
+                      <p className="text-xs text-teams-foreground/70 line-clamp-2">
+                        {soundBite.context}
+                      </p>
+                      <TranslateIcon text={soundBite.context} />
+                    </div>
                   )}
                 </div>
               </div>

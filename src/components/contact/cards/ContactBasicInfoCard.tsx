@@ -17,6 +17,7 @@ import { toTitleCase } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 import React from "react";
 import { toast } from "@/components/ui/use-toast";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
@@ -170,7 +171,7 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
           <h3 className="text-xs font-medium mb-2">Bio</h3>
           <ul className="list-disc list-inside space-y-1 text-sm text-teams-foreground">
             {contactData.bio_key_points.map((point, idx) => (
-              <li key={idx} className="break-words">{point}</li>
+              <li key={idx} className="break-words"><TranslatableText text={point} className="text-sm text-teams-foreground inline" as="span" /></li>
             ))}
           </ul>
         </div>
@@ -178,7 +179,7 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
         contactData.bio && (
           <div className="border-t border-teams-border pt-4">
             <h3 className="text-xs font-medium mb-2">Bio</h3>
-            <p className="text-xs text-teams-foreground whitespace-pre-wrap break-words">{contactData.bio}</p>
+            <TranslatableText text={contactData.bio} className="text-xs text-teams-foreground whitespace-pre-wrap break-words" />
           </div>
         )
       )}

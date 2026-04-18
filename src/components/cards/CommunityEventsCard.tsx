@@ -1,5 +1,6 @@
 ﻿import { CommunityEvent } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface CommunityEventsCardProps {
   events: CommunityEvent[];
@@ -22,7 +23,7 @@ export const CommunityEventsCard = ({ events }: CommunityEventsCardProps) => {
                 <p className="text-xs text-muted-foreground">{event.event_date}</p>
               </div>
             </div>
-            <p className="mt-2 text-sm text-teams-foreground">{event.event_description}</p>
+            <TranslatableText text={event.event_description} className="mt-2 text-sm text-teams-foreground" />
           </div>
         ))}
       </div>

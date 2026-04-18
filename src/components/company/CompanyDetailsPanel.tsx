@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, Loader2, GripVertical } from 'lucide-react';
 import { GoLang_API_BASE_URL2 } from '@/lib/utils';
 import { handleAuthFailure } from '@/utils/authUtils';
+import { TranslateIcon } from '@/components/common/TranslateIcon';
 
 interface Message {
   id: string;
@@ -182,7 +183,10 @@ const CompanyDetailsPanel = () => {
                     : 'bg-teams-hover text-foreground'
                 }`}
               >
-                <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                <div className="flex items-start gap-1">
+                  <p className="whitespace-pre-wrap break-words flex-1">{message.content}</p>
+                  {!message.isUser && <TranslateIcon text={message.content} />}
+                </div>
                 <div
                   className={`text-xs mt-1 ${
                     message.isUser ? 'text-white/70' : 'text-muted-foreground'

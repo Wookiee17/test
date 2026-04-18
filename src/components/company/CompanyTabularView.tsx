@@ -2150,7 +2150,7 @@ export default function CompanyTabularView({
           padding-right: 0;
         }
         .masonry-grid_column > div {
-          margin-bottom: 0;
+          margin-bottom: 16px;
           max-width: 100%;
           width: 100%;
           box-sizing: border-box;

@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Achievement } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface AchievementsCardProps {
   data: Achievement[];
@@ -40,13 +41,12 @@ const AchievementsList = ({
             </a>
           )}
           {award.award_description && (
-            <p
+            <TranslatableText
+              text={award.award_description}
               className={`text-xs text-muted-foreground mt-1 ${
                 truncate ? "line-clamp-2" : ""
               }`}
-            >
-              {award.award_description}
-            </p>
+            />
           )}
         </div>
       </li>

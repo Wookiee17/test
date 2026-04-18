@@ -2,6 +2,7 @@
 import { Sparkles, GraduationCap, MapPin } from "lucide-react";
 import { ContactData, Education, Place } from "@/types";
 import CardActions from "@/components/ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 type Props = {
   data: ContactData;
@@ -44,7 +45,7 @@ export default function ContactFunFactsCard({ data }: Props) {
                   return (
                     <li key={`city-${city}`} className="text-xs text-teams-foreground">
                       <span className="font-medium">{city}: </span>
-                      <span>{fact}</span>
+                      <TranslatableText text={fact} className="text-xs text-teams-foreground" as="span" />
                     </li>
                   );
                 }
@@ -69,7 +70,7 @@ export default function ContactFunFactsCard({ data }: Props) {
                 return (
                   <li key={`college-${school}`} className="text-xs text-teams-foreground">
                     <span className="font-medium">{school}: </span>
-                    <span>{fact}</span>
+                    <TranslatableText text={fact} className="text-xs text-teams-foreground" as="span" />
                   </li>
                 );
               })}

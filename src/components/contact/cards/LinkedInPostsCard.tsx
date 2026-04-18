@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import CardActions from "@/components/ui/CardActions";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
 
 interface LinkedInPostsCardProps {
   posts: LinkedInPost[];
@@ -48,11 +49,16 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
   const visiblePosts = showAllDialog ? postsArray : postsArray.slice(0, 3);
   const hasMore = postsArray.length > 3;
 
-  const PostItem = ({ post }: { post: LinkedInPost }) => (
+  const PostItem = ({ post }: { post: LinkedInPost }) => {
+    const [postDisplayText, setPostDisplayText] = useState(post.text);
+    return (
     <div className="p-3 bg-teams-hover rounded-md">
-      <p className="text-xs text-teams-foreground mb-2 line-clamp-3">
-        {post.text}
-      </p>
+      <div className="flex items-start gap-1 mb-2">
+        <p className="text-xs text-teams-foreground line-clamp-3">
+          {postDisplayText}
+        </p>
+        <TranslateIcon text={post.text} onTranslated={setPostDisplayText} onRestored={() => setPostDisplayText(post.text)} />
+      </div>
       <div className="flex items-center gap-4 text-xs text-teams-foreground-secondary">
         {post.postedAt && (
           <div className="flex items-center gap-1">
@@ -83,6 +89,7 @@ export default function LinkedInPostsCard({ posts }: LinkedInPostsCardProps) {
       </a>
     </div>
   );
+  };
 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">

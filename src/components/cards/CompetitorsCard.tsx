@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Competitor } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface CompetitorsCardProps {
   data: Competitor[];
@@ -60,24 +61,22 @@ const CompetitorDetails = ({
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Positioning</h4>
-      <p
+      <TranslatableText
+        text={competitor?.competitive_positioning}
         className={`text-sm text-teams-foreground ${
           truncate ? "line-clamp-2" : ""
         }`}
-      >
-        {competitor?.competitive_positioning}
-      </p>
+      />
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">USP</h4>
-      <p
+      <TranslatableText
+        text={competitor?.usp}
         className={`text-sm text-teams-foreground ${
           truncate ? "line-clamp-2" : ""
         }`}
-      >
-        {competitor?.usp}
-      </p>
+      />
     </div>
 
     <div>
@@ -104,35 +103,32 @@ const CompetitorDetails = ({
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Strengths</h4>
-      <p
+      <TranslatableText
+        text={competitor?.strengths}
         className={`text-sm text-teams-foreground ${
           truncate ? "line-clamp-2" : ""
         }`}
-      >
-        {competitor?.strengths}
-      </p>
+      />
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Weaknesses</h4>
-      <p
+      <TranslatableText
+        text={competitor?.weaknesses}
         className={`text-sm text-teams-foreground ${
           truncate ? "line-clamp-2" : ""
         }`}
-      >
-        {competitor?.weaknesses}
-      </p>
+      />
     </div>
 
     <div>
       <h4 className="text-xs text-muted-foreground mb-1">Pricing</h4>
-      <p
+      <TranslatableText
+        text={competitor?.pricing_comparison}
         className={`text-sm text-teams-foreground ${
           truncate ? "line-clamp-2" : ""
         }`}
-      >
-        {competitor?.pricing_comparison}
-      </p>
+      />
     </div>
   </div>
 );

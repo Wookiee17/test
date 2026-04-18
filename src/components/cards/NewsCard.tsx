@@ -1,6 +1,7 @@
 ﻿import { MoreHorizontal, Newspaper } from "lucide-react";
 import { News } from "@/types";
 import { useEffect, useRef, useState } from "react";
+import { TranslatableText } from "@/components/common/TranslatableText";
 import {
   Dialog,
   DialogContent,
@@ -92,9 +93,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
                 })}
               </div>
             )}
-            <p className="text-xs text-muted-foreground">
-              {news.news_description}
-            </p>
+            <TranslatableText text={news.news_description} className="text-xs text-muted-foreground" />
             {news.citations && news.citations.length > 0 && (
               <div className="mt-2">
                 {news.citations.map((citation, citationIndex) => (
@@ -161,9 +160,7 @@ export const NewsCard = ({ companyNews, industryNews }: NewsCardProps) => {
                           })}
                         </div>
                       )}
-                      <p className="text-xs text-muted-foreground">
-                        {news.news_description}
-                      </p>
+                      <TranslatableText text={news.news_description} className="text-xs text-muted-foreground" />
                       {news.citations && news.citations.length > 0 && (
                         <div className="mt-2">
                           {news.citations.map((citation, citationIndex) => (

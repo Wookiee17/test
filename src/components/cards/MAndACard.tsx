@@ -1,5 +1,6 @@
 ﻿import { MAndAData } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface MAndACardProps {
   data: MAndAData[];
@@ -30,7 +31,9 @@ export const MAndACard = ({ data }: MAndACardProps) => {
                 <p className="text-xs text-teams-foreground">{item?.payment_type}</p>
               </div>
             </div>
-            <p className="mt-2 text-sm text-teams-foreground">{item?.strategic_rationale}</p>
+            {item?.strategic_rationale && (
+              <TranslatableText text={item.strategic_rationale} className="mt-2 text-sm text-teams-foreground" />
+            )}
             <div className="mt-2">
               <p className="text-xs font-medium text-muted-foreground">Key Conditions:</p>
               <ul className="list-disc list-inside text-sm text-teams-foreground">
@@ -39,12 +42,12 @@ export const MAndACard = ({ data }: MAndACardProps) => {
                 ))}
               </ul>
             </div>
-            <p className="mt-2 text-xs font-medium text-teams-foreground">
-              Impact:{" "}
-              <span className="text-xs text-teams-foreground">
-                {item?.impact_summary}
-              </span>
-            </p>
+            {item?.impact_summary && (
+              <div className="mt-2 flex items-start gap-1">
+                <span className="text-xs font-medium text-teams-foreground shrink-0">Impact:</span>
+                <TranslatableText text={item.impact_summary} className="text-xs text-teams-foreground" as="span" />
+              </div>
+            )}
           </div>
         ))}
       </div>

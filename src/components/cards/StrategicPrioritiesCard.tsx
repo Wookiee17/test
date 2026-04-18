@@ -2,6 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExternalLink, Loader2 } from "lucide-react";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface StrategicPrioritiesCardProps {
   data:
@@ -41,7 +42,7 @@ export default function StrategicPrioritiesCard({
             {data.strategic_priority.map((priority, index) => (
               <div key={index} className="space-y-1">
                 <h4 className="font-medium">{priority.name}</h4>
-                <p className="text-xs text-teams-foreground">{priority.description}</p>
+                <TranslatableText text={priority.description} className="text-xs text-teams-foreground" />
                 {priority.citations.length > 0 && (
                   <div className="text-xs text-gray-500 mt-1">
                     <div>Source:</div>
@@ -72,7 +73,7 @@ export default function StrategicPrioritiesCard({
             <ul className="list-disc list-inside space-y-1">
               {data.growth_areas.map((area, index) => (
                 <li key={index} className="text-xs">
-                  {area}
+                  <TranslatableText as="span" text={area} className="text-xs" />
                 </li>
               ))}
             </ul>
@@ -85,7 +86,7 @@ export default function StrategicPrioritiesCard({
             <ul className="list-disc list-inside space-y-1">
               {data.financial_goals.map((goal, index) => (
                 <li key={index} className="text-xs">
-                  {goal}
+                  <TranslatableText as="span" text={goal} className="text-xs" />
                 </li>
               ))}
             </ul>

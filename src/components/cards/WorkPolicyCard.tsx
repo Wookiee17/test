@@ -1,5 +1,6 @@
 ﻿import { WorkPolicy } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface WorkPolicyCardProps {
   policy: WorkPolicy;
@@ -17,25 +18,25 @@ export const WorkPolicyCard = ({ policy }: WorkPolicyCardProps) => {
         {policy && policy?.current_policy && (
           <div>
             <h4 className="text-xs text-muted-foreground">Current Policy</h4>
-            <p className="text-xs text-teams-foreground">{policy?.current_policy}</p>
+            <TranslatableText text={policy?.current_policy} className="text-xs text-teams-foreground" />
           </div>
         )}
         {policy && policy?.employee_sentiment && (
           <div>
             <h4 className="text-xs text-muted-foreground">Employee Sentiment</h4>
-            <p className="text-xs text-teams-foreground">{policy?.employee_sentiment}</p>
+            <TranslatableText text={policy?.employee_sentiment} className="text-xs text-teams-foreground" />
           </div>
         )}
         {policy && policy?.details && (
           <div>
             <h4 className="text-xs text-muted-foreground">Details</h4>
-            <p className="text-xs text-teams-foreground">{policy?.details}</p>
+            <TranslatableText text={policy?.details} className="text-xs text-teams-foreground" />
           </div>
         )}
         {policy && policy?.sales_relevance && (
           <div>
             <h4 className="text-xs text-muted-foreground">Sales Relevance</h4>
-            <p className="text-xs text-teams-foreground">{policy?.sales_relevance}</p>
+            <TranslatableText text={policy?.sales_relevance} className="text-xs text-teams-foreground" />
           </div>
         )}
         {policy && policy?.date_updated && (

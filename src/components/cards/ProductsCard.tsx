@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Products } from "@/types";
 import CardActions from "../ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ProductsCardProps {
   data: Products;
@@ -30,7 +31,7 @@ const ProductsContent = ({
           {data?.product_types?.map((product, index) => (
             <div key={index} className="text-xs text-teams-foreground">
               <span className="font-medium">{product.name}:</span>{" "}
-              {product.description}
+              <TranslatableText as="span" text={product.description} className="text-xs text-teams-foreground" />
             </div>
           ))}
         </div>
@@ -47,7 +48,7 @@ const ProductsContent = ({
         >
           {data?.product_features?.map((feature, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {feature}
+              <TranslatableText as="span" text={feature} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>
@@ -57,13 +58,12 @@ const ProductsContent = ({
     {data?.usp_uvp && (
       <div>
         <h3 className="text-sm text-muted-foreground mb-1">USP/UVP</h3>
-        <p
+        <TranslatableText
+          text={data?.usp_uvp}
           className={`text-sm text-teams-foreground ${
             truncate ? "line-clamp-2" : ""
           }`}
-        >
-          {data?.usp_uvp}
-        </p>
+        />
       </div>
     )}
 
@@ -77,7 +77,7 @@ const ProductsContent = ({
         >
           {data?.product_roadmap?.map((item, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {item}
+              <TranslatableText as="span" text={item} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>
@@ -94,7 +94,7 @@ const ProductsContent = ({
         >
           {data?.target_audience?.map((item, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {item}
+              <TranslatableText as="span" text={item} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>
@@ -111,7 +111,7 @@ const ProductsContent = ({
         >
           {data?.competitive_edge?.map((item, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {item}
+              <TranslatableText as="span" text={item} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>
@@ -128,7 +128,7 @@ const ProductsContent = ({
         >
           {data?.roi_metrics?.map((item, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {item}
+              <TranslatableText as="span" text={item} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>
@@ -147,7 +147,7 @@ const ProductsContent = ({
         >
           {data?.integration_options?.map((item, index) => (
             <li key={index} className="text-xs text-teams-foreground">
-              {item}
+              <TranslatableText as="span" text={item} className="text-xs text-teams-foreground" />
             </li>
           ))}
         </ul>

@@ -1,5 +1,6 @@
-﻿import { PersonalityInsightsApiResponse } from "@/types";
+import { PersonalityInsightsApiResponse } from "@/types";
 import CardActions from "@/components/ui/CardActions";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface ContactInteractionTipsCardProps {
   data: PersonalityInsightsApiResponse["data"];
@@ -16,8 +17,8 @@ export default function ContactInteractionTipsCard({ data }: ContactInteractionT
             <ul className="space-y-2">
               {data.what_to_say.map((tip, index) => (
                 <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
-                  <span className="text-green-500">âœ“</span>
-                  {tip}
+                  <span className="text-green-500">{"\u2714"}</span>
+                  <TranslatableText text={tip} className="text-xs text-teams-foreground" as="span" />
                 </li>
               ))}
             </ul>
@@ -29,8 +30,8 @@ export default function ContactInteractionTipsCard({ data }: ContactInteractionT
             <ul className="space-y-2">
               {data.what_to_avoid.map((tip, index) => (
                 <li key={index} className="text-xs text-teams-foreground flex items-start gap-2">
-                  <span className="text-red-500">âœ—</span>
-                  {tip}
+                  <span className="text-red-500">{"\u2717"}</span>
+                  <TranslatableText text={tip} className="text-xs text-teams-foreground" as="span" />
                 </li>
               ))}
             </ul>
@@ -41,4 +42,3 @@ export default function ContactInteractionTipsCard({ data }: ContactInteractionT
     </div>
   );
 }
-

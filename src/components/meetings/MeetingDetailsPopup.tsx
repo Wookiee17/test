@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
+import { TranslatableText } from "@/components/common/TranslatableText";
 
 interface EventAttendee {
   id: string;
@@ -371,16 +372,21 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
               {meeting.subject && (
                 <div className="mb-4">
                   <h3 className="font-medium mb-2">Subject</h3>
-                  <p className="text-xs">{meeting.subject}</p>
+                  <TranslatableText text={meeting.subject} className="text-xs" />
                 </div>
               )}
 
               {/* If there's no description, show a placeholder */}
-              <div className="text-xs text-muted-foreground">
-                {meeting.subject ?
-                  `This meeting was scheduled for ${new Date(meeting.start).toLocaleDateString()} with ${meeting.eventAttendees.length} attendees.` :
-                  'No additional description available for this meeting.'}
-              </div>
+              {meeting.subject ? (
+                <TranslatableText
+                  text={`This meeting was scheduled for ${new Date(meeting.start).toLocaleDateString()} with ${meeting.eventAttendees.length} attendees.`}
+                  className="text-xs text-muted-foreground"
+                />
+              ) : (
+                <div className="text-xs text-muted-foreground">
+                  No additional description available for this meeting.
+                </div>
+              )}
             </div>
           </div>
 
@@ -408,9 +414,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                       <h3 className="text-xs font-medium">Meeting Overview</h3>
                     </div>
                     <div className="pl-6 bg-muted/50 p-3 rounded-md">
-                      <p className="text-xs text-muted-foreground">
-                        {meetingSummaryData.overview}
-                      </p>
+                      <TranslatableText text={meetingSummaryData.overview} className="text-xs text-muted-foreground" />
                     </div>
                   </div>
                 )}
@@ -429,9 +433,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         </span>
                       </div>
                     )}
-                    <p className="text-xs text-muted-foreground">
-                      {meetingSummaryData.meeting_purpose?.objective || `Discussion related to ${meeting.subject}`}
-                    </p>
+                    <TranslatableText text={meetingSummaryData.meeting_purpose?.objective || `Discussion related to ${meeting.subject}`} className="text-xs text-muted-foreground" />
                   </div>
                 </div>
 
@@ -446,7 +448,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                       meetingSummaryData.key_takeaways.map((takeaway, index) => (
                         <li key={`takeaway-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
                           <span className="text-teams-icon-DEFAULT">-</span>
-                          <span>{takeaway}</span>
+                          <TranslatableText text={takeaway} as="span" className="text-xs text-muted-foreground" />
                         </li>
                       ))
                     ) : (
@@ -468,7 +470,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                       meetingSummaryData.topics_discussed.map((topic, index) => (
                         <li key={`topic-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
                           <span className="text-teams-icon-DEFAULT">-</span>
-                          <span>{topic}</span>
+                          <TranslatableText text={topic} as="span" className="text-xs text-muted-foreground" />
                         </li>
                       ))
                     ) : (
@@ -493,7 +495,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                           meetingSummaryData.pain_points_and_outcomes.pain_points.map((point, index) => (
                             <li key={`pain-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
                               <span className="text-amber-500">-</span>
-                              <span>{point}</span>
+                              <TranslatableText text={point} as="span" className="text-xs text-muted-foreground" />
                             </li>
                           ))
                         ) : (
@@ -510,7 +512,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                           meetingSummaryData.pain_points_and_outcomes.desired_outcomes.map((outcome, index) => (
                             <li key={`outcome-${index}`} className="text-xs text-muted-foreground flex items-start gap-2">
                               <span className="text-green-500">-</span>
-                              <span>{outcome}</span>
+                              <TranslatableText text={outcome} as="span" className="text-xs text-muted-foreground" />
                             </li>
                           ))
                         ) : (
@@ -532,8 +534,8 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                   <div className="pl-6 space-y-2">
                     {meetingSummaryData.next_steps && Object.keys(meetingSummaryData.next_steps).length > 0 ? (
                       Object.entries(meetingSummaryData.next_steps).map(([key, value], index) => (
-                        <div key={`next-step-${index}`} className="text-xs">
-                          <span className="font-medium">{key}:</span> <span className="text-muted-foreground">{value}</span>
+                        <div key={`next-step-${index}`} className="text-xs flex items-start gap-1">
+                          <span className="font-medium">{key}:</span> <TranslatableText text={value} as="span" className="text-muted-foreground" />
                         </div>
                       ))
                     ) : (
@@ -558,9 +560,9 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                             key={`action-${index}`}
                             className="bg-muted/50 p-3 rounded-md"
                           >
-                            <p className="text-xs font-medium mb-1">{item.task}</p>
+                            <TranslatableText text={item.task} className="text-xs font-medium mb-1" />
                             {item.sentence && (
-                              <p className="text-xs text-muted-foreground italic">"{item.sentence}"</p>
+                              <TranslatableText text={`"${item.sentence}"`} className="text-xs text-muted-foreground italic" />
                             )}
                           </div>
                         ))}
