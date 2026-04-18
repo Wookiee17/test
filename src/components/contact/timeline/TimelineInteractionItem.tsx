@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Mail20Regular,
   Chat20Regular,
@@ -8,6 +9,7 @@ import {
 } from "@fluentui/react-icons";
 import { formatDistanceToNow } from "date-fns";
 import type { InteractionPayload } from "./types";
+import { TranslateIcon } from "@/components/common/TranslateIcon";
 
 interface TimelineInteractionItemProps {
   item: InteractionPayload;
@@ -50,7 +52,8 @@ function formatRelativeTime(timestamp: string): string {
 
 export default function TimelineInteractionItem({ item, timestamp }: TimelineInteractionItemProps) {
   const { Icon, color, label } = getInteractionDetails(item.interactionType);
-  const displayText = item.activityText || label;
+  const originalText = item.activityText || label;
+  const [displayText, setDisplayText] = useState(originalText);
 
   return (
     <div className="flex items-start gap-3 px-3 py-2 text-sm">
@@ -61,7 +64,10 @@ export default function TimelineInteractionItem({ item, timestamp }: TimelineInt
         <Icon style={{ color, fontSize: 14 }} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-teams-foreground text-sm leading-snug break-words line-clamp-2">{displayText}</p>
+        <div className="flex items-start gap-1">
+          <p className="text-teams-foreground text-sm leading-snug break-words line-clamp-2">{displayText}</p>
+          <TranslateIcon text={originalText} onTranslated={setDisplayText} onRestored={() => setDisplayText(originalText)} />
+        </div>
         <div className="flex items-center justify-between gap-2 mt-0.5">
           {item.sourceLabel && (
             <span className="text-teams-foreground-muted text-xs">{item.sourceLabel}</span>

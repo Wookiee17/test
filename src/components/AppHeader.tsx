@@ -40,6 +40,20 @@ const AppHeader = () => {
   const { roleName } = useCurrentUserRole();
   const isAdmin = roleName.toLowerCase() === 'admin' || roleName.toLowerCase().startsWith('customer admin');
 
+  // Ctrl+Shift+Y to open Audit Log panel
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'y' || e.key === 'Y')) {
+        e.preventDefault();
+        if (isAdmin) {
+          setIsAuditLogOpen((prev) => !prev);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAdmin]);
+
   const fetchLinkedInUrlFromD7A434C8 = async (linkedinUrl: string): Promise<string | null> => {
     const authToken = localStorage.getItem('authToken');
 

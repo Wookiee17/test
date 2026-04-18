@@ -1,4 +1,5 @@
-import { RichTextEditor } from '@/components/common/RichTextEditor';
+// TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+// import { RichTextEditor } from '@/components/common/RichTextEditor';
 import {
   Select,
   SelectContent,
@@ -73,7 +74,7 @@ export function MeetingTabForm({ data, onChange, contactName }: MeetingTabFormPr
         />
       </div>
 
-      {/* Meeting Notes */}
+      {/* TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Notes</label>
         <RichTextEditor
@@ -82,6 +83,7 @@ export function MeetingTabForm({ data, onChange, contactName }: MeetingTabFormPr
           placeholder="Start typing to log a meeting..."
         />
       </div>
+      */}
     </div>
   );
 }

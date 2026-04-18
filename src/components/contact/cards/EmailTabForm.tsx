@@ -1,4 +1,5 @@
-import { RichTextEditor } from '@/components/common/RichTextEditor';
+// TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+// import { RichTextEditor } from '@/components/common/RichTextEditor';
 import {
   Select,
   SelectContent,
@@ -64,7 +65,7 @@ export function EmailTabForm({ data, onChange, contactName }: EmailTabFormProps)
         />
       </div>
 
-      {/* Email Body */}
+      {/* TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Email Body</label>
         <RichTextEditor
@@ -73,6 +74,7 @@ export function EmailTabForm({ data, onChange, contactName }: EmailTabFormProps)
           placeholder="Start typing to log an email..."
         />
       </div>
+      */}
     </div>
   );
 }

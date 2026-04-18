@@ -14,8 +14,11 @@ import { toast } from '@/hooks/use-toast';
 import { CallTabForm, type CallFormData } from './CallTabForm';
 import { EmailTabForm, type EmailFormData } from './EmailTabForm';
 import { MeetingTabForm, type MeetingFormData } from './MeetingTabForm';
-import { SimpleTabForm, type SimpleFormData } from './SimpleTabForm';
-import { Phone, Mail, Users, MessageSquare, MessageCircle } from 'lucide-react';
+// TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
+// import { SimpleTabForm, type SimpleFormData } from './SimpleTabForm';
+// TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
+// import { Phone, Mail, Users, MessageSquare, MessageCircle } from 'lucide-react';
+import { Phone, Mail, Users } from 'lucide-react';
 
 interface LogActivityDialogProps {
   open: boolean;
@@ -34,7 +37,11 @@ function getLocalDatetime(): string {
 }
 
 // Session-scoped tab memory
+// TEMPORARILY DISABLED: DM tab - fallback to CALL if DM was remembered
 let lastSelectedTab: ActivityType = 'CALL';
+function getValidTab(tab: ActivityType): ActivityType {
+  return (tab === 'DM' || tab === 'MESSAGE') ? 'CALL' : tab;
+}
 
 const initialCallData = (): CallFormData => ({
   callOutcome: '',
@@ -70,22 +77,24 @@ export default function LogActivityDialog({
   contactName,
   contactEmail,
 }: LogActivityDialogProps) {
-  const [activeTab, setActiveTab] = useState<string>(lastSelectedTab);
+  const [activeTab, setActiveTab] = useState<string>(getValidTab(lastSelectedTab));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Per-tab form state
   const [callData, setCallData] = useState<CallFormData>(initialCallData);
   const [emailData, setEmailData] = useState<EmailFormData>(initialEmailData);
   const [meetingData, setMeetingData] = useState<MeetingFormData>(initialMeetingData);
-  const [dmData, setDmData] = useState<SimpleFormData>(initialSimpleData);
-  const [messageData, setMessageData] = useState<SimpleFormData>(initialSimpleData);
+  // TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
+  // const [dmData, setDmData] = useState<SimpleFormData>(initialSimpleData);
+  // const [messageData, setMessageData] = useState<SimpleFormData>(initialSimpleData);
 
   const resetAllForms = useCallback(() => {
     setCallData(initialCallData());
     setEmailData(initialEmailData());
     setMeetingData(initialMeetingData());
-    setDmData(initialSimpleData());
-    setMessageData(initialSimpleData());
+    // TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
+    // setDmData(initialSimpleData());
+    // setMessageData(initialSimpleData());
     setIsSubmitting(false);
   }, []);
 
@@ -113,7 +122,8 @@ export default function LogActivityDialog({
           occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
           callOutcome: d.callOutcome || undefined,
           callDirection: d.callDirection || undefined,
-          callNotes: d.callNotes.trim() || undefined,
+          // TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+          // callNotes: d.callNotes.trim() || undefined,
         };
       }
       case 'EMAIL': {
@@ -121,7 +131,8 @@ export default function LogActivityDialog({
         return {
           ...base,
           occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
-          emailBody: d.emailBody.trim() || undefined,
+          // TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+          // emailBody: d.emailBody.trim() || undefined,
           emailDirection: d.emailDirection || undefined,
         };
       }
@@ -136,42 +147,45 @@ export default function LogActivityDialog({
           ...base,
           meetingStartTime: d.meetingStartTime ? new Date(d.meetingStartTime).toISOString() : undefined,
           meetingOutcome: d.meetingOutcome || undefined,
-          meetingNotes: d.meetingNotes.trim() || undefined,
+          // TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+          // meetingNotes: d.meetingNotes.trim() || undefined,
           attendees: attendeeList.length > 0 ? attendeeList : undefined,
         };
       }
-      case 'DM': {
-        const d = dmData;
-        return {
-          ...base,
-          occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
-          subject: d.subject.trim() || undefined,
-          body: d.body.trim() || undefined,
-        };
-      }
-      case 'MESSAGE': {
-        const d = messageData;
-        return {
-          ...base,
-          occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
-          subject: d.subject.trim() || undefined,
-          body: d.body.trim() || undefined,
-        };
-      }
+      // TEMPORARILY DISABLED: DM tab - will be re-enabled in future iteration
+      // case 'DM': {
+      //   const d = dmData;
+      //   return {
+      //     ...base,
+      //     occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
+      //     subject: d.subject.trim() || undefined,
+      //     body: d.body.trim() || undefined,
+      //   };
+      // }
+      // TEMPORARILY DISABLED: Message tab - will be re-enabled in future iteration
+      // case 'MESSAGE': {
+      //   const d = messageData;
+      //   return {
+      //     ...base,
+      //     occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
+      //     subject: d.subject.trim() || undefined,
+      //     body: d.body.trim() || undefined,
+      //   };
+      // }
       default:
         return base;
     }
   }
 
   async function handleSubmit() {
-    // Validate DM/Message require subject
-    if ((activeTab === 'DM' || activeTab === 'MESSAGE')) {
-      const d = activeTab === 'DM' ? dmData : messageData;
-      if (!d.subject.trim()) {
-        toast({ title: 'Subject is required', variant: 'destructive' });
-        return;
-      }
-    }
+    // TEMPORARILY DISABLED: DM & Message tabs - was: activeTab === 'DM' || activeTab === 'MESSAGE'
+    // if (activeTab === 'MESSAGE') {
+    //   const d = messageData;
+    //   if (!d.subject.trim()) {
+    //     toast({ title: 'Subject is required', variant: 'destructive' });
+    //     return;
+    //   }
+    // }
 
     if (!contactId) {
       toast({ title: 'Error', description: 'Contact not found — cannot log activity', variant: 'destructive' });
@@ -205,7 +219,7 @@ export default function LogActivityDialog({
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="w-full grid grid-cols-5">
+          <TabsList className="w-full grid grid-cols-3">
             <TabsTrigger value="CALL" className="flex items-center gap-1.5 text-xs">
               <Phone className="w-3.5 h-3.5" />
               Call
@@ -218,14 +232,18 @@ export default function LogActivityDialog({
               <Users className="w-3.5 h-3.5" />
               Meeting
             </TabsTrigger>
+            {/* TEMPORARILY DISABLED: DM tab - will be re-enabled in future iteration
             <TabsTrigger value="DM" className="flex items-center gap-1.5 text-xs">
               <MessageSquare className="w-3.5 h-3.5" />
               DM
             </TabsTrigger>
+            */}
+            {/* TEMPORARILY DISABLED: Message tab - will be re-enabled in future iteration
             <TabsTrigger value="MESSAGE" className="flex items-center gap-1.5 text-xs">
               <MessageCircle className="w-3.5 h-3.5" />
               Message
             </TabsTrigger>
+            */}
           </TabsList>
 
           <TabsContent value="CALL" forceMount className={activeTab !== 'CALL' ? 'hidden' : 'pt-4'}>
@@ -240,13 +258,17 @@ export default function LogActivityDialog({
             <MeetingTabForm data={meetingData} onChange={setMeetingData} contactName={contactName} />
           </TabsContent>
 
+          {/* TEMPORARILY DISABLED: DM tab - will be re-enabled in future iteration
           <TabsContent value="DM" forceMount className={activeTab !== 'DM' ? 'hidden' : 'pt-4'}>
             <SimpleTabForm data={dmData} onChange={setDmData} contactName={contactName} placeholder="Start typing to log a DM..." />
           </TabsContent>
+          */}
 
+          {/* TEMPORARILY DISABLED: Message tab - will be re-enabled in future iteration
           <TabsContent value="MESSAGE" forceMount className={activeTab !== 'MESSAGE' ? 'hidden' : 'pt-4'}>
             <SimpleTabForm data={messageData} onChange={setMessageData} contactName={contactName} placeholder="Start typing to log a message..." />
           </TabsContent>
+          */}
         </Tabs>
 
         <DialogFooter className="gap-2 pt-2">
