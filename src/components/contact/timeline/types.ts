@@ -1,7 +1,7 @@
 // Timeline shared types for ContactTimelineFeed and sub-components
 
 export type TimelineActivityItemType =
-  | 'interaction'        // From APIs 1F26265E / B9C4E2A7: DMs, calls, voice notes, video notes, email log, meeting log
+  | 'interaction'        // From API B9C4E2A7: DMs, calls, voice notes, video notes, email log, meeting log
   | 'email-card'         // From API F9F0A1B2: rich email card
   | 'meeting-card'       // From API ADF2E767: rich past meeting card
   | 'upcoming-meeting';  // Reserved for future upcoming meetings API
@@ -9,7 +9,7 @@ export type TimelineActivityItemType =
 // ─── Payload types ───────────────────────────────────────────────────────────
 
 export interface InteractionPayload {
-  source: '1F26265E' | 'B9C4E2A7';
+  source: 'B9C4E2A7';
   interactionType: string; // 'email' | 'dm' | 'meeting' | 'call' | 'voiceNote' | 'videoNote' | ...
   activityText?: string;
   activityType?: string;

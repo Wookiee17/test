@@ -13,40 +13,7 @@ import type {
   RawMeeting,
 } from "../timeline/types";
 
-// ─── Normalization helpers (ported from InteractionHistoryCard) ───────────────
-
-const INTERACTION_TIME_KEYS = ["timestamp", "date", "time", "occurredOn", "sentOn", "lastTime", "createdAt", "updatedAt"];
-const INTERACTION_TYPE_KEYS = ["type", "channel", "interactionType", "interaction", "name", "lastType"];
-
-function resolveTimestamp(entry: Record<string, unknown>): string {
-  for (const key of INTERACTION_TIME_KEYS) {
-    if (entry[key] && typeof entry[key] === "string") return entry[key] as string;
-  }
-  return new Date().toISOString();
-}
-
-function resolveInteractionType(entry: Record<string, unknown>): string {
-  for (const key of INTERACTION_TYPE_KEYS) {
-    if (entry[key] && typeof entry[key] === "string") return (entry[key] as string).toLowerCase();
-  }
-  return "unknown";
-}
-
-function normalizeInteractionHistory(raw: unknown): Array<{ type: string; timestamp: string; raw: Record<string, unknown> }> {
-  if (!raw || typeof raw !== "object") return [];
-  const entries: Array<{ type: string; timestamp: string; raw: Record<string, unknown> }> = [];
-  const arr = Array.isArray(raw) ? raw : (raw as Record<string, unknown[]>).data || (raw as Record<string, unknown[]>).items || [];
-  for (const item of arr) {
-    if (!item || typeof item !== "object") continue;
-    const entry = item as Record<string, unknown>;
-    entries.push({
-      type: resolveInteractionType(entry),
-      timestamp: resolveTimestamp(entry),
-      raw: entry,
-    });
-  }
-  return entries;
-}
+// ─── Normalization helpers ────────────────────────────────────────────────────
 
 interface TimelineEntry {
   id: string;
@@ -232,38 +199,17 @@ export function useContactTimelineData(
     const controller = new AbortController();
     const authToken = localStorage.getItem("authToken") || "";
 
-    Promise.all([
-      fetch(`${API_BASE_URL}/1F26265E/${encodeURIComponent(contactId)}`, {
-        headers: { accept: "application/json", authToken },
-        signal: controller.signal,
-      }).then((r) => (r.ok || r.status === 204 || r.status === 404 ? r.json().catch(() => []) : Promise.reject(new Error(`${r.status}`)))),
-      fetch(`${API_BASE_URL}/B9C4E2A7?contactId=${encodeURIComponent(contactId)}`, {
-        headers: { "Content-Type": "application/json", authToken },
-        signal: controller.signal,
-      }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`)))).catch(() => []),
-    ])
-      .then(([historyRaw, timelineRaw]) => {
+    fetch(`${API_BASE_URL}/B9C4E2A7?contactId=${encodeURIComponent(contactId)}`, {
+      headers: { "Content-Type": "application/json", authToken },
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
+      .then((timelineRaw) => {
         if (!mountedRef.current) return;
 
-        const historyEntries = normalizeInteractionHistory(historyRaw);
         const timelineEntries = normalizeTimelineEntries(timelineRaw);
 
         const items: TimelineActivityItem[] = [];
-
-        historyEntries.forEach((entry, idx) => {
-          const ts = entry.timestamp;
-          items.push({
-            id: `interaction-history-${entry.type}-${ts}-${idx}`,
-            type: "interaction",
-            timestamp: ts,
-            isPast: new Date(ts).getTime() < Date.now(),
-            payload: {
-              source: "1F26265E",
-              interactionType: entry.type,
-              raw: entry.raw,
-            } as InteractionPayload,
-          });
-        });
 
         timelineEntries.forEach((entry, idx) => {
           const ts = entry.timestamp || new Date().toISOString();
