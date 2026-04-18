@@ -432,7 +432,7 @@ export function Login() {
                 });
                 
                 // Redirect to the SAML IdP
-                window.location.href = "https://saleslifeprod-c3fbe4ahcygbfjg7.northeurope-01.azurewebsites.net/api/SAML/saml/login";
+                window.location.href = "https://prod.main.saleslife.ai/api/SAML/saml/login";
               }}
               disabled={isLoading}
             >
