@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
+// import { Switch } from '@/components/ui/switch';
 import { HeartPulse, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import DealHealthRing from './DealHealthRing';
@@ -46,7 +46,8 @@ interface DealHealthCardProps {
 
 const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthClick, onShowSampleDealHealth }) => {
   const { score, status, isLoading } = useDealScore(dealId);
-  const [sampleOn, setSampleOn] = useState(true);
+  // const [sampleOn, setSampleOn] = useState(true);
+  const sampleOn = true;
   const isClickable = typeof onDealHealthClick === 'function';
 
   if (isLoading) {
@@ -87,7 +88,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
             <h3 className="text-xs font-medium flex items-center">
               <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
             </h3>
-            {canShowSample && (
+            {/* {canShowSample && (
               <div
                 className="flex items-center gap-1.5 shrink-0"
                 onClick={(e) => e.stopPropagation()}
@@ -100,7 +101,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
                   aria-label="Toggle sample data"
                 />
               </div>
-            )}
+            )} */}
           </div>
         </CardHeader>
 
@@ -123,7 +124,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
                   </div>
                   <div className="h-px bg-teams-divider" />
                   <div className="space-y-1">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold truncate max-w-full">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold truncate max-w-full" style={{ backgroundColor: '#44479115', color: '#444791' }}>
                       Enterprise SaaS
                     </span>
                     <div className="text-[10px] font-semibold text-green-500">+3.5</div>

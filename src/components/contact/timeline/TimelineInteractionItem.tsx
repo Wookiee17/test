@@ -9,7 +9,7 @@ import {
 } from "@fluentui/react-icons";
 import { formatDistanceToNow } from "date-fns";
 import type { InteractionPayload } from "./types";
-import { TranslateIcon } from "@/components/common/TranslateIcon";
+// import { TranslateIcon } from "@/components/common/TranslateIcon";
 
 interface TimelineInteractionItemProps {
   item: InteractionPayload;
@@ -66,7 +66,6 @@ export default function TimelineInteractionItem({ item, timestamp }: TimelineInt
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-1">
           <p className="text-teams-foreground text-sm leading-snug break-words line-clamp-2">{displayText}</p>
-          <TranslateIcon text={originalText} onTranslated={setDisplayText} onRestored={() => setDisplayText(originalText)} />
         </div>
         <div className="flex items-center justify-between gap-2 mt-0.5">
           {item.sourceLabel && (
