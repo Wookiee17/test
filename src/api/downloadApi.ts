@@ -115,7 +115,7 @@ export const downloadDocument = async (
   options?: DownloadOptions
 ): Promise<Blob> => {
   // Documents API disabled
-  // const documentsBaseUrl = import.meta.env.VITE_DOCUMENTS_API_BASE_URL || "https://saleslife-documents-api.azurewebsites.net";
+  // const documentsBaseUrl = import.meta.env.VITE_DOCUMENTS_API_BASE_URL || "https://prod.documents.saleslife.ai";
   // const downloadUrl = `${documentsBaseUrl}/documents/download/document/${documentId}`;
   // return downloadFileFromUrl(downloadUrl, options);
   return Promise.reject(new Error("Documents API is disabled"));
@@ -144,7 +144,7 @@ export const getFileDownloadUrl = (
  */
 export const getDocumentDownloadUrl = (_documentId: string): string => {
   // Documents API disabled
-  // const documentsBaseUrl = import.meta.env.VITE_DOCUMENTS_API_BASE_URL || "https://saleslife-documents-api.azurewebsites.net";
+  // const documentsBaseUrl = import.meta.env.VITE_DOCUMENTS_API_BASE_URL || "https://prod.documents.saleslife.ai";
   // return `${documentsBaseUrl}/documents/download/document/${documentId}`;
   return '';
 };

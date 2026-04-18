@@ -23,13 +23,26 @@ interface GroupDetailViewProps {
   onRefetch?: () => void;
 }
 
+// Normalize API fields — the API may return id, Id, or questionId
+const normalizeQuestions = (raw: any[]): Question[] =>
+  (raw || []).map((q: any) => ({
+    id: q.id || q.Id || q.questionId || q.QuestionId,
+    groupId: q.groupId || q.GroupId,
+    question: q.question || q.Question,
+    hint: q.hint || q.Hint || "",
+    isActive: q.isActive ?? q.IsActive ?? true,
+    createdDate: q.createdDate || q.CreatedDate,
+    modifiedDate: q.modifiedDate || q.ModifiedDate,
+    showSequence: q.showSequence ?? q.ShowSequence ?? 0,
+  }));
+
 export const GroupDetailView = ({
   group,
   onToggleDetails,
   onUpdateQuestions,
   onRefetch,
 }: GroupDetailViewProps) => {
-  const [questions, setQuestions] = useState<Question[]>(group?.questions || []);
+  const [questions, setQuestions] = useState<Question[]>(normalizeQuestions(group?.questions || []));
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [isAddingQuestion, setIsAddingQuestion] = useState(false);
   const [newQuestion, setNewQuestion] = useState({ question: "", hint: "", showSequence: 1 });
@@ -38,10 +51,12 @@ export const GroupDetailView = ({
   // Update questions when group changes
   useEffect(() => {
     if (group) {
-      setQuestions(group.questions || []);
+      const normalized = normalizeQuestions(group.questions || []);
+      setQuestions(normalized);
       setEditingQuestion(null);
       setIsAddingQuestion(false);
-      setNewQuestion({ question: "", hint: "", showSequence: (group.questions?.length || 0) + 1 });
+      setDeleteQuestionId(null);
+      setNewQuestion({ question: "", hint: "", showSequence: normalized.length + 1 });
     }
   }, [group]);
 
@@ -152,7 +167,10 @@ export const GroupDetailView = ({
     }
   };
 
-  const handleDeleteQuestion = async (questionId: string) => {
+  const handleDeleteQuestion = async () => {
+    if (!deleteQuestionId) return;
+    const questionId = deleteQuestionId;
+    setDeleteQuestionId(null);
     setEditingQuestion(null);
     try {
       const response = await fetch(`${API_BASE_URL}/2A4B682E/${questionId}`, {
@@ -169,14 +187,12 @@ export const GroupDetailView = ({
       }
 
       const updatedQuestions = questions.filter(q => q.id !== questionId);
-      setEditingQuestion(null);
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
-      setDeleteQuestionId(null);
       toast({ title: "Question deleted" });
     } catch (error) {
       console.error("Error deleting question:", error);
-      setDeleteQuestionId(null);
+      toast({ title: "Failed to delete question", variant: "destructive" });
     }
   };
 
@@ -285,7 +301,7 @@ export const GroupDetailView = ({
                             <Pencil className="w-4 h-4 text-muted-foreground" />
                           </button>
                           <button
-                            onClick={() => { setEditingQuestion(null); setDeleteQuestionId(question.id); }}
+                            onClick={() => setDeleteQuestionId(question.id)}
                             className="p-1 rounded-md hover:bg-teams-hover teams-transition"
                           >
                             <Trash2 className="w-4 h-4 text-red-500" />
@@ -308,19 +324,14 @@ export const GroupDetailView = ({
       <AlertDialog open={!!deleteQuestionId} onOpenChange={(open) => { if (!open) setDeleteQuestionId(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Question?</AlertDialogTitle>
+            <AlertDialogTitle>Delete Question</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete this question? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeleteQuestionId(null)}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => { if (deleteQuestionId) handleDeleteQuestion(deleteQuestionId); }}
-              className="bg-red-500 text-white hover:bg-red-600"
-            >
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteQuestion} className="bg-red-600 hover:bg-red-700">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
