@@ -9,7 +9,7 @@
 ## Protocol URL Format
 
 ```
-saleslife://auth/callback?token=[SESSION_TOKEN]
+saleslifeai://auth/callback?token=[SESSION_TOKEN]
 ```
 
 ### Components
@@ -24,7 +24,7 @@ saleslife://auth/callback?token=[SESSION_TOKEN]
 ### Example
 
 ```
-saleslife://auth/callback?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+saleslifeai://auth/callback?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
 ---
@@ -42,7 +42,7 @@ The web app fires this URL **only** when ALL of the following are true:
 ## Web App Responsibilities
 
 - Construct the URL with the `token` query parameter using the value of `localStorage.getItem('authToken')`
-- Fire via `window.location.href = 'saleslife://auth/callback?token=[TOKEN]'`
+- Fire via `window.location.href = 'saleslifeai://auth/callback?token=[TOKEN]'`
 - Clear `mac_app_source` from `localStorage` before firing (prevent re-use)
 - If the OS does not handle the URL within 2500ms (user is still on the page), display fallback UI
 
@@ -50,8 +50,8 @@ The web app fires this URL **only** when ALL of the following are true:
 
 ## Mac App Responsibilities
 
-- Register the `saleslife://` URL scheme with the OS at install time
-- Handle `saleslife://auth/callback` in the app's URL scheme handler
+- Register the `saleslifeai://` URL scheme with the OS at install time
+- Handle `saleslifeai://auth/callback` in the app's URL scheme handler
 - Extract the `token` query parameter and use it to establish the user session
 - Handle the case where the token is invalid or expired by prompting re-authentication
 

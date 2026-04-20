@@ -11,9 +11,9 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
  * After successful authentication, all auth callbacks route here.
  *
  * Behavior:
- * - If authToken exists, fires saleslife://auth/callback?token=<token>
+ * - If authToken exists, fires saleslifeai://auth/callback?token=<token>
  * - If no token, redirects to /auth/login (safety guard)
- * - If the OS cannot handle the saleslife:// protocol after 2500ms,
+ * - If the OS cannot handle the saleslifeai:// protocol after 2500ms,
  *   shows a "Couldn't open the Mac app" fallback with a retry button.
  */
 export function MacAppBridge() {
@@ -22,7 +22,7 @@ export function MacAppBridge() {
   const [token, setToken] = useState<string | null>(null);
 
   const fireProtocolRedirect = (authToken: string) => {
-    window.location.href = `saleslife://auth/callback?token=${authToken}`;
+    window.location.href = `saleslifeai://auth/callback?token=${authToken}`;
   };
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function MacAppBridge() {
     fireProtocolRedirect(authToken);
 
     // After 2500ms, if the page is still visible the OS did not handle
-    // the saleslife:// protocol — show the fallback message (FR-011)
+    // the saleslifeai:// protocol — show the fallback message (FR-011)
     const fallbackTimer = setTimeout(() => {
       if (!document.hidden) {
         setShowFallback(true);
