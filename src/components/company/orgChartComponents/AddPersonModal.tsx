@@ -493,9 +493,10 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                     }}
                   >
                     <CommandInput placeholder="Search manager..." />
-                    <CommandList style={{ maxHeight: '300px', overflowY: 'scroll' }}>
+                    <CommandList>
                       <CommandEmpty>No results found.</CommandEmpty>
                       <CommandGroup>
+                        <div style={{ maxHeight: '300px', overflowY: 'auto' }} onWheel={(e) => e.stopPropagation()}>
                         {orgView === 'my' && (
                           <CommandItem
                             value="__NONE__"
@@ -544,6 +545,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               </CommandItem>
                             );
                           })}
+                        </div>
                       </CommandGroup>
                     </CommandList>
                   </Command>
