@@ -18,9 +18,9 @@
 
 **Purpose**: Confirm branch and codebase are in the correct state before implementation
 
-- [ ] T001 Confirm current branch is `001-single-view-mode` (run `git branch --show-current`)
-- [ ] T002 Confirm `feature/SAL-65-single-view-mode` is pushed to remote for Jira linking (run `git branch -r | grep SAL-65`)
-- [ ] T003 Run `npx tsc --noEmit` to confirm no pre-existing type errors in `src/pages/Dashboard.tsx`
+- [x] T001 Confirm current branch is `001-single-view-mode` (run `git branch --show-current`)
+- [x] T002 Confirm `feature/SAL-65-single-view-mode` is pushed to remote for Jira linking (run `git branch -r | grep SAL-65`)
+- [x] T003 Run `npx tsc --noEmit` to confirm no pre-existing type errors in `src/pages/Dashboard.tsx`
 
 ---
 
@@ -30,10 +30,10 @@
 
 **⚠️ CRITICAL**: Must complete before any implementation
 
-- [ ] T004 Read `src/pages/Dashboard.tsx` and locate the `useSearchParams` usage — confirm it is already imported and destructured (search for `useSearchParams`)
-- [ ] T005 In `src/pages/Dashboard.tsx`, locate the `<AppHeader` JSX render call and note the exact line number and surrounding context
-- [ ] T006 In `src/pages/Dashboard.tsx`, locate the `<Sidebar` JSX render call and note the exact line number and surrounding context
-- [ ] T007 In `src/pages/Dashboard.tsx`, locate the content area `<div className="flex-1 min-w-0 overflow-hidden">` wrapper to confirm it will naturally expand when sidebar and header are removed
+- [x] T004 Read `src/pages/Dashboard.tsx` and locate the `useSearchParams` usage — confirm it is already imported and destructured (search for `useSearchParams`)
+- [x] T005 In `src/pages/Dashboard.tsx`, locate the `<AppHeader` JSX render call and note the exact line number and surrounding context
+- [x] T006 In `src/pages/Dashboard.tsx`, locate the `<Sidebar` JSX render call and note the exact line number and surrounding context
+- [x] T007 In `src/pages/Dashboard.tsx`, locate the content area `<div className="flex-1 min-w-0 overflow-hidden">` wrapper to confirm it will naturally expand when sidebar and header are removed
 
 **Checkpoint**: All four locations confirmed — ready to implement
 
@@ -47,10 +47,10 @@
 
 ### Implementation for User Story 1
 
-- [ ] T008 [US1] In `src/pages/Dashboard.tsx`, derive `isSingleView` from the existing `searchParams` variable — add `const isSingleView = searchParams.get('singleView') === 'true';` immediately after the `useSearchParams` destructuring line
-- [ ] T009 [US1] In `src/pages/Dashboard.tsx`, wrap the `<AppHeader ... />` render with `{!isSingleView && <AppHeader ... />}` — do not change any AppHeader props
-- [ ] T010 [US1] In `src/pages/Dashboard.tsx`, wrap the `<Sidebar ... />` render with `{!isSingleView && <Sidebar ... />}` — do not change any Sidebar props
-- [ ] T011 [US1] Run `npx tsc --noEmit` to confirm no TypeScript errors introduced
+- [x] T008 [US1] In `src/pages/Dashboard.tsx`, derive `isSingleView` from the existing `searchParams` variable — add `const isSingleView = searchParams.get('singleView') === 'true';` immediately after the `useSearchParams` destructuring line
+- [x] T009 [US1] In `src/pages/Dashboard.tsx`, wrap the `<AppHeader ... />` render with `{!isSingleView && <AppHeader ... />}` — do not change any AppHeader props
+- [x] T010 [US1] In `src/pages/Dashboard.tsx`, wrap the `<Sidebar ... />` render with `{!isSingleView && <Sidebar ... />}` — do not change any Sidebar props
+- [x] T011 [US1] Run `npx tsc --noEmit` to confirm no TypeScript errors introduced
 
 **Checkpoint**: US1 complete — load `/?singleView=true`, confirm no sidebar and no header. Load without param — confirm full chrome restored.
 

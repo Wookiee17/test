@@ -296,6 +296,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isSingleView = searchParams.get('singleView') === 'true';
   const { toast } = useToast();
 
   // Timezone check hook
@@ -9386,14 +9387,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
-      <AppHeader />
+      {!isSingleView && <AppHeader />}
       <div className="flex-1 flex overflow-hidden max-w-full">
-        <Sidebar
+        {!isSingleView && <Sidebar
           menuGroups={menuGroups}
           setSelectedMenu={setSelectedMenu}
           selectedMenu={selectedMenu}
           fetchIntegrations={fetchIntegrations}
-        />
+        />}
 
         {accessDenied ? (
           <AccessDenied />
