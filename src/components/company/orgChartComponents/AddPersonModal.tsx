@@ -487,14 +487,13 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                 </PopoverTrigger>
                 <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
                   <Command
-                    className="overflow-visible"
                     filter={(value, search) => {
                       if (!search) return 1;
                       return value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
                     }}
                   >
                     <CommandInput placeholder="Search manager..." />
-                    <CommandList className="max-h-[300px] overflow-y-auto">
+                    <CommandList style={{ maxHeight: '300px', overflowY: 'scroll' }}>
                       <CommandEmpty>No results found.</CommandEmpty>
                       <CommandGroup>
                         {orgView === 'my' && (
