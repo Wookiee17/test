@@ -183,7 +183,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         body: JSON.stringify(payload)
       });
       if (resp.status === 409) {
-        toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
+        toast({ title: 'Person already exists', description: 'This person has already been added.', variant: 'destructive' });
         return;
       }
       if (!resp.ok) {
@@ -1284,7 +1284,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         body: JSON.stringify(payload)
       });
       if (resp.status === 409) {
-        toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
+        toast({ title: 'Person already exists', description: 'This person has already been added.', variant: 'destructive' });
         // Refresh to ensure UI reflects current server state, but keep modal open
         await fetchOrgChartData();
         return;
