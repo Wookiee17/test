@@ -493,7 +493,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                     }}
                   >
                     <CommandInput placeholder="Search manager..." />
-                    <CommandList>
+                    <CommandList className="max-h-[200px] overflow-y-auto">
                       <CommandEmpty>No results found.</CommandEmpty>
                       <CommandGroup>
                         {orgView === 'my' && (
