@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { handleAuthFailure } from "@/utils/authUtils";
 import { differenceInDays } from "date-fns";
+import { X } from "lucide-react";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
@@ -9388,6 +9389,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       {!isSingleView && <AppHeader />}
+      {isSingleView && (
+        <button
+          onClick={() => window.close()}
+          className="fixed top-3 right-3 z-50 flex items-center justify-center w-8 h-8 rounded-full bg-teams-sidebar text-teams-foreground hover:bg-teams-hover transition-colors shadow-md"
+          aria-label="Close"
+        >
+          <X size={16} />
+        </button>
+      )}
       <div className="flex-1 flex overflow-hidden max-w-full">
         {!isSingleView && <Sidebar
           menuGroups={menuGroups}
@@ -9402,7 +9412,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <>
             {selectedMenu === "companies" ? (
               <div className="flex w-full h-full overflow-x-auto">
-                {/* CompanyListSimple with fixed width - always visible */}
+                {!isSingleView && (
                 <div className="w-[300px] min-w-[300px] flex-shrink-0 sticky left-0 bg-teams z-10 h-full overflow-y-auto shadow-md">
                   <CompanyListSimple
                     companies={companies}
@@ -9449,6 +9459,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     onMemberFilterChange={handleCompanyMemberFilterChange}
                   />
                 </div>
+                )}
                 {/* CompanyTabWrapper with overflow handling */}
                 <div className="flex-1 min-w-0 overflow-hidden">
                   <CompanyTabWrapper
@@ -9642,7 +9653,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               </div>
             ) : selectedMenu === "deals" ? (
               <div className="flex w-full h-full">
-                {/* Always show DealList in a collapsed or expanded state */}
+                {!isSingleView && (
                 <div
                   className={`${isDealListCollapsed ? "w-20" : "w-[300px] min-w-[300px]"
                     }`}
@@ -9670,6 +9681,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     onMemberFilterChange={handleDealsMemberFilterChange}
                   />
                 </div>
+                )}
 
                 {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
                 <div className="flex-1">
@@ -9831,7 +9843,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               </div>
             ) : selectedMenu === "contacts" ? (
               <>
-                <ContactListSimple
+                {!isSingleView && <ContactListSimple
                   contacts={stageFilteredContacts}
                   selectedSecondaryItem={selectedSecondaryItem}
                   selectedContact={selectedContact}
@@ -9917,7 +9929,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   teamMembers={teamMembers}
                   selectedMemberUserIds={contactsMemberUserIds}
                   onMemberFilterChange={handleContactMemberFilterChange}
-                />
+                />}
                 <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden">
                   <ContactTabWrapper
                     selectedContact={
@@ -10759,7 +10771,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <AskVivi />
             ) : selectedMenu === "meetings" ? (
               <>
-                {!isMeetingListCollapsed && (
+                {!isMeetingListCollapsed && !isSingleView && (
                   <MeetingList
                     meetings={manageMeetings}
                     selectedMenu={selectedMenu}
