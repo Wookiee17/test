@@ -42,10 +42,24 @@ export function Login() {
     });
   }, []);
 
+  // T006: Detect ?source=mac_app and persist intent in localStorage (FR-001)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('source') === 'mac_app') {
+      localStorage.setItem('mac_app_source', 'true');
+    }
+  }, []);
+
+  // T007: Fast path — if already authenticated, route to mac-bridge or web dashboard (FR-010)
   useEffect(() => {
     const token = localStorage.getItem("authToken");
     if (token) {
-      navigate("/vivi");
+      const macSource = localStorage.getItem('mac_app_source');
+      if (macSource) {
+        navigate("/auth/mac-bridge", { replace: true });
+      } else {
+        navigate("/vivi");
+      }
     }
   }, [navigate]);
 
