@@ -23,6 +23,7 @@ import GoogleSamlHandler from "./pages/auth/GoogleSamlHandler";
 import { SamlLoading } from "./pages/auth/SamlLoading";
 import { OAuthLoading } from "./pages/auth/OAuthLoading";
 import ExtensionBridge from "./pages/auth/ExtensionBridge";
+import MacAppBridge from "./pages/auth/MacAppBridge";
 import { MeetingDetail } from "./components/meetings/MeetingDetail";
 import Unsubscribe from "./pages/Unsubscribe";
 import Dashboard from "./pages/Dashboard";
@@ -104,6 +105,7 @@ const App = () => {
                     <Route path="/auth/saml-loading" element={<SamlLoading />} />
                     <Route path="/auth/oauth-loading" element={<OAuthLoading />} />
                     <Route path="/auth/extension-bridge" element={<ExtensionBridge />} />
+                    <Route path="/auth/mac-bridge" element={<MacAppBridge />} />
                     <Route path="/unsubscribe" element={<Unsubscribe />} />
 
                     {/* Support route - opens support dialog */}
