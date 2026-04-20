@@ -9391,7 +9391,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       {!isSingleView && <AppHeader />}
       {isSingleView && (
         <button
-          onClick={() => window.close()}
+          onClick={() => navigate(-1)}
           className="fixed top-3 right-3 z-50 flex items-center justify-center w-8 h-8 rounded-full bg-teams-sidebar text-teams-foreground hover:bg-teams-hover transition-colors shadow-md"
           aria-label="Close"
         >
