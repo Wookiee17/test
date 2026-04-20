@@ -666,7 +666,7 @@ export function MeetingDetail({
       }
 
       const summaryResponse = await fetch(
-        `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`,
+        `${MEETINGS_DATA_API_BASE_URL}/41CD5091?callID=${meetingId}`,
         {
           method: "POST",
           headers: {
@@ -1225,7 +1225,7 @@ export function MeetingDetail({
   ): Promise<PlaybookAnalysisItem[]> => {
     try {
       const resp = await fetch(
-        `${MEETINGS_DATA_API_BASE_URL}/api/v1/735CBBE5`,
+        `${MEETINGS_DATA_API_BASE_URL}/735CBBE5`,
         {
           method: "POST",
           headers: {
@@ -1260,7 +1260,7 @@ export function MeetingDetail({
       setPlaybookAnalysis(null);
 
       const response = await fetch(
-        `${MEETINGS_DATA_API_BASE_URL}/api/v1/735CBBE5`,
+        `${MEETINGS_DATA_API_BASE_URL}/735CBBE5`,
         {
           method: "POST",
           headers: {

@@ -612,7 +612,7 @@ export function useMeetingCache(
       const fetchMeetingSummaryAsync = async () => {
         try {
           const response = await fetch(
-            `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${currentMeetingId}`,
+            `${MEETINGS_DATA_API_BASE_URL}/41CD5091?callID=${currentMeetingId}`,
             {
               method: "POST",
               headers: {

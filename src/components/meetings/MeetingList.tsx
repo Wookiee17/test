@@ -388,7 +388,7 @@ export function MeetingList({
         // After successfully fetching meeting details, fetch the meeting summary
         try {
           console.log('Fetching meeting summary after meeting details');
-          const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`, {
+          const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/41CD5091?callID=${meetingId}`, {
             method: 'POST',
             headers: {
               'accept': 'application/json',

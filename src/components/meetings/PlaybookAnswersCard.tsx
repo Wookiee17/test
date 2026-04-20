@@ -172,7 +172,7 @@ export function PlaybookAnswersCard({
         setAnalysisError(false);
 
         const response = await fetch(
-          `${MEETINGS_DATA_API_BASE_URL}/api/v1/735CBBE5`,
+          `${MEETINGS_DATA_API_BASE_URL}/735CBBE5`,
           {
             method: "POST",
             headers: {

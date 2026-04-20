@@ -192,7 +192,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
         return;
       }
 
-      const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`, {
+      const summaryResponse = await fetch(`${MEETINGS_DATA_API_BASE_URL}/41CD5091?callID=${meetingId}`, {
         method: 'POST',
         headers: {
           'accept': 'application/json',
