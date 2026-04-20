@@ -76,7 +76,7 @@ As a Mac app user whose authentication session is passed through the WebView, I 
 - **FR-005**: When single view mode is active, it MUST persist across all internal navigation events (route changes) within the same session.
 - **FR-006**: When the web app is accessed without `?singleView=true`, all navigation elements MUST render normally — single view mode MUST NOT affect standard users.
 - **FR-007**: Only the exact query parameter value `singleView=true` (case-sensitive) MUST activate single view mode; all other values MUST be treated as normal mode.
-- **FR-008**: The existing authentication flow MUST be preserved in single view mode — valid auth tokens from the WebView MUST grant access without re-prompting for login.
+- **FR-008**: The existing authentication flow MUST be preserved in single view mode — the web app reads the `authToken` already present in the WebView's localStorage, granting access without re-prompting for login. No changes to the auth mechanism are required.
 
 ### Key Entities
 
@@ -98,9 +98,18 @@ As a Mac app user whose authentication session is passed through the WebView, I 
 
 ---
 
+## Clarifications
+
+### Session 2026-04-20
+
+- Q: How does the Mac app pass the auth token to the WebView? → A: The Mac app uses the auth token already present in the WebView's storage — the web app reads from its existing localStorage `authToken` key as normal; no special token-passing mechanism is needed.
+- Q: Should single view mode persist across page reloads? → A: No — the Mac app always includes `?singleView=true` in every URL it opens; the web app has no reload persistence responsibility and uses only in-memory/React state for session tracking.
+
+---
+
 ## Assumptions
 
-- The Mac app is responsible for passing authentication tokens to the WebView before opening any web page; the web app does not need to initiate a new login flow.
+- The Mac app ensures the WebView already has the `authToken` in localStorage before opening any web page; the web app reads it as normal with no changes to the existing auth flow.
 - `singleView=true` is the canonical, agreed-upon parameter name between the Mac app team and the web app team.
 - Only the left sidebar and top header bar constitute "navigation chrome" — no other persistent UI elements (e.g., floating action buttons, in-page headers) are considered chrome for this feature.
 - There are no footer elements in the current web app that need suppressing; if footers exist, they are considered in-page content.
