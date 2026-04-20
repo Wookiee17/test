@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `/specs/001-single-view-mode/`
 **Branch**: `001-single-view-mode`
-**Total tasks**: 14
+**Total tasks**: 23
 **Tests**: Not requested — no test tasks generated
 
 **Organization**: Tasks grouped by user story to enable independent implementation and testing.
@@ -93,6 +93,7 @@
 
 - [ ] T017 Test edge cases: load with `?singleView=false`, `?singleView=1`, `?singleView=yes` — confirm all three show nav chrome (treated as normal mode)
 - [ ] T018 Test deep-linked URL with singleView: `/c/12345?singleView=true` — confirm content loads at the correct entity with no nav chrome
+- [ ] T023 Test 404 route with singleView: navigate to a non-existent route (e.g., `/nonexistent?singleView=true`) — confirm the not-found/error state renders without nav chrome
 - [ ] T019 Run `npx tsc --noEmit` — confirm zero type errors
 - [ ] T020 Run `npm run build` — confirm clean production build
 - [ ] T021 Commit changes: `git add src/pages/Dashboard.tsx && git commit -m "[subir] SAL-65 single view mode: hide nav chrome when singleView=true"`
