@@ -1232,7 +1232,7 @@ export default function ContactTabularView({
             : 'saleslife')
         : 'saleslife';
 
-      const response = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+      const response = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}&${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           accept: 'application/json',
@@ -1996,7 +1996,7 @@ export default function ContactTabularView({
     if (!contactData?.data && !selectedContactId) return null;
 
     const contactId = selectedContactId || contactData?.data?.id || '';
-    const contactEmail = contactData?.data?.email;
+    const contactEmail = contactData?.data?.email || email || '';
 
     const interactionHistoryEnabled = contactCards.some((card) => card.name === "Interaction History");
 
@@ -2598,12 +2598,13 @@ export default function ContactTabularView({
               </div>
               {/* Show Contact Information + data cards below skeletons while tabs are loading */}
               <div className="mt-4 max-w-6xl mx-auto space-y-4">
-                {contactData?.data && contactCards.some((card) => card.name === "Contact Information") && (
+                {(contactData?.data || email) && contactCards.some((card) => card.name === "Contact Information") && (
                   <ContactInfoCard
                     data={{
-                      ...contactData.data,
+                      ...contactData?.data,
+                      email: contactData?.data?.email || email || '',
                       ...(phone ? { phone } : {}),
-                    }}
+                    } as ContactData}
                   />
                 )}
                 {selectedContactId && contactCards.some((card) => card.name === "Interaction History") && (
@@ -2612,6 +2613,9 @@ export default function ContactTabularView({
                     contactEmail={contactData?.data?.email || email}
                     outreachCooldown={outreachCooldown}
                   />
+                )}
+                {(contactData?.data?.email || email) && contactCards.some((card) => card.name === "Interaction History") && (
+                  <ContactPastMeetingsCard emailId={contactData?.data?.email || email || ''} />
                 )}
               </div>
             </div>
@@ -2794,6 +2798,13 @@ export default function ContactTabularView({
                       onLoadingComplete={(data) => handleCardDataComplete('dms', data)}
                       onLoadingError={(error) => failCardLoading('dms', error)}
                     />
+                  </div>
+                )}
+
+              {defaultContactData.email &&
+                contactCards.some((card) => card.name === "Interaction History") && (
+                  <div className="mb-4">
+                    <ContactPastMeetingsCard emailId={defaultContactData.email} />
                   </div>
                 )}
 

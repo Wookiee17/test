@@ -151,6 +151,37 @@ export const API_ENDPOINTS = {
   CREATE_EMAIL_TEMPLATE: "ET1A2B3C",
   UPDATE_EMAIL_TEMPLATE: "ET4D5E6F",
   DELETE_EMAIL_TEMPLATE: "ET5E6F7G",
+
+  // ICP (Ideal Customer Profile) — simple industry + company-size segments
+  ICP_SIMPLE_IICP: "simple/iicp",
+  ICP_SIMPLE_SICP: "simple/sicp",
+  ICP_SIMPLE_GENERATE: "simple/generate",
+  ICP_SIMPLE_SEGMENT: "simple/segment",         // GET /api/Icp/{endpoint}/{segmentId}
+  ICP_SIMPLE_STATUS: "simple/generate/status",  // GET /api/Icp/{endpoint}
+  ICP_SIMPLE_DETAIL: "simple/detail",           // GET /api/Icp/simple/detail?type=&group=
+
+  // Deal Score — composite scoring, ghost flags, qualification signals
+  DEAL_SCORE: "L1M2N3O4",
+  DEAL_SCORE_HISTORY: "M2N3O4P5",
+  DEAL_QUALIFICATION_OVERRIDE: "N3O4P5Q6",
+  DEAL_QUALIFICATION_CONFLICT: "O4P5Q6R7",
+  DEAL_SCORE_TRIGGER: "P5Q6R7S8",
+  DEAL_PIPELINE_SCORES: "Q6R7S8T9",
+
+  // Deal Intelligence — combined DI data (authToken auth)
+  DEAL_INTELLIGENCE: "0C8AEB15",
+
+  // DI endpoints (JWT-based, used by existing DI flows)
+  DI_DEAL_SUMMARY: "0942556A",
+  DI_STAKEHOLDERS: "22350B8D",
+  DI_MILESTONES: "8A86D261",
+  DI_INSIGHTS: "222B54C1",
+  DI_INSIGHT_DETAIL: "BC050CD4",
+  DI_CRM_ACTIVITIES: "1015AE70",
+  DI_NARRATIVE: "K1L2M3N4",
+  DI_BUSINESS_CASE: "I9J0K1L2",
+  DI_BUSINESS_CASE_GENERATE: "J0K1L2M3",
+  DI_INTERACTION_MAP: "9B77A261",
 } as const;
 
 export function getAppVersionParam(): string {

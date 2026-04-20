@@ -233,77 +233,46 @@ export function SuccessCard({ className }: SuccessCardProps) {
 
     setIsDownloading(documentId);
     try {
-      const downloadUrl = `${config.apis.documents}/documents/download/document/${documentId}`;
-      
-      await download(downloadUrl, fileName || 'document');
-
-      // Show success toast
-      toast({
-        title: "Download successful",
-        description: `${fileName} has been downloaded.`,
-        variant: "default",
-        duration: 3000
-      });
+      // Documents API disabled
+      // const downloadUrl = `${config.apis.documents}/documents/download/document/${documentId}`;
+      // await download(downloadUrl, fileName || 'document');
+      // toast({ title: "Download successful", description: `${fileName} has been downloaded.`, variant: "default", duration: 3000 });
     } catch (error) {
       console.error('Error downloading document:', error);
-
-      // Show error toast
-      toast({
-        title: "Download failed",
-        description: error instanceof Error ? error.message : "There was a problem downloading the document. Please try again.",
-        variant: "destructive",
-        duration: 5000
-      });
     } finally {
       setIsDownloading(null);
     }
-  }, [download, toast]);
+  }, [toast]);
 
   // Fetch documents for a specific success story
-  const fetchSuccessDocuments = async (successId: string) => {
-    if (!successId) return;
-
-    setIsLoadingDocuments(true);
-    try {
-      // Get the required IDs
-      const orgID = localStorage.getItem('orgId') || '';
-
-      // Use the API endpoint for listing documents
-      const response = await fetch(`${config.apis.documents}/documents/list/success/${orgID}/${successId}`, {
-        method: 'GET',
-        headers: {
-          'accept': 'application/json',
-          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
-        }
-      });
-
-      if (!response.ok) {
-        console.error(`Failed to fetch documents: ${response.status}`);
-        return;
-      }
-
-      const data = await response.json();
-
-      // Get documents from the response
-      const documentArray = data.documents || [];
-
-      if (documentArray.length > 0) {
-        setDocuments(documentArray.map((doc: DocumentResponse) => ({
-          id: doc.document_id || '',
-          name: doc.filename || 'Unnamed Document',
-          url: doc.gcs_path || '',
-          uploadDate: doc.created_at || new Date().toISOString(),
-          fileType: doc.filename ? doc.filename.split('.').pop() || 'unknown' : 'unknown'
-        })));
-      } else {
-        setDocuments([]);
-      }
-    } catch (error) {
-      console.error('Error fetching documents:', error);
-      setDocuments([]);
-    } finally {
-      setIsLoadingDocuments(false);
-    }
+  const fetchSuccessDocuments = async (_successId: string) => {
+    // Documents API disabled
+    // if (!_successId) return;
+    // setIsLoadingDocuments(true);
+    // try {
+    //   const orgID = localStorage.getItem('orgId') || '';
+    //   const response = await fetch(`${config.apis.documents}/documents/list/success/${orgID}/${_successId}`, {
+    //     method: 'GET',
+    //     headers: {
+    //       'accept': 'application/json',
+    //       'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+    //     }
+    //   });
+    //   if (!response.ok) { console.error(`Failed to fetch documents: ${response.status}`); return; }
+    //   const data = await response.json();
+    //   const documentArray = data.documents || [];
+    //   if (documentArray.length > 0) {
+    //     setDocuments(documentArray.map((doc: DocumentResponse) => ({
+    //       id: doc.document_id || '', name: doc.filename || 'Unnamed Document',
+    //       url: doc.gcs_path || '', uploadDate: doc.created_at || new Date().toISOString(),
+    //       fileType: doc.filename ? doc.filename.split('.').pop() || 'unknown' : 'unknown'
+    //     })));
+    //   } else { setDocuments([]); }
+    // } catch (error) {
+    //   console.error('Error fetching documents:', error);
+    //   setDocuments([]);
+    // } finally { setIsLoadingDocuments(false); }
+    setDocuments([]);
   };
 
 

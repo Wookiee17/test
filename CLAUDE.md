@@ -221,6 +221,8 @@ PR merges follow: `Merged in {branch-name} (pull request #{number})`
 - N/A (server-side via REST API) (001-teams-crud)
 - TypeScript 5 (strict: false), React 18 + Vite 5 (env var handling via `import.meta.env`) (001-update-api-urls)
 - N/A (no data changes) (001-update-api-urls)
+- TypeScript 5 (strict: false), React 18 + React Router v6, Tailwind CSS 3, shadcn/ui (Accordion, Badge, Skeleton), Lucide React (Target icon), native `fetch` (001-icp-three-pane)
+- N/A — no local persistence; state held in `useState` inside Dashboard.tsx ICP section (001-icp-three-pane)
 
 ## Recent Changes
 - 001-deal-indexdb-cache: Added TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system

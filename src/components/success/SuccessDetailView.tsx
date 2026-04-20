@@ -137,52 +137,43 @@ export function SuccessDetailView({
   // Fetch documents related to this success story
   const fetchDocuments = useCallback(async () => {
     if (!success) return;
-
-    try {
-      // Get the required IDs
-      const orgID = localStorage.getItem('orgId') || '';
-      const successID = success.id || '';
-
-      // Use the new API endpoint for listing documents
-      const response = await fetch(`${config.apis.documents}/documents/list/success/${orgID}/${successID}`, {
-        method: 'GET',
-        headers: {
-          'accept': 'application/json',
-          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
-        }
-      });
-
-      if (!response.ok) {
-        console.error(`Failed to fetch documents: ${response.status}`);
-        return;
-      }
-
-      const data = await response.json();
-
-      // Get documents from the response
-      const documentArray = data.documents || [];
-
-      if (documentArray.length > 0) {
-        setDocuments(documentArray.map((doc: DocumentResponse) => ({
-          id: doc.document_id || '',
-          name: doc.filename || 'Unnamed Document',
-          url: doc.gcs_path || '',
-          uploadDate: doc.created_at || new Date().toISOString(),
-          fileType: doc.filename ? doc.filename.split('.').pop() || 'unknown' : 'unknown'
-        })));
-
-        // Track document list fetched
-        trackEvent('success_documents_fetched', {
-          success_id: successID,
-          document_count: documentArray.length
-        });
-      } else {
-        setDocuments([]);
-      }
-    } catch (error) {
-      console.error('Error fetching documents:', error);
-      setDocuments([]);
-    }
+    // Documents API disabled
+    // try {
+    //   const orgID = localStorage.getItem('orgId') || '';
+    //   const successID = success.id || '';
+    //   const response = await fetch(`${config.apis.documents}/documents/list/success/${orgID}/${successID}`, {
+    //     method: 'GET',
+    //     headers: {
+    //       'accept': 'application/json',
+    //       'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+    //     }
+    //   });
+    //   if (!response.ok) {
+    //     console.error(`Failed to fetch documents: ${response.status}`);
+    //     return;
+    //   }
+    //   const data = await response.json();
+    //   const documentArray = data.documents || [];
+    //   if (documentArray.length > 0) {
+    //     setDocuments(documentArray.map((doc: DocumentResponse) => ({
+    //       id: doc.document_id || '',
+    //       name: doc.filename || 'Unnamed Document',
+    //       url: doc.gcs_path || '',
+    //       uploadDate: doc.created_at || new Date().toISOString(),
+    //       fileType: doc.filename ? doc.filename.split('.').pop() || 'unknown' : 'unknown'
+    //     })));
+    //     trackEvent('success_documents_fetched', {
+    //       success_id: successID,
+    //       document_count: documentArray.length
+    //     });
+    //   } else {
+    //     setDocuments([]);
+    //   }
+    // } catch (error) {
+    //   console.error('Error fetching documents:', error);
+    //   setDocuments([]);
+    // }
+    setDocuments([]);
   }, [success]);
 
   // Fetch tag types from API
@@ -625,61 +616,38 @@ export function SuccessDetailView({
       const orgID = localStorage.getItem('orgId') || '';
       const successID = success.id || '';
 
-      // Use the new API endpoint
-      fetch(`${config.apis.documents}/documents/upload/success/${orgID}/${successID}`, {
-        method: 'POST',
-        headers: {
-          'accept': 'application/json',
-          'authToken': localStorage.getItem('authToken') || ''
-        },
-        body: formData
-      })
-      .then(response => response.json())
-      .then(data => {
-        // Check if the response has the expected structure
-        if (data && data.document_id) {
-          const newDocument: Document = {
-            id: data.document_id,
-            name: data.filename || file.name,
-            url: data.gcs_path || '',
-            uploadDate: data.created_at || new Date().toISOString(),
-            fileType: data.filename ? data.filename.split('.').pop() : file.type
-          };
-          setDocuments(prev => [...prev, newDocument]);
-          setDocumentUrl(data.gcs_path || '');
-
-          // Refresh the document list to ensure we have the latest data
-          fetchDocuments();
-
-          // Show success toast
-          toast({
-            title: "Upload successful",
-            description: `${file.name} has been uploaded.`,
-            variant: "default",
-            duration: 3000
-          });
-        }
-
-        // Track successful upload
-        trackEvent('success_document_uploaded', {
-          success_id: successID,
-          file_name: file.name,
-          file_type: file.type,
-          file_size: file.size
-        });
-      })
-      .catch(error => {
-        console.error('Error uploading document:', error);
-
-        // Show error toast
-        toast({
-          title: "Upload failed",
-          description: "There was a problem uploading the document. Please try again.",
-          variant: "destructive",
-          duration: 5000
-        });
-      })
-      .finally(() => setIsUploading(false));
+      // Documents API disabled
+      // fetch(`${config.apis.documents}/documents/upload/success/${orgID}/${successID}`, {
+      //   method: 'POST',
+      //   headers: {
+      //     'accept': 'application/json',
+      //     'authToken': localStorage.getItem('authToken') || ''
+      //   },
+      //   body: formData
+      // })
+      // .then(response => response.json())
+      // .then(data => {
+      //   if (data && data.document_id) {
+      //     const newDocument: Document = {
+      //       id: data.document_id,
+      //       name: data.filename || file.name,
+      //       url: data.gcs_path || '',
+      //       uploadDate: data.created_at || new Date().toISOString(),
+      //       fileType: data.filename ? data.filename.split('.').pop() : file.type
+      //     };
+      //     setDocuments(prev => [...prev, newDocument]);
+      //     setDocumentUrl(data.gcs_path || '');
+      //     fetchDocuments();
+      //     toast({ title: "Upload successful", description: `${file.name} has been uploaded.`, variant: "default", duration: 3000 });
+      //   }
+      //   trackEvent('success_document_uploaded', { success_id: successID, file_name: file.name, file_type: file.type, file_size: file.size });
+      // })
+      // .catch(error => {
+      //   console.error('Error uploading document:', error);
+      //   toast({ title: "Upload failed", description: "There was a problem uploading the document. Please try again.", variant: "destructive", duration: 5000 });
+      // })
+      // .finally(() => setIsUploading(false));
+      setIsUploading(false);
     }
   };
 
@@ -690,37 +658,17 @@ export function SuccessDetailView({
 
     setIsDownloading(documentId);
     try {
-      const downloadUrl = `${config.apis.documents}/documents/download/document/${documentId}`;
-      
-      await download(downloadUrl, fileName || 'document');
-
-      // Track successful download
-      trackEvent('success_document_downloaded', {
-        document_id: documentId,
-        file_name: fileName
-      });
-
-      // Show success toast
-      toast({
-        title: "Download successful",
-        description: `${fileName} has been downloaded.`,
-        variant: "default",
-        duration: 3000
-      });
+      // Documents API disabled
+      // const downloadUrl = `${config.apis.documents}/documents/download/document/${documentId}`;
+      // await download(downloadUrl, fileName || 'document');
+      // trackEvent('success_document_downloaded', { document_id: documentId, file_name: fileName });
+      // toast({ title: "Download successful", description: `${fileName} has been downloaded.`, variant: "default", duration: 3000 });
     } catch (error) {
       console.error('Error downloading document:', error);
-
-      // Show error toast
-      toast({
-        title: "Download failed",
-        description: error instanceof Error ? error.message : "There was a problem downloading the document. Please try again.",
-        variant: "destructive",
-        duration: 5000
-      });
     } finally {
       setIsDownloading(null);
     }
-  }, [download, toast]);
+  }, [toast]);
 
   const handleRemoveDocument = useCallback(async (documentId: string) => {
     if (!success) return;
@@ -729,62 +677,29 @@ export function SuccessDetailView({
     setIsUploading(true);
 
     try {
-      // Get the success ID
-      const successID = success.id;
-
-      // Call the delete document API with document ID in the URL
-      const response = await fetch(`${config.apis.documents}/documents/delete/document/${documentId}`, {
-        method: 'DELETE',
-        headers: {
-          'accept': 'application/json',
-          'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to delete document: ${response.status}`);
-      }
-
-      // Update the UI by removing the document from the list
-      const updatedDocuments = documents.filter(doc => doc.id !== documentId);
-      setDocuments(updatedDocuments);
-
-      // Clear the document URL if it was the selected document
-      const deletedDoc = documents.find(doc => doc.id === documentId);
-      if (deletedDoc && deletedDoc.url === documentUrl) {
-        setDocumentUrl('');
-      }
-
-      // Track successful deletion
-      trackEvent('success_document_deleted', {
-        success_id: successID,
-        document_id: documentId
-      });
-
-      // Refresh the document list to ensure we have the latest data
-      fetchDocuments();
-
-      // Show success toast
-      toast({
-        title: "Document deleted",
-        description: "The document has been successfully deleted.",
-        variant: "default",
-        duration: 3000
-      });
+      // Documents API disabled
+      // const successID = success.id;
+      // const response = await fetch(`${config.apis.documents}/documents/delete/document/${documentId}`, {
+      //   method: 'DELETE',
+      //   headers: {
+      //     'accept': 'application/json',
+      //     'authToken': localStorage.getItem('authToken') || 'bef101cd-4eeb-4418-ae6f-660a51f6407d'
+      //   }
+      // });
+      // if (!response.ok) { throw new Error(`Failed to delete document: ${response.status}`); }
+      // const updatedDocuments = documents.filter(doc => doc.id !== documentId);
+      // setDocuments(updatedDocuments);
+      // const deletedDoc = documents.find(doc => doc.id === documentId);
+      // if (deletedDoc && deletedDoc.url === documentUrl) { setDocumentUrl(''); }
+      // trackEvent('success_document_deleted', { success_id: successID, document_id: documentId });
+      // fetchDocuments();
+      // toast({ title: "Document deleted", description: "The document has been successfully deleted.", variant: "default", duration: 3000 });
     } catch (error) {
       console.error('Error deleting document:', error);
-
-      // Show error toast
-      toast({
-        title: "Deletion failed",
-        description: "There was a problem deleting the document. Please try again.",
-        variant: "destructive",
-        duration: 5000
-      });
     } finally {
       setIsUploading(false);
     }
-  }, [success, documents, documentUrl, fetchDocuments, toast]);
+  }, [success]);
 
   // Fetch data when component loads or edit mode changes
   useEffect(() => {

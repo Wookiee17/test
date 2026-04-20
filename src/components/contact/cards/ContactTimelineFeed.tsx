@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, AlertCircle } from "lucide-react";
+import { Activity, AlertCircle, PlusCircle } from "lucide-react";
+import LogActivityDialog from "./LogActivityDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -80,11 +81,12 @@ export default function ContactTimelineFeed({
   contactId,
   contactEmail,
 }: ContactTimelineFeedProps) {
-  const { pastItems, upcomingItems, isLoading, pendingLoaders, errors, hasMoreEmails, loadMoreEmails } =
+  const { pastItems, upcomingItems, isLoading, pendingLoaders, errors, hasMoreEmails, loadMoreEmails, refresh } =
     useContactTimelineData(contactId, contactEmail);
 
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
   const [selectedMeeting, setSelectedMeeting] = useState<RawMeeting | null>(null);
+  const [logDialogOpen, setLogDialogOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Infinite scroll for emails
@@ -144,8 +146,23 @@ export default function ContactTimelineFeed({
           <CardTitle className="text-sm font-semibold text-teams-foreground flex items-center gap-2">
             <Activity className="w-4 h-4 text-teams-primary" />
             Timeline
+            <button
+              onClick={() => setLogDialogOpen(true)}
+              title="Log Activity"
+              aria-label="Log Activity"
+              className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <PlusCircle className="w-4 h-4" />
+            </button>
           </CardTitle>
         </CardHeader>
+
+        <LogActivityDialog
+          open={logDialogOpen}
+          onOpenChange={setLogDialogOpen}
+          contactId={contactId}
+          onSuccess={refresh}
+        />
 
         <CardContent className="flex-1 min-h-0 overflow-y-auto p-0" ref={scrollContainerRef}>
           {/* Full skeleton — only when nothing has loaded yet */}

@@ -230,7 +230,16 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       setTabs(prevTabs =>
         prevTabs.map(tab =>
           tab.id === contactTabId
-            ? { ...tab, title: resolvedTitle, data: { ...tab.data, contactName: resolvedTitle } }
+            ? {
+                ...tab,
+                title: resolvedTitle,
+                data: {
+                  ...tab.data,
+                  contactName: resolvedTitle,
+                  // Update email if now available (contacts list may load after tab is first created)
+                  ...(selectedContact.email ? { contactEmail: selectedContact.email } : {}),
+                },
+              }
             : tab
         )
       );
@@ -447,6 +456,26 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       return [...prevTabs, newTab];
     });
     setActiveTabId(dealHealthTabId);
+  };
+
+  const handleShowSampleDealHealth = (dealId: string) => {
+    if (!dealId) return;
+
+    const sampleTabId = `dealHealth-sample-${dealId}`;
+    const newTab: Tab = {
+      id: sampleTabId,
+      title: "Deal Health (Sample)",
+      type: "dealHealth",
+      data: { dealId, showSampleData: true },
+      icon: <FileText size={16} />,
+    };
+
+    setTabs((prevTabs) => {
+      const exists = prevTabs.some((tab) => tab.id === sampleTabId);
+      if (exists) return prevTabs;
+      return [...prevTabs, newTab];
+    });
+    setActiveTabId(sampleTabId);
   };
 
   // Handle closing a tab
@@ -817,6 +846,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           onMeetingClick={handleMeetingClick}
           onOrgChartClick={handleOrgChartClick}
           onDealHealthClick={handleDealHealthClick}
+          onShowSampleDealHealth={handleShowSampleDealHealth}
           contactData={contactData || undefined}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}

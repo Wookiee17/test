@@ -26,12 +26,13 @@ function getBaseUrl(): string {
 
 // Meetings between Org chart Contacts
 // We return the same response shape as ProspectingStatusPerAccountResponse so the UI can reuse it.
-export async function fetchMeetingsBetweenOrgAndContacts(range: DateRange): Promise<ProspectingStatusPerAccountResponse> {
+export async function fetchMeetingsBetweenOrgAndContacts(range: DateRange, userId?: string): Promise<ProspectingStatusPerAccountResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawContact = {
     ContactId?: string; contactId?: string;
     LastDmSentOn?: string | null; lastDmSentOn?: string | null;
@@ -129,12 +130,13 @@ export async function fetchMeetingsBetweenOrgAndContacts(range: DateRange): Prom
   } as ProspectingStatusPerAccountResponse;
 }
 
-export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange): Promise<AccountsWithOrgChartBuiltByUserResponse> {
+export async function fetchAccountsWithOrgChartBuiltByUser(range: DateRange, userId?: string): Promise<AccountsWithOrgChartBuiltByUserResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   // Support both old flat item shape and new nested per-user shape with accounts[]
   type RawAccount = {
     id?: string | null;
@@ -318,12 +320,13 @@ export type TotalDMsTrendResponse = {
   "90Days"?: number;
 };
 
-export async function fetchTotalDMsKpi(range: DateRange): Promise<TotalDMsKpiResponse> {
+export async function fetchTotalDMsKpi(range: DateRange, userId?: string): Promise<TotalDMsKpiResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawKpi = {
     Range?: string; range?: string;
     From?: string; from?: string;
@@ -340,7 +343,7 @@ export async function fetchTotalDMsKpi(range: DateRange): Promise<TotalDMsKpiRes
   };
 }
 
-export async function fetchTotalDMsTrend(): Promise<TotalDMsTrendResponse> {
+export async function fetchTotalDMsTrend(userId?: string): Promise<TotalDMsTrendResponse> {
   type RawTrend = Partial<Record<string, number>> & {
     Yesterday?: number; yesterday?: number; yDay?: number;
     "7Days"?: number; sevenDays?: number; seven_days?: number; "7days"?: number;
@@ -348,7 +351,8 @@ export async function fetchTotalDMsTrend(): Promise<TotalDMsTrendResponse> {
     "30Days"?: number; thirtyDays?: number; thirty_days?: number; "30days"?: number;
     "90Days"?: number; ninetyDays?: number; ninety_days?: number; "90days"?: number;
   };
-  const raw = await apiGet<RawTrend>("4659CA33");
+  const trendParams: Record<string, string> | undefined = userId ? { userIds: userId } : undefined;
+  const raw = await apiGet<RawTrend>("4659CA33", trendParams);
   // Support both exact keys and lowercase fallbacks if backend changes casing
   return {
     Yesterday: raw?.Yesterday ?? raw?.yesterday ?? raw?.yDay ?? 0,
@@ -370,12 +374,13 @@ export type DmsPerAccountResponse = {
   Items: DmsPerAccountItem[];
 };
 
-export async function fetchDmsPerAccount(range: DateRange): Promise<DmsPerAccountResponse> {
+export async function fetchDmsPerAccount(range: DateRange, userId?: string): Promise<DmsPerAccountResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawItem = { Account?: string; account?: string; Count?: number; count?: number };
   type RawRes = { From?: string; from?: string; To?: string; to?: string; Items?: RawItem[]; items?: RawItem[] };
   const raw = await apiGet<RawRes>("9F3C21A8", params);
@@ -400,12 +405,13 @@ export type DmsByTitleResponse = {
   Other?: number;
 };
 
-export async function fetchDmsByTitle(range: DateRange): Promise<DmsByTitleResponse> {
+export async function fetchDmsByTitle(range: DateRange, userId?: string): Promise<DmsByTitleResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawRes = {
     From?: string; from?: string;
     To?: string; to?: string;
@@ -439,12 +445,13 @@ export type ContactsPerStageResponse = {
   Items: ContactsPerStageItem[];
 };
 
-export async function fetchContactsPerStage(range: DateRange): Promise<ContactsPerStageResponse> {
+export async function fetchContactsPerStage(range: DateRange, userId?: string): Promise<ContactsPerStageResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawItem = { userId?: string; UserId?: string; Name?: string; name?: string; Green?: number; green?: number; Yellow?: number; yellow?: number; Red?: number; red?: number };
   type RawRes = { From?: string; from?: string; To?: string; to?: string; Items?: RawItem[]; items?: RawItem[] };
   const raw = await apiGet<RawRes>("8C4D2A17", params);
@@ -492,12 +499,13 @@ export type AccountsWithOrgChartBuiltByUserResponse = {
   Items: AccountsWithOrgChartBuiltByUserItem[];
 };
 
-export async function fetchAccountsWithOrgChartBuilt(range: DateRange): Promise<AccountsWithOrgChartBuiltResponse> {
+export async function fetchAccountsWithOrgChartBuilt(range: DateRange, userId?: string): Promise<AccountsWithOrgChartBuiltResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   // Support both old (company-centric) and new (user-centric) shapes
   type RawItem = {
     // Old shape
@@ -588,12 +596,13 @@ export type OrgChartContactsPerAccountResponse = {
   Items: OrgChartContactsPerAccountItem[];
 };
 
-export async function fetchOrgChartContactsPerAccount(range: DateRange): Promise<OrgChartContactsPerAccountResponse> {
+export async function fetchOrgChartContactsPerAccount(range: DateRange, userId?: string): Promise<OrgChartContactsPerAccountResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawUser = { userId?: string; UserId?: string; name?: string; Name?: string; contactCount?: number; ContactCount?: number };
   type RawItem = { companyId?: string; companyName?: string; contactCount?: number; CompanyId?: string; CompanyName?: string; ContactCount?: number; users?: RawUser[]; Users?: RawUser[] };
   type RawRes = { from?: string; to?: string; From?: string; To?: string; items?: RawItem[]; Items?: RawItem[] };
@@ -643,12 +652,13 @@ export type ProspectingStatusPerAccountResponse = {
   Items: ProspectingStatusPerAccountItem[];
 };
 
-export async function fetchProspectingStatusPerAccount(range: DateRange): Promise<ProspectingStatusPerAccountResponse> {
+export async function fetchProspectingStatusPerAccount(range: DateRange, userId?: string): Promise<ProspectingStatusPerAccountResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawContact = {
     ContactId?: string; contactId?: string;
     LastDmSentOn?: string | null; lastDmSentOn?: string | null;
@@ -715,12 +725,13 @@ export type VoiceNotesPerUserResponse = {
   Items: VoiceNotesPerUserItem[];
 };
 
-export async function fetchVoiceNotesPerUser(range: DateRange): Promise<VoiceNotesPerUserResponse> {
+export async function fetchVoiceNotesPerUser(range: DateRange, userId?: string): Promise<VoiceNotesPerUserResponse> {
   const params: Record<string, string> = { range: range.preset, type: "voice" };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawItem = {
     userId?: string; UserId?: string;
     userName?: string; UserName?: string; name?: string; Name?: string;
@@ -760,12 +771,13 @@ export type VideoNotesPerUserResponse = {
   Items: VideoNotesPerUserItem[];
 };
 
-export async function fetchVideoNotesPerUser(range: DateRange): Promise<VideoNotesPerUserResponse> {
+export async function fetchVideoNotesPerUser(range: DateRange, userId?: string): Promise<VideoNotesPerUserResponse> {
   const params: Record<string, string> = { range: range.preset, type: "video" };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawItem = {
     userId?: string; UserId?: string;
     userName?: string; UserName?: string; name?: string; Name?: string;
@@ -806,12 +818,13 @@ export type NotesPerAccountResponse = {
   Items: NotesPerAccountItem[];
 };
 
-export async function fetchNotesPerAccount(range: DateRange): Promise<NotesPerAccountResponse> {
+export async function fetchNotesPerAccount(range: DateRange, userId?: string): Promise<NotesPerAccountResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawItem = {
     account?: string; Account?: string;
     totalVoiceNotes?: number; TotalVoiceNotes?: number;
@@ -839,12 +852,13 @@ export async function fetchNotesPerAccount(range: DateRange): Promise<NotesPerAc
 }
 
 // DMs Per Account - new detailed API A8F4D2E1, normalized into DmsPerAccountResponse
-export async function fetchDmsPerAccountV2(range: DateRange): Promise<DmsPerAccountResponse> {
+export async function fetchDmsPerAccountV2(range: DateRange, userId?: string): Promise<DmsPerAccountResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawItem = {
     account?: string; Account?: string;
     totalDMsSent?: number; TotalDMsSent?: number;
@@ -893,12 +907,13 @@ export type DmsPerAccountDetailsResponse = {
   Items: DmsPerAccountDetailsItem[];
 };
 
-export async function fetchDmsPerAccountDetails(range: DateRange): Promise<DmsPerAccountDetailsResponse> {
+export async function fetchDmsPerAccountDetails(range: DateRange, userId?: string): Promise<DmsPerAccountDetailsResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawContact = {
     contactId?: string; ContactId?: string;
     name?: string; Name?: string;
@@ -982,12 +997,13 @@ export type DmsByTitleDetailsResponse = {
   Items: DmsByTitleDetailsItem[];
 };
 
-export async function fetchDmsByTitleDetails(range: DateRange): Promise<DmsByTitleDetailsResponse> {
+export async function fetchDmsByTitleDetails(range: DateRange, userId?: string): Promise<DmsByTitleDetailsResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawContact = {
     contactId?: string; ContactId?: string;
     name?: string; Name?: string;
@@ -1047,12 +1063,13 @@ export async function fetchDmsByTitleDetails(range: DateRange): Promise<DmsByTit
 }
 
 // DMs By Title - new detailed API B7C3D9E1, normalized into DmsByTitleResponse
-export async function fetchDmsByTitleV2(range: DateRange): Promise<DmsByTitleResponse> {
+export async function fetchDmsByTitleV2(range: DateRange, userId?: string): Promise<DmsByTitleResponse> {
   const params: Record<string, string> = { range: range.preset };
   if (range.preset === "custom" && range.startUtc && range.endUtc) {
     params.from = range.startUtc;
     params.to = range.endUtc;
   }
+  if (userId) params.userIds = userId;
   type RawItem = {
     titleBucket?: string; TitleBucket?: string;
     totalDMsSent?: number; TotalDMsSent?: number;

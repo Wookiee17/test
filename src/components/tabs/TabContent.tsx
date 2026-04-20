@@ -54,6 +54,7 @@ interface TabContentProps {
   }) => void;
   onOrgChartClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
   onDealHealthClick?: (dealId: string) => void;
+  onShowSampleDealHealth?: (dealId: string) => void;
   contactData?: {
     contactData: ContactApiResponse | null;
     contactApiResponseKeyPersonnel: KeyPersonnelResponse | null;
@@ -76,7 +77,7 @@ interface TabContentProps {
   isMeetingListCollapsed?: boolean;
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onToggleMeetingList, isMeetingListCollapsed }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -95,6 +96,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             onMeetingClick={onMeetingClick}
             onOrgChartClick={onOrgChartClick}
             onDealHealthClick={onDealHealthClick}
+            onShowSampleDealHealth={onShowSampleDealHealth}
           />
         </div>
       );
@@ -107,7 +109,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
 
       return (
         <div className="flex-1 overflow-auto min-w-0">
-          <DealHealthTab dealId={dealId} />
+          <DealHealthTab dealId={dealId} showSampleData={!!tab.data?.showSampleData} />
         </div>
       );
     }
