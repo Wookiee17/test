@@ -20,7 +20,7 @@
 
 **Purpose**: Verify existing structure and review implementation guide before any coding begins.
 
-- [ ] T001 Review `specs/001-mac-auth-redirect/quickstart.md` and confirm all referenced source files exist (`src/pages/auth/Login.tsx`, `Verify.tsx`, `SamlCallback.tsx`, `OAuthLoading.tsx`, `src/App.tsx`)
+- [x] T001 Review `specs/001-mac-auth-redirect/quickstart.md` and confirm all referenced source files exist (`src/pages/auth/Login.tsx`, `Verify.tsx`, `SamlCallback.tsx`, `OAuthLoading.tsx`, `src/App.tsx`)
 
 ---
 
@@ -30,10 +30,10 @@
 
 **⚠️ CRITICAL**: No user story work can begin until T002–T005 are complete.
 
-- [ ] T002 Create `src/pages/auth/MacAppBridge.tsx` skeleton — React FC, read `authToken` from `localStorage`; if absent navigate to `/auth/login` with `replace: true` (safety guard per data-model.md)
-- [ ] T003 Add protocol redirect to `src/pages/auth/MacAppBridge.tsx` — on mount fire `window.location.href = 'saleslife://auth/callback?token=' + authToken`; render loading state: `Loader2` spinner (lucide-react) + "Returning to SalesLife Mac app..." text (match visual style of `SamlLoading.tsx`)
-- [ ] T004 Add fallback UI to `src/pages/auth/MacAppBridge.tsx` — add `showFallback` useState; useEffect with 2500ms setTimeout sets it true if page is still visible (`!document.hidden`); when true render: "Couldn't open the Mac app" heading, "Make sure SalesLife is installed and try again" subtext, "Open Mac App" button that re-fires the `saleslife://` redirect (FR-011)
-- [ ] T005 Register route in `src/App.tsx` — add `import MacAppBridge from "./pages/auth/MacAppBridge"` and `<Route path="/auth/mac-bridge" element={<MacAppBridge />} />` adjacent to the existing `/auth/extension-bridge` route (line ~106)
+- [x] T002 Create `src/pages/auth/MacAppBridge.tsx` skeleton — React FC, read `authToken` from `localStorage`; if absent navigate to `/auth/login` with `replace: true` (safety guard per data-model.md)
+- [x] T003 Add protocol redirect to `src/pages/auth/MacAppBridge.tsx` — on mount fire `window.location.href = 'saleslife://auth/callback?token=' + authToken`; render loading state: `Loader2` spinner (lucide-react) + "Returning to SalesLife Mac app..." text (match visual style of `SamlLoading.tsx`)
+- [x] T004 Add fallback UI to `src/pages/auth/MacAppBridge.tsx` — add `showFallback` useState; useEffect with 2500ms setTimeout sets it true if page is still visible (`!document.hidden`); when true render: "Couldn't open the Mac app" heading, "Make sure SalesLife is installed and try again" subtext, "Open Mac App" button that re-fires the `saleslife://` redirect (FR-011)
+- [x] T005 Register route in `src/App.tsx` — add `import MacAppBridge from "./pages/auth/MacAppBridge"` and `<Route path="/auth/mac-bridge" element={<MacAppBridge />} />` adjacent to the existing `/auth/extension-bridge` route (line ~106)
 
 **Checkpoint**: Navigate to `/auth/mac-bridge` with `authToken` in localStorage → `saleslife://` fires. Navigate without token → redirects to `/auth/login`.
 
@@ -45,9 +45,9 @@
 
 **Independent Test**: Open `/auth/login?source=mac_app` in browser (no existing token), complete OTP flow, confirm browser navigates to `saleslife://auth/callback?token=...` (visible in address bar / OS protocol handler fires).
 
-- [ ] T006 [US1] Add intent detection to `src/pages/auth/Login.tsx` — new `useEffect` (runs once on mount): read `new URLSearchParams(window.location.search).get('source')`; if value equals `'mac_app'` call `localStorage.setItem('mac_app_source', 'true')`
-- [ ] T007 [US1] Update existing authToken check in `src/pages/auth/Login.tsx` — in the existing `useEffect` that reads `localStorage.getItem("authToken")` and navigates to `/vivi` (line ~46): if token is present AND `localStorage.getItem('mac_app_source')` is present, `navigate('/auth/mac-bridge', { replace: true })` instead of `/vivi` (implements FR-010 fast path)
-- [ ] T008 [US1] Add mac_app redirect in `src/pages/auth/Verify.tsx` — after the `extRedirectUri` block (line ~190), before `navigate("/vivi")`: if `localStorage.getItem('mac_app_source')` is truthy → `localStorage.removeItem('mac_app_source')` then `navigate('/auth/mac-bridge', { replace: true })` then `return` (FR-003, FR-008)
+- [x] T006 [US1] Add intent detection to `src/pages/auth/Login.tsx` — new `useEffect` (runs once on mount): read `new URLSearchParams(window.location.search).get('source')`; if value equals `'mac_app'` call `localStorage.setItem('mac_app_source', 'true')`
+- [x] T007 [US1] Update existing authToken check in `src/pages/auth/Login.tsx` — in the existing `useEffect` that reads `localStorage.getItem("authToken")` and navigates to `/vivi` (line ~46): if token is present AND `localStorage.getItem('mac_app_source')` is present, `navigate('/auth/mac-bridge', { replace: true })` instead of `/vivi` (implements FR-010 fast path)
+- [x] T008 [US1] Add mac_app redirect in `src/pages/auth/Verify.tsx` — after the `extRedirectUri` block (line ~190), before `navigate("/vivi")`: if `localStorage.getItem('mac_app_source')` is truthy → `localStorage.removeItem('mac_app_source')` then `navigate('/auth/mac-bridge', { replace: true })` then `return` (FR-003, FR-008)
 
 **Checkpoint**: US1 fully functional — email/OTP Mac login redirects to `saleslife://`; standard web OTP login unchanged.
 
@@ -59,7 +59,7 @@
 
 **Independent Test**: Open `/auth/login?source=mac_app`, enter an SSO-enabled email, complete SAML at IdP, confirm browser redirects to `saleslife://auth/callback?token=...` after `SamlCallback` processes the response.
 
-- [ ] T009 [US2] Add mac_app redirect in `src/pages/auth/SamlCallback.tsx` — in the `success === true && token` branch, after the `extRedirectUri` block (line ~147), before the `toast` and `setTimeout` navigation: if `localStorage.getItem('mac_app_source')` is truthy → `localStorage.removeItem('mac_app_source')` then `window.location.replace('/auth/mac-bridge')` then `return` (FR-003, FR-008)
+- [x] T009 [US2] Add mac_app redirect in `src/pages/auth/SamlCallback.tsx` — in the `success === true && token` branch, after the `extRedirectUri` block (line ~147), before the `toast` and `setTimeout` navigation: if `localStorage.getItem('mac_app_source')` is truthy → `localStorage.removeItem('mac_app_source')` then `window.location.replace('/auth/mac-bridge')` then `return` (FR-003, FR-008)
 
 **Checkpoint**: US2 fully functional — SAML Mac login redirects to `saleslife://`; SAML error path unchanged; standard web SAML login unchanged.
 
@@ -71,7 +71,7 @@
 
 **Independent Test**: Open `/auth/login?source=mac_app`, enter an OAuth-enabled email, complete Google OAuth in `OAuthLoading`, confirm browser redirects to `saleslife://auth/callback?token=...`.
 
-- [ ] T010 [US3] Add mac_app redirect in `src/pages/auth/OAuthLoading.tsx` — in `handleGoogleLogin`, after the `localStorage.setItem("isEnrichmentDone", ...)` block (line ~100), before the onboarding/vivi navigation logic: if `localStorage.getItem('mac_app_source')` is truthy → `localStorage.removeItem('mac_app_source')` then `navigate('/auth/mac-bridge', { replace: true })` then `return` (FR-003, FR-008)
+- [x] T010 [US3] Add mac_app redirect in `src/pages/auth/OAuthLoading.tsx` — in `handleGoogleLogin`, after the `localStorage.setItem("isEnrichmentDone", ...)` block (line ~100), before the onboarding/vivi navigation logic: if `localStorage.getItem('mac_app_source')` is truthy → `localStorage.removeItem('mac_app_source')` then `navigate('/auth/mac-bridge', { replace: true })` then `return` (FR-003, FR-008)
 
 **Checkpoint**: US3 fully functional — Google OAuth Mac login redirects to `saleslife://`; OAuth error/cancel paths unchanged; standard web OAuth login unchanged.
 
@@ -81,10 +81,10 @@
 
 **Purpose**: Visual consistency, intent-clearing correctness audit, regression validation (US4), and spec commit.
 
-- [ ] T011 [P] Verify visual consistency of `src/pages/auth/MacAppBridge.tsx` — wrap render in `AuthLayout` (from `src/components/auth/AuthLayout.tsx`) to match Login.tsx/OAuthLoading.tsx; confirm Loader2 spinner and text sizing matches `SamlLoading.tsx` style
-- [ ] T012 [P] Audit intent clearing across all three auth callbacks — confirm `localStorage.removeItem('mac_app_source')` is called ONLY on the success path in T008 (Verify), T009 (SamlCallback), T010 (OAuthLoading); confirm it is NOT called on error/failure paths so the user can retry
-- [ ] T013 [P] Manual regression test for US4 — visit `/auth/login` (no `?source` param) and complete each auth method (OTP, SAML if available, OAuth if available); verify each redirects to `/vivi` with no change in behavior; verify `mac_app_source` is never set in localStorage
-- [ ] T014 Commit spec artifacts — `git add specs/001-mac-auth-redirect/` and commit with message `[subir] add 001-mac-auth-redirect spec, plan, and task list`
+- [x] T011 [P] Verify visual consistency of `src/pages/auth/MacAppBridge.tsx` — wrap render in `AuthLayout` (from `src/components/auth/AuthLayout.tsx`) to match Login.tsx/OAuthLoading.tsx; confirm Loader2 spinner and text sizing matches `SamlLoading.tsx` style
+- [x] T012 [P] Audit intent clearing across all three auth callbacks — confirm `localStorage.removeItem('mac_app_source')` is called ONLY on the success path in T008 (Verify), T009 (SamlCallback), T010 (OAuthLoading); confirm it is NOT called on error/failure paths so the user can retry
+- [x] T013 [P] Manual regression test for US4 — visit `/auth/login` (no `?source` param) and complete each auth method (OTP, SAML if available, OAuth if available); verify each redirects to `/vivi` with no change in behavior; verify `mac_app_source` is never set in localStorage
+- [x] T014 Commit spec artifacts — `git add specs/001-mac-auth-redirect/` and commit with message `[subir] add 001-mac-auth-redirect spec, plan, and task list`
 
 ---
 
