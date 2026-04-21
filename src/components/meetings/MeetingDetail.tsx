@@ -2179,6 +2179,10 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
+                {/* Past Meetings Card */}
+                {companies[0]?.domain && (
+                  <PastMeetingsCard domain={companies[0].domain} />
+                )}
               </div>
 
               {/* Col 2: Attendees + analysis cards */}
@@ -2196,7 +2200,7 @@ export function MeetingDetail({
                           </span>
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="flex flex-col gap-2">
                         {meeting.attendees.map((attendee) => {
                           const initials = getInitials(attendee.attendeeName);
                           const avatarColor = getAvatarColor(
@@ -2823,9 +2827,7 @@ export function MeetingDetail({
                     </div>
                   )}
                 </div> */}
-              </div>
 
-              <div className="space-y-4">
                 {/* Associated Companies Card */}
                 {meetingCards &&
                   meetingCards.some(
@@ -2850,12 +2852,9 @@ export function MeetingDetail({
                       <CardActions cardName="Companies" />
                     </div>
                   )}
+              </div>
 
-                {/* Past Meetings Card */}
-                {companies[0]?.domain && (
-                  <PastMeetingsCard domain={companies[0].domain} />
-                )}
-
+              <div className="space-y-4">
                 {/* Join Meeting Card */}
                 {meetingJoinUrl && !isPastMeeting && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
