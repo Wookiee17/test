@@ -2102,7 +2102,7 @@ export function MeetingDetail({
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <div className="lg:col-span-2 space-y-4">
+              <div className="space-y-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
@@ -2179,33 +2179,10 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
+              </div>
 
-                {/* Companies Card - New section */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Associated Companies"
-                  ) &&
-                  companies.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">
-                          Associated Companies
-                        </h2>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {companies.map((company, index) => (
-                          <CompanyCard
-                            key={`company-${index}-${company.name}`}
-                            company={company}
-                            onClick={() => handleCompanyClick(company)}
-                          />
-                        ))}
-                      </div>
-
-                      <CardActions cardName="Companies" />
-                    </div>
-                  )}
-
+              {/* Col 2: Attendees + analysis cards */}
+              <div className="space-y-4">
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (
@@ -2264,10 +2241,6 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
-                {companies[0]?.domain && (
-                  <PastMeetingsCard domain={companies[0].domain} />
-                )}
-
                 {/* Meeting Summary Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Meeting Summary") &&
@@ -2853,6 +2826,36 @@ export function MeetingDetail({
               </div>
 
               <div className="space-y-4">
+                {/* Associated Companies Card */}
+                {meetingCards &&
+                  meetingCards.some(
+                    (card) => card.name === "Associated Companies"
+                  ) &&
+                  companies.length > 0 && (
+                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-xs font-semibold">
+                          Associated Companies
+                        </h2>
+                      </div>
+                      <div className="space-y-3">
+                        {companies.map((company, index) => (
+                          <CompanyCard
+                            key={`company-${index}-${company.name}`}
+                            company={company}
+                            onClick={() => handleCompanyClick(company)}
+                          />
+                        ))}
+                      </div>
+                      <CardActions cardName="Companies" />
+                    </div>
+                  )}
+
+                {/* Past Meetings Card */}
+                {companies[0]?.domain && (
+                  <PastMeetingsCard domain={companies[0].domain} />
+                )}
+
                 {/* Join Meeting Card */}
                 {meetingJoinUrl && !isPastMeeting && (
                   <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
