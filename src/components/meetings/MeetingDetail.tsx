@@ -2202,6 +2202,16 @@ export function MeetingDetail({
                             ? stripMeetingJoinLinks(decodeHtml(meeting.description))
                             : decodeHtml(meeting.description),
                         }}
+                        onClick={(e) => {
+                          const target = (e.target as HTMLElement).closest("a");
+                          if (target?.href) {
+                            e.preventDefault();
+                            const w = 900, h = 700;
+                            const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+                            const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+                            window.open(target.href, "meeting_link", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+                          }
+                        }}
                       />
                       <div className="space-y-2">
                         <h2 className="text-xs font-semibold">Agenda</h2>
