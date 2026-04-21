@@ -45,14 +45,21 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showPicker]);
 
+  const openMeetingWindow = (url: string) => {
+    const w = 900, h = 700;
+    const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+    const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+    window.open(url, 'meeting_join', `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+  };
+
   const launchMeeting = useCallback(async (selectedPlaybook: PlaybookModel | null) => {
     onJoin(meeting.id);
 
     const meetingUrl = extractMeetingUrl(meeting.description || '', meeting.onlinemeetinglink || undefined);
 
-    // Open meeting link in new tab if available
+    // Open meeting link in popup window if available
     if (meetingUrl) {
-      window.open(meetingUrl, '_blank');
+      openMeetingWindow(meetingUrl);
     }
 
     // Build and fire the Mac recorder deep link
@@ -118,7 +125,6 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
         description: 'Please add a playbook to enable full recording features.',
         variant: 'destructive',
       });
-      // Still launch recorder without backend API
       launchMeeting(null);
       return;
     }

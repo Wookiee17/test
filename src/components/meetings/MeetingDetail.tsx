@@ -45,6 +45,7 @@ import {
   ExternalLink,
   Video,
   Plus,
+  Copy,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -72,10 +73,13 @@ import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingSummaryCard } from "./MeetingSummaryCard";
+import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
+import { extractMeetingUrl, getMeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
+import type { MeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
 
 interface PlaybookOption {
   id: string;
@@ -237,9 +241,22 @@ const makeLinksClickable = (text: string): JSX.Element[] => {
   });
 };
 
-// Meeting URL extraction and provider detection – shared utilities
-import { extractMeetingUrl, getMeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
-import type { MeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
+// Strip meeting join links from description HTML so they can be replaced with a button
+const stripMeetingJoinLinks = (html: string): string => {
+  // Remove <a> tags whose href contains meeting provider domains
+  let result = html.replace(
+    /<a\b[^>]*href=["'][^"']*(?:teams\.microsoft\.com|zoom\.us|meet\.google\.com|webex|gotomeeting|chime\.aws)[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,
+    ""
+  );
+  // Remove bare meeting URLs not wrapped in an anchor
+  result = result.replace(
+    /https?:\/\/(?:teams\.microsoft\.com|[^\s]*?zoom\.us|meet\.google\.com|[^\s]*?webex[^\s]*|[^\s]*?gotomeeting[^\s]*|[^\s]*?chime\.aws)[^\s<>"]*/gi,
+    ""
+  );
+  // Clean up "Join:" label lines left behind
+  result = result.replace(/Join:\s*(<br\s*\/?>)*/gi, "");
+  return result;
+};
 
 // Function to generate a consistent color based on name
 const getAvatarColor = (name: string): string => {
@@ -1763,9 +1780,12 @@ export function MeetingDetail({
       return;
     }
 
-    // Open the meeting URL in a new tab
+    // Open the meeting URL in a popup window
     if (meetingJoinUrl) {
-      window.open(meetingJoinUrl, "_blank");
+      const w = 900, h = 700;
+      const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+      const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+      window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     }
 
     // Select the playbook if not already selected
@@ -1870,7 +1890,10 @@ export function MeetingDetail({
         has_meeting_url: true,
         timestamp: new Date().toISOString(),
       });
-      window.open(meetingJoinUrl, "_blank");
+      const w = 900, h = 700;
+      const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+      const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+      window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     }
   };
 
@@ -2039,7 +2062,7 @@ export function MeetingDetail({
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <div className="lg:col-span-2 space-y-4">
+              <div className="space-y-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
@@ -2082,11 +2105,48 @@ export function MeetingDetail({
                           </div>
                         </div>
                       </div>
-                      {/* Always render meeting description as HTML with decoded content */}
+                      {/* Join button row — replaces the raw link in the description */}
+                      {meetingJoinUrl && (
+                        <div className="flex items-center gap-2 mb-3">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const w = 900, h = 700;
+                              const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+                              const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+                              window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
+                          >
+                            <Video className="w-3.5 h-3.5" />
+                            Join Meeting
+                          </button>
+                          <button
+                            onClick={() => navigator.clipboard.writeText(meetingJoinUrl)}
+                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground"
+                            title="Copy meeting link"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                      {/* Always render meeting description as HTML with decoded content, stripping the raw join link */}
                       <div
                         className="text-xs text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
                         dangerouslySetInnerHTML={{
-                          __html: decodeHtml(meeting.description),
+                          __html: meetingJoinUrl
+                            ? stripMeetingJoinLinks(decodeHtml(meeting.description))
+                            : decodeHtml(meeting.description),
+                        }}
+                        onClick={(e) => {
+                          const target = (e.target as HTMLElement).closest("a");
+                          if (target?.href) {
+                            e.preventDefault();
+                            const w = 900, h = 700;
+                            const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+                            const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+                            window.open(target.href, "meeting_link", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+                          }
                         }}
                       />
                       <div className="space-y-2">
@@ -2116,33 +2176,14 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
+                {/* Past Meetings Card */}
+                {companies[0]?.domain && (
+                  <PastMeetingsCard domain={companies[0].domain} />
+                )}
+              </div>
 
-                {/* Companies Card - New section */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Associated Companies"
-                  ) &&
-                  companies.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">
-                          Associated Companies
-                        </h2>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {companies.map((company, index) => (
-                          <CompanyCard
-                            key={`company-${index}-${company.name}`}
-                            company={company}
-                            onClick={() => handleCompanyClick(company)}
-                          />
-                        ))}
-                      </div>
-
-                      <CardActions cardName="Companies" />
-                    </div>
-                  )}
-
+              {/* Col 2: Attendees + analysis cards */}
+              <div className="space-y-4">
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (
@@ -2156,7 +2197,7 @@ export function MeetingDetail({
                           </span>
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="flex flex-col gap-2">
                         {meeting.attendees.map((attendee) => {
                           const initials = getInitials(attendee.attendeeName);
                           const avatarColor = getAvatarColor(
@@ -2201,7 +2242,6 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
-
                 {/* Meeting Summary Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Meeting Summary") &&
@@ -2784,6 +2824,31 @@ export function MeetingDetail({
                     </div>
                   )}
                 </div> */}
+
+                {/* Associated Companies Card */}
+                {meetingCards &&
+                  meetingCards.some(
+                    (card) => card.name === "Associated Companies"
+                  ) &&
+                  companies.length > 0 && (
+                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-xs font-semibold">
+                          Associated Companies
+                        </h2>
+                      </div>
+                      <div className="space-y-3">
+                        {companies.map((company, index) => (
+                          <CompanyCard
+                            key={`company-${index}-${company.name}`}
+                            company={company}
+                            onClick={() => handleCompanyClick(company)}
+                          />
+                        ))}
+                      </div>
+                      <CardActions cardName="Companies" />
+                    </div>
+                  )}
               </div>
 
               <div className="space-y-4">
@@ -2837,85 +2902,57 @@ export function MeetingDetail({
                       <div className="relative">
                         <button
                           onClick={() =>
-                            setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
+                            effectivePlaybooks.length > 1 && setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
                           }
-                          className="w-full flex items-center justify-between gap-2 p-3 rounded-lg bg-muted border border-input transition-colors"
+                          disabled={effectivePlaybooks.length <= 1}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted border border-input transition-colors disabled:cursor-default disabled:opacity-80"
                         >
-                          <span className="text-xs text-muted-foreground">
-                            {selectedPlaybook
-                              ? selectedPlaybook.name
-                              : "Select a playbook"}
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            {selectedPlaybook ? selectedPlaybook.name : "Select a playbook"}
+                            {selectedPlaybook && effectivePlaybooks.length === 1 && (
+                              <span className="text-muted-foreground/60">(default)</span>
+                            )}
                           </span>
                           {isPlaybooksLoading || localPlaybooksLoading ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : isPlaybookDropdownOpen ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
+                            <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
+                          ) : effectivePlaybooks.length > 1 ? (
+                            isPlaybookDropdownOpen ? (
+                              <ChevronUp className="w-4 h-4 flex-shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 flex-shrink-0" />
+                            )
+                          ) : null}
                         </button>
-                        {isPlaybookDropdownOpen && (
-                          <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
+                        {isPlaybookDropdownOpen && effectivePlaybooks.length > 1 && (
+                          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
                             {isPlaybooksLoading || localPlaybooksLoading ? (
-                              <div className="p-4 flex justify-center items-center">
-                                <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
-                                <span className="ml-2 text-sm">
+                              <div className="p-3 flex justify-center items-center">
+                                <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
+                                <span className="ml-2 text-xs">
                                   Loading playbooks...
                                 </span>
                               </div>
                             ) : effectivePlaybooks.length === 0 ? (
-                              <div className="p-4 text-center text-sm text-muted-foreground">
+                              <div className="p-3 text-center text-xs text-muted-foreground">
                                 No playbooks available
                               </div>
                             ) : (
-                              <div className="relative">
-                                <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-card to-transparent z-10 pointer-events-none" />
-                                <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent z-10 pointer-events-none" />
-                                <div
-                                  id="playbook-dropdown"
-                                  className="max-h-80 overflow-y-auto py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
-                                  onScroll={(e) => {
-                                    const target = e.target as HTMLElement;
-                                    const scrollTop = target.scrollTop;
-                                    const scrollHeight = target.scrollHeight - target.clientHeight;
-                                    const scrollIndicatorTop = document.getElementById('scroll-indicator-top');
-                                    const scrollIndicatorBottom = document.getElementById('scroll-indicator-bottom');
-
-                                    if (scrollIndicatorTop) {
-                                      scrollIndicatorTop.style.opacity = scrollTop > 10 ? '1' : '0';
-                                    }
-                                    if (scrollIndicatorBottom) {
-                                      scrollIndicatorBottom.style.opacity = scrollTop < scrollHeight - 10 ? '1' : '0';
-                                    }
-                                  }}
-                                >
-                                  {effectivePlaybooks.map((playbook) => (
-                                    <button
-                                      key={playbook.id}
-                                      className="w-full text-left p-3 hover:bg-muted transition-colors"
-                                      onClick={() => {
-                                        handlePlaybookSelect(playbook);
-                                        setIsPlaybookDropdownOpen(false);
-                                      }}
-                                    >
-                                      <p className="font-medium mb-1">
-                                        {playbook.name}
-                                      </p>
-                                    </button>
-                                  ))}
-                                </div>
-                                <div
-                                  id="scroll-indicator-top"
-                                  className="absolute top-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
-                                >
-                                  <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                                </div>
-                                <div
-                                  id="scroll-indicator-bottom"
-                                  className="absolute bottom-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
-                                >
-                                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                </div>
+                              <div
+                                id="playbook-dropdown"
+                                className="max-h-48 overflow-y-auto py-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
+                              >
+                                {effectivePlaybooks.map((playbook) => (
+                                  <button
+                                    key={playbook.id}
+                                    className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors"
+                                    onClick={() => {
+                                      handlePlaybookSelect(playbook);
+                                      setIsPlaybookDropdownOpen(false);
+                                    }}
+                                  >
+                                    {playbook.name}
+                                  </button>
+                                ))}
                               </div>
                             )}
                           </div>
@@ -3168,7 +3205,6 @@ export function MeetingDetail({
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <SoundBitesCard companies={companies} />
                   )}
-
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
                 {/* Playbook Analysis Popup */}
@@ -4047,6 +4083,13 @@ export function MeetingDetail({
                   )}
                 </div>
               </div>
+
+              {/* Past Meetings Card */}
+              {companies[0]?.domain && (
+                <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
+                  <PastMeetingsCard domain={companies[0].domain} />
+                </div>
+              )}
 
               {/* Sound Bites Card */}
               {/* <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">

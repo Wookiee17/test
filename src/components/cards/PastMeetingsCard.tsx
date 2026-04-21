@@ -1,8 +1,7 @@
-﻿import React, { useState } from "react";
-import { Calendar, Clock, Users } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Calendar, Clock, Users, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/lib/utils";
-import MeetingsModal from "../modals/MeetingsModal";
-import { MeetingDetailsPopup } from "../meetings/MeetingDetailsPopup";
 import CardActions from "../ui/CardActions";
 import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 
@@ -56,16 +55,25 @@ interface PastMeetingsCacheData {
   hasMore: boolean;
 }
 
-export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: PastMeetingsCardProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
+const PAGE_SIZE = 5;
+
+export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeetingsCardProps) {
+  const navigate = useNavigate();
+  const [allMeetings, setAllMeetings] = useState<Meeting[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMorePages, setHasMorePages] = useState(false);
+  const [totalEvents, setTotalEvents] = useState(0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const loaderRef = useRef<HTMLDivElement>(null);
+  const initializedForDomain = useRef<string | null>(null);
 
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
     contactId: domain || "",
     cardType: "companyPastMeetings",
     enabled: !!domain,
     fetchFn: async (signal) => {
-      const apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=1&pageSize=3`;
+      const apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=1&pageSize=${PAGE_SIZE}`;
       const response = await fetch(apiUrl, {
         headers: {
           authtoken: localStorage.getItem("authToken") || "",
@@ -87,11 +95,64 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
     },
   });
 
-  const meetings = data?.meetings || [];
-  const totalEvents = data?.totalEvents || 0;
-  const hasMore = data?.hasMore || false;
+  // Sync initial page from cache/fetch — reset when domain changes
+  useEffect(() => {
+    if (data && domain !== initializedForDomain.current) {
+      setAllMeetings(data.meetings || []);
+      setHasMorePages(data.hasMore || false);
+      setTotalEvents(data.totalEvents || 0);
+      setCurrentPage(1);
+      initializedForDomain.current = domain || null;
+    } else if (data && allMeetings.length === 0) {
+      setAllMeetings(data.meetings || []);
+      setHasMorePages(data.hasMore || false);
+      setTotalEvents(data.totalEvents || 0);
+    }
+  }, [data, domain]);
 
-  // Format date to display in a more readable format
+  const loadMore = useCallback(async () => {
+    if (isLoadingMore || !hasMorePages || !domain) return;
+    setIsLoadingMore(true);
+    try {
+      const nextPage = currentPage + 1;
+      const apiUrl = `${API_BASE_URL}/CF80D397?domain=${domain}&page=${nextPage}&pageSize=${PAGE_SIZE}`;
+      const response = await fetch(apiUrl, {
+        headers: {
+          authtoken: localStorage.getItem("authToken") || "",
+          "content-type": "application/json",
+        },
+      });
+      if (!response.ok) throw new Error("Failed to load more");
+      const respData: MeetingsResponse = await response.json();
+      setAllMeetings((prev) => [...prev, ...(respData.events || [])]);
+      setHasMorePages(respData.hasMore || false);
+      setCurrentPage(nextPage);
+    } catch {
+      // silently fail on pagination error
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [isLoadingMore, hasMorePages, domain, currentPage]);
+
+  // IntersectionObserver — fires when loader sentinel enters the scroll container
+  useEffect(() => {
+    const loader = loaderRef.current;
+    const container = scrollContainerRef.current;
+    if (!loader || !container) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          loadMore();
+        }
+      },
+      { root: container, threshold: 0.1 }
+    );
+
+    observer.observe(loader);
+    return () => observer.disconnect();
+  }, [loadMore]);
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString("en-US", {
@@ -101,7 +162,6 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
     });
   };
 
-  // Format time to display in a more readable format (12-hour format)
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleTimeString("en-US", {
@@ -111,18 +171,18 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
     });
   };
 
-  // Handle view all meetings click
-  const handleViewAllClick = () => {
-    if (onViewAll) {
-      onViewAll();
+  const handleMeetingClick = (meeting: Meeting) => {
+    if (onMeetingClick) {
+      onMeetingClick({
+        id: meeting.id,
+        subject: meeting.subject,
+        start: meeting.start,
+        end: meeting.end,
+        location: meeting.location || undefined,
+      });
     } else {
-      setIsModalOpen(true);
+      navigate(`/m/${meeting.eventid}`);
     }
-  };
-
-  // Handle modal close
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
   };
 
   return (
@@ -145,36 +205,20 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
         </div>
       ) : error ? (
         <div className="text-red-500 p-3 text-center">{error}</div>
-      ) : meetings.length === 0 ? (
+      ) : allMeetings.length === 0 ? (
         <div className="text-teams-foreground-muted p-3 text-center">
           No past meetings found
         </div>
       ) : (
-        <div className="space-y-3">
-          {meetings.map((meeting) => (
+        <div
+          ref={scrollContainerRef}
+          className="space-y-3 max-h-[420px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent"
+        >
+          {allMeetings.map((meeting) => (
             <div
               key={meeting.id}
               className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
-              onClick={() => {
-                // Process the meeting data to ensure attendee names are properly handled
-                const processedMeeting = {
-                  ...meeting,
-                  eventAttendees: meeting.eventAttendees.map(attendee => ({
-                    ...attendee,
-                    // Ensure name is never null when displayed
-                    name: attendee.name || attendee.email.split('@')[0]
-                  }))
-                };
-
-                if (onMeetingClick) {
-                  onMeetingClick({
-                    ...processedMeeting,
-                    location: processedMeeting.location || undefined
-                  });
-                } else {
-                  setSelectedMeeting(processedMeeting);
-                }
-              }}
+              onClick={() => handleMeetingClick(meeting)}
             >
               <h3 className="font-medium text-teams-foreground line-clamp-1">
                 {meeting.subject}
@@ -194,39 +238,22 @@ export default function PastMeetingsCard({ domain, onViewAll, onMeetingClick }: 
               )}
               {meeting.location && (
                 <div className="mt-1 text-sm text-teams-foreground-muted">
-                  <span className="line-clamp-1">ðŸ“ {meeting.location}</span>
+                  <span className="line-clamp-1">📍 {meeting.location}</span>
                 </div>
               )}
             </div>
           ))}
+
+          {/* Sentinel for IntersectionObserver */}
+          <div ref={loaderRef} className="py-1 flex justify-center">
+            {isLoadingMore && (
+              <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
+            )}
+          </div>
         </div>
       )}
 
-      {!loading && !error && meetings.length > 0 && hasMore && (
-        <div className="mt-3 text-center">
-          <button
-            className="text-teams-link hover:text-teams-link-hover text-sm font-medium"
-            onClick={handleViewAllClick}
-          >
-            View All Meetings
-          </button>
-        </div>
-      )}
-
-      {/* Meetings Modal */}
-      <MeetingsModal
-        domain={domain}
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-      />
-
-      <MeetingDetailsPopup
-        meeting={selectedMeeting}
-        isOpen={!!selectedMeeting}
-        onClose={() => setSelectedMeeting(null)}
-      />
       <CardActions cardName="Past Meetings" />
     </div>
   );
 }
-

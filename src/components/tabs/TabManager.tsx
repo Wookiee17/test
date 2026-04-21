@@ -279,9 +279,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       };
 
       // Use functional updater so we don't need `tabs` in the dependency array.
-      // If this meeting tab already exists (e.g. opened via a nested route effect),
-      // keep all current tabs intact; otherwise reset to just the new meeting tab.
-      setTabs(prev => prev.some(t => t.id === meetingTabId) ? prev : [newTab]);
+      // If this meeting tab already exists, keep all current tabs intact (just switch to it).
+      // Otherwise append the new tab so multiple meetings can be open side by side.
+      setTabs(prev => prev.some(t => t.id === meetingTabId) ? prev : [...prev, newTab]);
       setActiveTabId(meetingTabId);
     };
 
