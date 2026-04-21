@@ -45,6 +45,7 @@ import {
   ExternalLink,
   Video,
   Plus,
+  Copy,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -272,6 +273,23 @@ const extractMeetingUrl = (
   }
 
   return null;
+};
+
+// Strip meeting join links from description HTML so they can be replaced with a button
+const stripMeetingJoinLinks = (html: string): string => {
+  // Remove <a> tags whose href contains meeting provider domains
+  let result = html.replace(
+    /<a\b[^>]*href=["'][^"']*(?:teams\.microsoft\.com|zoom\.us|meet\.google\.com|webex|gotomeeting|chime\.aws)[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,
+    ""
+  );
+  // Remove bare meeting URLs not wrapped in an anchor
+  result = result.replace(
+    /https?:\/\/(?:teams\.microsoft\.com|[^\s]*?zoom\.us|meet\.google\.com|[^\s]*?webex[^\s]*|[^\s]*?gotomeeting[^\s]*|[^\s]*?chime\.aws)[^\s<>"]*/gi,
+    ""
+  );
+  // Clean up "Join:" label lines left behind
+  result = result.replace(/Join:\s*(<br\s*\/?>)*/gi, "");
+  return result;
 };
 
 // Identify meeting provider info from a URL for icon & label
@@ -2145,11 +2163,35 @@ export function MeetingDetail({
                           </div>
                         </div>
                       </div>
-                      {/* Always render meeting description as HTML with decoded content */}
+                      {/* Join button row — replaces the raw link in the description */}
+                      {meetingJoinUrl && (
+                        <div className="flex items-center gap-2 mb-3">
+                          <a
+                            href={meetingJoinUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
+                          >
+                            <Video className="w-3.5 h-3.5" />
+                            Join Meeting
+                          </a>
+                          <button
+                            onClick={() => navigator.clipboard.writeText(meetingJoinUrl)}
+                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground"
+                            title="Copy meeting link"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                      {/* Always render meeting description as HTML with decoded content, stripping the raw join link */}
                       <div
                         className="text-xs text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
                         dangerouslySetInnerHTML={{
-                          __html: decodeHtml(meeting.description),
+                          __html: meetingJoinUrl
+                            ? stripMeetingJoinLinks(decodeHtml(meeting.description))
+                            : decodeHtml(meeting.description),
                         }}
                       />
                       <div className="space-y-2">
