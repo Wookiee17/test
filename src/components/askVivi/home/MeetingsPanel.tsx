@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarPlus2 } from 'lucide-react';
 import { useAgendaQuery } from './useAgendaQuery';
-import { isPastMeeting } from './agendaUtils';
+import { isPastMeeting, isNearOrActiveMeeting } from './agendaUtils';
 import type { AgendaMeeting, AgendaResponse } from './types';
 
 function formatTime(iso: string): string {
@@ -14,6 +15,21 @@ function formatTime(iso: string): string {
 
 function MeetingCard({ meeting }: { meeting: AgendaMeeting }) {
   const navigate = useNavigate();
+  const [joined, setJoined] = useState(false);
+  const canJoin = isNearOrActiveMeeting(meeting.start, meeting.end);
+
+  const handleJoin = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (meeting.onlinemeetinglink) {
+      window.open(meeting.onlinemeetinglink, '_blank');
+    }
+    setJoined(true);
+  };
+
+  const handleStop = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setJoined(false);
+  };
 
   return (
     <div
@@ -31,6 +47,25 @@ function MeetingCard({ meeting }: { meeting: AgendaMeeting }) {
           </p>
         </div>
       </div>
+      {canJoin && (
+        <div className="flex-shrink-0 ml-2">
+          {joined ? (
+            <button
+              onClick={handleStop}
+              className="px-2 py-1 text-xs font-medium rounded bg-red-100 text-red-600 hover:bg-red-200 border border-red-200 transition-colors"
+            >
+              Stop
+            </button>
+          ) : (
+            <button
+              onClick={handleJoin}
+              className="px-2 py-1 text-xs font-medium rounded bg-[#6264A7] text-white hover:bg-[#4f5196] transition-colors"
+            >
+              Join
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

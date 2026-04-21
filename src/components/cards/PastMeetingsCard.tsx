@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Calendar, Clock, Users, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/lib/utils";
-import { MeetingDetailsPopup } from "../meetings/MeetingDetailsPopup";
 import CardActions from "../ui/CardActions";
 import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
 
@@ -58,7 +58,7 @@ interface PastMeetingsCacheData {
 const PAGE_SIZE = 5;
 
 export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeetingsCardProps) {
-  const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
+  const navigate = useNavigate();
   const [allMeetings, setAllMeetings] = useState<Meeting[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -172,21 +172,16 @@ export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeeting
   };
 
   const handleMeetingClick = (meeting: Meeting) => {
-    const processedMeeting = {
-      ...meeting,
-      eventAttendees: meeting.eventAttendees.map((attendee) => ({
-        ...attendee,
-        name: attendee.name || attendee.email.split("@")[0],
-      })),
-    };
-
     if (onMeetingClick) {
       onMeetingClick({
-        ...processedMeeting,
-        location: processedMeeting.location || undefined,
+        id: meeting.id,
+        subject: meeting.subject,
+        start: meeting.start,
+        end: meeting.end,
+        location: meeting.location || undefined,
       });
     } else {
-      setSelectedMeeting(processedMeeting);
+      navigate(`/m/${meeting.eventid}`);
     }
   };
 
@@ -258,11 +253,6 @@ export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeeting
         </div>
       )}
 
-      <MeetingDetailsPopup
-        meeting={selectedMeeting}
-        isOpen={!!selectedMeeting}
-        onClose={() => setSelectedMeeting(null)}
-      />
       <CardActions cardName="Past Meetings" />
     </div>
   );
