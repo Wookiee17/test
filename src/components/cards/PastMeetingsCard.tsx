@@ -55,7 +55,7 @@ interface PastMeetingsCacheData {
   hasMore: boolean;
 }
 
-const PAGE_SIZE = 3;
+const PAGE_SIZE = 5;
 
 export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeetingsCardProps) {
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
