@@ -378,12 +378,12 @@ export function useMeetingCache(
     completedCountRef.current = 0;
     toastShownRef.current = false;
 
-    // Reset sections to loading (preserve data for selectedMeeting)
-    setMeetingDetails((prev) => ({
-      data: selectedMeeting || prev.data,
+    // Reset sections to loading — clear stale data so skeleton shows when switching meetings
+    setMeetingDetails({
+      data: selectedMeeting || null,
       loading: !selectedMeeting,
       error: null,
-    }));
+    });
     setMeetingSummary({ data: null, loading: true, error: null });
     setMeetingDeals({ data: null, loading: true, error: null });
     setSelectedDealId(null);
