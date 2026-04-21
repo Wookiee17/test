@@ -565,7 +565,7 @@ export function MeetingList({
           </div>
           <div className="flex-1 min-w-0">
             <div className="space-y-1.5">
-              <h3 className="text-xs font-medium truncate leading-tight">
+              <h3 className="text-sm font-medium truncate leading-tight">
                 {meeting.subject}
                 {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
                   <span className="inline-block ml-2 animate-pulse">
