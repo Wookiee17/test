@@ -72,6 +72,7 @@ import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingSummaryCard } from "./MeetingSummaryCard";
+import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
@@ -2899,85 +2900,57 @@ export function MeetingDetail({
                       <div className="relative">
                         <button
                           onClick={() =>
-                            setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
+                            effectivePlaybooks.length > 1 && setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
                           }
-                          className="w-full flex items-center justify-between gap-2 p-3 rounded-lg bg-muted border border-input transition-colors"
+                          disabled={effectivePlaybooks.length <= 1}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted border border-input transition-colors disabled:cursor-default disabled:opacity-80"
                         >
-                          <span className="text-xs text-muted-foreground">
-                            {selectedPlaybook
-                              ? selectedPlaybook.name
-                              : "Select a playbook"}
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            {selectedPlaybook ? selectedPlaybook.name : "Select a playbook"}
+                            {selectedPlaybook && effectivePlaybooks.length === 1 && (
+                              <span className="text-muted-foreground/60">(default)</span>
+                            )}
                           </span>
                           {isPlaybooksLoading || localPlaybooksLoading ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : isPlaybookDropdownOpen ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
+                            <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
+                          ) : effectivePlaybooks.length > 1 ? (
+                            isPlaybookDropdownOpen ? (
+                              <ChevronUp className="w-4 h-4 flex-shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 flex-shrink-0" />
+                            )
+                          ) : null}
                         </button>
-                        {isPlaybookDropdownOpen && (
-                          <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
+                        {isPlaybookDropdownOpen && effectivePlaybooks.length > 1 && (
+                          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
                             {isPlaybooksLoading || localPlaybooksLoading ? (
-                              <div className="p-4 flex justify-center items-center">
-                                <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
-                                <span className="ml-2 text-sm">
+                              <div className="p-3 flex justify-center items-center">
+                                <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
+                                <span className="ml-2 text-xs">
                                   Loading playbooks...
                                 </span>
                               </div>
                             ) : effectivePlaybooks.length === 0 ? (
-                              <div className="p-4 text-center text-sm text-muted-foreground">
+                              <div className="p-3 text-center text-xs text-muted-foreground">
                                 No playbooks available
                               </div>
                             ) : (
-                              <div className="relative">
-                                <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-card to-transparent z-10 pointer-events-none" />
-                                <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent z-10 pointer-events-none" />
-                                <div
-                                  id="playbook-dropdown"
-                                  className="max-h-80 overflow-y-auto py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
-                                  onScroll={(e) => {
-                                    const target = e.target as HTMLElement;
-                                    const scrollTop = target.scrollTop;
-                                    const scrollHeight = target.scrollHeight - target.clientHeight;
-                                    const scrollIndicatorTop = document.getElementById('scroll-indicator-top');
-                                    const scrollIndicatorBottom = document.getElementById('scroll-indicator-bottom');
-
-                                    if (scrollIndicatorTop) {
-                                      scrollIndicatorTop.style.opacity = scrollTop > 10 ? '1' : '0';
-                                    }
-                                    if (scrollIndicatorBottom) {
-                                      scrollIndicatorBottom.style.opacity = scrollTop < scrollHeight - 10 ? '1' : '0';
-                                    }
-                                  }}
-                                >
-                                  {effectivePlaybooks.map((playbook) => (
-                                    <button
-                                      key={playbook.id}
-                                      className="w-full text-left p-3 hover:bg-muted transition-colors"
-                                      onClick={() => {
-                                        handlePlaybookSelect(playbook);
-                                        setIsPlaybookDropdownOpen(false);
-                                      }}
-                                    >
-                                      <p className="font-medium mb-1">
-                                        {playbook.name}
-                                      </p>
-                                    </button>
-                                  ))}
-                                </div>
-                                <div
-                                  id="scroll-indicator-top"
-                                  className="absolute top-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
-                                >
-                                  <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                                </div>
-                                <div
-                                  id="scroll-indicator-bottom"
-                                  className="absolute bottom-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
-                                >
-                                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                </div>
+                              <div
+                                id="playbook-dropdown"
+                                className="max-h-48 overflow-y-auto py-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
+                              >
+                                {effectivePlaybooks.map((playbook) => (
+                                  <button
+                                    key={playbook.id}
+                                    className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors"
+                                    onClick={() => {
+                                      handlePlaybookSelect(playbook);
+                                      setIsPlaybookDropdownOpen(false);
+                                    }}
+                                  >
+                                    {playbook.name}
+                                  </button>
+                                ))}
                               </div>
                             )}
                           </div>
@@ -3230,6 +3203,9 @@ export function MeetingDetail({
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <SoundBitesCard companies={companies} />
                   )}
+                {companies[0]?.domain && (
+                  <PastMeetingsCard domain={companies[0].domain} />
+                )}
 
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
@@ -4109,6 +4085,13 @@ export function MeetingDetail({
                   )}
                 </div>
               </div>
+
+              {/* Past Meetings Card */}
+              {companies[0]?.domain && (
+                <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
+                  <PastMeetingsCard domain={companies[0].domain} />
+                </div>
+              )}
 
               {/* Sound Bites Card */}
               {/* <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
