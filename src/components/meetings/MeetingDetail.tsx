@@ -1844,9 +1844,12 @@ export function MeetingDetail({
       return;
     }
 
-    // Open the meeting URL in a new tab
+    // Open the meeting URL in a popup window
     if (meetingJoinUrl) {
-      window.open(meetingJoinUrl, "_blank");
+      const w = 900, h = 700;
+      const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+      const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+      window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     }
 
     // Select the playbook if not already selected
@@ -1951,7 +1954,10 @@ export function MeetingDetail({
         has_meeting_url: true,
         timestamp: new Date().toISOString(),
       });
-      window.open(meetingJoinUrl, "_blank");
+      const w = 900, h = 700;
+      const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+      const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+      window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     }
   };
 
@@ -2166,16 +2172,19 @@ export function MeetingDetail({
                       {/* Join button row — replaces the raw link in the description */}
                       {meetingJoinUrl && (
                         <div className="flex items-center gap-2 mb-3">
-                          <a
-                            href={meetingJoinUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const w = 900, h = 700;
+                              const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+                              const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+                              window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+                            }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
                           >
                             <Video className="w-3.5 h-3.5" />
                             Join Meeting
-                          </a>
+                          </button>
                           <button
                             onClick={() => navigator.clipboard.writeText(meetingJoinUrl)}
                             className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground"

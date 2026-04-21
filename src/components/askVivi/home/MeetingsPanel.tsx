@@ -21,7 +21,10 @@ function MeetingCard({ meeting }: { meeting: AgendaMeeting }) {
   const handleJoin = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (meeting.onlinemeetinglink) {
-      window.open(meeting.onlinemeetinglink, '_blank');
+      const w = 900, h = 700;
+      const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+      const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+      window.open(meeting.onlinemeetinglink, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     }
     setJoined(true);
   };
