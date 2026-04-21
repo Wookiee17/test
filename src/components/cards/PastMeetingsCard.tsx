@@ -181,7 +181,7 @@ export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeeting
         location: meeting.location || undefined,
       });
     } else {
-      navigate(`/m/${meeting.eventid}`);
+      navigate(`/m/${meeting.eventid}`, { state: { appendTab: true } });
     }
   };
 
