@@ -2264,6 +2264,9 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
+                {companies[0]?.domain && (
+                  <PastMeetingsCard domain={companies[0].domain} />
+                )}
 
                 {/* Meeting Summary Card */}
                 {meetingCards &&
@@ -3203,10 +3206,6 @@ export function MeetingDetail({
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <SoundBitesCard companies={companies} />
                   )}
-                {companies[0]?.domain && (
-                  <PastMeetingsCard domain={companies[0].domain} />
-                )}
-
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
                 {/* Playbook Analysis Popup */}
