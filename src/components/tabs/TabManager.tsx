@@ -280,8 +280,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
       // Use functional updater so we don't need `tabs` in the dependency array.
       // If this meeting tab already exists, keep all current tabs intact (just switch to it).
-      // Otherwise append the new tab so multiple meetings can be open side by side.
-      setTabs(prev => prev.some(t => t.id === meetingTabId) ? prev : [...prev, newTab]);
+      // If navigated with appendTab state (e.g. from PastMeetingsCard), append; otherwise replace.
+      const shouldAppend = (location.state as Record<string, unknown>)?.appendTab === true;
+      setTabs(prev => prev.some(t => t.id === meetingTabId) ? prev : (shouldAppend ? [...prev, newTab] : [newTab]));
       setActiveTabId(meetingTabId);
     };
 
