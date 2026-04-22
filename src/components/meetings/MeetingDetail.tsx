@@ -3202,16 +3202,12 @@ export function MeetingDetail({
                   meetingCards.some(
                     (card) => card.name === "Success Stories"
                   ) && <SuccessStoriesCard companies={companies} />}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Similar Lost Deals"
-                  ) &&
-                  selectedDealId && (
-                    <SimilarLostDealsCard
-                      dealId={selectedDealId}
-                      domain={companies[0]?.domain}
-                    />
-                  )}
+                {selectedDealId && (
+                  <SimilarLostDealsCard
+                    dealId={selectedDealId}
+                    domain={companies[0]?.domain}
+                  />
+                )}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <SoundBitesCard companies={companies} />
