@@ -3202,12 +3202,10 @@ export function MeetingDetail({
                   meetingCards.some(
                     (card) => card.name === "Success Stories"
                   ) && <SuccessStoriesCard companies={companies} />}
-                {selectedDealId && (
-                  <SimilarLostDealsCard
-                    dealId={selectedDealId}
-                    domain={companies[0]?.domain}
-                  />
-                )}
+                <SimilarLostDealsCard
+                  dealId={selectedDealId ?? ""}
+                  domain={companies[0]?.domain}
+                />
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <SoundBitesCard companies={companies} />
@@ -4092,12 +4090,10 @@ export function MeetingDetail({
               </div>
 
               {/* Similar Lost Deals Card */}
-              {selectedDealId && (
-                <SimilarLostDealsCard
-                  dealId={selectedDealId}
-                  domain={companies[0]?.domain}
-                />
-              )}
+              <SimilarLostDealsCard
+                dealId={selectedDealId ?? ""}
+                domain={companies[0]?.domain}
+              />
 
               {/* Past Meetings Card */}
               {companies[0]?.domain && (

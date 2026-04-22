@@ -78,7 +78,6 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
   const [error, setError] = useState<string | null>(null);
 
   const fetchDeals = useCallback(async () => {
-    if (!dealId) return;
     setLoading(true);
     setError(null);
     try {
@@ -102,7 +101,7 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
     } finally {
       setLoading(false);
     }
-  }, [dealId, domain]);
+  }, [domain]);
 
   useEffect(() => {
     fetchDeals();
