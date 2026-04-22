@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
-import { MeetingModel } from "@/types/index";
+import { MeetingModel, PostMeetingMediaStatus } from "@/types/index";
 import {
   getAllMeetingSectionCaches,
   saveMeetingSectionCache,
@@ -142,6 +142,35 @@ interface MeetingSummaryResponse {
   data: MeetingSummaryData;
 }
 
+// Extended API response shape that includes new post-meeting fields (backend may not yet return them)
+interface ExtendedMeetingSummaryApiResponse extends MeetingSummaryResponse {
+  meetingStatus?: "in_progress" | "completed";
+  transcriptStatus?: string;
+  transcriptUrl?: string;
+  transcriptEta?: string;
+  canAccessTranscript?: boolean;
+  recordingEnabled?: boolean;
+  recordingStatus?: string;
+  recordingSignedUrl?: string;
+  recordingEta?: string;
+  canAccessRecording?: boolean;
+}
+
+export interface PostMeetingSummaryResponse {
+  meetingStatus: "in_progress" | "completed";
+  transcriptStatus: PostMeetingMediaStatus;
+  transcriptUrl?: string;
+  transcriptEta?: string;
+  canAccessTranscript: boolean;
+  recordingEnabled: boolean;
+  recordingStatus?: PostMeetingMediaStatus;
+  recordingSignedUrl?: string;
+  recordingEta?: string;
+  canAccessRecording: boolean;
+  summaryData?: MeetingSummaryData;
+  isAccessDenied?: boolean;
+}
+
 export interface ExtendedMeetingModel extends MeetingModel {
   companies?: CompanyModel[];
 }
@@ -183,6 +212,8 @@ export interface UseMeetingCacheReturn {
     sectionType: MeetingCacheSectionType,
     data: unknown
   ) => Promise<void>;
+  postMeetingSummary: SectionState<PostMeetingSummaryResponse>;
+  refetchSummary: () => void;
 }
 
 // ===== Helpers =====
@@ -292,6 +323,12 @@ export function useMeetingCache(
   });
 
   const [isCachedVisit, setIsCachedVisit] = useState(false);
+  const [postMeetingSummaryState, setPostMeetingSummaryState] = useState<SectionState<PostMeetingSummaryResponse>>({
+    data: null,
+    loading: true,
+    error: null,
+  });
+  const [summaryRefetchKey, setSummaryRefetchKey] = useState(0);
 
   // Refs for stale/abort tracking
   const latestMeetingIdRef = useRef<string | undefined>(meetingId);
@@ -398,6 +435,7 @@ export function useMeetingCache(
     setPastMeetings({ data: null, loading: true, error: null });
     setPastPlaybooks({ data: null, loading: true, error: null });
     setIsCachedVisit(false);
+    setPostMeetingSummaryState({ data: null, loading: true, error: null });
 
     const run = async () => {
       const authToken = localStorage.getItem("authToken");
@@ -624,13 +662,66 @@ export function useMeetingCache(
             }
           );
 
+          // Handle 403 — non-attendee access denied (FR-016)
+          if (response.status === 403) {
+            if (!isStale(currentMeetingId)) {
+              setPostMeetingSummaryState({
+                data: {
+                  meetingStatus: "completed",
+                  isAccessDenied: true,
+                  transcriptStatus: "unavailable",
+                  canAccessTranscript: false,
+                  recordingEnabled: false,
+                  canAccessRecording: false,
+                },
+                loading: false,
+                error: null,
+              });
+              setMeetingSummary({ data: null, loading: false, error: null });
+            }
+            trackCompletion(hadCache);
+            return;
+          }
+
           if (!response.ok) {
             throw new Error(`Failed to fetch meeting summary: ${response.status}`);
           }
 
-          const summaryData: MeetingSummaryResponse = await response.json();
+          const summaryData: ExtendedMeetingSummaryApiResponse = await response.json();
           if (isStale(currentMeetingId)) return;
 
+          // Extract post-meeting summary fields (new fields added by backend — gracefully absent before backend ships)
+          if (summaryData.meetingStatus !== undefined) {
+            const rawSummaryData = summaryData.success && summaryData.data
+              ? processMeetingSummary(summaryData.data)
+              : undefined;
+            const meaningfulSummaryData = rawSummaryData && hasMeaningfulMeetingSummary(rawSummaryData)
+              ? rawSummaryData
+              : undefined;
+
+            setPostMeetingSummaryState({
+              data: {
+                meetingStatus: summaryData.meetingStatus,
+                transcriptStatus: (summaryData.transcriptStatus as PostMeetingMediaStatus) ?? "unavailable",
+                transcriptUrl: summaryData.transcriptUrl,
+                transcriptEta: summaryData.transcriptEta,
+                canAccessTranscript: summaryData.canAccessTranscript ?? false,
+                recordingEnabled: summaryData.recordingEnabled ?? false,
+                recordingStatus: summaryData.recordingStatus as PostMeetingMediaStatus | undefined,
+                recordingSignedUrl: summaryData.recordingSignedUrl,
+                recordingEta: summaryData.recordingEta,
+                canAccessRecording: summaryData.canAccessRecording ?? false,
+                summaryData: meaningfulSummaryData,
+              },
+              loading: false,
+              error: null,
+            });
+          } else {
+            // Backend has not yet shipped post-meeting fields — keep postMeetingSummary null
+            setPostMeetingSummaryState({ data: null, loading: false, error: null });
+          }
+
+          // Existing meeting summary logic (unchanged — feeds the current MeetingDetail view)
           if (summaryData.success && summaryData.data) {
             const processedData = processMeetingSummary(summaryData.data);
             const meaningful = hasMeaningfulMeetingSummary(processedData) ? processedData : null;
@@ -654,6 +745,11 @@ export function useMeetingCache(
               loading: false,
               error: err instanceof Error ? err.message : "Failed to load meeting summary",
             }));
+            setPostMeetingSummaryState({
+              data: null,
+              loading: false,
+              error: err instanceof Error ? err.message : "Failed to load meeting summary",
+            });
           }
           trackCompletion(hadCache);
         }
@@ -874,7 +970,11 @@ export function useMeetingCache(
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meetingId]);
+  }, [meetingId, summaryRefetchKey]);
+
+  const refetchSummary = useCallback(() => {
+    setSummaryRefetchKey((k) => k + 1);
+  }, []);
 
   return {
     meetingDetails,
@@ -886,5 +986,7 @@ export function useMeetingCache(
     pastPlaybooks,
     isCachedVisit,
     refreshMeetingSection,
+    postMeetingSummary: postMeetingSummaryState,
+    refetchSummary,
   };
 }

@@ -73,6 +73,7 @@ import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingSummaryCard } from "./MeetingSummaryCard";
+import PostMeetingSummaryPage from "./PostMeetingSummaryPage";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
@@ -438,6 +439,7 @@ export function MeetingDetail({
     pastPlaybooks: pastPlaybooksState,
     isCachedVisit,
     refreshMeetingSection,
+    postMeetingSummary: postMeetingSummaryState,
   } = useMeetingCache(meetingId, selectedMeeting);
 
   // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
@@ -2031,6 +2033,15 @@ export function MeetingDetail({
             )}
           </div>
         </div>
+      </div>
+    );
+  }
+
+  // Show PostMeetingSummaryPage for completed meetings (once backend ships the new API fields)
+  if (postMeetingSummaryState.data !== null && meetingId) {
+    return (
+      <div className="flex-1 flex flex-col h-full bg-teams overflow-y-auto">
+        <PostMeetingSummaryPage meetingId={meetingId} meeting={meetingData} />
       </div>
     );
   }

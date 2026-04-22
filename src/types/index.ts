@@ -755,6 +755,10 @@ export interface EmailTemplateTypeResponseModel {
   Count?: number;
 }
 
+// Post-Meeting Summary Types (SAL-131)
+export type PostMeetingMediaStatus = "ready" | "processing" | "unavailable";
+export type PostMeetingTabId = "summary" | "highlights" | "next-steps" | "methodology";
+
 export interface EmailTemplate {
   id: string;
   name: string;
