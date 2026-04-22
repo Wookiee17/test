@@ -108,6 +108,7 @@ import {
   PersonalityInsightsResponse,
   PeopleYouKnowResponse,
   Action,
+  ObjectionCategory,
 } from "@/types";
 // import { useRouter } from "next/navigation";
 import {
@@ -147,6 +148,8 @@ import { KnowledgeDetailView } from "@/components/knowledge/KnowledgeDetailView"
 import BattleCardTemplateView from "@/components/battleCardTemplate/BattleCardTemplateView";
 import BattleCardTemplateEdit from "@/components/battleCardTemplate/BattleCardTemplateEdit";
 import BattleCardTemplateList from "@/components/battleCardTemplate/BattleCardTemplateList";
+import ObjectionHandlingList from "@/components/objectionHandling/ObjectionHandlingList";
+import ObjectionHandlingEdit from "@/components/objectionHandling/ObjectionHandlingEdit";
 import { ManageBattleCardList } from "@/components/manageBattleCards/ManageBattleCardList";
 import { AddManageBattleCardView } from "@/components/manageBattleCards/AddManageBattleCardView";
 import { ManageBattleCardView } from "@/components/manageBattleCards/ManageBattleCardView";
@@ -527,6 +530,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [battleCardTemplates, setBattleCardTemplates] = useState<
     BattleCardTemplateModel[]
   >([]);
+
+  // Objection Handling state (SAL-124)
+  const [objectionCategories, setObjectionCategories] = useState<ObjectionCategory[]>([]);
+  const [selectedObjectionCategory, setSelectedObjectionCategory] = useState<ObjectionCategory | null>(null);
+  const [objectionHandlingMode, setObjectionHandlingMode] = useState<"list" | "create" | "edit">("list");
+  const [isObjectionHandlingLoading, setIsObjectionHandlingLoading] = useState(false);
+  const [objectionHandlingLoadingAction, setObjectionHandlingLoadingAction] = useState<string | null>(null);
+  const [objectionHandlingSearch, setObjectionHandlingSearch] = useState("");
+  const [objectionHandlingAccessDenied, setObjectionHandlingAccessDenied] = useState(false);
 
   const [battleCards, setBattleCards] = useState<BattleCardModel[]>([]);
   const [selectedBattleCard, setSelectedBattleCard] = useState<BattleCardModel | null>(null);
@@ -1742,6 +1754,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       fetchGroups();
     } else if (selectedMenu === "knowledge-base") {
       fetchKnowledgeGroups();
+    } else if (selectedMenu === "objection-handling") {
+      fetchObjectionCategories();
     } else if (selectedMenu === "battle-card-template") {
       fetchBattleCardTemplates();
     } else if (selectedMenu === "manage-battle-cards") {
@@ -8408,6 +8422,142 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  // SAL-124: Fetch objection categories
+  const fetchObjectionCategories = async () => {
+    setIsObjectionHandlingLoading(true);
+    setObjectionHandlingAccessDenied(false);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/OBJ00001`, {
+        method: "GET",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+      });
+      if (response.status === 403) {
+        setObjectionHandlingAccessDenied(true);
+        setObjectionCategories([]);
+        return;
+      }
+      if (!response.ok) {
+        console.error(`Objection categories HTTP error! status: ${response.status}`);
+        setObjectionCategories([]);
+        return;
+      }
+      const data: ObjectionCategory[] = await response.json();
+      setObjectionCategories(data);
+    } catch (error) {
+      console.error("Error fetching objection categories:", error);
+      setObjectionCategories([]);
+    } finally {
+      setIsObjectionHandlingLoading(false);
+    }
+  };
+
+  const handleCreateObjectionCategory = async (payload: Omit<ObjectionCategory, "id" | "createdDate" | "modifiedDate" | "versionHistory" | "isActive">) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/OBJ00002`, {
+        method: "POST",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          Label: payload.label,
+          TriggerPhrases: payload.triggerPhrases,
+          IntentSignals: payload.intentSignals,
+          RecommendedResponse: payload.recommendedResponse,
+          TalkTrack: payload.talkTrack,
+          ProofPoints: payload.proofPoints,
+          SuggestedFollowUpQuestions: payload.suggestedFollowUpQuestions,
+          Sensitivity: payload.sensitivity,
+        }),
+      });
+      if (!response.ok) {
+        console.error(`Create objection category error: ${response.status}`);
+        return;
+      }
+      const created: ObjectionCategory = await response.json();
+      setObjectionCategories((prev) => [created, ...prev]);
+      setObjectionHandlingMode("list");
+      setSelectedObjectionCategory(null);
+      toast({ title: "Objection category created" });
+      trackEvent("objection_category_created", { categoryId: created.id, label: created.label });
+    } catch (error) {
+      console.error("Error creating objection category:", error);
+      toast({ title: "Failed to create objection category", variant: "destructive" });
+    }
+  };
+
+  const handleUpdateObjectionCategory = async (id: string, payload: Omit<ObjectionCategory, "id" | "createdDate" | "modifiedDate" | "versionHistory" | "isActive">) => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/OBJ00003/${id}`, {
+        method: "PUT",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          Label: payload.label,
+          TriggerPhrases: payload.triggerPhrases,
+          IntentSignals: payload.intentSignals,
+          RecommendedResponse: payload.recommendedResponse,
+          TalkTrack: payload.talkTrack,
+          ProofPoints: payload.proofPoints,
+          SuggestedFollowUpQuestions: payload.suggestedFollowUpQuestions,
+          Sensitivity: payload.sensitivity,
+        }),
+      });
+      if (!response.ok) {
+        console.error(`Update objection category error: ${response.status}`);
+        return;
+      }
+      const updated: ObjectionCategory = await response.json();
+      setObjectionCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      setSelectedObjectionCategory(updated);
+      setObjectionHandlingMode("list");
+      toast({ title: "Objection category updated" });
+      trackEvent("objection_category_updated", { categoryId: updated.id, label: updated.label });
+    } catch (error) {
+      console.error("Error updating objection category:", error);
+      toast({ title: "Failed to update objection category", variant: "destructive" });
+    }
+  };
+
+  const handleToggleObjectionCategoryStatus = async (categoryId: string, newIsActive: boolean) => {
+    setObjectionHandlingLoadingAction(categoryId);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/OBJ00004/${categoryId}/status`, {
+        method: "PATCH",
+        headers: {
+          authToken: token || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ IsActive: newIsActive }),
+      });
+      if (!response.ok) {
+        console.error(`Toggle objection status error: ${response.status}`);
+        return;
+      }
+      const updated: ObjectionCategory = await response.json();
+      setObjectionCategories((prev) => prev.map((c) => (c.id === categoryId ? updated : c)));
+      if (selectedObjectionCategory?.id === categoryId) {
+        setSelectedObjectionCategory(updated);
+      }
+      toast({ title: newIsActive ? "Category reactivated" : "Category deactivated" });
+      trackEvent("objection_category_status_toggled", { categoryId, isActive: newIsActive });
+    } catch (error) {
+      console.error("Error toggling objection category status:", error);
+      toast({ title: "Failed to update category status", variant: "destructive" });
+    } finally {
+      setObjectionHandlingLoadingAction(null);
+    }
+  };
+
   const fetchBattleCardTemplates = async () => {
     try {
       const token = localStorage.getItem("authToken");
@@ -11031,6 +11181,54 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <FilesPageView mode="content-manager" />
             ) : selectedMenu === "my-files" ? (
               <FilesPageView mode="my-files" />
+            ) : selectedMenu === "objection-handling" ? (
+              <>
+                {objectionHandlingAccessDenied ? (
+                  <AccessDenied />
+                ) : isObjectionHandlingLoading ? (
+                  <div className="flex-1 flex flex-col gap-3 p-5 w-[380px] border-r border-gray-200 shrink-0">
+                    {[...Array(5)].map((_, i) => (
+                      <div key={i} className="h-14 rounded-md bg-gray-100 animate-pulse" />
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <ObjectionHandlingList
+                      categories={objectionCategories}
+                      selectedCategory={selectedObjectionCategory}
+                      searchValue={objectionHandlingSearch}
+                      onSearchChange={setObjectionHandlingSearch}
+                      onAddClick={() => {
+                        setSelectedObjectionCategory(null);
+                        setObjectionHandlingMode("create");
+                      }}
+                      onEditClick={(category) => {
+                        setSelectedObjectionCategory(category);
+                        setObjectionHandlingMode("edit");
+                      }}
+                      onToggleStatus={handleToggleObjectionCategoryStatus}
+                      loadingAction={objectionHandlingLoadingAction}
+                    />
+                    {objectionHandlingMode === "create" || objectionHandlingMode === "edit" ? (
+                      <ObjectionHandlingEdit
+                        category={objectionHandlingMode === "edit" ? selectedObjectionCategory : null}
+                        allCategories={objectionCategories}
+                        onSave={(payload) => {
+                          if (objectionHandlingMode === "create") {
+                            handleCreateObjectionCategory(payload);
+                          } else if (selectedObjectionCategory) {
+                            handleUpdateObjectionCategory(selectedObjectionCategory.id, payload);
+                          }
+                        }}
+                        onCancel={() => {
+                          setObjectionHandlingMode("list");
+                          setSelectedObjectionCategory(null);
+                        }}
+                      />
+                    ) : null}
+                  </>
+                )}
+              </>
             ) : selectedMenu === "icps" ? (
               <IcpSection />
             ) : (

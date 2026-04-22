@@ -378,6 +378,17 @@ const App = () => {
                       </AuthWrapper>
                     } />
 
+                    <Route path="/objectionhandling" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="objection-handling" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/objectionhandling/:categoryId" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="objection-handling" />
+                      </AuthWrapper>
+                    } />
+
                     {/* Files routes */}
                     <Route path="/my-files" element={
                       <AuthWrapper>

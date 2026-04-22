@@ -13,6 +13,7 @@ import {
   MonitorPlay,
   Group,
   Swords,
+  ShieldAlert,
   UserRoundCog,
   SlidersVertical,
   SquareTerminal,
@@ -60,6 +61,8 @@ const iconMap: Record<string, LucideIcon> = {
   "Battle cards": Swords,
   "Battle card template": Swords,
   "Manage battle cards": Swords,
+  "Objection Handling": ShieldAlert,
+  "Objection handling": ShieldAlert,
   Documents: FileUser,
   Customers: Users,
   "Knowledge base groups": Group,
@@ -173,6 +176,8 @@ export default function Sidebar({
         return "/managebattlecards";
       case "battle-card-template":
         return "/battlecardtemplates";
+      case "objection-handling":
+        return "/objectionhandling";
       case "my-files":
         return "/my-files";
       case "content-manager":

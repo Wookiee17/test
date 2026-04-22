@@ -19,10 +19,10 @@
 
 **Purpose**: Wire new routes and types so the app compiles and the nav link renders. No data fetching yet.
 
-- [ ] T001 Add `ObjectionSensitivity`, `ObjectionCategoryVersion`, and `ObjectionCategory` TypeScript types to `src/types/index.ts`
-- [ ] T002 Add `/objectionhandling` and `/objectionhandling/:id` routes to `src/App.tsx` using `Dashboard` with `initialMenu="objection-handling"`
-- [ ] T003 [P] Add `"objection-handling"` case to `src/components/Sidebar.tsx` — map to route `/objectionhandling`, icon `ShieldAlert` from lucide-react
-- [ ] T004 Add `"objection-handling"` menu render case to `src/pages/Dashboard.tsx` — returns placeholder `<div>Objection Handling</div>` initially
+- [x] T001 Add `ObjectionSensitivity`, `ObjectionCategoryVersion`, and `ObjectionCategory` TypeScript types to `src/types/index.ts`
+- [x] T002 Add `/objectionhandling` and `/objectionhandling/:id` routes to `src/App.tsx` using `Dashboard` with `initialMenu="objection-handling"`
+- [x] T003 [P] Add `"objection-handling"` case to `src/components/Sidebar.tsx` — map to route `/objectionhandling`, icon `ShieldAlert` from lucide-react
+- [x] T004 Add `"objection-handling"` menu render case to `src/pages/Dashboard.tsx` — returns placeholder `<div>Objection Handling</div>` initially
 
 **Checkpoint**: `npx tsc --noEmit` passes. Nav link "Objection Handling" visible in sidebar with `ShieldAlert` icon. Route `/objectionhandling` loads without errors.
 
@@ -34,9 +34,9 @@
 
 **⚠️ CRITICAL**: Phases 3–6 all depend on this phase being complete.
 
-- [ ] T005 Create `src/components/objectionHandling/ObjectionHandlingList.tsx` — shell component accepting props: `categories: ObjectionCategory[]`, `selectedCategory: ObjectionCategory | null`, `searchValue: string`, `onSearchChange`, `onAddClick`, `onEditClick`, `onToggleStatus`, `loadingAction: string | null` — renders empty 380px sidebar with search input and "Add" (Plus icon) button
-- [ ] T006 Add objection handling state to `src/pages/Dashboard.tsx`: `categories`, `selectedCategory`, `isLoading`, `loadingAction`, `searchValue` — wire `GET OBJ00001` fetch on mount (confirm endpoint ID with backend before this task); render `ObjectionHandlingList` in the `"objection-handling"` menu case
-- [ ] T007 [P] Implement client-side search in `src/components/objectionHandling/ObjectionHandlingList.tsx` — filter `categories` on `label` field case-insensitively, same pattern as `BattleCardTemplateList.tsx`
+- [x] T005 Create `src/components/objectionHandling/ObjectionHandlingList.tsx` — shell component accepting props: `categories: ObjectionCategory[]`, `selectedCategory: ObjectionCategory | null`, `searchValue: string`, `onSearchChange`, `onAddClick`, `onEditClick`, `onToggleStatus`, `loadingAction: string | null` — renders empty 380px sidebar with search input and "Add" (Plus icon) button
+- [x] T006 Add objection handling state to `src/pages/Dashboard.tsx`: `categories`, `selectedCategory`, `isLoading`, `loadingAction`, `searchValue` — wire `GET OBJ00001` fetch on mount (confirm endpoint ID with backend before this task); render `ObjectionHandlingList` in the `"objection-handling"` menu case
+- [x] T007 [P] Implement client-side search in `src/components/objectionHandling/ObjectionHandlingList.tsx` — filter `categories` on `label` field case-insensitively, same pattern as `BattleCardTemplateList.tsx`
 
 **Checkpoint**: List renders (empty or with mocked data). Search input filters the list. Add button visible.
 
@@ -50,13 +50,13 @@
 
 ### Implementation for User Story 1
 
-- [ ] T008 [P] [US1] Create `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — form shell in "create" mode with controlled state for all fields: `label` (text input), `recommendedResponse` (textarea), `talkTrack` (textarea), `proofPoints` (textarea), `suggestedFollowUpQuestions` (textarea)
-- [ ] T009 [P] [US1] Add tag/pill input for `triggerPhrases` in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — Enter or comma adds a tag, × removes; renders as pill badges using shadcn/ui `Badge`
-- [ ] T010 [P] [US1] Add tag/pill input for `intentSignals` (optional) in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — same pattern as triggerPhrases
-- [ ] T011 [US1] Add sensitivity toggle (Strict / Broad) with shadcn/ui `Tooltip` in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — tooltip text: "Strict: keyword match only (fewer false positives). Broad: NLP intent-based (wider coverage, higher false positive risk)." Defaults to "Strict" on create.
-- [ ] T012 [US1] Implement hard validation logic in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — four block conditions with inline error messages: (1) empty label → "Label is required", (2) duplicate label (checked against `categories` prop) → "A category with this label already exists", (3) no trigger phrases → "At least one trigger phrase is required", (4) all guidance fields empty → "At least one guidance field must be filled". Save button disabled when any condition true.
-- [ ] T013 [US1] Implement `POST OBJ00002` create API call in `src/pages/Dashboard.tsx` — payload: `{ Label, TriggerPhrases, IntentSignals, RecommendedResponse, TalkTrack, ProofPoints, SuggestedFollowUpQuestions, Sensitivity }` with `authToken` header; on success append returned category to `categories` state
-- [ ] T014 [US1] Wire create flow in `src/pages/Dashboard.tsx` — "Add" button click opens `ObjectionHandlingEdit` in create mode; on save call create API; on cancel close form; pass `categories` to Edit for duplicate label check
+- [x] T008 [P] [US1] Create `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — form shell in "create" mode with controlled state for all fields: `label` (text input), `recommendedResponse` (textarea), `talkTrack` (textarea), `proofPoints` (textarea), `suggestedFollowUpQuestions` (textarea)
+- [x] T009 [P] [US1] Add tag/pill input for `triggerPhrases` in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — Enter or comma adds a tag, × removes; renders as pill badges using shadcn/ui `Badge`
+- [x] T010 [P] [US1] Add tag/pill input for `intentSignals` (optional) in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — same pattern as triggerPhrases
+- [x] T011 [US1] Add sensitivity toggle (Strict / Broad) with shadcn/ui `Tooltip` in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — tooltip text: "Strict: keyword match only (fewer false positives). Broad: NLP intent-based (wider coverage, higher false positive risk)." Defaults to "Strict" on create.
+- [x] T012 [US1] Implement hard validation logic in `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — four block conditions with inline error messages: (1) empty label → "Label is required", (2) duplicate label (checked against `categories` prop) → "A category with this label already exists", (3) no trigger phrases → "At least one trigger phrase is required", (4) all guidance fields empty → "At least one guidance field must be filled". Save button disabled when any condition true.
+- [x] T013 [US1] Implement `POST OBJ00002` create API call in `src/pages/Dashboard.tsx` — payload: `{ Label, TriggerPhrases, IntentSignals, RecommendedResponse, TalkTrack, ProofPoints, SuggestedFollowUpQuestions, Sensitivity }` with `authToken` header; on success append returned category to `categories` state
+- [x] T014 [US1] Wire create flow in `src/pages/Dashboard.tsx` — "Add" button click opens `ObjectionHandlingEdit` in create mode; on save call create API; on cancel close form; pass `categories` to Edit for duplicate label check
 
 **Checkpoint**: End-to-end create works. All four hard validation blocks fire. Sensitivity tooltip renders on hover/focus. New category appears in list after save.
 
@@ -70,14 +70,14 @@
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] Extend `src/components/objectionHandling/ObjectionHandlingEdit.tsx` to support "edit" mode — accept `category: ObjectionCategory | null` prop; when non-null, pre-populate all form fields from category data; track `isDirty` (any field differs from initial values)
-- [ ] T016 [US2] Add `useBlocker` (React Router v6) + shadcn/ui `AlertDialog` to `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — intercept navigation when `isDirty === true`; "Leave" discards and navigates, "Stay" cancels blocker
-- [ ] T017 [US2] Implement `PUT OBJ00003/{id}` update API call in `src/pages/Dashboard.tsx` — same payload shape as create; on success replace updated category in `categories` state and update `selectedCategory`
-- [ ] T018 [US2] Wire edit flow in `src/pages/Dashboard.tsx` — Pencil icon click in list sets `selectedCategory` and opens `ObjectionHandlingEdit` in edit mode; on save call update API; on cancel close
-- [ ] T019 [P] [US2] Create `src/components/objectionHandling/ObjectionHandlingPreview.tsx` — read-only shadcn/ui `Card` panel showing: label (heading), Recommended Response, Talk Track, Proof Points, Suggested Follow-Up Questions (each in labeled sections), Sensitivity `Badge`; receives current form values as props (not saved state); footer note: "Preview — design subject to change when real-time objection detection launches"
-- [ ] T020 [US2] Add "Preview" toggle button to `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — clicking shows/hides `ObjectionHandlingPreview` panel inline; preview receives live form state (unsaved values)
-- [ ] T021 [P] [US2] Create `src/components/objectionHandling/ObjectionHandlingVersionHistory.tsx` — shadcn/ui `Collapsible`; collapsed by default; header "Version History (N versions)"; renders read-only table: Version # | Editor | Timestamp (formatted local time) | Fields Changed; accepts `versionHistory: ObjectionCategoryVersion[]` prop
-- [ ] T022 [US2] Integrate `ObjectionHandlingVersionHistory` into `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — render at bottom of edit form, collapsed by default, passing `category.versionHistory`
+- [x] T015 [US2] Extend `src/components/objectionHandling/ObjectionHandlingEdit.tsx` to support "edit" mode — accept `category: ObjectionCategory | null` prop; when non-null, pre-populate all form fields from category data; track `isDirty` (any field differs from initial values)
+- [x] T016 [US2] Add `useBlocker` (React Router v6) + shadcn/ui `AlertDialog` to `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — intercept navigation when `isDirty === true`; "Leave" discards and navigates, "Stay" cancels blocker
+- [x] T017 [US2] Implement `PUT OBJ00003/{id}` update API call in `src/pages/Dashboard.tsx` — same payload shape as create; on success replace updated category in `categories` state and update `selectedCategory`
+- [x] T018 [US2] Wire edit flow in `src/pages/Dashboard.tsx` — Pencil icon click in list sets `selectedCategory` and opens `ObjectionHandlingEdit` in edit mode; on save call update API; on cancel close
+- [x] T019 [P] [US2] Create `src/components/objectionHandling/ObjectionHandlingPreview.tsx` — read-only shadcn/ui `Card` panel showing: label (heading), Recommended Response, Talk Track, Proof Points, Suggested Follow-Up Questions (each in labeled sections), Sensitivity `Badge`; receives current form values as props (not saved state); footer note: "Preview — design subject to change when real-time objection detection launches"
+- [x] T020 [US2] Add "Preview" toggle button to `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — clicking shows/hides `ObjectionHandlingPreview` panel inline; preview receives live form state (unsaved values)
+- [x] T021 [P] [US2] Create `src/components/objectionHandling/ObjectionHandlingVersionHistory.tsx` — shadcn/ui `Collapsible`; collapsed by default; header "Version History (N versions)"; renders read-only table: Version # | Editor | Timestamp (formatted local time) | Fields Changed; accepts `versionHistory: ObjectionCategoryVersion[]` prop
+- [x] T022 [US2] Integrate `ObjectionHandlingVersionHistory` into `src/components/objectionHandling/ObjectionHandlingEdit.tsx` — render at bottom of edit form, collapsed by default, passing `category.versionHistory`
 
 **Checkpoint**: Edit flow works end-to-end. Version history section shows entries. Preview reflects live unsaved form state. Unsaved-changes AlertDialog intercepts navigation. Validation still enforced in edit mode.
 
@@ -91,11 +91,11 @@
 
 ### Implementation for User Story 3
 
-- [ ] T023 [P] [US3] Add "Inactive" badge to `src/components/objectionHandling/ObjectionHandlingList.tsx` — render shadcn/ui `Badge` variant `"secondary"` with text "Inactive" on each row where `isActive === false`
-- [ ] T024 [US3] Add Deactivate/Reactivate toggle action per list row in `src/components/objectionHandling/ObjectionHandlingList.tsx` — icon button (e.g., `PowerOff`/`Power` from lucide-react); active categories show Deactivate, inactive show Reactivate
-- [ ] T025 [US3] Add confirmation `AlertDialog` before deactivate/reactivate in `src/components/objectionHandling/ObjectionHandlingList.tsx` — "Deactivate this category? It will no longer be served during live calls." / "Confirm" + "Cancel"
-- [ ] T026 [US3] Implement `PATCH OBJ00004/{id}/status` API call in `src/pages/Dashboard.tsx` — payload `{ IsActive: boolean }` with `authToken` header; on success update `isActive` on the matching category in `categories` state
-- [ ] T027 [US3] Wire deactivate/reactivate callbacks from `src/pages/Dashboard.tsx` to `ObjectionHandlingList` — `onToggleStatus(categoryId, newIsActive)` prop; set `loadingAction` to category id during API call to show loading state on row
+- [x] T023 [P] [US3] Add "Inactive" badge to `src/components/objectionHandling/ObjectionHandlingList.tsx` — render shadcn/ui `Badge` variant `"secondary"` with text "Inactive" on each row where `isActive === false`
+- [x] T024 [US3] Add Deactivate/Reactivate toggle action per list row in `src/components/objectionHandling/ObjectionHandlingList.tsx` — icon button (e.g., `PowerOff`/`Power` from lucide-react); active categories show Deactivate, inactive show Reactivate
+- [x] T025 [US3] Add confirmation `AlertDialog` before deactivate/reactivate in `src/components/objectionHandling/ObjectionHandlingList.tsx` — "Deactivate this category? It will no longer be served during live calls." / "Confirm" + "Cancel"
+- [x] T026 [US3] Implement `PATCH OBJ00004/{id}/status` API call in `src/pages/Dashboard.tsx` — payload `{ IsActive: boolean }` with `authToken` header; on success update `isActive` on the matching category in `categories` state
+- [x] T027 [US3] Wire deactivate/reactivate callbacks from `src/pages/Dashboard.tsx` to `ObjectionHandlingList` — `onToggleStatus(categoryId, newIsActive)` prop; set `loadingAction` to category id during API call to show loading state on row
 
 **Checkpoint**: Deactivate confirms, calls API, Inactive badge appears. Reactivate restores Active. No categories deleted.
 
@@ -109,8 +109,8 @@
 
 ### Implementation for User Story 4
 
-- [ ] T028 [P] [US4] Display sensitivity level per row in `src/components/objectionHandling/ObjectionHandlingList.tsx` — render sensitivity as a small `Badge` or text label (e.g., "Strict" in blue, "Broad" in amber) alongside the category label
-- [ ] T029 [US4] Verify sensitivity value is correctly included in POST/PUT request payloads in `src/pages/Dashboard.tsx` — confirm `Sensitivity` field maps to `"Strict"` or `"Broad"` string matching API contract in `contracts/api.md`
+- [x] T028 [P] [US4] Display sensitivity level per row in `src/components/objectionHandling/ObjectionHandlingList.tsx` — render sensitivity as a small `Badge` or text label (e.g., "Strict" in blue, "Broad" in amber) alongside the category label
+- [x] T029 [US4] Verify sensitivity value is correctly included in POST/PUT request payloads in `src/pages/Dashboard.tsx` — confirm `Sensitivity` field maps to `"Strict"` or `"Broad"` string matching API contract in `contracts/api.md`
 
 **Checkpoint**: List rows show sensitivity level. Tooltip in form renders on focus/hover. Sensitivity persists through edit round-trip.
 
@@ -120,9 +120,9 @@
 
 **Purpose**: Loading states, toasts, analytics, and E2E test coverage across all user stories.
 
-- [ ] T030 [P] Add loading skeleton to `src/components/objectionHandling/ObjectionHandlingList.tsx` — show skeleton rows during initial fetch (`isLoading === true`); follow existing skeleton patterns in `src/components/`
-- [ ] T031 [P] Add success/error toast notifications in `src/pages/Dashboard.tsx` for all API actions — create success, edit success, deactivate/reactivate success, and API error toasts using existing shadcn/ui toast system
-- [ ] T032 [P] Add `trackEvent()` calls in `src/pages/Dashboard.tsx` and `src/components/objectionHandling/ObjectionHandlingEdit.tsx` using `src/utils/tracking.ts` — events: `objection_category_created`, `objection_category_edited`, `objection_category_deactivated`, `objection_category_reactivated`, `objection_preview_opened`
+- [x] T030 [P] Add loading skeleton to `src/components/objectionHandling/ObjectionHandlingList.tsx` — show skeleton rows during initial fetch (`isLoading === true`); follow existing skeleton patterns in `src/components/`
+- [x] T031 [P] Add success/error toast notifications in `src/pages/Dashboard.tsx` for all API actions — create success, edit success, deactivate/reactivate success, and API error toasts using existing shadcn/ui toast system
+- [x] T032 [P] Add `trackEvent()` calls in `src/pages/Dashboard.tsx` and `src/components/objectionHandling/ObjectionHandlingEdit.tsx` using `src/utils/tracking.ts` — events: `objection_category_created`, `objection_category_edited`, `objection_category_deactivated`, `objection_category_reactivated`, `objection_preview_opened`
 - [ ] T033 Write Playwright E2E test: create category happy path (all fields, sensitivity, preview, save → appears in list) in `e2e/` or existing Playwright test directory
 - [ ] T034 Write Playwright E2E test: edit category (change label, save → list updates, version history shows new entry)
 - [ ] T035 [P] Write Playwright E2E test: validation blocks — no trigger phrases blocked, no guidance blocked, duplicate label blocked

@@ -1573,3 +1573,29 @@ export interface AppVersion {
   createdDate: string;
   modifiedDate: string;
 }
+
+// Objection Handling Admin (SAL-124)
+export type ObjectionSensitivity = "Strict" | "Broad";
+
+export interface ObjectionCategoryVersion {
+  versionNumber: number;
+  editorDisplayName: string;
+  timestamp: string;
+  changedFields?: string[];
+}
+
+export interface ObjectionCategory {
+  id: string;
+  label: string;
+  triggerPhrases: string[];
+  intentSignals: string[];
+  recommendedResponse: string;
+  talkTrack: string;
+  proofPoints: string;
+  suggestedFollowUpQuestions: string;
+  sensitivity: ObjectionSensitivity;
+  isActive: boolean;
+  createdDate: string;
+  modifiedDate: string;
+  versionHistory: ObjectionCategoryVersion[];
+}
