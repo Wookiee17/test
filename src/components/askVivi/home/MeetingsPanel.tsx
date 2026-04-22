@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarPlus2, Mic } from 'lucide-react';
 import { useAgendaQuery } from './useAgendaQuery';
-import { isPastMeeting } from './agendaUtils';
+import { isPastMeeting, isWithin15MinWindow, getJoinAvailableTooltip } from './agendaUtils';
 import { extractMeetingUrl } from './meetingUtils';
 import { API_BASE_URL, API_ENDPOINTS, cn } from '@/lib/utils';
 import { config } from '@/config/env';
@@ -32,6 +32,8 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
   const [showPicker, setShowPicker] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const isJoining = joiningMeetingId === meeting.id;
+  const joinable = isWithin15MinWindow(meeting.start, meeting.end);
+  const joinTooltip = joinable ? undefined : getJoinAvailableTooltip(meeting.start);
 
   // Close picker on click outside
   useEffect(() => {
@@ -117,7 +119,7 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
 
   const handleJoinClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isJoining) return;
+    if (isJoining || !joinable) return;
 
     if (playbooks.length === 0) {
       toast({
@@ -136,7 +138,7 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
 
     // Multiple playbooks — show picker
     setShowPicker(true);
-  }, [isJoining, playbooks, launchMeeting, toast]);
+  }, [isJoining, joinable, playbooks, launchMeeting, toast]);
 
   const handlePickerSelect = useCallback((e: React.MouseEvent, playbook: PlaybookModel) => {
     e.stopPropagation();
@@ -161,19 +163,26 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
         </div>
       </div>
 
-      <button
-        onClick={handleJoinClick}
-        disabled={isJoining}
-        className={cn(
-          'flex items-center gap-1 px-3 py-1 rounded-md text-xs font-medium flex-shrink-0 ml-2 transition-colors',
-          isJoining
-            ? 'bg-red-600 text-white opacity-80 cursor-not-allowed'
-            : 'bg-teams-icon-hover text-white hover:opacity-90'
-        )}
+      <span
+        title={joinTooltip}
+        className="flex-shrink-0 ml-2"
       >
-        <Mic className="w-3 h-3" />
-        {isJoining ? 'Joining...' : 'Join'}
-      </button>
+        <button
+          onClick={handleJoinClick}
+          disabled={isJoining || !joinable}
+          className={cn(
+            'flex items-center gap-1 px-3 py-1 rounded-md text-xs font-medium transition-colors',
+            isJoining
+              ? 'bg-red-600 text-white opacity-80 cursor-not-allowed'
+              : !joinable
+              ? 'bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-60'
+              : 'bg-teams-icon-hover text-white hover:opacity-90'
+          )}
+        >
+          <Mic className="w-3 h-3" />
+          {isJoining ? 'Joining...' : 'Join'}
+        </button>
+      </span>
 
       {/* Playbook picker dropdown */}
       {showPicker && (
