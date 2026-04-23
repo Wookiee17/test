@@ -532,8 +532,15 @@ export interface AttendeeInitialReaction {
   concerns: string[];
 }
 
+export interface NextStepAction {
+  description: string;
+  due_date: string | null;
+}
+
 export interface NextSteps {
-  [key: string]: string;
+  my_actions: NextStepAction[];
+  customer_actions: NextStepAction[];
+  unknown_actions: NextStepAction[];
 }
 
 export interface Stakeholder {

@@ -318,21 +318,36 @@ export function MeetingSummaryCard({
 
           {/* Next Steps */}
           {data.next_steps &&
-            Object.keys(data.next_steps).length > 0 && (
+            (data.next_steps.my_actions?.length > 0 ||
+              data.next_steps.customer_actions?.length > 0 ||
+              data.next_steps.unknown_actions?.length > 0) && (
               <div className="mb-4">
                 <div className="flex items-center gap-2 mb-2">
                   <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
                   <h3 className="text-sm font-medium">Next Steps</h3>
                 </div>
-                <div className="pl-6 space-y-2">
-                  {Object.entries(data.next_steps).map(
-                    ([key, value], index) => (
-                      <div key={`next-step-${index}`} className="text-sm">
-                        <span className="font-medium">{key}:</span>{" "}
-                        <span className="text-muted-foreground">{value}</span>
+                <div className="pl-6 space-y-3">
+                  {[
+                    { label: "My Actions", items: data.next_steps.my_actions },
+                    { label: "Customer Actions", items: data.next_steps.customer_actions },
+                    { label: "Unknown Actions", items: data.next_steps.unknown_actions },
+                  ]
+                    .filter(({ items }) => items?.length > 0)
+                    .map(({ label, items }) => (
+                      <div key={label}>
+                        <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
+                        <div className="space-y-1">
+                          {items.map((action, index) => (
+                            <div key={`${label}-${index}`} className="text-sm">
+                              <span className="text-muted-foreground">{action.description}</span>
+                              {action.due_date && (
+                                <span className="text-muted-foreground/70 ml-1 text-xs">· Due: {action.due_date}</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    )
-                  )}
+                    ))}
                 </div>
               </div>
             )}

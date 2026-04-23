@@ -683,7 +683,7 @@ export function MeetingDetail({
           attendee_initial_reaction: summaryData.data
             .attendee_initial_reaction || { liked_most: [], concerns: [] },
           feedback: summaryData.data.feedback || [],
-          next_steps: summaryData.data.next_steps || {},
+          next_steps: summaryData.data.next_steps || { my_actions: [], customer_actions: [], unknown_actions: [] },
           stakeholders: summaryData.data.stakeholders || [],
           action_item: summaryData.data.action_item || [],
           small_talk: summaryData.data.small_talk || [],
@@ -2809,8 +2809,9 @@ export function MeetingDetail({
                       )}
 
                       {meetingSummaryData.next_steps &&
-                        Object.keys(meetingSummaryData.next_steps).length >
-                          0 && (
+                        (meetingSummaryData.next_steps.my_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.customer_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.unknown_actions?.length > 0) && (
                           <div className="mb-4">
                             <div className="flex items-center gap-2 mb-2">
                               <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2818,29 +2819,38 @@ export function MeetingDetail({
                                 Next Steps
                               </h3>
                             </div>
-                            <div className="pl-6">
-                              <ul className="space-y-2">
-                                {Object.entries(
-                                  meetingSummaryData.next_steps
-                                ).map(([key, value], index) => (
-                                  <li
-                                    key={`next-step-${index}`}
-                                    className="flex items-start gap-2"
-                                  >
-                                    <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">
-                                        {value}
-                                      </p>
-                                      {key && key !== "undefined" && (
-                                        <span className="text-xs text-muted-foreground/70">
-                                          {key}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </li>
+                            <div className="pl-6 space-y-3">
+                              {[
+                                { label: "My Actions", items: meetingSummaryData.next_steps.my_actions },
+                                { label: "Customer Actions", items: meetingSummaryData.next_steps.customer_actions },
+                                { label: "Unknown Actions", items: meetingSummaryData.next_steps.unknown_actions },
+                              ]
+                                .filter(({ items }) => items?.length > 0)
+                                .map(({ label, items }) => (
+                                  <div key={label}>
+                                    <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
+                                    <ul className="space-y-1">
+                                      {items.map((action, index) => (
+                                        <li
+                                          key={`${label}-${index}`}
+                                          className="flex items-start gap-2"
+                                        >
+                                          <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
+                                          <div>
+                                            <p className="text-xs text-muted-foreground">
+                                              {action.description}
+                                            </p>
+                                            {action.due_date && (
+                                              <span className="text-xs text-muted-foreground/70">
+                                                Due: {action.due_date}
+                                              </span>
+                                            )}
+                                          </div>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
                                 ))}
-                              </ul>
                             </div>
                           </div>
                         )}
@@ -3845,23 +3855,32 @@ export function MeetingDetail({
                         <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
                         <h3 className="text-xs font-medium">Next Steps</h3>
                       </div>
-                      <div className="pl-6 space-y-2">
+                      <div className="pl-6 space-y-3">
                         {meetingSummaryData.next_steps &&
-                        Object.keys(meetingSummaryData.next_steps).length >
-                          0 ? (
-                          Object.entries(meetingSummaryData.next_steps).map(
-                            ([key, value], index) => (
-                              <div
-                                key={`next-step-${index}`}
-                                className="text-xs"
-                              >
-                                <span className="font-medium">{key}:</span>{" "}
-                                <span className="text-muted-foreground">
-                                  {value}
-                                </span>
+                        (meetingSummaryData.next_steps.my_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.customer_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.unknown_actions?.length > 0) ? (
+                          [
+                            { label: "My Actions", items: meetingSummaryData.next_steps.my_actions },
+                            { label: "Customer Actions", items: meetingSummaryData.next_steps.customer_actions },
+                            { label: "Unknown Actions", items: meetingSummaryData.next_steps.unknown_actions },
+                          ]
+                            .filter(({ items }) => items?.length > 0)
+                            .map(({ label, items }) => (
+                              <div key={label}>
+                                <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
+                                <div className="space-y-1">
+                                  {items.map((action, index) => (
+                                    <div key={`${label}-${index}`} className="text-xs">
+                                      <span className="text-muted-foreground">{action.description}</span>
+                                      {action.due_date && (
+                                        <span className="text-muted-foreground/70 ml-1">· Due: {action.due_date}</span>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
-                            )
-                          )
+                            ))
                         ) : (
                           <div className="text-xs text-muted-foreground">
                             No next steps available
