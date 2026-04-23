@@ -80,6 +80,7 @@ import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
 import { extractMeetingUrl, getMeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
 import type { MeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
+import { isWithin15MinWindow, getJoinAvailableTooltip } from "@/components/askVivi/home/agendaUtils";
 
 interface PlaybookOption {
   id: string;
@@ -333,10 +334,22 @@ const PastMeetingCard = ({
 
   // Get formatted date and time
   const { formattedDate, formattedTime } = formatMeetingDate(meeting.start);
+  const formattedEndTime = meeting.end
+    ? (() => {
+        try {
+          const d = new Date(meeting.end);
+          return isNaN(d.getTime())
+            ? ""
+            : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        } catch {
+          return "";
+        }
+      })()
+    : "";
 
   return (
     <div
-      className="p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
+      className="p-3 rounded-lg bg-card border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -346,7 +359,7 @@ const PastMeetingCard = ({
 
       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
         <Clock className="w-3 h-3" />
-        <span>{formattedTime}</span>
+        <span>{formattedTime}{formattedEndTime ? ` – ${formattedEndTime}` : ""}</span>
       </div>
 
       <div className="flex items-center gap-1">
@@ -1761,6 +1774,10 @@ export function MeetingDetail({
   );
   const meetingProviderInfo = meetingJoinUrl ? getMeetingProviderInfo(meetingJoinUrl) : null;
 
+  // SAL-102: only enable join buttons within 15 min of meeting start through meeting end
+  const joinable = isWithin15MinWindow(meeting?.starttime, meeting?.endtime);
+  const joinTooltip = joinable ? undefined : getJoinAvailableTooltip(meeting?.starttime);
+
   // "Join Meeting and Start Listening" – opens meeting URL, triggers deep link + backend APIs
   const handleJoinMeetingAndListen = async (playbookOverride?: PlaybookModel) => {
     const playbookToUse = playbookOverride || selectedPlaybook || (effectivePlaybooks.length === 1 ? effectivePlaybooks[0] : null);
@@ -1933,6 +1950,10 @@ export function MeetingDetail({
                       </div>
                     </div>
                   </div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-7 w-20 rounded-md" />
+                    <Skeleton className="h-7 w-16 rounded-md" />
+                  </div>
                   <div className="space-y-2 mb-4">
                     <Skeleton className="h-3 w-full" />
                     <Skeleton className="h-3 w-5/6" />
@@ -2100,26 +2121,38 @@ export function MeetingDetail({
                                     hour12: true,
                                   }
                                 )}
+                                {meeting.endtime
+                                  ? ` – ${new Date(meeting.endtime).toLocaleTimeString("en-US", {
+                                      hour: "numeric",
+                                      minute: "2-digit",
+                                      hour12: true,
+                                    })}`
+                                  : ""}
                               </span>
                             </div>
                           </div>
                         </div>
                       </div>
-                      {/* Join button row — replaces the raw link in the description */}
-                      {meetingJoinUrl && (
+                      {/* Join button row — Listen (primary) + Join (secondary) */}
+                      {meetingJoinUrl && !isPastMeeting && (
                         <div className="flex items-center gap-2 mb-3">
                           <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const w = 900, h = 700;
-                              const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
-                              const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
-                              window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
+                            onClick={() => handleJoinMeetingAndListen()}
+                            disabled={!joinable}
+                            title={joinTooltip}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Video className="w-3.5 h-3.5" />
-                            Join Meeting
+                            <Mic className="w-3.5 h-3.5" />
+                            Listen
+                          </button>
+                          <button
+                            onClick={handleJoinMeetingOnly}
+                            disabled={!joinable}
+                            title={joinTooltip}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-input text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            Join
                           </button>
                           <button
                             onClick={() => navigator.clipboard.writeText(meetingJoinUrl)}
