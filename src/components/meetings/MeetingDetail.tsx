@@ -2276,15 +2276,11 @@ export function MeetingDetail({
                     </div>
                   )}
                 {/* Meeting Summary Card */}
-                {meetingCards &&
-                  meetingCards.some((card) => card.name === "Meeting Summary") &&
-                  meetingSummaryData && (
-                    <MeetingSummaryCard
-                      data={meetingSummaryData}
-                      loading={summaryLoading}
-                      meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                    />
-                  )}
+                <MeetingSummaryCard
+                  data={meetingSummaryData}
+                  loading={summaryLoading}
+                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                />
 
                 {/* Playbook Answers Card */}
                 {meetingCards &&
