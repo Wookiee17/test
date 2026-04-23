@@ -2869,6 +2869,9 @@ export function MeetingDetail({
                   )}
                 </div> */}
 
+              </div>
+
+              <div className="space-y-4">
                 {/* Associated Companies Card */}
                 {meetingCards &&
                   meetingCards.some(
@@ -2893,9 +2896,44 @@ export function MeetingDetail({
                       <CardActions cardName="Companies" />
                     </div>
                   )}
-              </div>
+                {/* Join Meeting Card */}
+                {meetingJoinUrl && !isPastMeeting && (
+                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
+                        <Video className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h2 className="text-sm font-semibold">Join Meeting</h2>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {meetingProviderInfo?.name || "Online Meeting"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {/* Primary: Join Meeting and Start Listening */}
+                      <button
+                        onClick={() => handleJoinMeetingAndListen()}
+                        disabled={isRecording}
+                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-teams-icon-hover text-white hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Mic className="w-4 h-4" />
+                        <span className="font-medium text-sm">
+                          {isRecording ? "Listening..." : "Join Meeting and Start Listening"}
+                        </span>
+                      </button>
+                      {/* Secondary: Join Meeting only */}
+                      <button
+                        onClick={handleJoinMeetingOnly}
+                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-muted border border-input text-foreground hover:bg-muted/80 transition-colors"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span className="font-medium text-sm">Join Meeting</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-              <div className="space-y-4">
                 {/* Playbook Card */}
                 {meetingCards && !isPastMeeting &&
                   meetingCards.some(
