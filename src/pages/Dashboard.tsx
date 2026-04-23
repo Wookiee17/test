@@ -7039,6 +7039,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Clear selected items and search values when changing menu items
   useEffect(() => {
+    // Clear meeting selection when navigating away from meetings routes
+    if (!location.pathname.toLowerCase().startsWith("/m")) {
+      setSelectedManageMeeting(null);
+    }
+
     // Clear meeting details when navigating to meetings page
     if (selectedMenu === "meetings") {
       const pathLower = location.pathname.toLowerCase();

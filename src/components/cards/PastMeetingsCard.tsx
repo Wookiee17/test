@@ -38,6 +38,8 @@ interface MeetingsResponse {
 
 interface PastMeetingsCardProps {
   domain?: string;
+  className?: string;
+  itemClassName?: string;
   onViewAll?: () => void;
   onMeetingClick?: (meeting: {
     id: string;
@@ -57,7 +59,7 @@ interface PastMeetingsCacheData {
 
 const PAGE_SIZE = 5;
 
-export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeetingsCardProps) {
+export default function PastMeetingsCard({ domain, className, itemClassName, onMeetingClick }: PastMeetingsCardProps) {
   const navigate = useNavigate();
   const [allMeetings, setAllMeetings] = useState<Meeting[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -186,7 +188,7 @@ export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeeting
   };
 
   return (
-    <div className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider">
+    <div className={className ?? "bg-teams rounded-lg shadow-md p-4 border border-teams-divider"}>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xs font-semibold flex items-center">
           <Calendar className="w-5 h-5 mr-2 text-teams-primary" />
@@ -217,7 +219,7 @@ export default function PastMeetingsCard({ domain, onMeetingClick }: PastMeeting
           {allMeetings.map((meeting) => (
             <div
               key={meeting.id}
-              className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
+              className={itemClassName ?? "p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"}
               onClick={() => handleMeetingClick(meeting)}
             >
               <h3 className="font-medium text-teams-foreground line-clamp-1">
