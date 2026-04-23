@@ -549,7 +549,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                         .filter(({ items }) => items?.length > 0)
                         .map(({ label, items }) => (
                           <div key={label}>
-                            <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
+                            <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-1 ${label === "My Actions" ? "bg-blue-100 text-blue-700" : label === "Customer Actions" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>{label}</span>
                             <div className="space-y-1">
                               {items.map((action, index) => (
                                 <div key={`${label}-${index}`} className="text-xs">
