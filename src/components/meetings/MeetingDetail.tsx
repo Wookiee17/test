@@ -1932,7 +1932,7 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               <div className="lg:col-span-2 space-y-4">
                 <div className="bg-card rounded-lg p-6 border border-input">
                   <div className="flex items-start justify-between mb-4">
@@ -2082,7 +2082,7 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               <div className="space-y-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
