@@ -2084,14 +2084,13 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-              <div className="space-y-4">
+            <div className="columns-1 lg:columns-3 gap-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Detail"
                   ) && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <h1 className="text-xs font-semibold mb-2">
@@ -2216,23 +2215,23 @@ export function MeetingDetail({
                     </div>
                   )}
                 {/* Meeting Summary Card */}
-                <MeetingSummaryCard
-                  data={meetingSummaryData}
-                  loading={summaryLoading}
-                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                />
+                <div className="break-inside-avoid mb-4">
+                  <MeetingSummaryCard
+                    data={meetingSummaryData}
+                    loading={summaryLoading}
+                    meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                  />
+                </div>
                 {/* Past Meetings Card */}
                 {companies[0]?.domain && (
-                  <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  <div className="break-inside-avoid mb-4">
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  </div>
                 )}
-              </div>
-
-              {/* Col 2: Attendees + analysis cards */}
-              <div className="space-y-4">
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">Attendees</h2>
                         <div className="flex items-center gap-2">
@@ -2291,20 +2290,22 @@ export function MeetingDetail({
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&
                   selectedPlaybook && (
-                    <PlaybookAnswersCard
-                      selectedPlaybook={selectedPlaybook}
-                      meetingId={selectedMeeting?.id || meetingId}
-                      loading={isPlaybooksLoading || localPlaybooksLoading}
-                      onDirtyChange={setPlaybookAnswersDirty}
-                      showErrors={showPlaybookAnswerErrors}
-                    />
+                    <div className="break-inside-avoid mb-4">
+                      <PlaybookAnswersCard
+                        selectedPlaybook={selectedPlaybook}
+                        meetingId={selectedMeeting?.id || meetingId}
+                        loading={isPlaybooksLoading || localPlaybooksLoading}
+                        onDirtyChange={setPlaybookAnswersDirty}
+                        showErrors={showPlaybookAnswerErrors}
+                      />
+                    </div>
                   )}
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
                   pastMeetings.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2869,16 +2870,13 @@ export function MeetingDetail({
                   )}
                 </div> */}
 
-              </div>
-
-              <div className="space-y-4">
                 {/* Associated Companies Card */}
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Associated Companies"
                   ) &&
                   companies.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">
                           Associated Companies
@@ -2898,7 +2896,7 @@ export function MeetingDetail({
                   )}
                 {/* Join Meeting Card */}
                 {meetingJoinUrl && !isPastMeeting && (
-                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                  <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <div className="flex items-center gap-3 mb-4">
                       <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
                         <Video className="w-5 h-5 text-white" />
@@ -2939,7 +2937,7 @@ export function MeetingDetail({
                   meetingCards.some(
                     (card) => card.name === "Meeting Playbook"
                   ) && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <h2 className="text-xs font-semibold mb-4">
                         Playbook
                       </h2>
@@ -3244,10 +3242,16 @@ export function MeetingDetail({
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Success Stories"
-                  ) && <SuccessStoriesCard companies={companies} />}
+                  ) && (
+                    <div className="break-inside-avoid mb-4">
+                      <SuccessStoriesCard companies={companies} />
+                    </div>
+                  )}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
-                    <SoundBitesCard companies={companies} />
+                    <div className="break-inside-avoid mb-4">
+                      <SoundBitesCard companies={companies} />
+                    </div>
                   )}
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
@@ -3424,7 +3428,6 @@ export function MeetingDetail({
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
                 </div> */}
-              </div>
             </div>
           </div>
         </div>
