@@ -2215,6 +2215,12 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
+                {/* Meeting Summary Card */}
+                <MeetingSummaryCard
+                  data={meetingSummaryData}
+                  loading={summaryLoading}
+                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                />
                 {/* Past Meetings Card */}
                 {companies[0]?.domain && (
                   <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
@@ -2281,13 +2287,6 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
-                {/* Meeting Summary Card */}
-                <MeetingSummaryCard
-                  data={meetingSummaryData}
-                  loading={summaryLoading}
-                  meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                />
-
                 {/* Playbook Answers Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&
