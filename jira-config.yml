@@ -8,6 +8,11 @@ mcp_server: "atlassian"
 project:
   key: "SAL"  # Your Jira project key (e.g., "PROJ", "DEVTEST")
 
+# Epic key for auto-linking bug tickets created by SAL-180 Jira automation.
+# Set this to the Jira Epic key for the current feature (e.g., "SAL-180").
+# If blank, the automation will attempt to derive it from the current git branch name.
+# epic_key: ""
+
 # Artifact Mapping Configuration
 # Defines how spec-kit artifacts map to Jira issue types
 mapping:
