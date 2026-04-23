@@ -349,7 +349,7 @@ const PastMeetingCard = ({
 
   return (
     <div
-      className="p-3 rounded-lg bg-card border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
+      className="p-3 rounded-lg bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -2143,7 +2143,7 @@ export function MeetingDetail({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             <Mic className="w-3.5 h-3.5" />
-                            Listen
+                            Join and Listen
                           </button>
                           <button
                             onClick={handleJoinMeetingOnly}
@@ -2211,7 +2211,7 @@ export function MeetingDetail({
                   )}
                 {/* Past Meetings Card */}
                 {companies[0]?.domain && (
-                  <PastMeetingsCard domain={companies[0].domain} />
+                  <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
                 )}
               </div>
 
@@ -2885,44 +2885,6 @@ export function MeetingDetail({
               </div>
 
               <div className="space-y-4">
-                {/* Join Meeting Card */}
-                {meetingJoinUrl && !isPastMeeting && (
-                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
-                        <Video className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h2 className="text-sm font-semibold">Join Meeting</h2>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {meetingProviderInfo?.name || "Online Meeting"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      {/* Primary: Join Meeting and Start Listening */}
-                      <button
-                        onClick={() => handleJoinMeetingAndListen()}
-                        disabled={isRecording}
-                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-teams-icon-hover text-white hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Mic className="w-4 h-4" />
-                        <span className="font-medium text-sm">
-                          {isRecording ? "Listening..." : "Join Meeting and Start Listening"}
-                        </span>
-                      </button>
-                      {/* Secondary: Join Meeting only */}
-                      <button
-                        onClick={handleJoinMeetingOnly}
-                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-muted border border-input text-foreground hover:bg-muted/80 transition-colors"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span className="font-medium text-sm">Join Meeting</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 {/* Playbook Card */}
                 {meetingCards && !isPastMeeting &&
                   meetingCards.some(
@@ -4119,9 +4081,7 @@ export function MeetingDetail({
 
               {/* Past Meetings Card */}
               {companies[0]?.domain && (
-                <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">
-                  <PastMeetingsCard domain={companies[0].domain} />
-                </div>
+                <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
               )}
 
               {/* Sound Bites Card */}
