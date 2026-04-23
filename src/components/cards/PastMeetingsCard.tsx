@@ -225,21 +225,21 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
               <h3 className="font-medium text-teams-foreground line-clamp-1">
                 {meeting.subject}
               </h3>
-              <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
-                <Calendar className="w-4 h-4 mr-1" />
+              <div className="flex items-center mt-2 text-xs text-teams-foreground-muted">
+                <Calendar className="w-3 h-3 mr-1" />
                 <span>{formatDate(meeting.start)}</span>
                 <span className="mx-2">-</span>
-                <Clock className="w-4 h-4 mr-1" />
+                <Clock className="w-3 h-3 mr-1" />
                 <span>{formatTime(meeting.start)}</span>
               </div>
               {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
-                <div className="mt-2 text-sm text-teams-foreground-muted flex items-center">
-                  <Users className="w-4 h-4 mr-1" />
+                <div className="mt-1 text-xs text-teams-foreground-muted flex items-center">
+                  <Users className="w-3 h-3 mr-1" />
                   <span>{meeting.eventAttendees.length} attendees</span>
                 </div>
               )}
               {meeting.location && (
-                <div className="mt-1 text-sm text-teams-foreground-muted">
+                <div className="mt-1 text-xs text-teams-foreground-muted">
                   <span className="line-clamp-1">📍 {meeting.location}</span>
                 </div>
               )}

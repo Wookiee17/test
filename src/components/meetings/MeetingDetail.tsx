@@ -46,6 +46,7 @@ import {
   Video,
   Plus,
   Copy,
+  Check,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -604,6 +605,7 @@ export function MeetingDetail({
     useState(false);
   // State for deal creation modal
   const [showDealModal, setShowDealModal] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [dealFormData, setDealFormData] = useState({
     name: "",
     amount: "",
@@ -683,7 +685,7 @@ export function MeetingDetail({
           attendee_initial_reaction: summaryData.data
             .attendee_initial_reaction || { liked_most: [], concerns: [] },
           feedback: summaryData.data.feedback || [],
-          next_steps: summaryData.data.next_steps || {},
+          next_steps: summaryData.data.next_steps || { my_actions: [], customer_actions: [], unknown_actions: [] },
           stakeholders: summaryData.data.stakeholders || [],
           action_item: summaryData.data.action_item || [],
           small_talk: summaryData.data.small_talk || [],
@@ -1932,7 +1934,7 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               <div className="lg:col-span-2 space-y-4">
                 <div className="bg-card rounded-lg p-6 border border-input">
                   <div className="flex items-start justify-between mb-4">
@@ -2082,14 +2084,13 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <div className="space-y-4">
+            <div className="columns-1 lg:columns-3 gap-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Detail"
                   ) && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <h1 className="text-xs font-semibold mb-2">
@@ -2155,11 +2156,15 @@ export function MeetingDetail({
                             Join
                           </button>
                           <button
-                            onClick={() => navigator.clipboard.writeText(meetingJoinUrl)}
-                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground"
-                            title="Copy meeting link"
+                            onClick={() => {
+                              navigator.clipboard.writeText(meetingJoinUrl);
+                              setCopiedUrl(true);
+                              setTimeout(() => setCopiedUrl(false), 2000);
+                            }}
+                            className={`p-1.5 rounded-md hover:bg-muted transition-colors ${copiedUrl ? "text-green-500" : "text-muted-foreground"}`}
+                            title={copiedUrl ? "Copied!" : "Copy meeting link"}
                           >
-                            <Copy className="w-3.5 h-3.5" />
+                            {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                       )}
@@ -2209,18 +2214,24 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
+                {/* Meeting Summary Card */}
+                <div className="break-inside-avoid mb-4">
+                  <MeetingSummaryCard
+                    data={meetingSummaryData}
+                    loading={summaryLoading}
+                    meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                  />
+                </div>
                 {/* Past Meetings Card */}
                 {companies[0]?.domain && (
-                  <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  <div className="break-inside-avoid mb-4">
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  </div>
                 )}
-              </div>
-
-              {/* Col 2: Attendees + analysis cards */}
-              <div className="space-y-4">
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">Attendees</h2>
                         <div className="flex items-center gap-2">
@@ -2275,35 +2286,26 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
-                {/* Meeting Summary Card */}
-                {meetingCards &&
-                  meetingCards.some((card) => card.name === "Meeting Summary") &&
-                  meetingSummaryData && (
-                    <MeetingSummaryCard
-                      data={meetingSummaryData}
-                      loading={summaryLoading}
-                      meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                    />
-                  )}
-
                 {/* Playbook Answers Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&
                   selectedPlaybook && (
-                    <PlaybookAnswersCard
-                      selectedPlaybook={selectedPlaybook}
-                      meetingId={selectedMeeting?.id || meetingId}
-                      loading={isPlaybooksLoading || localPlaybooksLoading}
-                      onDirtyChange={setPlaybookAnswersDirty}
-                      showErrors={showPlaybookAnswerErrors}
-                    />
+                    <div className="break-inside-avoid mb-4">
+                      <PlaybookAnswersCard
+                        selectedPlaybook={selectedPlaybook}
+                        meetingId={selectedMeeting?.id || meetingId}
+                        loading={isPlaybooksLoading || localPlaybooksLoading}
+                        onDirtyChange={setPlaybookAnswersDirty}
+                        showErrors={showPlaybookAnswerErrors}
+                      />
+                    </div>
                   )}
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
                   pastMeetings.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2809,8 +2811,9 @@ export function MeetingDetail({
                       )}
 
                       {meetingSummaryData.next_steps &&
-                        Object.keys(meetingSummaryData.next_steps).length >
-                          0 && (
+                        (meetingSummaryData.next_steps.my_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.customer_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.unknown_actions?.length > 0) && (
                           <div className="mb-4">
                             <div className="flex items-center gap-2 mb-2">
                               <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2818,29 +2821,38 @@ export function MeetingDetail({
                                 Next Steps
                               </h3>
                             </div>
-                            <div className="pl-6">
-                              <ul className="space-y-2">
-                                {Object.entries(
-                                  meetingSummaryData.next_steps
-                                ).map(([key, value], index) => (
-                                  <li
-                                    key={`next-step-${index}`}
-                                    className="flex items-start gap-2"
-                                  >
-                                    <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">
-                                        {value}
-                                      </p>
-                                      {key && key !== "undefined" && (
-                                        <span className="text-xs text-muted-foreground/70">
-                                          {key}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </li>
+                            <div className="pl-6 space-y-3">
+                              {[
+                                { label: "My Actions", items: meetingSummaryData.next_steps.my_actions },
+                                { label: "Customer Actions", items: meetingSummaryData.next_steps.customer_actions },
+                                { label: "Unknown Actions", items: meetingSummaryData.next_steps.unknown_actions },
+                              ]
+                                .filter(({ items }) => items?.length > 0)
+                                .map(({ label, items }) => (
+                                  <div key={label}>
+                                    <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-1 ${label === "My Actions" ? "bg-blue-100 text-blue-700" : label === "Customer Actions" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>{label}</span>
+                                    <ul className="space-y-1">
+                                      {items.map((action, index) => (
+                                        <li
+                                          key={`${label}-${index}`}
+                                          className="flex items-start gap-2"
+                                        >
+                                          <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
+                                          <div>
+                                            <p className="text-xs text-muted-foreground">
+                                              {action.description}
+                                            </p>
+                                            {action.due_date && (
+                                              <span className="text-xs text-muted-foreground/70">
+                                                Due: {action.due_date}
+                                              </span>
+                                            )}
+                                          </div>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
                                 ))}
-                              </ul>
                             </div>
                           </div>
                         )}
@@ -2864,7 +2876,7 @@ export function MeetingDetail({
                     (card) => card.name === "Associated Companies"
                   ) &&
                   companies.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">
                           Associated Companies
@@ -2882,15 +2894,50 @@ export function MeetingDetail({
                       <CardActions cardName="Companies" />
                     </div>
                   )}
-              </div>
+                {/* Join Meeting Card */}
+                {meetingJoinUrl && !isPastMeeting && (
+                  <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
+                        <Video className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h2 className="text-sm font-semibold">Join Meeting</h2>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {meetingProviderInfo?.name || "Online Meeting"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {/* Primary: Join Meeting and Start Listening */}
+                      <button
+                        onClick={() => handleJoinMeetingAndListen()}
+                        disabled={isRecording}
+                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-teams-icon-hover text-white hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Mic className="w-4 h-4" />
+                        <span className="font-medium text-sm">
+                          {isRecording ? "Listening..." : "Join Meeting and Start Listening"}
+                        </span>
+                      </button>
+                      {/* Secondary: Join Meeting only */}
+                      <button
+                        onClick={handleJoinMeetingOnly}
+                        className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-muted border border-input text-foreground hover:bg-muted/80 transition-colors"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span className="font-medium text-sm">Join Meeting</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-              <div className="space-y-4">
                 {/* Playbook Card */}
                 {meetingCards && !isPastMeeting &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Playbook"
                   ) && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <h2 className="text-xs font-semibold mb-4">
                         Playbook
                       </h2>
@@ -3195,10 +3242,16 @@ export function MeetingDetail({
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Success Stories"
-                  ) && <SuccessStoriesCard companies={companies} />}
+                  ) && (
+                    <div className="break-inside-avoid mb-4">
+                      <SuccessStoriesCard companies={companies} />
+                    </div>
+                  )}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
-                    <SoundBitesCard companies={companies} />
+                    <div className="break-inside-avoid mb-4">
+                      <SoundBitesCard companies={companies} />
+                    </div>
                   )}
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
@@ -3375,7 +3428,6 @@ export function MeetingDetail({
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
                 </div> */}
-              </div>
             </div>
           </div>
         </div>
@@ -3845,23 +3897,32 @@ export function MeetingDetail({
                         <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
                         <h3 className="text-xs font-medium">Next Steps</h3>
                       </div>
-                      <div className="pl-6 space-y-2">
+                      <div className="pl-6 space-y-3">
                         {meetingSummaryData.next_steps &&
-                        Object.keys(meetingSummaryData.next_steps).length >
-                          0 ? (
-                          Object.entries(meetingSummaryData.next_steps).map(
-                            ([key, value], index) => (
-                              <div
-                                key={`next-step-${index}`}
-                                className="text-xs"
-                              >
-                                <span className="font-medium">{key}:</span>{" "}
-                                <span className="text-muted-foreground">
-                                  {value}
-                                </span>
+                        (meetingSummaryData.next_steps.my_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.customer_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.unknown_actions?.length > 0) ? (
+                          [
+                            { label: "My Actions", items: meetingSummaryData.next_steps.my_actions },
+                            { label: "Customer Actions", items: meetingSummaryData.next_steps.customer_actions },
+                            { label: "Unknown Actions", items: meetingSummaryData.next_steps.unknown_actions },
+                          ]
+                            .filter(({ items }) => items?.length > 0)
+                            .map(({ label, items }) => (
+                              <div key={label}>
+                                <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-1 ${label === "My Actions" ? "bg-blue-100 text-blue-700" : label === "Customer Actions" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>{label}</span>
+                                <div className="space-y-1">
+                                  {items.map((action, index) => (
+                                    <div key={`${label}-${index}`} className="text-xs">
+                                      <span className="text-muted-foreground">{action.description}</span>
+                                      {action.due_date && (
+                                        <span className="text-muted-foreground/70 ml-1">· Due: {action.due_date}</span>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
-                            )
-                          )
+                            ))
                         ) : (
                           <div className="text-xs text-muted-foreground">
                             No next steps available
