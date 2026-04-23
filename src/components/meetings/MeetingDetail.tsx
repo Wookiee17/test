@@ -46,6 +46,7 @@ import {
   Video,
   Plus,
   Copy,
+  Check,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -604,6 +605,7 @@ export function MeetingDetail({
     useState(false);
   // State for deal creation modal
   const [showDealModal, setShowDealModal] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [dealFormData, setDealFormData] = useState({
     name: "",
     amount: "",
@@ -2155,11 +2157,15 @@ export function MeetingDetail({
                             Join
                           </button>
                           <button
-                            onClick={() => navigator.clipboard.writeText(meetingJoinUrl)}
-                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground"
-                            title="Copy meeting link"
+                            onClick={() => {
+                              navigator.clipboard.writeText(meetingJoinUrl);
+                              setCopiedUrl(true);
+                              setTimeout(() => setCopiedUrl(false), 2000);
+                            }}
+                            className={`p-1.5 rounded-md hover:bg-muted transition-colors ${copiedUrl ? "text-green-500" : "text-muted-foreground"}`}
+                            title={copiedUrl ? "Copied!" : "Copy meeting link"}
                           >
-                            <Copy className="w-3.5 h-3.5" />
+                            {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                       )}
