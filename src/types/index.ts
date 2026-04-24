@@ -1584,9 +1584,13 @@ export interface AppVersion {
 // Meeting Media Card types
 export type MeetingMediaStatus = "ready" | "processing" | "unavailable";
 
-export interface MeetingMediaData {
-  transcriptUrl: string | null;
-  audioUrl: string | null;
-  videoUrl: string | null;
+export interface MeetingMediaItem {
   status: MeetingMediaStatus;
+  url: string | null;
+}
+
+export interface MeetingMediaData {
+  transcript: MeetingMediaItem | null;
+  audio: MeetingMediaItem | null;
+  recording: MeetingMediaItem | null;
 }

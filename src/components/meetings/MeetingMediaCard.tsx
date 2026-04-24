@@ -11,10 +11,17 @@ import {
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
-import type { MeetingMediaData, MeetingMediaStatus } from "@/types/index";
+import type { MeetingMediaData, MeetingMediaItem } from "@/types/index";
 
 interface MeetingMediaCardProps {
   meetingId: string | undefined;
+}
+
+interface MeetingMediaApiResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: MeetingMediaData;
 }
 
 export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
@@ -53,14 +60,19 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
         if (cancelled) return;
 
         if (!response.ok) {
-          setData({ transcriptUrl: null, audioUrl: null, videoUrl: null, status: "unavailable" });
+          setData({ transcript: null, audio: null, recording: null });
           setLoading(false);
           return;
         }
 
-        const json: MeetingMediaData = await response.json();
+        const json: MeetingMediaApiResponse = await response.json();
         if (cancelled) return;
-        setData(json);
+
+        if (json.success && json.data) {
+          setData(json.data);
+        } else {
+          setData({ transcript: null, audio: null, recording: null });
+        }
       } catch {
         if (!cancelled) setError(true);
       } finally {
@@ -75,12 +87,13 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
     };
   }, [meetingId]);
 
-  const status: MeetingMediaStatus = data?.status ?? "unavailable";
-  const isProcessing = status === "processing";
-  const hasTranscript = !!data?.transcriptUrl;
-  const hasVideo = !!data?.videoUrl;
-  const hasAudio = !!data?.audioUrl;
-  const hasRecording = hasVideo || hasAudio;
+  const transcriptItem = data?.transcript ?? null;
+  const audioItem = data?.audio ?? null;
+  const recordingItem = data?.recording ?? null;
+
+  const hasAudio = audioItem?.status === "ready" && !!audioItem.url;
+  const hasVideo = recordingItem?.status === "ready" && !!recordingItem.url;
+  const hasRecording = hasAudio || hasVideo;
 
   return (
     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
@@ -91,43 +104,38 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
         {loading && <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT ml-auto" />}
       </div>
 
-      {/* Loading state */}
       {loading ? (
         <div className="space-y-3">
           <Skeleton className="h-8 w-full rounded-md" />
           <Skeleton className="h-8 w-full rounded-md" />
+          <Skeleton className="h-8 w-full rounded-md" />
         </div>
       ) : error ? (
-        /* Error state */
         <p className="text-xs text-muted-foreground">Recording data unavailable</p>
       ) : (
         <div className="space-y-2">
           {/* Transcript row */}
-          <div className="flex items-center gap-3 p-3 rounded-md bg-muted/40 border border-input">
-            <FileText className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />
-            <span className="text-xs font-medium text-foreground flex-1">Transcript</span>
-            {isProcessing ? (
-              <ProcessingBadge />
-            ) : hasTranscript ? (
+          <MediaRow
+            icon={<FileText className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />}
+            label="Transcript"
+            item={transcriptItem}
+            renderReady={(url) => (
               <a
-                href={data!.transcriptUrl!}
+                href={url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline"
               >
-                Open
-                <ExternalLink className="w-3 h-3" />
+                Open <ExternalLink className="w-3 h-3" />
               </a>
-            ) : (
-              <span className="text-xs text-muted-foreground">Not available</span>
             )}
-          </div>
+          />
 
           {/* Recording row */}
           <div className="flex items-center gap-3 p-3 rounded-md bg-muted/40 border border-input">
             <Headphones className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />
             <span className="text-xs font-medium text-foreground flex-1">Recording</span>
-            {isProcessing ? (
+            {(audioItem?.status === "processing" || recordingItem?.status === "processing") ? (
               <ProcessingBadge />
             ) : hasRecording ? (
               <button
@@ -138,13 +146,9 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                 aria-label={expanded ? "Collapse recording" : "Expand recording"}
               >
                 {expanded ? (
-                  <>
-                    Collapse <ChevronUp className="w-3 h-3" />
-                  </>
+                  <>Collapse <ChevronUp className="w-3 h-3" /></>
                 ) : (
-                  <>
-                    Play <ChevronDown className="w-3 h-3" />
-                  </>
+                  <>Play <ChevronDown className="w-3 h-3" /></>
                 )}
               </button>
             ) : (
@@ -162,12 +166,12 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                   </p>
                   <div className="rounded-md overflow-hidden bg-black dark:bg-black">
                     <video
-                      key={data!.videoUrl!}
+                      key={recordingItem!.url!}
                       controls
                       preload="metadata"
                       className="w-full max-h-64"
                     >
-                      <source src={data!.videoUrl!} />
+                      <source src={recordingItem!.url!} />
                       Your browser does not support video playback.
                     </video>
                   </div>
@@ -180,12 +184,12 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                     <Headphones className="w-3 h-3" /> Audio
                   </p>
                   <audio
-                    key={data!.audioUrl!}
+                    key={audioItem!.url!}
                     controls
                     preload="metadata"
                     className="w-full"
                   >
-                    <source src={data!.audioUrl!} />
+                    <source src={audioItem!.url!} />
                     Your browser does not support audio playback.
                   </audio>
                 </div>
@@ -193,13 +197,35 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
             </div>
           )}
 
-          {/* Expanded but no media (shouldn't normally happen, safety net) */}
           {expanded && !hasRecording && (
             <div className="mt-1 border-t border-input pt-3">
               <p className="text-xs text-muted-foreground">No recording available</p>
             </div>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+interface MediaRowProps {
+  icon: React.ReactNode;
+  label: string;
+  item: MeetingMediaItem | null;
+  renderReady: (url: string) => React.ReactNode;
+}
+
+function MediaRow({ icon, label, item, renderReady }: MediaRowProps) {
+  return (
+    <div className="flex items-center gap-3 p-3 rounded-md bg-muted/40 border border-input">
+      {icon}
+      <span className="text-xs font-medium text-foreground flex-1">{label}</span>
+      {item?.status === "processing" ? (
+        <ProcessingBadge />
+      ) : item?.status === "ready" && item.url ? (
+        renderReady(item.url)
+      ) : (
+        <span className="text-xs text-muted-foreground">Not available</span>
       )}
     </div>
   );
