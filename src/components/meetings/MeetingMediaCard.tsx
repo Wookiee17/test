@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -24,80 +24,151 @@ interface MeetingMediaApiResponse {
   data: MeetingMediaData;
 }
 
+interface SrtSegment {
+  index: number;
+  start: number; // seconds
+  end: number;   // seconds
+  text: string;
+}
+
+// ── SRT parser ────────────────────────────────────────────────────────────────
+
+function parseSrtTime(t: string): number {
+  const [hms, ms] = t.split(",");
+  const [h, m, s] = hms.split(":").map(Number);
+  return h * 3600 + m * 60 + s + parseInt(ms, 10) / 1000;
+}
+
+function parseSrt(content: string): SrtSegment[] {
+  const blocks = content.trim().split(/\n\s*\n/);
+  const segments: SrtSegment[] = [];
+  for (const block of blocks) {
+    const lines = block.trim().split(/\r?\n/);
+    if (lines.length < 3) continue;
+    const idx = parseInt(lines[0].trim(), 10);
+    const match = lines[1].match(
+      /(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2},\d{3})/
+    );
+    if (!match) continue;
+    const text = lines.slice(2).join(" ").trim();
+    if (!text) continue;
+    segments.push({
+      index: idx,
+      start: parseSrtTime(match[1]),
+      end: parseSrtTime(match[2]),
+      text,
+    });
+  }
+  return segments;
+}
+
+function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+// ── Component ─────────────────────────────────────────────────────────────────
+
 export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
   const [error, setError] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  useEffect(() => {
-    if (!meetingId) {
-      setLoading(false);
-      return;
-    }
+  // Transcript state
+  const [transcriptSegments, setTranscriptSegments] = useState<SrtSegment[]>([]);
+  const [transcriptLoading, setTranscriptLoading] = useState(false);
 
+  // Media refs & current-time tracking
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const activeLineRef = useRef<HTMLButtonElement>(null);
+
+  // ── Fetch media metadata ────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!meetingId) { setLoading(false); return; }
     const authToken = localStorage.getItem("authToken");
-    if (!authToken) {
-      setLoading(false);
-      return;
-    }
+    if (!authToken) { setLoading(false); return; }
 
     let cancelled = false;
-
-    const fetchMediaData = async () => {
+    (async () => {
       try {
-        const response = await fetch(
+        const res = await fetch(
           `${MEETINGS_DATA_API_BASE_URL}/api/v1/A7F2C913?callID=${meetingId}`,
-          {
-            method: "GET",
-            headers: {
-              accept: "application/json",
-              authToken,
-            },
-          }
+          { method: "GET", headers: { accept: "application/json", authToken } }
         );
-
         if (cancelled) return;
-
-        if (!response.ok) {
-          setData({ transcript: null, audio: null, recording: null });
-          setLoading(false);
-          return;
-        }
-
-        const json: MeetingMediaApiResponse = await response.json();
+        if (!res.ok) { setData({ transcript: null, audio: null, recording: null }); return; }
+        const json: MeetingMediaApiResponse = await res.json();
         if (cancelled) return;
-
-        if (json.success && json.data) {
-          setData(json.data);
-        } else {
-          setData({ transcript: null, audio: null, recording: null });
-        }
+        setData(json.success && json.data ? json.data : { transcript: null, audio: null, recording: null });
       } catch {
         if (!cancelled) setError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
-    };
-
-    fetchMediaData();
-
-    return () => {
-      cancelled = true;
-    };
+    })();
+    return () => { cancelled = true; };
   }, [meetingId]);
 
+  // ── Fetch + parse SRT transcript when expanded ──────────────────────────────
+  useEffect(() => {
+    if (!expanded) return;
+    const url = data?.transcript?.url;
+    if (!url || transcriptSegments.length > 0 || transcriptLoading) return;
+
+    let cancelled = false;
+    setTranscriptLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(url);
+        if (cancelled) return;
+        if (!res.ok) return;
+        const text = await res.text();
+        if (cancelled) return;
+        setTranscriptSegments(parseSrt(text));
+      } catch {
+        // Silently fail — transcript display is a bonus
+      } finally {
+        if (!cancelled) setTranscriptLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [expanded, data?.transcript?.url]);
+
+  // ── Auto-scroll active transcript line into view ────────────────────────────
+  useEffect(() => {
+    activeLineRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [currentTime]);
+
+  // ── Derived state ───────────────────────────────────────────────────────────
   const transcriptItem = data?.transcript ?? null;
   const audioItem = data?.audio ?? null;
   const recordingItem = data?.recording ?? null;
-
   const hasAudio = audioItem?.status === "ready" && !!audioItem.url;
   const hasVideo = recordingItem?.status === "ready" && !!recordingItem.url;
   const hasRecording = hasAudio || hasVideo;
 
+  const activeIndex = transcriptSegments.findIndex(
+    (seg) => currentTime >= seg.start && currentTime < seg.end
+  );
+
+  const handleTimeUpdate = () => {
+    const t = videoRef.current?.currentTime ?? audioRef.current?.currentTime ?? 0;
+    setCurrentTime(t);
+  };
+
+  const seekTo = (time: number) => {
+    if (videoRef.current) videoRef.current.currentTime = time;
+    if (audioRef.current) audioRef.current.currentTime = time;
+  };
+
+  // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-      {/* Card header */}
+      {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <Video className="w-4 h-4 text-teams-icon-DEFAULT" />
         <h2 className="text-sm font-semibold">Recording & Transcript</h2>
@@ -126,7 +197,7 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline"
               >
-                Open <ExternalLink className="w-3 h-3" />
+                Download <ExternalLink className="w-3 h-3" />
               </a>
             )}
           />
@@ -140,66 +211,96 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
             ) : hasRecording ? (
               <button
                 onClick={() => setExpanded((e) => !e)}
-                className={cn(
-                  "flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline transition-colors"
-                )}
+                className={cn("flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline transition-colors")}
                 aria-label={expanded ? "Collapse recording" : "Expand recording"}
               >
-                {expanded ? (
-                  <>Collapse <ChevronUp className="w-3 h-3" /></>
-                ) : (
-                  <>Play <ChevronDown className="w-3 h-3" /></>
-                )}
+                {expanded
+                  ? <>Collapse <ChevronUp className="w-3 h-3" /></>
+                  : <>Play <ChevronDown className="w-3 h-3" /></>
+                }
               </button>
             ) : (
               <span className="text-xs text-muted-foreground">Not available</span>
             )}
           </div>
 
-          {/* Expanded media panel */}
-          {expanded && hasRecording && (
+          {/* ── Expanded panel ─────────────────────────────────────────────── */}
+          {expanded && (
             <div className="mt-1 space-y-3 border-t border-input pt-3">
+              {/* Video player */}
               {hasVideo && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                    <Video className="w-3 h-3" /> Video
-                  </p>
-                  <div className="rounded-md overflow-hidden bg-black dark:bg-black">
-                    <video
-                      key={recordingItem!.url!}
-                      controls
-                      preload="metadata"
-                      className="w-full max-h-64"
-                    >
-                      <source src={recordingItem!.url!} />
-                      Your browser does not support video playback.
-                    </video>
-                  </div>
-                </div>
-              )}
-
-              {hasAudio && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                    <Headphones className="w-3 h-3" /> Audio
-                  </p>
-                  <audio
-                    key={audioItem!.url!}
+                <div className="rounded-md overflow-hidden bg-black">
+                  <video
+                    ref={videoRef}
+                    key={recordingItem!.url!}
                     controls
                     preload="metadata"
-                    className="w-full"
+                    className="w-full max-h-64"
+                    onTimeUpdate={handleTimeUpdate}
                   >
-                    <source src={audioItem!.url!} />
-                    Your browser does not support audio playback.
-                  </audio>
+                    <source src={recordingItem!.url!} />
+                  </video>
                 </div>
               )}
-            </div>
-          )}
 
-          {expanded && !hasRecording && (
-            <div className="mt-1 border-t border-input pt-3">
-              <p className="text-xs text-muted-foreground">No recording available</p>
+              {/* Audio player */}
+              {hasAudio && (
+                <audio
+                  ref={audioRef}
+                  key={audioItem!.url!}
+                  controls
+                  preload="metadata"
+                  className="w-full"
+                  onTimeUpdate={handleTimeUpdate}
+                >
+                  <source src={audioItem!.url!} />
+                </audio>
+              )}
+
+              {/* Transcript panel */}
+              {transcriptLoading ? (
+                <div className="flex items-center gap-2 py-2">
+                  <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Loading transcript…</span>
+                </div>
+              ) : transcriptSegments.length > 0 ? (
+                <div className="rounded-md border border-input overflow-hidden">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-muted/40 border-b border-input">
+                    <FileText className="w-3 h-3 text-teams-icon-DEFAULT" />
+                    <span className="text-xs font-medium">Transcript</span>
+                  </div>
+                  <div className="max-h-56 overflow-y-auto">
+                    {transcriptSegments.map((seg, i) => {
+                      const isActive = i === activeIndex;
+                      return (
+                        <button
+                          key={seg.index}
+                          ref={isActive ? activeLineRef : undefined}
+                          onClick={() => seekTo(seg.start)}
+                          className={cn(
+                            "w-full text-left px-3 py-2 flex gap-3 items-start transition-colors hover:bg-muted/60",
+                            isActive
+                              ? "bg-teams-icon-DEFAULT/10 border-l-2 border-teams-icon-DEFAULT"
+                              : "border-l-2 border-transparent"
+                          )}
+                        >
+                          <span className="text-xs text-teams-icon-DEFAULT font-mono shrink-0 mt-0.5 w-8">
+                            {formatTime(seg.start)}
+                          </span>
+                          <span className={cn(
+                            "text-xs leading-relaxed",
+                            isActive ? "text-foreground font-medium" : "text-muted-foreground"
+                          )}>
+                            {seg.text}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : !hasRecording ? (
+                <p className="text-xs text-muted-foreground">No recording available</p>
+              ) : null}
             </div>
           )}
         </div>
@@ -207,6 +308,8 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
     </div>
   );
 }
+
+// ── Sub-components ─────────────────────────────────────────────────────────────
 
 interface MediaRowProps {
   icon: React.ReactNode;
