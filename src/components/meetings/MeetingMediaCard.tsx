@@ -5,6 +5,7 @@ import {
   FileText,
   Loader2,
   Maximize2,
+  User,
   Video,
   X,
 } from "lucide-react";
@@ -35,6 +36,42 @@ function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+// Speaker colors — cycles for multiple speakers
+const SPEAKER_COLORS = [
+  "bg-violet-500",
+  "bg-emerald-500",
+  "bg-orange-500",
+  "bg-pink-500",
+  "bg-cyan-500",
+  "bg-yellow-500",
+];
+
+function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; displayText: string } {
+  const youMatch = text.match(/^\[You\]\s*/i);
+  if (youMatch) return { role: "you", name: "You", displayText: text.slice(youMatch[0].length) };
+
+  const speakerMatch = text.match(/^\[Speaker\]\s*/i);
+  if (speakerMatch) return { role: "speaker", name: "Speaker", displayText: text.slice(speakerMatch[0].length) };
+
+  return { role: "speaker", name: "", displayText: text };
+}
+
+function SpeakerAvatar({ role, colorIndex }: { role: "you" | "speaker"; colorIndex: number }) {
+  if (role === "you") {
+    return (
+      <span className="w-6 h-6 rounded-full bg-teams-icon-DEFAULT flex items-center justify-center shrink-0">
+        <User className="w-3.5 h-3.5 text-white" />
+      </span>
+    );
+  }
+  const color = SPEAKER_COLORS[colorIndex % SPEAKER_COLORS.length];
+  return (
+    <span className={cn("w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-white text-[10px] font-bold", color)}>
+      S
+    </span>
+  );
 }
 
 // ── Component ──────────────────────────────────────────────────────────────────
@@ -235,13 +272,19 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
               </div>
             )}
             {!transcriptLoading && previewSegments.length > 0 && (
-              <div className="space-y-1 mt-1">
-                {previewSegments.map((seg) => (
-                  <p key={seg.index} className="text-xs text-muted-foreground leading-relaxed line-clamp-1">
-                    <span className="text-teams-icon-DEFAULT font-mono mr-1.5">{formatTime(seg.start)}</span>
-                    {seg.text}
-                  </p>
-                ))}
+              <div className="space-y-1.5 mt-1">
+                {previewSegments.map((seg) => {
+                  const { role, displayText } = parseSpeaker(seg.text);
+                  return (
+                    <div key={seg.index} className="flex items-center gap-2">
+                      <SpeakerAvatar role={role} colorIndex={0} />
+                      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-1 flex-1">
+                        <span className="text-teams-icon-DEFAULT font-mono mr-1.5">{formatTime(seg.start)}</span>
+                        {displayText}
+                      </p>
+                    </div>
+                  );
+                })}
                 {transcriptSegments.length > 4 && (
                   <button
                     onClick={() => setModalOpen(true)}
@@ -309,27 +352,39 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                   ) : transcriptSegments.length > 0 ? (
                     transcriptSegments.map((seg, i) => {
                       const isActive = i === activeIndex;
+                      const { role, displayText } = parseSpeaker(seg.text);
                       return (
                         <button
                           key={seg.index}
                           ref={isActive ? activeLineRef : undefined}
                           onClick={() => seekTo(seg.start)}
                           className={cn(
-                            "w-full text-left px-4 py-2 flex gap-3 items-start transition-colors hover:bg-muted/60 border-l-2",
+                            "w-full text-left px-4 py-2.5 flex gap-3 items-start transition-colors hover:bg-muted/60 border-l-2",
                             isActive
                               ? "bg-teams-icon-DEFAULT/10 border-teams-icon-DEFAULT"
                               : "border-transparent"
                           )}
                         >
-                          <span className="text-xs text-teams-icon-DEFAULT font-mono shrink-0 mt-0.5 w-8">
-                            {formatTime(seg.start)}
-                          </span>
-                          <span className={cn(
-                            "text-xs leading-relaxed",
-                            isActive ? "text-foreground font-medium" : "text-muted-foreground"
-                          )}>
-                            {seg.text}
-                          </span>
+                          <SpeakerAvatar role={role} colorIndex={0} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <span className={cn(
+                                "text-[11px] font-semibold",
+                                role === "you" ? "text-teams-icon-DEFAULT" : "text-violet-400"
+                              )}>
+                                {role === "you" ? "You" : "Speaker"}
+                              </span>
+                              <span className="text-[10px] text-muted-foreground font-mono">
+                                {formatTime(seg.start)}
+                              </span>
+                            </div>
+                            <span className={cn(
+                              "text-xs leading-relaxed",
+                              isActive ? "text-foreground font-medium" : "text-muted-foreground"
+                            )}>
+                              {displayText}
+                            </span>
+                          </div>
                         </button>
                       );
                     })
