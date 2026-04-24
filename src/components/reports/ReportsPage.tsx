@@ -239,10 +239,10 @@ const ReportsPage: React.FC = () => {
             <div className="text-xs text-teams-muted mt-0.5">Analytics and insights for your sales activities</div>
           </div>
           <div className="flex items-center gap-3">
-            <UserFilterSelect
+            {/* <UserFilterSelect
               selectedUserIds={selectedUserIds}
               onSelect={handleUserSelect}
-            />
+            /> */}
             <div className="flex items-center gap-2 rounded-full border border-teams-border/60 bg-teams-surface/40 p-1 shadow-sm">
               {presetOptions.map((o) => (
                 <button
