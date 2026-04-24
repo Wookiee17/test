@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import SRTParser2 from "srt-parser-2";
 import {
   ExternalLink,
   FileText,
@@ -10,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
-import type { MeetingMediaData, MeetingMediaItem } from "@/types/index";
+import type { MeetingMediaData } from "@/types/index";
 
 interface MeetingMediaCardProps {
   meetingId: string | undefined;
@@ -25,40 +26,9 @@ interface MeetingMediaApiResponse {
 
 interface SrtSegment {
   index: number;
-  start: number; // seconds
-  end: number;   // seconds
+  start: number;
+  end: number;
   text: string;
-}
-
-// ── SRT parser ─────────────────────────────────────────────────────────────────
-
-function parseSrtTime(t: string): number {
-  const [hms, ms] = t.split(",");
-  const [h, m, s] = hms.split(":").map(Number);
-  return h * 3600 + m * 60 + s + parseInt(ms, 10) / 1000;
-}
-
-function parseSrt(content: string): SrtSegment[] {
-  const blocks = content.trim().split(/\n\s*\n/);
-  const segments: SrtSegment[] = [];
-  for (const block of blocks) {
-    const lines = block.trim().split(/\r?\n/);
-    if (lines.length < 3) continue;
-    const idx = parseInt(lines[0].trim(), 10);
-    const match = lines[1].match(
-      /(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2},\d{3})/
-    );
-    if (!match) continue;
-    const text = lines.slice(2).join(" ").trim();
-    if (!text) continue;
-    segments.push({
-      index: idx,
-      start: parseSrtTime(match[1]),
-      end: parseSrtTime(match[2]),
-      text,
-    });
-  }
-  return segments;
 }
 
 function formatTime(seconds: number): string {
@@ -78,9 +48,9 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
   // Transcript state
   const [transcriptSegments, setTranscriptSegments] = useState<SrtSegment[]>([]);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
-  const [transcriptFetchError, setTranscriptFetchError] = useState(false);
+  const [transcriptFetchError, setTranscriptFetchError] = useState<string | null>(null);
 
-  // Media refs & current-time tracking (used inside modal)
+  // Media refs & current-time tracking
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [currentTime, setCurrentTime] = useState(0);
@@ -113,26 +83,51 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
     return () => { cancelled = true; };
   }, [meetingId]);
 
-  // ── Fetch + parse SRT transcript when transcript URL is available ──────────
+  // ── Fetch + parse SRT transcript ───────────────────────────────────────────
   useEffect(() => {
     const url = data?.transcript?.url;
     if (!url || transcriptSegments.length > 0 || transcriptLoading) return;
 
     let cancelled = false;
     setTranscriptLoading(true);
-    setTranscriptFetchError(false);
+    setTranscriptFetchError(null);
+
     (async () => {
       try {
-        const res = await fetch(url, { mode: "cors", credentials: "omit" });
+        const res = await fetch(url);
         if (cancelled) return;
-        if (!res.ok) { setTranscriptFetchError(true); return; }
+        if (!res.ok) {
+          const msg = `HTTP ${res.status}`;
+          console.error("[MeetingMediaCard] Transcript fetch failed:", msg, url);
+          setTranscriptFetchError(msg);
+          return;
+        }
         const text = await res.text();
         if (cancelled) return;
-        const parsed = parseSrt(text);
-        if (parsed.length === 0) setTranscriptFetchError(true);
-        else setTranscriptSegments(parsed);
-      } catch {
-        if (!cancelled) setTranscriptFetchError(true);
+
+        // Use srt-parser-2 — handles BOM, HTML tags, comma/dot decimal, CRLF
+        const parser = new SRTParser2();
+        const parsed = parser.fromSrt(text);
+
+        if (!parsed || parsed.length === 0) {
+          console.error("[MeetingMediaCard] SRT parsed 0 segments. First 200 chars:", text.slice(0, 200));
+          setTranscriptFetchError("parse");
+          return;
+        }
+
+        const segments: SrtSegment[] = parsed.map((seg) => ({
+          index: parseInt(seg.id, 10) || 0,
+          start: seg.startSeconds,
+          end: seg.endSeconds,
+          text: seg.text,
+        }));
+
+        setTranscriptSegments(segments);
+      } catch (err) {
+        if (!cancelled) {
+          console.error("[MeetingMediaCard] Transcript fetch error:", err);
+          setTranscriptFetchError("network");
+        }
       } finally {
         if (!cancelled) setTranscriptLoading(false);
       }
@@ -140,7 +135,7 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
     return () => { cancelled = true; };
   }, [data?.transcript?.url]);
 
-  // ── Auto-scroll active transcript line into view ───────────────────────────
+  // ── Auto-scroll active line ────────────────────────────────────────────────
   useEffect(() => {
     activeLineRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [currentTime]);
@@ -169,12 +164,21 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
   const canOpenModal = hasVideo || hasAudio || !!transcriptItem?.url;
   const previewSegments = transcriptSegments.slice(0, 4);
 
+  // ── Transcript error message ───────────────────────────────────────────────
+  const transcriptErrorMsg =
+    transcriptFetchError === "network"
+      ? "Could not load transcript (CORS restriction). Use Download."
+      : transcriptFetchError === "parse"
+      ? "Transcript format not recognised. Use Download."
+      : transcriptFetchError
+      ? `Failed to load transcript (${transcriptFetchError}). Use Download.`
+      : null;
+
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <>
       {/* ── Card ──────────────────────────────────────────────────────────── */}
       <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-        {/* Header */}
         <div className="flex items-center gap-2 mb-4">
           <Video className="w-4 h-4 text-teams-icon-DEFAULT" />
           <h2 className="text-sm font-semibold flex-1">Recording & Transcript</h2>
@@ -200,7 +204,6 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
           <p className="text-xs text-muted-foreground">Recording data unavailable</p>
         ) : (
           <div className="space-y-3">
-            {/* Transcript download link */}
             {transcriptItem?.status === "ready" && transcriptItem.url && (
               <div className="flex items-center gap-2">
                 <FileText className="w-3.5 h-3.5 text-teams-icon-DEFAULT shrink-0" />
@@ -220,8 +223,6 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                 <ProcessingBadge />
               </div>
             )}
-
-            {/* Transcript preview text */}
             {transcriptLoading && (
               <div className="space-y-1.5 mt-1">
                 <Skeleton className="h-3 w-full rounded" />
@@ -247,8 +248,6 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                 )}
               </div>
             )}
-
-            {/* No content at all */}
             {!transcriptLoading && transcriptSegments.length === 0 && !transcriptItem?.url && !hasAudio && !hasVideo && (
               <p className="text-xs text-muted-foreground">No recording available</p>
             )}
@@ -330,9 +329,9 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                         </button>
                       );
                     })
-                  ) : transcriptFetchError ? (
-                    <div className="p-4 space-y-1">
-                      <p className="text-xs text-muted-foreground">Transcript preview unavailable.</p>
+                  ) : transcriptErrorMsg ? (
+                    <div className="p-4 space-y-2">
+                      <p className="text-xs text-muted-foreground">{transcriptErrorMsg}</p>
                       {transcriptItem?.url && (
                         <a
                           href={transcriptItem.url}
@@ -340,7 +339,7 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                           rel="noopener noreferrer"
                           className="flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline"
                         >
-                          Download to view <ExternalLink className="w-3 h-3" />
+                          Download transcript <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
                     </div>
@@ -389,8 +388,6 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
     </>
   );
 }
-
-// ── Sub-components ──────────────────────────────────────────────────────────────
 
 function ProcessingBadge() {
   return (
