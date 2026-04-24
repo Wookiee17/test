@@ -9,7 +9,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { toTitleCase, GoLang_Company_Url, API_BASE_URL } from "@/lib/utils";
+import { toTitleCase, GoLang_Company_Url, API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import CardActions from "@/components/ui/CardActions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
@@ -57,7 +57,7 @@ export default function ContactWorkCard({ data, onCompanyClick }: ContactWorkCar
   const fetchCompanyIdByDomain = async (domain: string) => {
     const authToken = localStorage.getItem('authToken') || '';
     const response = await fetch(
-      `${API_BASE_URL}/1A2B3C4D?query=${encodeURIComponent(domain)}`,
+      `${API_BASE_URL}/1A2B3C4D?query=${encodeURIComponent(domain)}&${getAppVersionParam()}`,
       {
         method: 'GET',
         headers: {

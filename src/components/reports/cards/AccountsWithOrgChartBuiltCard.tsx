@@ -8,9 +8,9 @@ import {
   type AccountsWithOrgChartBuiltByUserItem,
 } from "@/lib/reportsApi";
 
-type Props = { dateRange: DateRange };
+type Props = { dateRange: DateRange; userId?: string };
 
-const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
+const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [data, setData] = useState<AccountsWithOrgChartBuiltByUserResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchAccountsWithOrgChartBuiltByUser(dateRange)
+    fetchAccountsWithOrgChartBuiltByUser(dateRange, userId)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -36,7 +36,7 @@ const AccountsWithOrgChartBuiltCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       mounted = false;
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   const users: AccountsWithOrgChartBuiltByUserItem[] = data?.Items ?? [];
   const count = users.length;

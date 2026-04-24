@@ -4,12 +4,15 @@ import { formatDistanceToNow, differenceInHours, differenceInDays, format } from
 import { API_BASE_URL } from "@/lib/utils";
 import { Contact } from "@/types";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { Switch } from "@/components/ui/switch";
 
 type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote' | string;
 
 interface InteractionHistoryCardProps {
   contactId: string;
   outreachCooldown?: string;
+  showTimeline?: boolean;
+  onTimelineChange?: (value: boolean) => void;
 }
 
 interface InteractionHistoryEntry {
@@ -179,22 +182,163 @@ const normalizeInteractionHistoryResponse = (raw: unknown): InteractionHistoryEn
   return Array.from(entries.values());
 };
 
-export default function InteractionHistoryCard({ contactId, outreachCooldown }: InteractionHistoryCardProps) {
+const TIMELINE_ENDPOINT = 'B9C4E2A7';
+
+interface TimelineEntry {
+  id: string;
+  activityType: string;
+  activityText: string;
+  timestamp: string;
+  source: string;
+}
+
+const BRAND_PURPLE = '#444791';
+
+function getTimelineIcon(activityType: string, source: string, activityText: string) {
+  const key = `${activityType} ${source} ${activityText}`.toLowerCase();
+  if (key.includes('email') || key.includes('mail')) return { Icon: Mail20Regular, bg: '#EF4444' };
+  if (key.includes('meeting') || key.includes('calendar')) return { Icon: CalendarLtr20Regular, bg: '#8B5CF6' };
+  if (key.includes('call')) return { Icon: Call20Regular, bg: '#EC4899' };
+  if (key.includes('video')) return { Icon: Video20Regular, bg: '#F59E0B' };
+  if (key.includes('voice')) return { Icon: Mic20Regular, bg: '#10B981' };
+  if (key.includes('dm') || key.includes('direct')) return { Icon: Chat20Regular, bg: '#06B6D4' };
+  return { Icon: Chat20Regular, bg: BRAND_PURPLE };
+}
+
+function TimelineView({ contactId }: { contactId: string }) {
+  const [timelineData, setTimelineData] = useState<TimelineEntry[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!contactId) return;
+
+    let isCancelled = false;
+    const controller = new AbortController();
+
+    const fetchTimeline = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const authToken = localStorage.getItem('authToken') || '';
+        const response = await fetch(
+          `${API_BASE_URL}/${TIMELINE_ENDPOINT}?contactId=${encodeURIComponent(contactId)}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              authToken,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`Failed to load timeline (${response.status})`);
+        }
+
+        const json = await response.json();
+        if (isCancelled) return;
+
+        const entries = Array.isArray(json) ? json : (json.data ?? []);
+        setTimelineData(entries);
+      } catch (err) {
+        if (isCancelled || (err as { name?: string }).name === 'AbortError') return;
+        console.error('TimelineView - fetch error:', err);
+        setError(err instanceof Error ? err.message : 'Unable to load timeline');
+      } finally {
+        if (!isCancelled) setLoading(false);
+      }
+    };
+
+    fetchTimeline();
+
+    return () => {
+      isCancelled = true;
+      controller.abort();
+    };
+  }, [contactId]);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-4">
+        <span className="text-xs text-muted-foreground">Loading timeline…</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-xs text-red-500 py-2" role="alert">{error}</div>
+    );
+  }
+
+  if (timelineData.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed border-teams-divider bg-teams-hover/20 p-4 text-xs text-muted-foreground">
+        <p>No timeline entries found for this contact.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-y-auto max-h-[300px] pl-1">
+      <div className="relative">
+        {/* Vertical connector line */}
+        <div className="absolute left-[11px] top-3 bottom-3 w-px bg-teams-divider" />
+
+        {timelineData.map((entry) => {
+          const relativeLabel = formatDistanceToNow(new Date(entry.timestamp), { addSuffix: true }).replace(/^about /, '').replace('less than a minute ago', '1 minute ago');
+          const { Icon, bg } = getTimelineIcon(entry.activityType, entry.source, entry.activityText);
+
+          return (
+            <div key={entry.id} className="relative flex gap-3 py-2">
+              {/* Icon node */}
+              <div
+                className="w-[22px] h-[22px] rounded-full flex items-center justify-center flex-shrink-0 z-10"
+                style={{ backgroundColor: bg }}
+              >
+                <Icon className="w-3 h-3" style={{ color: '#fff' }} />
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0 pt-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-medium text-teams-foreground truncate">{entry.activityText}</span>
+                  <span className="text-[11px] text-muted-foreground whitespace-nowrap flex-shrink-0">{relativeLabel}</span>
+                </div>
+                <span className="text-[10px] text-muted-foreground">{entry.source} · {format(new Date(entry.timestamp), 'MMM d, yyyy')}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default function InteractionHistoryCard({ contactId, outreachCooldown, showTimeline: controlledTimeline, onTimelineChange }: InteractionHistoryCardProps) {
   const [interactions, setInteractions] = useState<InteractionHistoryEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [internalTimeline, setInternalTimeline] = useState(false);
+  const showTimeline = controlledTimeline !== undefined ? controlledTimeline : internalTimeline;
+  const setShowTimeline = (val: boolean) => {
+    if (onTimelineChange) onTimelineChange(val);
+    else setInternalTimeline(val);
+  };
 
   const handleRealtimeContactUpdate = useCallback((updatedContact: Contact) => {
     if (updatedContact.id !== contactId) return;
-    // Re-fetch from API to get the complete, fresh interaction history
     setReloadToken((t) => t + 1);
   }, [contactId]);
 
   useWebSocket({ onContactUpdated: handleRealtimeContactUpdate });
 
   useEffect(() => {
-    if (!contactId) return;
+    if (!contactId || showTimeline) return;
 
     let isCancelled = false;
     const controller = new AbortController();
@@ -255,7 +399,7 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
       isCancelled = true;
       controller.abort();
     };
-  }, [contactId, reloadToken]);
+  }, [contactId, reloadToken, showTimeline]);
 
   const stageIndicator = getStageIndicator(outreachCooldown);
 
@@ -300,58 +444,77 @@ export default function InteractionHistoryCard({ contactId, outreachCooldown }: 
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex justify-between items-center mb-3">
-        <h2 className="text-xs font-semibold text-teams-foreground">Interaction History</h2>
-        {error && (
-          <button
-            type="button"
-            onClick={() => setReloadToken((token) => token + 1)}
-            className="text-[10px] text-primary hover:underline"
-          >
-            Retry
-          </button>
-        )}
+        <h2 className="text-xs font-semibold text-teams-foreground">
+          {showTimeline ? 'Timeline' : 'Interaction History'}
+        </h2>
+        <div className="flex items-center gap-2">
+          {!showTimeline && error && (
+            <button
+              type="button"
+              onClick={() => setReloadToken((token) => token + 1)}
+              className="text-[10px] text-primary hover:underline"
+            >
+              Retry
+            </button>
+          )}
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <span className="text-[10px] text-muted-foreground">{showTimeline ? 'Timeline' : 'History'}</span>
+            <Switch
+              checked={showTimeline}
+              onCheckedChange={setShowTimeline}
+              className="h-4 w-7 data-[state=unchecked]:bg-input [&>span]:h-3 [&>span]:w-3 [&>span]:data-[state=checked]:translate-x-3"
+              style={showTimeline ? { backgroundColor: BRAND_PURPLE } : undefined}
+            />
+          </label>
+        </div>
       </div>
 
-      {loading && (
-        <div className="flex justify-center py-4">
-          <span className="text-xs text-muted-foreground">Loading interactions…</span>
-        </div>
-      )}
+      {showTimeline ? (
+        <TimelineView contactId={contactId} />
+      ) : (
+        <>
+          {loading && (
+            <div className="flex justify-center py-4">
+              <span className="text-xs text-muted-foreground">Loading interactions…</span>
+            </div>
+          )}
 
-      {!loading && error && (
-        <div className="text-xs text-red-500 py-2" role="alert">
-          {error}
-        </div>
-      )}
+          {!loading && error && (
+            <div className="text-xs text-red-500 py-2" role="alert">
+              {error}
+            </div>
+          )}
 
-      {!loading && !error && hasData && (
-        <div className="space-y-3">
-          {renderLatestInteraction()}
+          {!loading && !error && hasData && (
+            <div className="space-y-3">
+              {renderLatestInteraction()}
 
-          {sortedInteractions.slice(1).map((entry) => {
-            const { Icon: ChannelIcon, label: channelLabel } = getInteractionDetails(entry.type);
-            const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.timestamp);
-            const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
-            return (
-              <div key={`${entry.type}-${entry.timestamp}`} className="flex items-center justify-between py-1">
-                <div className="flex items-center gap-2" title={channelLabel}>
-                  <ChannelIcon primaryFill="#10B981" className="w-4 h-4" aria-hidden="true" />
-                  <span className="sr-only">{channelLabel}</span>
-                </div>
-                <span className="text-xs whitespace-nowrap" style={{ color: '#10B981' }}>{channelTimestamp}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              {sortedInteractions.slice(1).map((entry) => {
+                const { Icon: ChannelIcon, label: channelLabel } = getInteractionDetails(entry.type);
+                const { relativeLabel: channelRelative, exactLabel: channelExact, showExactTime: channelShowExact } = getInteractionTimeInfo(entry.timestamp);
+                const channelTimestamp = channelShowExact ? `${channelRelative} • ${channelExact}` : channelRelative;
+                return (
+                  <div key={`${entry.type}-${entry.timestamp}`} className="flex items-center justify-between py-1">
+                    <div className="flex items-center gap-2" title={channelLabel}>
+                      <ChannelIcon primaryFill="#10B981" className="w-4 h-4" aria-hidden="true" />
+                      <span className="sr-only">{channelLabel}</span>
+                    </div>
+                    <span className="text-xs whitespace-nowrap" style={{ color: '#10B981' }}>{channelTimestamp}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-      {!loading && !error && !hasData && (
-        <div className="rounded-lg border border-dashed border-teams-divider bg-teams-hover/20 p-4 text-xs text-muted-foreground">
-          <p>No interactions have been recorded for this contact yet.</p>
-          <p className="mt-1 text-[11px] text-muted-foreground/80">
-            Once an email, DM, meeting, or call is logged it will appear here automatically.
-          </p>
-        </div>
+          {!loading && !error && !hasData && (
+            <div className="rounded-lg border border-dashed border-teams-divider bg-teams-hover/20 p-4 text-xs text-muted-foreground">
+              <p>No interactions have been recorded for this contact yet.</p>
+              <p className="mt-1 text-[11px] text-muted-foreground/80">
+                Once an email, DM, meeting, or call is logged it will appear here automatically.
+              </p>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

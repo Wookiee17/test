@@ -4,7 +4,7 @@ import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, Chevr
 import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc, formatDistanceToNow, differenceInHours, differenceInDays } from "date-fns";
-import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated, getAppVersionParam } from "@/lib/utils";
 import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
@@ -646,7 +646,7 @@ export default function ContactListSimple({
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}?${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           'authToken': localStorage.getItem('authToken') || '',
@@ -1262,19 +1262,17 @@ export default function ContactListSimple({
                       <h3 className={cn("text-sm font-medium truncate")}>
                         {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
                       </h3>
-                      {isTeamManager && contact.ownerName && contact.ownerUserId !== currentUserId && (
-                        <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal flex-shrink-0">
-                          {contact.ownerName}
-                        </Badge>
-                      )}
                       {contact.linkedin && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            const linkedinUrl = contact.linkedin.startsWith('http') 
-                              ? contact.linkedin 
+                            const linkedinUrl = contact.linkedin.startsWith('http')
+                              ? contact.linkedin
                               : `https://linkedin.com/in/${contact.linkedin}`;
-                            window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
+                            const newWindow = window.open(linkedinUrl, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768');
+                            if (!newWindow) {
+                              toast({ title: "Popup blocked", description: "Please allow popups for this site to open LinkedIn profiles." });
+                            }
                           }}
                           className="p-0.5 rounded hover:bg-blue-50 transition-colors"
                           title="View LinkedIn profile"
@@ -1337,6 +1335,13 @@ export default function ContactListSimple({
                       </span>
                     )}
                   </p>
+                  {isTeamManager && contact.ownerName && contact.ownerUserId !== currentUserId && (
+                    <div className="mt-0.5">
+                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal">
+                        {contact.ownerName}
+                      </Badge>
+                    </div>
+                  )}
                   {/* Interaction Indicators */}
                   <div className="mt-2 flex items-center gap-2">
                     {(() => {
@@ -1756,7 +1761,7 @@ export default function ContactListSimple({
               setIsSubmitting(true);
 
               try {
-                const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactForAction.id}`, {
+                const response = await fetch(`${API_BASE_URL}/${EditContact}/${selectedContactForAction.id}?${getAppVersionParam()}`, {
                   method: 'PUT',
                   headers: {
                     'authToken': localStorage.getItem('authToken') || '',
@@ -2099,7 +2104,7 @@ export default function ContactListSimple({
                   setIsSubmitting(true);
 
                   try {
-                    const response = await fetch(`${API_BASE_URL}/${DeleteContact}/${selectedContactForAction.id}`, {
+                    const response = await fetch(`${API_BASE_URL}/${DeleteContact}/${selectedContactForAction.id}?${getAppVersionParam()}`, {
                       method: 'DELETE',
                       headers: {
                         'authToken': localStorage.getItem('authToken') || '',

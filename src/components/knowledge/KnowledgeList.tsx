@@ -1,8 +1,9 @@
 ﻿import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { KnowledgeGroupQuestionModel } from "@/types";
 import { SyncLoader } from "react-spinners";
+import AddGroupForm from "@/components/groups/AddGroupForm";
 
 type SecondaryItem = { id: string; name: string };
 type SecondaryGroup = { name: string; items: SecondaryItem[] };
@@ -68,6 +69,13 @@ export default function KnowledgeList({
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center border-b border-teams-divider">
         <h2 className="text-xs font-semibold">Knowledge Base</h2>
+        <button
+          onClick={() => setShowAddForm(true)}
+          className="w-7 h-7 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
+          title="Add new group"
+        >
+          <Plus className="w-4 h-4 text-muted-foreground" />
+        </button>
       </div>
 
       <div className="px-4 mb-3">
@@ -102,7 +110,7 @@ export default function KnowledgeList({
               key={group.groupId}
               className={cn(
                 "px-4 py-3 cursor-pointer teams-transition",
-                selectedGroup === group.name
+                selectedGroup === group.groupId
                   ? "bg-teams-hover"
                   : "hover:bg-teams-hover"
               )}
@@ -144,12 +152,12 @@ export default function KnowledgeList({
         )}
       </div>
 
-      {/* {showAddForm && (
+      {showAddForm && (
         <AddGroupForm
           onClose={() => setShowAddForm(false)}
           onSubmit={handleAddGroup}
         />
-      )} */}
+      )}
     </div>
   );
 }

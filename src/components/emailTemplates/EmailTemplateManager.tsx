@@ -7,7 +7,7 @@ import {
   SetEmailTemplateVersionLivePayload,
 } from "@/types";
 import { useToast } from "@/hooks/use-toast";
-import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, getAppVersionParam } from "@/lib/utils";
 import { trackEvent } from "@/utils/analytics";
 import {
   clearExpiredEmailTemplatesCache,
@@ -167,7 +167,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
           VersionNumber: version.versionNumber,
         };
 
-        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.SET_EMAIL_TEMPLATE_VERSION_LIVE}`, {
+        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.SET_EMAIL_TEMPLATE_VERSION_LIVE}?${getAppVersionParam()}`, {
           method: "PUT",
           headers: {
             accept: "application/json",
@@ -228,7 +228,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
     }) => {
       setIsSubmitting(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.CREATE_EMAIL_TEMPLATE}`, {
+        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.CREATE_EMAIL_TEMPLATE}?${getAppVersionParam()}`, {
           method: "POST",
           headers: {
             accept: "application/json",
@@ -289,7 +289,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
           ...payload,
         };
 
-        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.UPDATE_EMAIL_TEMPLATE}/${templateId}`, {
+        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.UPDATE_EMAIL_TEMPLATE}/${templateId}?${getAppVersionParam()}`, {
           method: "PUT",
           headers: {
             accept: "application/json",
@@ -351,7 +351,7 @@ export function EmailTemplateManager({ selectedMenu }: EmailTemplateManagerProps
     async (template: EmailTemplate) => {
       setIsSubmitting(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.DELETE_EMAIL_TEMPLATE}/${template.id}`, {
+        const response = await fetch(`${API_BASE_URL}/${API_ENDPOINTS.DELETE_EMAIL_TEMPLATE}/${template.id}?${getAppVersionParam()}`, {
           method: "DELETE",
           headers: {
             accept: "application/json",

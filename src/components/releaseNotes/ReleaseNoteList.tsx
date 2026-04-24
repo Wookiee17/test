@@ -110,7 +110,6 @@ export default function ReleaseNoteList({
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{note.title}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {note.version && <span className="mr-1">{note.version}</span>}
                       {new Date(note.createdDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                     </p>
                   </div>

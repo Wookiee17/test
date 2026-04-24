@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Search, X, AudioLines, Loader2, GripHorizontal } from "lucide-react";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTagsContext } from "@/contexts/useTagsContext";
 import { trackEvent } from "@/utils/tracking";
@@ -150,7 +150,7 @@ export function SoundBitesCard({ className, companies = [] }: SoundBitesCardProp
       
       console.log(`Calling /87DA9B36 API with soundBiteId: ${soundBiteId}, isActive: ${isActive}, companyIds:`, companyIds);
       
-      const response = await fetch(`${API_BASE_URL}/87DA9B36`, {
+      const response = await fetch(`${API_BASE_URL}/87DA9B36?${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           'authToken': localStorage.getItem('authToken') || '',

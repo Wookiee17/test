@@ -3,7 +3,7 @@ import { X, Users, ExternalLink, ZoomIn, ZoomOut, RotateCw, ChevronDown, Chevron
 import { SyncLoader } from 'react-spinners';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
-import { API_BASE_URL, GoLang_Company_Url, GoLang_Person_Url, GoLang_Stock_Url, Person_enrichment_GoLang_API_BASE_URL } from '@/lib/utils';
+import { API_BASE_URL, GoLang_Company_Url, GoLang_Person_Url, GoLang_Stock_Url, Person_enrichment_GoLang_API_BASE_URL, getAppVersionParam } from '@/lib/utils';
 import CardActions from "../ui/CardActions";
 import { trackEvent } from '@/utils/tracking';
 import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
@@ -334,7 +334,7 @@ const OrgChartCard: React.FC<OrgChartCardProps> = ({ domain }): React.ReactNode 
       };
       
       // Step 1: Create/identify the contact
-      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+      const response = await fetch(`${API_BASE_URL}/8D1FD405?${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

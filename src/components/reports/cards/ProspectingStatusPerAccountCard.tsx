@@ -3,9 +3,9 @@ import { TrendingUp, ChevronDown, ChevronRight } from "lucide-react";
 import { fetchProspectingStatusPerAccount, type DateRange, type ProspectingStatusPerAccountResponse } from "@/lib/reportsApi";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Props = { dateRange: DateRange };
+type Props = { dateRange: DateRange; userId?: string };
 
-const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
+const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [data, setData] = useState<ProspectingStatusPerAccountResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +16,7 @@ const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchProspectingStatusPerAccount(dateRange)
+    fetchProspectingStatusPerAccount(dateRange, userId)
       .then((res) => {
         if (!mounted) return;
         console.log('[Reports] ProspectingStatusPerAccountCard data received', res?.Items?.length ?? 0);
@@ -34,7 +34,7 @@ const ProspectingStatusPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       mounted = false;
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   const items = useMemo(() => {
     const arr = data?.Items || [];
