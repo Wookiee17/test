@@ -74,6 +74,7 @@ import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingSummaryCard } from "./MeetingSummaryCard";
+import { MeetingMediaCard } from "./MeetingMediaCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
@@ -2214,6 +2215,10 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
+                {/* Meeting Media Card */}
+                <div className="break-inside-avoid mb-4">
+                  <MeetingMediaCard meetingId={id} />
+                </div>
                 {/* Meeting Summary Card */}
                 <div className="break-inside-avoid mb-4">
                   <MeetingSummaryCard

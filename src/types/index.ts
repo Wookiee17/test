@@ -1580,3 +1580,13 @@ export interface AppVersion {
   createdDate: string;
   modifiedDate: string;
 }
+
+// Meeting Media Card types
+export type MeetingMediaStatus = "ready" | "processing" | "unavailable";
+
+export interface MeetingMediaData {
+  transcriptUrl: string | null;
+  audioUrl: string | null;
+  videoUrl: string | null;
+  status: MeetingMediaStatus;
+}

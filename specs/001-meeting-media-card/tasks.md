@@ -17,8 +17,8 @@
 
 **Purpose**: Branch is already created. Verify build is clean before writing any code.
 
-- [ ] T001 Verify `npx tsc --noEmit` passes with no errors on branch `001-meeting-media-card`
-- [ ] T002 Verify `npm run build` completes successfully with no errors
+- [x] T001 Verify `npx tsc --noEmit` passes with no errors on branch `001-meeting-media-card`
+- [x] T002 Verify `npm run build` completes successfully with no errors
 
 ---
 
@@ -26,7 +26,7 @@
 
 **Purpose**: TypeScript types and data structures needed by all phases.
 
-- [ ] T003 Add `MeetingMediaStatus` type and `MeetingMediaData` interface to `src/types/index.ts`
+- [x] T003 Add `MeetingMediaStatus` type and `MeetingMediaData` interface to `src/types/index.ts`
 
   ```typescript
   // Add to src/types/index.ts
@@ -48,13 +48,13 @@
 
 **Independent Test**: Open any past meeting detail page → the "Recording & Transcript" card appears in the grid. If transcript URL is present, clicking it opens a new tab. If absent, it shows "Not available".
 
-- [ ] T004 [US1] Create `src/components/meetings/MeetingMediaCard.tsx` — component shell with `MeetingMediaCardProps` interface and `useState` for fetch state (`loading`, `data`, `error`)
-- [ ] T005 [US1] In `MeetingMediaCard.tsx` — implement `fetchMediaData` using `GET {MEETINGS_DATA_API_BASE_URL}/api/v1/A7F2C913?callID={meetingId}` with `authToken` header from localStorage; handle 200, non-200, and thrown errors
-- [ ] T006 [US1] In `MeetingMediaCard.tsx` — implement loading state: render 2 `<Skeleton>` rows (transcript row + recording row) from `@/components/ui/skeleton`
-- [ ] T007 [US1] In `MeetingMediaCard.tsx` — implement card header with Lucide `Video` icon and "Recording & Transcript" title using `bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT` classes (matching `MeetingSummaryCard` style)
-- [ ] T008 [US1] In `MeetingMediaCard.tsx` — implement Transcript row: when `transcriptUrl` is set show a `<a href={transcriptUrl} target="_blank" rel="noopener noreferrer">` link with `FileText` icon; when null show muted "Not available" text
-- [ ] T009 [US1] In `MeetingMediaCard.tsx` — implement Recording row: show label with `Headphones` icon + `ChevronDown`/`ChevronUp` expand button when `audioUrl` or `videoUrl` is set; show muted "Not available" when both are null
-- [ ] T010 [US1] In `MeetingDetail.tsx` — import `MeetingMediaCard` and insert `<div className="break-inside-avoid mb-4"><MeetingMediaCard meetingId={id} /></div>` above the `MeetingSummaryCard` block in column 1
+- [x] T004 [US1] Create `src/components/meetings/MeetingMediaCard.tsx` — component shell with `MeetingMediaCardProps` interface and `useState` for fetch state (`loading`, `data`, `error`)
+- [x] T005 [US1] In `MeetingMediaCard.tsx` — implement `fetchMediaData` using `GET {MEETINGS_DATA_API_BASE_URL}/api/v1/A7F2C913?callID={meetingId}` with `authToken` header from localStorage; handle 200, non-200, and thrown errors
+- [x] T006 [US1] In `MeetingMediaCard.tsx` — implement loading state: render 2 `<Skeleton>` rows (transcript row + recording row) from `@/components/ui/skeleton`
+- [x] T007 [US1] In `MeetingMediaCard.tsx` — implement card header with Lucide `Video` icon and "Recording & Transcript" title using `bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT` classes (matching `MeetingSummaryCard` style)
+- [x] T008 [US1] In `MeetingMediaCard.tsx` — implement Transcript row: when `transcriptUrl` is set show a `<a href={transcriptUrl} target="_blank" rel="noopener noreferrer">` link with `FileText` icon; when null show muted "Not available" text
+- [x] T009 [US1] In `MeetingMediaCard.tsx` — implement Recording row: show label with `Headphones` icon + `ChevronDown`/`ChevronUp` expand button when `audioUrl` or `videoUrl` is set; show muted "Not available" when both are null
+- [x] T010 [US1] In `MeetingDetail.tsx` — import `MeetingMediaCard` and insert `<div className="break-inside-avoid mb-4"><MeetingMediaCard meetingId={id} /></div>` above the `MeetingSummaryCard` block in column 1
 
 ---
 
@@ -64,12 +64,12 @@
 
 **Independent Test**: Click the expand/collapse icon on the Recording row → inline panel opens with video player (if videoUrl) and audio player (if audioUrl). Click again → panel closes and playback stops.
 
-- [ ] T011 [US2] In `MeetingMediaCard.tsx` — add `expanded` state (`useState(false)`); wire the expand button `onClick` to toggle it; rotate `ChevronDown` → `ChevronUp` when expanded
-- [ ] T012 [US2] In `MeetingMediaCard.tsx` — implement expanded panel: conditionally render `{expanded && ( ... )}` below the Recording row containing the video and audio players
-- [ ] T013 [US2] In `MeetingMediaCard.tsx` — inside expanded panel: when `videoUrl` is set, render `<video key={videoUrl} controls preload="metadata" className="w-full rounded-md bg-black"><source src={videoUrl} /></video>`
-- [ ] T014 [US2] In `MeetingMediaCard.tsx` — inside expanded panel: when `audioUrl` is set, render `<audio key={audioUrl} controls preload="metadata" className="w-full"><source src={audioUrl} /></audio>`
-- [ ] T015 [US2] In `MeetingMediaCard.tsx` — when both `videoUrl` and `audioUrl` are null and panel is expanded, show "No recording available" muted message instead of players
-- [ ] T016 [US2] In `MeetingMediaCard.tsx` — add smooth open/close visual: wrap expanded panel in `<div className="mt-3 space-y-3 border-t border-input pt-3">` for visual separation; unmounting via `{expanded && ...}` stops playback automatically
+- [x] T011 [US2] In `MeetingMediaCard.tsx` — add `expanded` state (`useState(false)`); wire the expand button `onClick` to toggle it; rotate `ChevronDown` → `ChevronUp` when expanded
+- [x] T012 [US2] In `MeetingMediaCard.tsx` — implement expanded panel: conditionally render `{expanded && ( ... )}` below the Recording row containing the video and audio players
+- [x] T013 [US2] In `MeetingMediaCard.tsx` — inside expanded panel: when `videoUrl` is set, render `<video key={videoUrl} controls preload="metadata" className="w-full rounded-md bg-black"><source src={videoUrl} /></video>`
+- [x] T014 [US2] In `MeetingMediaCard.tsx` — inside expanded panel: when `audioUrl` is set, render `<audio key={audioUrl} controls preload="metadata" className="w-full"><source src={audioUrl} /></audio>`
+- [x] T015 [US2] In `MeetingMediaCard.tsx` — when both `videoUrl` and `audioUrl` are null and panel is expanded, show "No recording available" muted message instead of players
+- [x] T016 [US2] In `MeetingMediaCard.tsx` — add smooth open/close visual: wrap expanded panel in `<div className="mt-3 space-y-3 border-t border-input pt-3">` for visual separation; unmounting via `{expanded && ...}` stops playback automatically
 
 ---
 
@@ -79,10 +79,10 @@
 
 **Independent Test**: Mock API response with `status: "processing"` → both rows show "Processing" badge. Mock error → error message shown, no crash.
 
-- [ ] T017 [US3] In `MeetingMediaCard.tsx` — implement `status === "processing"` branch: render both transcript and recording rows with a `<span className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded-full">Processing</span>` badge and no links/buttons
-- [ ] T018 [US3] In `MeetingMediaCard.tsx` — implement `status === "unavailable"` branch: render both rows showing muted "Not available" text (non-interactive)
-- [ ] T019 [US3] In `MeetingMediaCard.tsx` — implement error state: when `error !== null`, render a muted inline message `<p className="text-xs text-muted-foreground">Recording data unavailable</p>` — no toast, no crash, card still renders
-- [ ] T020 [US3] In `MeetingMediaCard.tsx` — guard against `meetingId` being undefined: if `!meetingId`, skip fetch and show unavailable state immediately
+- [x] T017 [US3] In `MeetingMediaCard.tsx` — implement `status === "processing"` branch: render both transcript and recording rows with a `<span className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-2 py-0.5 rounded-full">Processing</span>` badge and no links/buttons
+- [x] T018 [US3] In `MeetingMediaCard.tsx` — implement `status === "unavailable"` branch: render both rows showing muted "Not available" text (non-interactive)
+- [x] T019 [US3] In `MeetingMediaCard.tsx` — implement error state: when `error !== null`, render a muted inline message `<p className="text-xs text-muted-foreground">Recording data unavailable</p>` — no toast, no crash, card still renders
+- [x] T020 [US3] In `MeetingMediaCard.tsx` — guard against `meetingId` being undefined: if `!meetingId`, skip fetch and show unavailable state immediately
 
 ---
 
@@ -92,9 +92,9 @@
 
 **Independent Test**: Toggle app theme → card and expanded panel update correctly with no hardcoded colors visible.
 
-- [ ] T021 [US4] In `MeetingMediaCard.tsx` — audit all className strings: replace any hardcoded color values with Tailwind design tokens (`bg-card`, `border-input`, `text-foreground`, `text-muted-foreground`)
-- [ ] T022 [US4] In `MeetingMediaCard.tsx` — add `dark:` variants to Processing badge and any status-specific colors (e.g., `bg-amber-100 dark:bg-amber-900/30`, `text-amber-700 dark:text-amber-400`)
-- [ ] T023 [US4] In `MeetingMediaCard.tsx` — wrap video player in `<div className="rounded-md overflow-hidden bg-black dark:bg-black">` to ensure consistent video background in both modes; ensure audio player uses `w-full` with no hardcoded background
+- [x] T021 [US4] In `MeetingMediaCard.tsx` — audit all className strings: replace any hardcoded color values with Tailwind design tokens (`bg-card`, `border-input`, `text-foreground`, `text-muted-foreground`)
+- [x] T022 [US4] In `MeetingMediaCard.tsx` — add `dark:` variants to Processing badge and any status-specific colors (e.g., `bg-amber-100 dark:bg-amber-900/30`, `text-amber-700 dark:text-amber-400`)
+- [x] T023 [US4] In `MeetingMediaCard.tsx` — wrap video player in `<div className="rounded-md overflow-hidden bg-black dark:bg-black">` to ensure consistent video background in both modes; ensure audio player uses `w-full` with no hardcoded background
 
 ---
 
@@ -102,11 +102,11 @@
 
 **Purpose**: Final quality pass — type check, build, and consistency review.
 
-- [ ] T024 Run `npx tsc --noEmit` — fix any TypeScript errors in `MeetingMediaCard.tsx` and `MeetingDetail.tsx`
-- [ ] T025 Run `npm run build` — fix any build errors
-- [ ] T026 [P] Verify `MeetingMediaCard.tsx` uses `cn()` from `@/lib/utils` for all conditional classNames (not inline ternaries concatenating strings)
-- [ ] T027 [P] Verify existing meeting detail cards are unaffected: check `MeetingSummaryCard`, `PlaybookAnswersCard`, `PastMeetingsCard` still render normally
-- [ ] T028 Commit: `git add src/components/meetings/MeetingMediaCard.tsx src/components/meetings/MeetingDetail.tsx src/types/index.ts && git commit -m "[subir] SAL-131: add MeetingMediaCard with transcript, audio, video player"`
+- [x] T024 Run `npx tsc --noEmit` — fix any TypeScript errors in `MeetingMediaCard.tsx` and `MeetingDetail.tsx`
+- [x] T025 Run `npm run build` — fix any build errors
+- [x] T026 [P] Verify `MeetingMediaCard.tsx` uses `cn()` from `@/lib/utils` for all conditional classNames (not inline ternaries concatenating strings)
+- [x] T027 [P] Verify existing meeting detail cards are unaffected: check `MeetingSummaryCard`, `PlaybookAnswersCard`, `PastMeetingsCard` still render normally
+- [x] T028 Commit: `git add src/components/meetings/MeetingMediaCard.tsx src/components/meetings/MeetingDetail.tsx src/types/index.ts && git commit -m "[subir] SAL-131: add MeetingMediaCard with transcript, audio, video player"`
 
 ---
 
