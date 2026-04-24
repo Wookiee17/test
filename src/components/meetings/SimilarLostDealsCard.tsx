@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { ExternalLink, AlertTriangle, RefreshCw, TrendingDown } from "lucide-react";
+import { ExternalLink, AlertTriangle, TrendingDown } from "lucide-react";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { handleAuthFailure } from "@/utils/authUtils";
 import { cn } from "@/lib/utils";
@@ -132,14 +132,6 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
                 .join(" · ")}
             </span>
           )}
-          <button
-            onClick={fetchDeals}
-            disabled={loading}
-            className="p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/30 text-amber-600 dark:text-amber-400 disabled:opacity-40"
-            title="Refresh"
-          >
-            <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-          </button>
         </div>
       </div>
 
