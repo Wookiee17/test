@@ -2217,7 +2217,7 @@ export function MeetingDetail({
                   )}
                 {/* Meeting Media Card */}
                 <div className="break-inside-avoid mb-4">
-                  <MeetingMediaCard meetingId={id} />
+                  <MeetingMediaCard meetingId={selectedMeeting?.id || meetingId} />
                 </div>
                 {/* Meeting Summary Card */}
                 <div className="break-inside-avoid mb-4">
