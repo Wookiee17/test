@@ -3,12 +3,12 @@ import TabManager from '../tabs/TabManager';
 import { CompanyApiResponse, CompanyApiResponseSetB, CompanyApiResponseSetC, CompanyApiResponseSetD, CompanyApiResponseSetE, CompanyApiResponseSetF, Contact, ContactApiResponse, KeyPersonnelResponse, PeopleYouKnowResponse, PersonalityInsightsApiResponse, Personnel } from '@/types';
 import { YahooFinanceStockData, YahooFinanceNewsData } from '@/utils/indexedDB';
 import { LinkedInPost } from '@/types/linkedin';
-import { useNavigate } from 'react-router-dom';
 
 type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 
 interface ContactTabWrapperProps {
     selectedContact?: Contact | null;
+    onContactTabClose?: () => void;
     companyData?: {
         companyApiResponse: CompanyApiResponse | null;
         companyApiResponseB: CompanyApiResponseSetB | null;
@@ -55,19 +55,19 @@ interface ContactTabWrapperProps {
  */
 const ContactTabWrapper: React.FC<ContactTabWrapperProps> = ({
     selectedContact,
+    onContactTabClose,
     companyData,
     fetchCompanyData,
     fetchContactData,
     contactData,
 }) => {
-    const navigate = useNavigate();
-
     return (
         <div className="h-full w-full overflow-hidden pl-0">
             <TabManager
                 selectedCompany={null}
                 selectedDeal={null}
                 selectedContact={selectedContact}
+                onContactTabClose={onContactTabClose}
                 companyData={companyData}
                 fetchCompanyData={fetchCompanyData}
                 fetchContactData={fetchContactData}

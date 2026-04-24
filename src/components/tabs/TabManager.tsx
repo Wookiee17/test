@@ -63,12 +63,13 @@ interface TabManagerProps {
   contactData?: ContactDataType | null;
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
+  onContactTabClose?: () => void;
 }
 
 /**
  * TabManager component that manages the Chrome-like tab system
  */
-const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData, onToggleMeetingList, isMeetingListCollapsed }) => {
+const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData, onToggleMeetingList, isMeetingListCollapsed, onContactTabClose }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [tabs, setTabs] = useState<Tab[]>([]);
@@ -94,6 +95,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
   // Tracks tab IDs currently being added by a click handler so the nested route
   // useEffect doesn't race and add a duplicate before React commits the state update.
   const pendingTabIdsRef = React.useRef<Set<string>>(new Set());
+  // Set to true when the user manually closes a contact tab — prevents the else-if
+  // recreation branch from reopening it during the brief render window between
+  // setTabs([]) and Dashboard clearing selectedContactId after navigate("/c").
+  const contactTabManuallyClosedRef = React.useRef(false);
 
   useEffect(() => {
     // Handle deal deletion - clear tabs when selectedDeal becomes null
@@ -182,6 +187,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     if (!selectedContact && prevContactIdRef.current !== null) {
       console.log('TabManager - Contact cleared, clearing all tabs');
       prevContactIdRef.current = null;
+      contactTabManuallyClosedRef.current = false;
       setTabs([]);
       setActiveTabId(null);
       return;
@@ -240,6 +246,11 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       setTabs(prevTabs => {
         const exists = prevTabs.some(t => t.id === contactTabId);
         if (!exists) {
+          // Skip recreation if the user manually closed the tab — prevents it from
+          // reopening during the render window before Dashboard clears selectedContactId.
+          if (contactTabManuallyClosedRef.current) {
+            return prevTabs;
+          }
           // Tab was cleared (e.g. by a deal/company deletion handler above) — recreate it
           return [{
             id: contactTabId,
@@ -521,6 +532,10 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
         }
         if (tab.type === "company") {
           navigate("/a");
+        }
+        if (tab.type === "contact") {
+          contactTabManuallyClosedRef.current = true;
+          onContactTabClose?.();
         }
         return;
       }
