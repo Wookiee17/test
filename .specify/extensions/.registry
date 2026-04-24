@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "jira": {
+      "version": "3.0.0",
+      "source": "local",
+      "manifest_hash": "sha256:93dd1016d28b17cb63bccb1f1895b89f633702febbe2cc95b5c2ca17b0352a70",
+      "enabled": true,
+      "registered_commands": {
+        "claude": [
+          "speckit.jira.specstoissues",
+          "speckit.specstoissues",
+          "speckit.jira.discover-fields",
+          "speckit.jira.sync-status"
+        ],
+        "windsurf": [
+          "speckit.jira.specstoissues",
+          "speckit.specstoissues",
+          "speckit.jira.discover-fields",
+          "speckit.jira.sync-status"
+        ]
+      },
+      "installed_at": "2026-04-23T05:35:46.131385+00:00"
+    }
+  }
+}
