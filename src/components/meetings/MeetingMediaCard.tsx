@@ -78,6 +78,7 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
   // Transcript state
   const [transcriptSegments, setTranscriptSegments] = useState<SrtSegment[]>([]);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
+  const [transcriptFetchError, setTranscriptFetchError] = useState(false);
 
   // Media refs & current-time tracking (used inside modal)
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -119,16 +120,19 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
 
     let cancelled = false;
     setTranscriptLoading(true);
+    setTranscriptFetchError(false);
     (async () => {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { mode: "cors", credentials: "omit" });
         if (cancelled) return;
-        if (!res.ok) return;
+        if (!res.ok) { setTranscriptFetchError(true); return; }
         const text = await res.text();
         if (cancelled) return;
-        setTranscriptSegments(parseSrt(text));
+        const parsed = parseSrt(text);
+        if (parsed.length === 0) setTranscriptFetchError(true);
+        else setTranscriptSegments(parsed);
       } catch {
-        // Silently fail
+        if (!cancelled) setTranscriptFetchError(true);
       } finally {
         if (!cancelled) setTranscriptLoading(false);
       }
@@ -260,7 +264,7 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
         >
           <div
             className="bg-background border border-input rounded-xl shadow-2xl flex flex-col overflow-hidden"
-            style={{ width: "80vw", height: "80vh" }}
+            style={{ width: "90vw", height: "90vh" }}
           >
             {/* Modal header */}
             <div className="flex items-center gap-2 px-5 py-3 border-b border-input shrink-0">
@@ -326,6 +330,20 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                         </button>
                       );
                     })
+                  ) : transcriptFetchError ? (
+                    <div className="p-4 space-y-1">
+                      <p className="text-xs text-muted-foreground">Transcript preview unavailable.</p>
+                      {transcriptItem?.url && (
+                        <a
+                          href={transcriptItem.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline"
+                        >
+                          Download to view <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
                   ) : (
                     <p className="text-xs text-muted-foreground p-4">No transcript available</p>
                   )}
