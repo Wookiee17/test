@@ -102,7 +102,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       prevDealIdRef.current = null;
       setTabs([]);
       setActiveTabId(null);
-      return;
+      // Don't return — allow contact/company selection to run in the same effect pass
     }
 
     // Handle deal selection
@@ -131,7 +131,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       prevCompanyIdRef.current = null;
       setTabs([]);
       setActiveTabId(null);
-      return;
+      // Don't return — allow contact selection to run in the same effect pass
     }
 
     // Handle company selection - but only if we're not on the main companies route (/a)
@@ -225,10 +225,31 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       setActiveTabId(contactTabId);
     } else if (selectedContact && selectedContact.id && prevContactIdRef.current === selectedContact.id) {
       // Same contact id — update tab title/data in case contact loaded asynchronously (e.g. after page reload)
+      // Also handles the case where tabs were cleared by a deletion handler in the same effect pass.
       const contactTabId = `contact-${selectedContact.id}`;
       const resolvedTitle = selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || `Contact ${selectedContact.id}`;
-      setTabs(prevTabs =>
-        prevTabs.map(tab =>
+      const resolvedData = {
+        contactId: selectedContact.id,
+        contactName: resolvedTitle,
+        contactEmail: selectedContact.email,
+        linkedinUrl: selectedContact.linkedin,
+        crmRedirectUrl: selectedContact.crmRedirectUrl,
+        providerId: selectedContact.providerId,
+        designation: selectedContact.designation,
+      };
+      setTabs(prevTabs => {
+        const exists = prevTabs.some(t => t.id === contactTabId);
+        if (!exists) {
+          // Tab was cleared (e.g. by a deal/company deletion handler above) — recreate it
+          return [{
+            id: contactTabId,
+            title: resolvedTitle,
+            type: "contact" as const,
+            data: resolvedData,
+            icon: <Building2 size={16} />,
+          }];
+        }
+        return prevTabs.map(tab =>
           tab.id === contactTabId
             ? {
                 ...tab,
@@ -236,13 +257,14 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
                 data: {
                   ...tab.data,
                   contactName: resolvedTitle,
-                  // Update email if now available (contacts list may load after tab is first created)
                   ...(selectedContact.email ? { contactEmail: selectedContact.email } : {}),
                 },
               }
             : tab
-        )
-      );
+        );
+      });
+      // Always ensure the contact tab is active
+      setActiveTabId(contactTabId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDeal, selectedCompany, selectedContact, companyData]);
