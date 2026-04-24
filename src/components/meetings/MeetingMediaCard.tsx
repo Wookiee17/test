@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import {
-  ChevronDown,
-  ChevronUp,
   ExternalLink,
   FileText,
-  Headphones,
   Loader2,
+  Maximize2,
   Video,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +30,7 @@ interface SrtSegment {
   text: string;
 }
 
-// ── SRT parser ────────────────────────────────────────────────────────────────
+// ── SRT parser ─────────────────────────────────────────────────────────────────
 
 function parseSrtTime(t: string): number {
   const [hms, ms] = t.split(",");
@@ -68,25 +67,25 @@ function formatTime(seconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-// ── Component ─────────────────────────────────────────────────────────────────
+// ── Component ──────────────────────────────────────────────────────────────────
 
 export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
   const [error, setError] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
   // Transcript state
   const [transcriptSegments, setTranscriptSegments] = useState<SrtSegment[]>([]);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
 
-  // Media refs & current-time tracking
+  // Media refs & current-time tracking (used inside modal)
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const activeLineRef = useRef<HTMLButtonElement>(null);
 
-  // ── Fetch media metadata ────────────────────────────────────────────────────
+  // ── Fetch media metadata ───────────────────────────────────────────────────
   useEffect(() => {
     if (!meetingId) { setLoading(false); return; }
     const authToken = localStorage.getItem("authToken");
@@ -113,9 +112,8 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
     return () => { cancelled = true; };
   }, [meetingId]);
 
-  // ── Fetch + parse SRT transcript when expanded ──────────────────────────────
+  // ── Fetch + parse SRT transcript when transcript URL is available ──────────
   useEffect(() => {
-    if (!expanded) return;
     const url = data?.transcript?.url;
     if (!url || transcriptSegments.length > 0 || transcriptLoading) return;
 
@@ -130,26 +128,25 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
         if (cancelled) return;
         setTranscriptSegments(parseSrt(text));
       } catch {
-        // Silently fail — transcript display is a bonus
+        // Silently fail
       } finally {
         if (!cancelled) setTranscriptLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [expanded, data?.transcript?.url]);
+  }, [data?.transcript?.url]);
 
-  // ── Auto-scroll active transcript line into view ────────────────────────────
+  // ── Auto-scroll active transcript line into view ───────────────────────────
   useEffect(() => {
     activeLineRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [currentTime]);
 
-  // ── Derived state ───────────────────────────────────────────────────────────
+  // ── Derived state ──────────────────────────────────────────────────────────
   const transcriptItem = data?.transcript ?? null;
   const audioItem = data?.audio ?? null;
   const recordingItem = data?.recording ?? null;
   const hasAudio = audioItem?.status === "ready" && !!audioItem.url;
   const hasVideo = recordingItem?.status === "ready" && !!recordingItem.url;
-  const hasRecording = hasAudio || hasVideo;
 
   const activeIndex = transcriptSegments.findIndex(
     (seg) => currentTime >= seg.start && currentTime < seg.end
@@ -165,112 +162,145 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
     if (audioRef.current) audioRef.current.currentTime = time;
   };
 
-  // ── Render ──────────────────────────────────────────────────────────────────
+  const canOpenModal = hasVideo || hasAudio || !!transcriptItem?.url;
+  const previewSegments = transcriptSegments.slice(0, 4);
+
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-4">
-        <Video className="w-4 h-4 text-teams-icon-DEFAULT" />
-        <h2 className="text-sm font-semibold">Recording & Transcript</h2>
-        {loading && <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT ml-auto" />}
-      </div>
-
-      {loading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-8 w-full rounded-md" />
-          <Skeleton className="h-8 w-full rounded-md" />
-          <Skeleton className="h-8 w-full rounded-md" />
+    <>
+      {/* ── Card ──────────────────────────────────────────────────────────── */}
+      <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+        {/* Header */}
+        <div className="flex items-center gap-2 mb-4">
+          <Video className="w-4 h-4 text-teams-icon-DEFAULT" />
+          <h2 className="text-sm font-semibold flex-1">Recording & Transcript</h2>
+          {loading && <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />}
+          {!loading && !error && canOpenModal && (
+            <button
+              onClick={() => setModalOpen(true)}
+              className="p-1 rounded-md hover:bg-muted transition-colors"
+              aria-label="Open recording"
+            >
+              <Maximize2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+            </button>
+          )}
         </div>
-      ) : error ? (
-        <p className="text-xs text-muted-foreground">Recording data unavailable</p>
-      ) : (
-        <div className="space-y-2">
-          {/* Transcript row */}
-          <MediaRow
-            icon={<FileText className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />}
-            label="Transcript"
-            item={transcriptItem}
-            renderReady={(url) => (
-              <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline"
-              >
-                Download <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
-          />
 
-          {/* Recording row */}
-          <div className="flex items-center gap-3 p-3 rounded-md bg-muted/40 border border-input">
-            <Headphones className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />
-            <span className="text-xs font-medium text-foreground flex-1">Recording</span>
-            {(audioItem?.status === "processing" || recordingItem?.status === "processing") ? (
-              <ProcessingBadge />
-            ) : hasRecording ? (
-              <button
-                onClick={() => setExpanded((e) => !e)}
-                className={cn("flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline transition-colors")}
-                aria-label={expanded ? "Collapse recording" : "Expand recording"}
-              >
-                {expanded
-                  ? <>Collapse <ChevronUp className="w-3 h-3" /></>
-                  : <>Play <ChevronDown className="w-3 h-3" /></>
-                }
-              </button>
-            ) : (
-              <span className="text-xs text-muted-foreground">Not available</span>
+        {loading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-full rounded" />
+            <Skeleton className="h-3 w-4/5 rounded" />
+            <Skeleton className="h-3 w-3/5 rounded" />
+          </div>
+        ) : error ? (
+          <p className="text-xs text-muted-foreground">Recording data unavailable</p>
+        ) : (
+          <div className="space-y-3">
+            {/* Transcript download link */}
+            {transcriptItem?.status === "ready" && transcriptItem.url && (
+              <div className="flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5 text-teams-icon-DEFAULT shrink-0" />
+                <a
+                  href={transcriptItem.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline"
+                >
+                  Download transcript <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
+            {transcriptItem?.status === "processing" && (
+              <div className="flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                <ProcessingBadge />
+              </div>
+            )}
+
+            {/* Transcript preview text */}
+            {transcriptLoading && (
+              <div className="space-y-1.5 mt-1">
+                <Skeleton className="h-3 w-full rounded" />
+                <Skeleton className="h-3 w-4/5 rounded" />
+                <Skeleton className="h-3 w-3/5 rounded" />
+              </div>
+            )}
+            {!transcriptLoading && previewSegments.length > 0 && (
+              <div className="space-y-1 mt-1">
+                {previewSegments.map((seg) => (
+                  <p key={seg.index} className="text-xs text-muted-foreground leading-relaxed line-clamp-1">
+                    <span className="text-teams-icon-DEFAULT font-mono mr-1.5">{formatTime(seg.start)}</span>
+                    {seg.text}
+                  </p>
+                ))}
+                {transcriptSegments.length > 4 && (
+                  <button
+                    onClick={() => setModalOpen(true)}
+                    className="text-xs text-teams-icon-DEFAULT hover:underline mt-0.5"
+                  >
+                    + {transcriptSegments.length - 4} more lines…
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* No content at all */}
+            {!transcriptLoading && transcriptSegments.length === 0 && !transcriptItem?.url && !hasAudio && !hasVideo && (
+              <p className="text-xs text-muted-foreground">No recording available</p>
             )}
           </div>
+        )}
+      </div>
 
-          {/* ── Expanded panel ─────────────────────────────────────────────── */}
-          {expanded && (
-            <div className="mt-1 space-y-3 border-t border-input pt-3">
-              {/* Video player */}
-              {hasVideo && (
-                <div className="rounded-md overflow-hidden bg-black">
-                  <video
-                    ref={videoRef}
-                    key={recordingItem!.url!}
-                    controls
-                    preload="metadata"
-                    className="w-full max-h-64"
-                    onTimeUpdate={handleTimeUpdate}
-                  >
-                    <source src={recordingItem!.url!} />
-                  </video>
+      {/* ── Modal ─────────────────────────────────────────────────────────── */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
+          onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(false); }}
+        >
+          <div
+            className="bg-background border border-input rounded-xl shadow-2xl flex flex-col overflow-hidden"
+            style={{ width: "80vw", height: "80vh" }}
+          >
+            {/* Modal header */}
+            <div className="flex items-center gap-2 px-5 py-3 border-b border-input shrink-0">
+              <Video className="w-4 h-4 text-teams-icon-DEFAULT" />
+              <span className="text-sm font-semibold flex-1">Recording & Transcript</span>
+              <button
+                onClick={() => setModalOpen(false)}
+                className="p-1 rounded-md hover:bg-muted transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+
+            {/* Modal body */}
+            <div className="flex flex-1 min-h-0">
+              {/* Left: full transcript */}
+              <div className="flex flex-col w-[45%] shrink-0 border-r border-input min-h-0">
+                <div className="flex items-center gap-2 px-4 py-2.5 border-b border-input shrink-0">
+                  <FileText className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
+                  <span className="text-xs font-medium">Transcript</span>
+                  {transcriptItem?.status === "ready" && transcriptItem.url && (
+                    <a
+                      href={transcriptItem.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ml-auto flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline"
+                    >
+                      Download <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
                 </div>
-              )}
-
-              {/* Audio player */}
-              {hasAudio && (
-                <audio
-                  ref={audioRef}
-                  key={audioItem!.url!}
-                  controls
-                  preload="metadata"
-                  className="w-full"
-                  onTimeUpdate={handleTimeUpdate}
-                >
-                  <source src={audioItem!.url!} />
-                </audio>
-              )}
-
-              {/* Transcript panel */}
-              {transcriptLoading ? (
-                <div className="flex items-center gap-2 py-2">
-                  <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">Loading transcript…</span>
-                </div>
-              ) : transcriptSegments.length > 0 ? (
-                <div className="rounded-md border border-input overflow-hidden">
-                  <div className="flex items-center gap-2 px-3 py-2 bg-muted/40 border-b border-input">
-                    <FileText className="w-3 h-3 text-teams-icon-DEFAULT" />
-                    <span className="text-xs font-medium">Transcript</span>
-                  </div>
-                  <div className="max-h-56 overflow-y-auto">
-                    {transcriptSegments.map((seg, i) => {
+                <div className="flex-1 overflow-y-auto">
+                  {transcriptLoading ? (
+                    <div className="flex items-center gap-2 p-4">
+                      <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">Loading transcript…</span>
+                    </div>
+                  ) : transcriptSegments.length > 0 ? (
+                    transcriptSegments.map((seg, i) => {
                       const isActive = i === activeIndex;
                       return (
                         <button
@@ -278,10 +308,10 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                           ref={isActive ? activeLineRef : undefined}
                           onClick={() => seekTo(seg.start)}
                           className={cn(
-                            "w-full text-left px-3 py-2 flex gap-3 items-start transition-colors hover:bg-muted/60",
+                            "w-full text-left px-4 py-2 flex gap-3 items-start transition-colors hover:bg-muted/60 border-l-2",
                             isActive
-                              ? "bg-teams-icon-DEFAULT/10 border-l-2 border-teams-icon-DEFAULT"
-                              : "border-l-2 border-transparent"
+                              ? "bg-teams-icon-DEFAULT/10 border-teams-icon-DEFAULT"
+                              : "border-transparent"
                           )}
                         >
                           <span className="text-xs text-teams-icon-DEFAULT font-mono shrink-0 mt-0.5 w-8">
@@ -295,44 +325,54 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
                           </span>
                         </button>
                       );
-                    })}
-                  </div>
+                    })
+                  ) : (
+                    <p className="text-xs text-muted-foreground p-4">No transcript available</p>
+                  )}
                 </div>
-              ) : !hasRecording ? (
-                <p className="text-xs text-muted-foreground">No recording available</p>
-              ) : null}
+              </div>
+
+              {/* Right: players */}
+              <div className="flex flex-col gap-3 p-4 flex-1 overflow-y-auto">
+                {hasVideo && (
+                  <div className="rounded-lg overflow-hidden bg-black">
+                    <video
+                      ref={videoRef}
+                      key={recordingItem!.url!}
+                      controls
+                      preload="metadata"
+                      className="w-full"
+                      onTimeUpdate={handleTimeUpdate}
+                    >
+                      <source src={recordingItem!.url!} />
+                    </video>
+                  </div>
+                )}
+                {hasAudio && (
+                  <audio
+                    ref={audioRef}
+                    key={audioItem!.url!}
+                    controls
+                    preload="metadata"
+                    className="w-full"
+                    onTimeUpdate={handleTimeUpdate}
+                  >
+                    <source src={audioItem!.url!} />
+                  </audio>
+                )}
+                {!hasVideo && !hasAudio && (
+                  <p className="text-xs text-muted-foreground">No recording available</p>
+                )}
+              </div>
             </div>
-          )}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
-// ── Sub-components ─────────────────────────────────────────────────────────────
-
-interface MediaRowProps {
-  icon: React.ReactNode;
-  label: string;
-  item: MeetingMediaItem | null;
-  renderReady: (url: string) => React.ReactNode;
-}
-
-function MediaRow({ icon, label, item, renderReady }: MediaRowProps) {
-  return (
-    <div className="flex items-center gap-3 p-3 rounded-md bg-muted/40 border border-input">
-      {icon}
-      <span className="text-xs font-medium text-foreground flex-1">{label}</span>
-      {item?.status === "processing" ? (
-        <ProcessingBadge />
-      ) : item?.status === "ready" && item.url ? (
-        renderReady(item.url)
-      ) : (
-        <span className="text-xs text-muted-foreground">Not available</span>
-      )}
-    </div>
-  );
-}
+// ── Sub-components ──────────────────────────────────────────────────────────────
 
 function ProcessingBadge() {
   return (
