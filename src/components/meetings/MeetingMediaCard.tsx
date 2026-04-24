@@ -94,7 +94,11 @@ export function MeetingMediaCard({ meetingId }: MeetingMediaCardProps) {
 
     (async () => {
       try {
-        const res = await fetch(url);
+        // In dev, route through the Vite CORS proxy; in prod, try direct
+        const fetchUrl = import.meta.env.DEV
+          ? `/api/cors-proxy?url=${encodeURIComponent(url)}`
+          : url;
+        const res = await fetch(fetchUrl);
         if (cancelled) return;
         if (!res.ok) {
           const msg = `HTTP ${res.status}`;
