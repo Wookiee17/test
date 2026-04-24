@@ -67,26 +67,26 @@ Update all 4 `.env.*` files with the URL mapping from the spec. Each service URL
 |---------|-------------|----------|----------|
 | `VITE_VIVI_AGENT_API_BASE_URL` | dev | `saleslife-vivi-agent-dev-811039469089.europe-north1.run.app` | `saleslife-vivi-agent-dev.azurewebsites.net` |
 | `VITE_VIVI_AGENT_API_BASE_URL` | staging | `saleslife-vivi-agent-st-811039469089.europe-north1.run.app` | `saleslife-vivi-agent-st.azurewebsites.net` |
-| `VITE_VIVI_AGENT_API_BASE_URL` | prod | `saleslife-vivi-agent-811039469089.europe-north1.run.app` | `saleslife-vivi-agent.azurewebsites.net` |
+| `VITE_VIVI_AGENT_API_BASE_URL` | prod | `saleslife-vivi-agent-811039469089.europe-north1.run.app` | `prod.viviagent.saleslife.ai` |
 | `VITE_PERSON_API_BASE_URL` | dev | `saleslife-person-data-dev-811039469089.europe-north1.run.app` | `saleslife-person-data-dev.azurewebsites.net` |
 | `VITE_PERSON_API_BASE_URL` | staging | `saleslife-person-data-st-811039469089.europe-north1.run.app` | `saleslife-person-data-st.azurewebsites.net` |
-| `VITE_PERSON_API_BASE_URL` | prod | `saleslife-person-data-811039469089.europe-north1.run.app` | `saleslife-person-data.azurewebsites.net` |
+| `VITE_PERSON_API_BASE_URL` | prod | `saleslife-person-data-811039469089.europe-north1.run.app` | `prod.person.saleslife.ai` |
 | `VITE_PERSON_ENRICHMENT_API_BASE_URL` | dev | `saleslife-person-data-dev-811039469089.europe-north1.run.app/api/v2` | `saleslife-person-data-dev.azurewebsites.net/api/v2` |
 | `VITE_PERSON_ENRICHMENT_API_BASE_URL` | staging | `saleslife-person-data-st-811039469089.europe-north1.run.app/api/v2` | `saleslife-person-data-st.azurewebsites.net/api/v2` |
-| `VITE_PERSON_ENRICHMENT_API_BASE_URL` | prod | `saleslife-person-data-811039469089.europe-north1.run.app/api/v2` | `saleslife-person-data.azurewebsites.net/api/v2` |
+| `VITE_PERSON_ENRICHMENT_API_BASE_URL` | prod | `saleslife-person-data-811039469089.europe-north1.run.app/api/v2` | `prod.person.saleslife.ai/api/v2` |
 | `VITE_MEETINGS_DATA_API_BASE_URL` | dev | `saleslife-meetings-data-dev-811039469089.europe-north1.run.app` | `saleslife-meetings-data-dev.azurewebsites.net` |
 | `VITE_MEETINGS_DATA_API_BASE_URL` | staging | `saleslife-meetings-data-st-811039469089.europe-north1.run.app` | `saleslife-meetings-data-st.azurewebsites.net` |
-| `VITE_MEETINGS_DATA_API_BASE_URL` | prod | `saleslife-meetings-data-811039469089.europe-north1.run.app` | `saleslife-meetings-data.azurewebsites.net` |
+| `VITE_MEETINGS_DATA_API_BASE_URL` | prod | `saleslife-meetings-data-811039469089.europe-north1.run.app` | `prod.meetings.saleslife.ai` |
 | `VITE_CORE_API_BASE_URL` | dev | `saleslife-core-api-dev-811039469089.europe-north1.run.app/api/v1` | `saleslife-core-api-dev.azurewebsites.net/api/v1` |
 | `VITE_CORE_API_BASE_URL` | staging | `saleslife-core-api-st-811039469089.europe-north1.run.app/api/v1` | `saleslife-core-api-st.azurewebsites.net/api/v1` |
-| `VITE_CORE_API_BASE_URL` | prod | `saleslife-core-api-811039469089.europe-north1.run.app/api/v1` | `saleslife-core-api.azurewebsites.net/api/v1` |
+| `VITE_CORE_API_BASE_URL` | prod | `saleslife-core-api-811039469089.europe-north1.run.app/api/v1` | `prod.core.saleslife.ai/api/v1` |
 | `VITE_COMPANY_API_BASE_URL` | dev | `saleslife-company-data-dev-811039469089.europe-north1.run.app` | `saleslife-company-data-dev.azurewebsites.net` |
 | `VITE_COMPANY_API_BASE_URL` | staging | `saleslife-company-data-st-811039469089.europe-north1.run.app` | `saleslife-company-data-st.azurewebsites.net` |
-| `VITE_COMPANY_API_BASE_URL` | prod | `saleslife-company-data-811039469089.europe-north1.run.app` | `saleslife-company-data.azurewebsites.net` |
+| `VITE_COMPANY_API_BASE_URL` | prod | `saleslife-company-data-811039469089.europe-north1.run.app` | `prod.company.saleslife.ai` |
 | `VITE_GOLANG_API_BASE_URL` | dev | `saleslife-company-data-dev-811039469089.europe-north1.run.app/api/v1` | `saleslife-company-data-dev.azurewebsites.net/api/v1` |
 | `VITE_GOLANG_API_BASE_URL` | staging | `saleslife-company-data-st-811039469089.europe-north1.run.app/api/v1` | `saleslife-company-data-st.azurewebsites.net/api/v1` |
-| `VITE_GOLANG_API_BASE_URL` | prod | `saleslife-company-data-811039469089.europe-north1.run.app/api/v1` | `saleslife-company-data.azurewebsites.net/api/v1` |
-| `VITE_NEO4J_API_BASE_URL` | all | `saleslife-neo4j-api-811039469089.europe-north1.run.app/api/v2` | `saleslife-neo4j-data.azurewebsites.net/api/v2` |
+| `VITE_GOLANG_API_BASE_URL` | prod | `saleslife-company-data-811039469089.europe-north1.run.app/api/v1` | `prod.company.saleslife.ai/api/v1` |
+| `VITE_NEO4J_API_BASE_URL` | all | `saleslife-neo4j-api-811039469089.europe-north1.run.app/api/v2` | `prod.neo4j.saleslife.ai/api/v2` |
 
 ### Phase 2: Source Code Hardcoded URL Updates
 
@@ -95,11 +95,11 @@ Replace hardcoded GCP URLs in TypeScript/TSX source files with Azure equivalents
 | File | Old URL Pattern | New URL |
 |------|----------------|---------|
 | `src/api/downloadApi.ts` | `saleslife-file-search-dev-811039469089.europe-north1.run.app` | `saleslife-file-search-dev.azurewebsites.net` |
-| `src/api/downloadApi.ts` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `saleslife-documents-api.azurewebsites.net` |
+| `src/api/downloadApi.ts` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `prod.documents.saleslife.ai` |
 | `src/api/filesApi.ts` | `saleslife-file-search-dev-811039469089.europe-north1.run.app` | `saleslife-file-search-dev.azurewebsites.net` |
-| `src/components/success/SuccessDetailView.tsx` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `saleslife-documents-api.azurewebsites.net` |
-| `src/components/meetings/SuccessCard.tsx` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `saleslife-documents-api.azurewebsites.net` |
-| `src/components/meetings/SuccessStoriesCard.tsx` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `saleslife-documents-api.azurewebsites.net` |
+| `src/components/success/SuccessDetailView.tsx` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `prod.documents.saleslife.ai` |
+| `src/components/meetings/SuccessCard.tsx` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `prod.documents.saleslife.ai` |
+| `src/components/meetings/SuccessStoriesCard.tsx` | `saleslife-documents-api-811039469089.europe-north1.run.app` | `prod.documents.saleslife.ai` |
 
 ### Phase 3: Verification
 

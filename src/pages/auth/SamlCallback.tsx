@@ -161,6 +161,14 @@ export function SamlCallback() {
         return; // Stop further app navigation
       }
 
+      // Mac app redirect — if login was initiated from the Mac app, return token via protocol URL (FR-003, FR-008)
+      const macSource = localStorage.getItem('mac_app_source');
+      if (macSource) {
+        localStorage.removeItem('mac_app_source');
+        window.location.replace('/auth/mac-bridge');
+        return;
+      }
+
       // Show success toast
       toast({
         title: "Authentication successful",

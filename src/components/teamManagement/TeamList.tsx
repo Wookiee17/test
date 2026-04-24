@@ -27,7 +27,7 @@ function getInitials(firstName: string, lastName: string) {
   return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
 }
 
-function getAvatarColor(name: string) {
+export function getAvatarColor(name: string) {
   const colors = [
     "bg-blue-500",
     "bg-green-500",

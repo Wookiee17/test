@@ -317,22 +317,24 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-foreground">
-                Email
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="name@company.com"
-                value={formData.email || ''}
-                onChange={(e) => handleInputChange('email', e.target.value)}
-                className={`teams-input ${errors.email ? 'border-destructive' : ''}`}
-              />
-              {errors.email && (
-                <p className="text-xs text-destructive">{errors.email}</p>
-              )}
-            </div>
+            {orgView !== 'default' && (
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-foreground">
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@company.com"
+                  value={formData.email || ''}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  className={`teams-input ${errors.email ? 'border-destructive' : ''}`}
+                />
+                {errors.email && (
+                  <p className="text-xs text-destructive">{errors.email}</p>
+                )}
+              </div>
+            )}
 
             {orgView === 'my' && (
               <div className="space-y-2">
@@ -494,6 +496,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                     <CommandList>
                       <CommandEmpty>No results found.</CommandEmpty>
                       <CommandGroup>
+                        <div style={{ maxHeight: '300px', overflowY: 'auto' }} onWheel={(e) => e.stopPropagation()}>
                         {orgView === 'my' && (
                           <CommandItem
                             value="__NONE__"
@@ -542,6 +545,7 @@ export function AddPersonModal({ isOpen, onClose, people, onAddPerson, mode = 'a
                               </CommandItem>
                             );
                           })}
+                        </div>
                       </CommandGroup>
                     </CommandList>
                   </Command>

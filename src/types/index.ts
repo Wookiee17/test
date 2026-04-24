@@ -473,11 +473,22 @@ export type RoleFeaturePermissionModel = {
   permissionName: string;
 };
 
+export type KBProduct = {
+  id: string;
+  name: string;
+};
+
+export type KBDepartment = {
+  id: string;
+  name: string;
+};
+
 export type KnowledgeQuestionModel = {
   questionId: string;
   question: string;
   hint: string;
   answer: string | null;
+  showSequence: number;
 };
 
 export type KnowledgeGroupQuestionModel = {
@@ -486,6 +497,9 @@ export type KnowledgeGroupQuestionModel = {
   description: string;
   showSequence: number;
   questions: KnowledgeQuestionModel[];
+  products?: KBProduct[];
+  departmentId?: string;
+  departmentName?: string;
 };
 
 export type BattleCardTemplateModel = {
@@ -518,8 +532,15 @@ export interface AttendeeInitialReaction {
   concerns: string[];
 }
 
+export interface NextStepAction {
+  description: string;
+  due_date: string | null;
+}
+
 export interface NextSteps {
-  [key: string]: string;
+  my_actions: NextStepAction[];
+  customer_actions: NextStepAction[];
+  unknown_actions: NextStepAction[];
 }
 
 export interface Stakeholder {
@@ -587,6 +608,7 @@ export type MeetingModel = {
     id: string;
     name: string;
     domain?: string;
+    linkedin?: string;
     hasDeal?: boolean;
     isDealSyncedToCrm?: boolean;
   }[];

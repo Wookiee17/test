@@ -978,7 +978,8 @@ export const clearDB = async (): Promise<void> => {
         CONTACT_CARD_CACHE_STORE,
         DEAL_CACHE_STORE,
         MEETING_CACHE_STORE,
-        SIDEBAR_CACHE_STORE
+        SIDEBAR_CACHE_STORE,
+        AGENDA_CACHE_STORE
       ];
       // Filter to only stores that exist (handles first run before upgrade)
       const availableStores = storeNames.filter(name => db.objectStoreNames.contains(name));

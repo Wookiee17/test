@@ -26,7 +26,7 @@ import {
   PersonDetailsModal
 } from './components';
 import { BuyerRole, PersonaType, OrgChartPosition } from './types';
-import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url } from "@/lib/utils";
+import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url, getAppVersionParam } from "@/lib/utils";
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
 import { trackEvent, trackEventForTimeSpent } from '@/utils/tracking';
 import { Switch } from '@/components/ui/switch';
@@ -183,7 +183,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         body: JSON.stringify(payload)
       });
       if (resp.status === 409) {
-        toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
+        toast({ title: 'Person already exists', description: 'This person has already been added.', variant: 'destructive' });
         return;
       }
       if (!resp.ok) {
@@ -1163,7 +1163,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       const lastName = nameParts.slice(1).join(" ") || "";
 
       // Make API call to create contact
-      const response = await fetch(`${API_BASE_URL}/8D1FD405`, {
+      const response = await fetch(`${API_BASE_URL}/8D1FD405?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1272,8 +1272,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         isAlumni: p.isAlumni ?? false,
         ...(role ? { role } : {}),
         ...(persona ? { persona } : {}),
+        source: 'Default Org Chart',
       };
-      const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+      const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}&${getAppVersionParam()}`, {
         method: 'POST',
         headers: {
           accept: 'application/json',
@@ -1283,7 +1284,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         body: JSON.stringify(payload)
       });
       if (resp.status === 409) {
-        toast({ title: 'Already Added', description: 'Person is already added', variant: 'destructive' });
+        toast({ title: 'Person already exists', description: 'This person has already been added.', variant: 'destructive' });
         // Refresh to ensure UI reflects current server state, but keep modal open
         await fetchOrgChartData();
         return;
@@ -1329,7 +1330,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
       const token = localStorage.getItem('authToken') || '';
       const id = p.id;
-      let url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}`;
+      let url = `${GoLang_Company_Url}/api/v1/D1237EC4?x-client=${clientEnv}&id=${encodeURIComponent(id)}&${getAppVersionParam()}`;
       if (companyId) {
         url += `&companyId=${encodeURIComponent(companyId)}`;
       }
@@ -2286,9 +2287,10 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 managerId: personData.managerId || '',
                 title: personData.title || '',
                 companyId: companyId || '',
+                source: 'Manual',
               };
 
-              const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}`, {
+              const resp = await fetch(`${GoLang_Company_Url}/api/v1/3F53259B?x-client=${clientEnv}&${getAppVersionParam()}`, {
                 method: 'POST',
                 headers: {
                   accept: 'application/json',
@@ -2496,6 +2498,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                   window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
               const token = localStorage.getItem('authToken') || '';
               const cleanedDomain = domain.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+              const existingPerson = orgData.find(p => p.id === personId);
               const payload = {
                 id: personId,
                 domain: cleanedDomain,
@@ -2504,7 +2507,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 phoneNumber: personData.phoneNumber || '',
                 linkedInUrl: personData.linkedInUrl || '',
                 managerId: personData.managerId || '',
-                title: personData.title || ''
+                title: personData.title || '',
+                source: existingPerson?.source || ''
               };
               const resp = await fetch(`${GoLang_Company_Url}/api/v1/17DE284B?x-client=${clientEnv}`, {
                 method: 'PATCH',

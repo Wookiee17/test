@@ -78,6 +78,7 @@ import {
   SearchCompaniesPaginated,
   GetCompaniesPaginated,
   GetRoles,
+  getAppVersionParam,
 } from "@/lib/utils";
 import { useCurrentUserRole } from "@/hooks/useCurrentUserRole";
 import { useRoleFiltersForList } from "@/hooks/useRoleFiltersForList";
@@ -202,6 +203,7 @@ import CompanyTabularView from "@/components/company/CompanyTabularView";
 import { useToast } from "@/hooks/use-toast";
 import { SuccessList } from "@/components/success/SuccessList";
 import { SuccessDetailView } from "@/components/success/SuccessDetailView";
+import IcpSection from "@/components/icp/IcpSection";
 
 // Import SuccessModel types from the SuccessList component
 import {
@@ -351,6 +353,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const dealsMemberUserIdsRef = useRef<string[]>([]);
   const [dealsSearchValue, setDealsSearchValue] = useState("");
   const [dealsIsLoading, setDealsIsLoading] = useState(false);
+  const dealsIsLoadingRef = useRef(false);
   const [dealsHasMore, setDealsHasMore] = useState(true);
   const [dealsIsSearching, setDealsIsSearching] = useState(false);
   const [isDealListCollapsed, setIsDealListCollapsed] = useState(false);
@@ -778,6 +781,19 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teams, searchParams, selectedMenu]);
 
+  // Auto-select group from URL params after groups load
+  useEffect(() => {
+    const urlGroupId = searchParams.get("groupId");
+    if (urlGroupId && groups.length > 0 && !selectedGroup && selectedMenu === "knowledge-base-groups") {
+      const matchedGroup = groups.find((g) => g.id === urlGroupId);
+      if (matchedGroup) {
+        setSelectedGroup(matchedGroup);
+        setSelectedSecondaryItem("details");
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, searchParams, selectedMenu]);
+
   useEffect(() => {
     if (!playbookId) return;
     const pathLower = location.pathname.toLowerCase();
@@ -926,6 +942,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isPlaybooksRoute = pathLower.startsWith("/playbooks");
       const isBattleCardsRoute = pathLower.startsWith("/battlecards");
       const isManageBattleCardsRoute = pathLower.startsWith("/managebattlecards");
+      const isIcpRoute = pathLower === "/icp" || pathLower.startsWith("/icp/");
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -1601,6 +1618,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedManageBattleCard(null);
           setSelectedSecondaryItem(null);
         }
+      } else if (isIcpRoute) {
+        setSelectedMenu("icps");
       }
     };
 
@@ -1688,6 +1707,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("vivi");
     } else if (pathLower.startsWith("/prompts")) {
       setSelectedMenu("prompts");
+    } else if (pathLower === "/icp" || pathLower.startsWith("/icp/")) {
+      setSelectedMenu("icps");
     }
   }, [location.pathname]);
 
@@ -2267,11 +2288,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const handleGroupClick = (group: GroupQuestionModel) => {
     setSelectedGroup(group);
     setSelectedSecondaryItem("details");
+    // Persist group ID in URL for refresh resilience
+    const params = new URLSearchParams(searchParams);
+    params.set("groupId", group.id);
+    setSearchParams(params, { replace: true });
   };
 
-  const handleCustomerClick = (customer: GetCustomerModel) => {
-    setSelectedCustomer(customer);
+  const handleCustomerClick = async (customer: GetCustomerModel) => {
     setSelectedSecondaryItem("details");
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/B7E24A91/${customer.id}`, {
+        headers: { authToken: token || "" },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSelectedCustomer(data);
+      } else {
+        setSelectedCustomer(customer);
+      }
+    } catch (error) {
+      console.error("Error fetching customer details:", error);
+      setSelectedCustomer(customer);
+    }
   };
 
   const handleUserClick = (user: User) => {
@@ -2290,8 +2329,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const fetchDeals = useCallback(
     async (pageNum: number = 1, isInitialLoad: boolean = true) => {
 
-      // Prevent multiple simultaneous calls
-      if (dealsIsLoading) {
+      // Prevent multiple simultaneous calls (use ref to avoid stale closure)
+      if (dealsIsLoadingRef.current) {
         console.log('Deals already loading, skipping duplicate call');
         return;
       }
@@ -2302,11 +2341,16 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         return;
       }
 
+      // CRITICAL: Lock ref and state BEFORE the first await so the IntersectionObserver
+      // cannot fire and queue additional pages while the cache/API call is in flight.
+      dealsIsLoadingRef.current = true;
+      setDealsIsLoading(true);
+      if (dealsSearchValue) setDealsIsSearching(true);
+
       const searchQuery = dealsSearchValue || undefined;
 
       // STEP 1: Check cache first
       let cachedData: any = null;
-      let showLoadingIndicator = true;
 
       try {
         cachedData = await getDealListCache(pageNum, searchQuery);
@@ -2319,19 +2363,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             setDeals((prevDeals) => [...prevDeals, ...cachedData.deals]);
           }
           setDealsHasMore(cachedData.hasMore);
-          showLoadingIndicator = false;
         }
       } catch (cacheError) {
         console.log('[fetchDeals] Cache check failed, proceeding with API call:', cacheError);
-      }
-
-      if (showLoadingIndicator) {
-        setDealsIsLoading(true);
-      }
-
-      // Set searching state if there's a search value
-      if (dealsSearchValue) {
-        setDealsIsSearching(true);
       }
 
       try {
@@ -2372,7 +2406,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           ...d,
           providerid: d.providerid || crmProviderId,
         }));
-        const hasMoreDeals = data.hasMore || false;
+        // When a search is active, never paginate beyond page 1 — the first 20
+        // matching results are sufficient and avoids flooding the API with one
+        // request per page until the entire deal list is exhausted.
+        const hasMoreDeals = dealsSearchValue ? false : (data.hasMore || false);
 
         // STEP 2: Update state with fresh data
         if (isInitialLoad) {
@@ -2405,15 +2442,17 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setDealsHasMore(false);
         }
       } finally {
+        dealsIsLoadingRef.current = false;
         setDealsIsLoading(false);
         setDealsIsSearching(false);
       }
     },
-    [dealsSearchValue, toast, dealsIsLoading, dealsFetchFailed, dealsMemberUserIds]
+    [dealsSearchValue, toast, dealsFetchFailed, dealsMemberUserIds]
   );
 
   // Function to load more deals (pagination)
   const loadMoreDeals = useCallback(() => {
+    if (dealsIsLoadingRef.current) return; // ref check is synchronous — catches in-flight loads before state updates
     if (dealsIsLoading || !dealsHasMore) return;
     if (dealsFetchFailed) return; // avoid loading more if the API previously failed
 
@@ -2444,7 +2483,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         // Using the correct API endpoint format for creating deals
-        const response = await fetch(`${API_BASE_URL}/29E47320`, {
+        const response = await fetch(`${API_BASE_URL}/29E47320?${getAppVersionParam()}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2577,6 +2616,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   }, [selectedMenu, fetchDeals]);
 
+  // Debounce search: reset to page 1 when search value changes
+  useEffect(() => {
+    if (selectedMenu !== "deals") return;
+    // Skip on initial mount (empty string)
+    const timer = setTimeout(() => {
+      setDeals([]);
+      // Don't set hasMore=true when searching — fetchDeals will set it to false
+      // for search results, preventing the IntersectionObserver from firing extra pages
+      setDealsHasMore(!dealsSearchValue);
+      setDealsFetchFailed(false);
+      dealsIsLoadingRef.current = false;
+      fetchDeals(1, true);
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dealsSearchValue]);
+
   const handleAddContactFromPersonnel = async (person: Personnel) => {
     // Track contact creation from personnel
     trackEvent("contact_creation_from_personnel", {
@@ -2601,7 +2657,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         modifiedDate: new Date().toISOString(),
       };
 
-      const response = await fetch(`${API_BASE_URL}/${CreateContact}`, {
+      const response = await fetch(`${API_BASE_URL}/${CreateContact}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
           authToken: localStorage.getItem("authToken") || "",
@@ -3794,15 +3850,26 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   try {
                     const errorData = await response.json();
                     if (errorData.error_code === 'G010' || errorData.errorCode === 'G010') {
-                      console.log('G010 error detected - showing only Personal Intelligence tab');
-                      // Set flag to show only Personal Intelligence tab
+                      console.log('G010 error detected');
                       if (currentContactIdRef.current === fetchingForContactId) {
-                        toast({
-                          variant: "destructive",
-                          title: "No Data Found",
-                          description: "No data found for this account.",
-                        });
-                        setShowOnlyPersonalIntelligence(true);
+                        if (!linkedinUrl) {
+                          // No LinkedIn URL — show specific toast; keep all tabs visible so
+                          // timeline/meetings data (ADF2E767) remains accessible
+                          console.log('G010 due to missing LinkedIn URL — showing no-linkedin toast');
+                          toast({
+                            variant: "destructive",
+                            title: "No LinkedIn URL found",
+                            description: "Unable to enrich this contact",
+                          });
+                        } else {
+                          // G010 with a LinkedIn URL present — generic data error
+                          toast({
+                            variant: "destructive",
+                            title: "No Data Found",
+                            description: "No data found for this account.",
+                          });
+                          setShowOnlyPersonalIntelligence(true);
+                        }
                         setLoading(false);
                         setError("");
                         setNotification(null);
@@ -4927,7 +4994,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const cachedMenuGroups = await getSidebarCache();
       if (cachedMenuGroups && Array.isArray(cachedMenuGroups) && cachedMenuGroups.length > 0) {
         console.log('[fetchMenuItems] Found cached sidebar data, showing immediately');
-        setMenuGroups(cachedMenuGroups as any);
+        // Strip stale hardcoded ICP entries injected by an older version of this code
+        const cached = (cachedMenuGroups as { moduleId: string; items: MenuItem[] }[]).map(g => ({
+          ...g,
+          items: g.items.filter((i: any) => i.id !== "icp-static"),
+        }));
+        setMenuGroups(cached as any);
         setHasMenuLoaded(true);
       }
     } catch (cacheError) {
@@ -5045,6 +5117,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/managebattlecards')) return 'Manage battle cards';
       if (path.startsWith('/groups')) return 'Knowledge base groups';
       if (path.startsWith('/knowledgebase')) return 'Knowledge base';
+      if (path.startsWith('/icp')) return 'ICPs';
 
       return null;
     };
@@ -5300,7 +5373,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setIsCustomersLoading(true);
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/839058B0`, {
+      const response = await fetch(`${API_BASE_URL}/A3C1F8D2`, {
         headers: { authToken: token || "" },
       });
       if (!response.ok) {
@@ -6980,6 +7053,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Clear selected items and search values when changing menu items
   useEffect(() => {
+    // Clear meeting selection when navigating away from meetings routes
+    if (!location.pathname.toLowerCase().startsWith("/m")) {
+      setSelectedManageMeeting(null);
+    }
+
     // Clear meeting details when navigating to meetings page
     if (selectedMenu === "meetings") {
       const pathLower = location.pathname.toLowerCase();
@@ -8452,10 +8530,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     }
   };
 
+  const [isLoadingGroups, setIsLoadingGroups] = useState(false);
+
   const fetchGroups = async () => {
+    setIsLoadingGroups(true);
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/1286A54F`, {
+      const response = await fetch(`${API_BASE_URL}/5D6FBF0C`, {
         method: "GET",
         headers: {
           authToken: token || "",
@@ -8464,11 +8545,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       });
       if (!response.ok)
         throw new Error(`HTTP error! status: ${response.status}`);
-      const data: GroupQuestionModel[] = await response.json();
+      const rawData = await response.json();
+      // Map groupId to id if needed for GroupQuestionModel compatibility
+      const data: GroupQuestionModel[] = rawData.map((item: any) => ({
+        ...item,
+        id: item.id || item.groupId,
+      }));
       setGroups(data);
+      // Sync selectedGroup with fresh data so child components re-render
+      if (selectedGroup) {
+        const refreshed = data.find((g) => g.id === selectedGroup.id);
+        if (refreshed) {
+          setSelectedGroup(refreshed);
+        }
+      }
     } catch (error) {
       console.error("Error fetching groups:", error);
       setGroups([]); // Fallback to empty array
+    } finally {
+      setIsLoadingGroups(false);
     }
   };
 
@@ -8582,7 +8677,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     showSequence: number;
   }) => {
     try {
-      const utcNow = new Date("2025-03-08T07:22:32Z").toISOString(); // Converting local time to UTC
+      const utcNow = new Date().toISOString();
       const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
         method: "POST",
         headers: {
@@ -8604,16 +8699,57 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         throw new Error("Failed to create group");
       }
 
-      const newGroup: GroupQuestionModel = {
-        id: crypto.randomUUID(),
-        name: groupData.name,
-        description: groupData.description,
-        showSequence: groupData.showSequence,
-        questions: [],
-      };
-      setGroups((prevGroups) => [...prevGroups, newGroup]);
+      // Try to use the POST response body first for immediate UI update
+      try {
+        const created: KnowledgeGroupQuestionModel = await response.json();
+        if (created?.groupId) {
+          setKnowledgeGroups((prev) => [...prev, { ...created, questions: created.questions ?? [] }]);
+        } else {
+          await fetchKnowledgeGroups();
+        }
+      } catch {
+        await fetchKnowledgeGroups();
+      }
+      toast({ title: "Group added" });
     } catch (error) {
       console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
+    }
+  };
+
+  const handleAddGroupSection = async (groupData: {
+    name: string;
+    description: string;
+    showSequence: number;
+  }) => {
+    try {
+      const utcNow = new Date().toISOString();
+      const response = await fetch(`${API_BASE_URL}/FDEBE911`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: localStorage.getItem("authToken") || "",
+        },
+        body: JSON.stringify({
+          Id: "00000000-0000-0000-0000-000000000000",
+          Name: groupData.name,
+          Description: groupData.description,
+          CreatedDate: utcNow,
+          ModifiedDate: utcNow,
+          IsActive: true,
+          ShowSequence: groupData.showSequence,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create group");
+      }
+
+      await fetchGroups();
+      toast({ title: "Group added" });
+    } catch (error) {
+      console.error("Error creating group:", error);
+      toast({ title: "Failed to add group", variant: "destructive" });
     }
   };
 
@@ -10299,30 +10435,29 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <>
                 <GroupList
                   groups={groups}
+                  isLoading={isLoadingGroups}
                   selectedMenu={selectedMenu}
                   selectedGroup={selectedGroup?.name || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleGroupClick}
                   handleEditClick={handleEditGroup}
-                  onAddGroup={handleAddGroup}
+                  onAddGroup={handleAddGroupSection}
+                  onDeleteGroup={(groupId) => {
+                    if (selectedGroup?.id === groupId) setSelectedGroup(null);
+                    fetchGroups();
+                  }}
                 />
                 {selectedSecondaryItem === "edit" ? (
                   <GroupView
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdate={(updatedGroup) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.map((g) =>
-                          g.id === updatedGroup.id ? updatedGroup : g
-                        )
-                      );
                       setSelectedGroup(updatedGroup);
+                      fetchGroups();
                     }}
                     onDelete={(groupId) => {
-                      setGroups((prevGroups) =>
-                        prevGroups.filter((g) => g.id !== groupId)
-                      );
                       setSelectedGroup(null);
+                      fetchGroups();
                     }}
                   />
                 ) : selectedSecondaryItem === "details" ? (
@@ -10330,6 +10465,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     group={selectedGroup}
                     onToggleDetails={toggleDetailsPanel}
                     onUpdateQuestions={handleUpdateQuestions}
+                    onRefetch={fetchGroups}
                   />
                 ) : null}
               </>
@@ -10339,17 +10475,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   groups={knowledgeGroups}
                   isLoading={isLoadingKnowledgeGroups}
                   selectedMenu={selectedMenu}
-                  selectedGroup={selectedGroup?.name || ""}
+                  selectedGroup={selectedKnowledgeGroup?.groupId || ""}
                   selectedSecondaryItem={selectedSecondaryItem}
                   handleGroupClick={handleKnowledgeGroupClick}
                   handleEditClick={handleEditKnowledgeGroup}
+                  onAddGroup={handleAddGroup}
                 />
                 <div className="flex flex-1">
                   {selectedKnowledgeGroup && (
                     <KnowledgeDetailView
+                      key={selectedKnowledgeGroup.groupId}
                       group={selectedKnowledgeGroup}
                       groups={knowledgeGroups}
                       onToggleDetails={toggleDetailsPanel}
+                      onQuestionsUpdated={fetchKnowledgeGroups}
+                      onGroupsUpdated={(groupId, questions) => {
+                        setKnowledgeGroups(prev => prev.map(g =>
+                          g.groupId === groupId ? { ...g, questions } : g
+                        ));
+                        if (selectedKnowledgeGroup?.groupId === groupId) {
+                          setSelectedKnowledgeGroup(prev => prev ? { ...prev, questions } : prev);
+                        }
+                      }}
                     />
                   )}
                   {showDetailsPanel && <KnowledgeChatView />}
@@ -10903,6 +11050,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               <FilesPageView mode="content-manager" />
             ) : selectedMenu === "my-files" ? (
               <FilesPageView mode="my-files" />
+            ) : selectedMenu === "icps" ? (
+              <IcpSection />
             ) : (
               <>
                 <ChatList />

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   dateRange: DateRange;
+  userId?: string;
 };
 
 const formatRangeLabel = (from?: string, to?: string): string => {
@@ -25,7 +26,7 @@ const formatRangeLabel = (from?: string, to?: string): string => {
   return `${format(from)} \u2013 ${format(to)}`;
 };
 
-const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
+const DmsPerAccountCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [data, setData] = useState<DmsPerAccountResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +41,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     setLoading(true);
     setError(null);
     const startedAt = Date.now();
-    fetchDmsPerAccountV2(dateRange)
+    fetchDmsPerAccountV2(dateRange, userId)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -59,7 +60,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
       mounted = false;
       if (timer) window.clearTimeout(timer);
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   const chartData = useMemo(() => {
     const items = data?.Items || [];
@@ -86,7 +87,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     if (!isDetailOpen || details) return;
     let cancelled = false;
     setDetailsLoading(true);
-    fetchDmsPerAccountDetails(dateRange)
+    fetchDmsPerAccountDetails(dateRange, userId)
       .then((res) => {
         if (cancelled) return;
         setDetails(res);
@@ -102,7 +103,7 @@ const DmsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       cancelled = true;
     };
-  }, [isDetailOpen, details, dateRange]);
+  }, [isDetailOpen, details, dateRange, userId]);
 
   return (
     <div className="group relative rounded-xl border border-teams-border/50 bg-gradient-to-br from-teams-surface to-teams-surface/50 p-5 shadow-lg hover:shadow-xl transition-[box-shadow,border-color] duration-300 hover:border-teams-accent/30" aria-live="polite">

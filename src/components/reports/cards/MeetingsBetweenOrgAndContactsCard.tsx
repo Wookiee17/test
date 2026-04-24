@@ -4,7 +4,7 @@ import type { ValueType, NameType } from "recharts/types/component/DefaultToolti
 import { fetchMeetingsBetweenOrgAndContacts, type DateRange, type ProspectingStatusPerAccountResponse } from "@/lib/reportsApi";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Props = { dateRange: DateRange };
+type Props = { dateRange: DateRange; userId?: string };
 
 // Shape used by the chart
 type ChartDatum = {
@@ -22,7 +22,7 @@ type ChartDatum = {
   }>;
 };
 
-const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
+const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [data, setData] = useState<ProspectingStatusPerAccountResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,7 @@ const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchMeetingsBetweenOrgAndContacts(dateRange)
+    fetchMeetingsBetweenOrgAndContacts(dateRange, userId)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -48,7 +48,7 @@ const MeetingsBetweenOrgAndContactsCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       mounted = false;
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   const chartData = useMemo<ChartDatum[]>(() => {
     const items = data?.Items || [];

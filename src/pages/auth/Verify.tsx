@@ -190,6 +190,14 @@ export function Verify() {
           return; // stop normal navigation
         }
 
+        // Mac app redirect — if login was initiated from the Mac app, return token via protocol URL (FR-003, FR-008)
+        const macSource = localStorage.getItem('mac_app_source');
+        if (macSource) {
+          localStorage.removeItem('mac_app_source');
+          navigate('/auth/mac-bridge', { replace: true });
+          return;
+        }
+
         // Always navigate to dashboard regardless of onboarding/enrichment flags
         console.log(data.isOnboardingDone);
         console.log(data.isEnrichmentDone);

@@ -4,9 +4,9 @@ import type { ValueType, NameType } from "recharts/types/component/DefaultToolti
 import { fetchOrgChartContactsPerAccount, type DateRange, type OrgChartContactsPerAccountResponse } from "@/lib/reportsApi";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Props = { dateRange: DateRange };
+type Props = { dateRange: DateRange; userId?: string };
 
-const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
+const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [data, setData] = useState<OrgChartContactsPerAccountResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +15,7 @@ const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    fetchOrgChartContactsPerAccount(dateRange)
+    fetchOrgChartContactsPerAccount(dateRange, userId)
       .then((res) => {
         if (!mounted) return;
         setData(res);
@@ -31,7 +31,7 @@ const OrgChartContactsPerAccountCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       mounted = false;
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   type ChartDatum = { name: string; value: number; users: Array<{ Name: string; ContactCount: number }> };
 

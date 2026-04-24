@@ -35,7 +35,7 @@ As a developer, all hardcoded GCP Cloud Run URLs scattered throughout the source
 **Acceptance Scenarios**:
 
 1. **Given** a developer searches the source code for `europe-north1.run.app`, **When** excluding spec documentation and backup files, **Then** zero matches are found
-2. **Given** the documents API is called (file download, upload, list, delete), **When** the request is made, **Then** it uses the Azure-hosted `saleslife-documents-api.azurewebsites.net` URL
+2. **Given** the documents API is called (file download, upload, list, delete), **When** the request is made, **Then** it uses the Azure-hosted `prod.documents.saleslife.ai` URL
 
 ---
 
@@ -73,10 +73,10 @@ As a new developer onboarding to the project, the `.env.example` file should con
   | Meetings Data | `saleslife-meetings-data-{env}-811039469089.europe-north1.run.app` | `saleslife-meetings-data-{env}.azurewebsites.net` |
   | Core API | `saleslife-core-api-{env}-811039469089.europe-north1.run.app` | `saleslife-core-api-{env}.azurewebsites.net` |
   | Company Data | `saleslife-company-data-{env}-811039469089.europe-north1.run.app` | `saleslife-company-data-{env}.azurewebsites.net` |
-  | Neo4j API | `saleslife-neo4j-api-811039469089.europe-north1.run.app` | `saleslife-neo4j-data.azurewebsites.net` |
-  | Analytics Data | `saleslife-analytics-data-811039469089.europe-north1.run.app` | `saleslife-analytics-data.azurewebsites.net` |
-  | Documents API | `saleslife-documents-api-811039469089.europe-north1.run.app` | `saleslife-documents-api.azurewebsites.net` |
-  | Graph API | `saleslife-graph-api-811039469089.europe-north1.run.app` | `saleslife-graph-api.azurewebsites.net` |
+  | Neo4j API | `saleslife-neo4j-api-811039469089.europe-north1.run.app` | `prod.neo4j.saleslife.ai` |
+  | Analytics Data | `saleslife-analytics-data-811039469089.europe-north1.run.app` | `prod.analytics.saleslife.ai` |
+  | Documents API | `saleslife-documents-api-811039469089.europe-north1.run.app` | `prod.documents.saleslife.ai` |
+  | Graph API | `saleslife-graph-api-811039469089.europe-north1.run.app` | `prod.graph.saleslife.ai` |
 
 - **FR-003**: Derived URLs that share the same host (e.g., `VITE_GOLANG_API_BASE_URL` sharing `company-data` host, `VITE_PERSON_ENRICHMENT_API_BASE_URL` sharing `person-data` host) MUST be updated to match their parent service's new Azure host while preserving path suffixes
 - **FR-004**: All hardcoded GCP Cloud Run URLs in source code files (`*.ts`, `*.tsx`) MUST be replaced with their Azure equivalents

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type Props = {
   dateRange: DateRange;
+  userId?: string;
 };
 
 const order: Array<keyof TotalDMsTrendResponse> = ["90Days", "30Days", "14Days", "7Days", "Yesterday"];
@@ -35,7 +36,7 @@ const getComparisonLabel = (dateRange: DateRange, trendDirection: { change: numb
   }
 };
 
-const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
+const TotalDMsCard: React.FC<Props> = ({ dateRange, userId }) => {
   const [kpi, setKpi] = useState<TotalDMsKpiResponse | null>(null);
   const [trend, setTrend] = useState<TotalDMsTrendResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -45,7 +46,7 @@ const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
     let mounted = true;
     setLoading(true);
     setError(null);
-    Promise.all([fetchTotalDMsKpi(dateRange), fetchTotalDMsTrend()])
+    Promise.all([fetchTotalDMsKpi(dateRange, userId), fetchTotalDMsTrend(userId)])
       .then(([k, t]) => {
         if (!mounted) return;
         setKpi(k);
@@ -62,7 +63,7 @@ const TotalDMsCard: React.FC<Props> = ({ dateRange }) => {
     return () => {
       mounted = false;
     };
-  }, [dateRange]);
+  }, [dateRange, userId]);
 
   const chartData: MiniLinePoint[] = useMemo(() => {
     if (!trend) return [];

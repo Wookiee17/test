@@ -565,7 +565,7 @@ export function MeetingList({
           </div>
           <div className="flex-1 min-w-0">
             <div className="space-y-1.5">
-              <h3 className="text-xs font-medium truncate leading-tight">
+              <h3 className="text-sm font-medium truncate leading-tight">
                 {meeting.subject}
                 {isLoadingMeetingDetails && selectedMeeting?.id === meeting.id && (
                   <span className="inline-block ml-2 animate-pulse">
@@ -575,7 +575,7 @@ export function MeetingList({
                 )}
               </h3>
               <p className="text-xs text-muted-foreground truncate leading-relaxed">
-                {formatDate(meeting.starttime)} - {formatTime(meeting.starttime)}
+                {formatDate(meeting.starttime)} - {formatTime(meeting.starttime)}{meeting.endtime ? ` – ${formatTime(meeting.endtime)}` : ""}
               </p>
               <p className="text-xs text-muted-foreground truncate flex items-center leading-relaxed">
                 <span className="inline-flex items-center justify-center bg-blue-100 text-blue-600 rounded-full w-4 h-4 mr-2">

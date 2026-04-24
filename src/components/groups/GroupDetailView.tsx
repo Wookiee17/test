@@ -4,30 +4,59 @@ import { cn } from "@/lib/utils";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import ChatHeader from "@/components/ChatHeader";
+import { toast } from "@/components/ui/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface GroupDetailViewProps {
   group: GroupQuestionModel | null;
   onToggleDetails: () => void;
   onUpdateQuestions: (groupId: string, questions: Question[]) => void;
+  onRefetch?: () => void;
 }
 
-export const GroupDetailView = ({ 
-  group, 
-  onToggleDetails, 
+// Normalize API fields — the API may return id, Id, or questionId
+const normalizeQuestions = (raw: any[]): Question[] =>
+  (raw || []).map((q: any) => ({
+    id: q.id || q.Id || q.questionId || q.QuestionId,
+    groupId: q.groupId || q.GroupId,
+    question: q.question || q.Question,
+    hint: q.hint || q.Hint || "",
+    isActive: q.isActive ?? q.IsActive ?? true,
+    createdDate: q.createdDate || q.CreatedDate,
+    modifiedDate: q.modifiedDate || q.ModifiedDate,
+    showSequence: q.showSequence ?? q.ShowSequence ?? 0,
+  }));
+
+export const GroupDetailView = ({
+  group,
+  onToggleDetails,
   onUpdateQuestions,
+  onRefetch,
 }: GroupDetailViewProps) => {
-  const [questions, setQuestions] = useState<Question[]>(group?.questions || []);
+  const [questions, setQuestions] = useState<Question[]>(normalizeQuestions(group?.questions || []));
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [isAddingQuestion, setIsAddingQuestion] = useState(false);
   const [newQuestion, setNewQuestion] = useState({ question: "", hint: "", showSequence: 1 });
+  const [deleteQuestionId, setDeleteQuestionId] = useState<string | null>(null);
 
   // Update questions when group changes
   useEffect(() => {
     if (group) {
-      setQuestions(group.questions || []);
+      const normalized = normalizeQuestions(group.questions || []);
+      setQuestions(normalized);
       setEditingQuestion(null);
       setIsAddingQuestion(false);
-      setNewQuestion({ question: "", hint: "", showSequence: (group.questions?.length || 0) + 1 });
+      setDeleteQuestionId(null);
+      setNewQuestion({ question: "", hint: "", showSequence: normalized.length + 1 });
     }
   }, [group]);
 
@@ -48,7 +77,7 @@ export const GroupDetailView = ({
       const response = await fetch(`${API_BASE_URL}/0C32DF0C`, {
         method: "POST",
         headers: {
-          'authToken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d',
+          'authToken': localStorage.getItem('authToken') || '',
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -88,6 +117,8 @@ export const GroupDetailView = ({
       onUpdateQuestions(group.id, updatedQuestions);
       setIsAddingQuestion(false);
       setNewQuestion({ question: "", hint: "", showSequence: updatedQuestions.length + 1 });
+      toast({ title: "Question added" });
+      onRefetch?.();
     } catch (error) {
       console.error("Error adding question:", error);
     }
@@ -102,7 +133,7 @@ export const GroupDetailView = ({
         method: "PUT",
         headers: {
           'accept': '*/*',
-          'authtoken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d',
+          'authToken': localStorage.getItem('authToken') || '',
           'content-type': 'application/json'
         },
         body: JSON.stringify({
@@ -129,20 +160,24 @@ export const GroupDetailView = ({
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
       setEditingQuestion(null);
+      toast({ title: "Question updated" });
     } catch (error) {
       console.error("Error updating question:", error);
+      toast({ title: "Failed to update question", variant: "destructive" });
     }
   };
 
-  const handleDeleteQuestion = async (questionId: string) => {
-    if (!window.confirm("Are you sure you want to delete this question?")) return;
-
+  const handleDeleteQuestion = async () => {
+    if (!deleteQuestionId) return;
+    const questionId = deleteQuestionId;
+    setDeleteQuestionId(null);
+    setEditingQuestion(null);
     try {
-      const response = await fetch(`${API_BASE_URL}/3B5EBA48/${questionId}`, {
+      const response = await fetch(`${API_BASE_URL}/2A4B682E/${questionId}`, {
         method: "DELETE",
         headers: {
           'accept': '*/*',
-          'authtoken': 'bef101cd-4eeb-4418-ae6f-660a51f6407d',
+          'authToken': localStorage.getItem('authToken') || '',
           'content-type': 'application/json'
         }
       });
@@ -154,8 +189,10 @@ export const GroupDetailView = ({
       const updatedQuestions = questions.filter(q => q.id !== questionId);
       setQuestions(updatedQuestions);
       onUpdateQuestions(group.id, updatedQuestions);
+      toast({ title: "Question deleted" });
     } catch (error) {
       console.error("Error deleting question:", error);
+      toast({ title: "Failed to delete question", variant: "destructive" });
     }
   };
 
@@ -221,7 +258,7 @@ export const GroupDetailView = ({
                   key={question.id}
                   className="p-4 rounded-lg border border-teams-divider"
                 >
-                  {editingQuestion?.id === question.id ? (
+                  {editingQuestion !== null && editingQuestion?.id === question.id ? (
                     <div>
                       <input
                         type="text"
@@ -264,7 +301,7 @@ export const GroupDetailView = ({
                             <Pencil className="w-4 h-4 text-muted-foreground" />
                           </button>
                           <button
-                            onClick={() => handleDeleteQuestion(question.id)}
+                            onClick={() => setDeleteQuestionId(question.id)}
                             className="p-1 rounded-md hover:bg-teams-hover teams-transition"
                           >
                             <Trash2 className="w-4 h-4 text-red-500" />
@@ -283,6 +320,23 @@ export const GroupDetailView = ({
             ))}
         </div>
       </div>
+
+      <AlertDialog open={!!deleteQuestionId} onOpenChange={(open) => { if (!open) setDeleteQuestionId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Question</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this question? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteQuestion} className="bg-red-600 hover:bg-red-700">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

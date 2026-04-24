@@ -15,6 +15,11 @@ const memoryCache = new Map<string, AgendaResponse>();
 // Deduplicate concurrent API calls for the same date across all panel instances
 const inflightRequests = new Map<string, Promise<AgendaResponse>>();
 
+export function clearAgendaMemoryCache() {
+  memoryCache.clear();
+  inflightRequests.clear();
+}
+
 function fetchAgenda(date: string): Promise<AgendaResponse> {
   if (!inflightRequests.has(date)) {
     const online = shouldFetchOnline();

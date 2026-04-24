@@ -16,7 +16,7 @@ import { ContactListPanel } from "./ContactListPanel";
 import { DropConfirmCard } from "./DropConfirmCard";
 import { NewPersonData } from "./types";
 import { toast } from "@/hooks/use-toast";
-import { API_BASE_URL, GoLang_Company_Url } from "@/lib/utils";
+import { API_BASE_URL, GoLang_Company_Url, getAppVersionParam } from "@/lib/utils";
 import {
   ExternalLink,
   ArrowLeft,
@@ -1660,8 +1660,9 @@ export function VisualOrgChart({
               if (dropConfirm.targetNode) {
                 body.managerId = dropConfirm.targetNode.id;
               }
+              body.source = dropConfirm.contact.source === 'orgchart' ? 'Default Org Chart' : 'My Contact';
               const addApiCode = orgView === 'my' ? '3F53259B' : '87B71232';
-              const response = await fetch(`${GoLang_Company_Url}/api/v1/${addApiCode}?domain=${encodeURIComponent(domain)}&x-client=${clientEnv}`, {
+              const response = await fetch(`${GoLang_Company_Url}/api/v1/${addApiCode}?domain=${encodeURIComponent(domain)}&x-client=${clientEnv}&${getAppVersionParam()}`, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',

@@ -53,6 +53,14 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
   const companyUrl = formatUrl(data.current_work?.domain);
   const facebookUrl = formatUrl(data.current_work?.facebook);
 
+  const hasNoData =
+    !data.email &&
+    !phone &&
+    filteredAdditionalEmails.length === 0 &&
+    !twitterUrl &&
+    !companyUrl &&
+    !facebookUrl;
+
   return (
     <div className="bg-teams-secondary p-4 rounded-lg border border-teams-border shadow-md mb-4">
       <div className="flex justify-between items-center mb-3">
@@ -71,6 +79,10 @@ export default function ContactInfoCard({ data, onEdit, isEditable = false }: Co
         )}
       </div>
       <div className="space-y-3">
+        {/* Empty state */}
+        {hasNoData && !isEditable && (
+          <p className="text-xs text-teams-foreground/60 italic">No contact information available.</p>
+        )}
         {/* Message about adding LinkedIn URL */}
         {!linkedinUrl && isEditable && (
           <div className="bg-teams-secondary border-l-4 border-teams-border-strong p-4 mb-4 rounded-r">
