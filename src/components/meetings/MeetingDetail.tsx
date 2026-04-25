@@ -73,8 +73,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SoundBitesCard } from "./SoundBitesCard";
-import { MeetingSummaryCard } from "./MeetingSummaryCard";
-import { MeetingMediaCard } from "./MeetingMediaCard";
+import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
@@ -466,6 +465,30 @@ export function MeetingDetail({
   const pastMeetings = useMemo(() => pastMeetingsState.data || [], [pastMeetingsState.data]);
   const pastPlaybooks = useMemo(() => pastPlaybooksState.data || [], [pastPlaybooksState.data]);
   const pastPlaybooksLoading = pastPlaybooksState.loading && !pastPlaybooksState.data;
+
+  // Enrich meeting attendees with profile images from pastMeetings eventAttendees
+  const enrichedAttendees = useMemo<MeetingAttendee[]>(() => {
+    const meeting = selectedMeeting || meetingData;
+    if (!meeting?.attendees) return [];
+
+    // Build email → profileimage map from all pastMeetings eventAttendees
+    const profileMap = new Map<string, string>();
+    for (const pm of pastMeetings) {
+      for (const ea of pm.eventAttendees || []) {
+        if (ea.profileimage && ea.email) {
+          profileMap.set(ea.email.toLowerCase(), ea.profileimage);
+        }
+      }
+    }
+
+    return meeting.attendees.map((att) => ({
+      attendeeId: att.attendeeId,
+      attendeeName: att.attendeeName,
+      attendeeEmail: att.attendeeEmail,
+      attendeeRole: att.attendeeRole,
+      profileImage: profileMap.get(att.attendeeEmail?.toLowerCase()) || null,
+    }));
+  }, [selectedMeeting, meetingData, pastMeetings]);
 
   const [playbookAnswersDirty, setPlaybookAnswersDirty] = useState(false);
   const [showPlaybookAnswerErrors, setShowPlaybookAnswerErrors] = useState(false);
@@ -2217,14 +2240,14 @@ export function MeetingDetail({
                   )}
                 {/* Meeting Media Card */}
                 <div className="break-inside-avoid mb-4">
-                  <MeetingMediaCard meetingId={selectedMeeting?.id || meetingId} />
-                </div>
-                {/* Meeting Summary Card */}
-                <div className="break-inside-avoid mb-4">
-                  <MeetingSummaryCard
-                    data={meetingSummaryData}
-                    loading={summaryLoading}
-                    meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                  <MeetingMediaCard
+                    meetingId={selectedMeeting?.id || meetingId}
+                    meetingTitle={meeting?.subject}
+                    meetingStartTime={meeting?.starttime}
+                    meetingEndTime={meeting?.endtime}
+                    attendees={enrichedAttendees}
+                    summaryData={meetingSummaryData}
+                    summaryLoading={summaryLoading}
                   />
                 </div>
                 {/* Past Meetings Card */}
