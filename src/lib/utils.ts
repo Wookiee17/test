@@ -183,7 +183,7 @@ export const API_ENDPOINTS = {
   DI_BUSINESS_CASE_GENERATE: "J0K1L2M3",
   DI_INTERACTION_MAP: "9B77A261",
 
-  // Similar Won Deals (SAL-126) — GET /api/di/deals/{dealId}?domain={domain}&limit=10
+  // Similar Won Deals (SAL-126) — GET /api/di/deals/{meetingId}?domain={domain}&limit=10
   SIMILAR_WON_DEALS: "di/deals",
 } as const;
 

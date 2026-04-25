@@ -3209,7 +3209,7 @@ export function MeetingDetail({
 
                 {/* Similar Won Deals — SAL-126 (always show) */}
                 <SimilarWonDealsCard
-                  dealId={selectedDealId || (meetingDeals.length > 0 ? meetingDeals[0].id : null)}
+                  meetingId={meetingId || null}
                   domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
                 />
 

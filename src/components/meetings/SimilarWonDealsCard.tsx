@@ -13,7 +13,7 @@ import type { SimilarWonDeal, SimilarWonDealsResponse } from "@/types/index";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 
 interface SimilarWonDealsCardProps {
-  dealId: string | null;
+  meetingId: string | null;
   domain: string | null;
 }
 
@@ -130,13 +130,13 @@ function DealRow({ deal, index }: { deal: SimilarWonDeal; index: number }) {
   );
 }
 
-export function SimilarWonDealsCard({ dealId, domain }: SimilarWonDealsCardProps) {
+export function SimilarWonDealsCard({ meetingId, domain }: SimilarWonDealsCardProps) {
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<SimilarWonDealsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!dealId) {
+    if (!meetingId) {
       setResponse(null);
       setLoading(false);
       setError(null);
@@ -152,7 +152,7 @@ export function SimilarWonDealsCard({ dealId, domain }: SimilarWonDealsCardProps
     if (domain) params.set("domain", domain);
 
     fetch(
-      `${API_BASE_URL}/api/${API_ENDPOINTS.SIMILAR_WON_DEALS}/${dealId}?${params.toString()}`,
+      `${API_BASE_URL}/api/${API_ENDPOINTS.SIMILAR_WON_DEALS}/${meetingId}?${params.toString()}`,
       {
         headers: {
           authToken,
@@ -180,7 +180,7 @@ export function SimilarWonDealsCard({ dealId, domain }: SimilarWonDealsCardProps
     return () => {
       cancelled = true;
     };
-  }, [dealId, domain]);
+  }, [meetingId, domain]);
 
   const deals = response?.deals ?? [];
   const matchedBy = response?.matchedBy;
@@ -229,9 +229,9 @@ export function SimilarWonDealsCard({ dealId, domain }: SimilarWonDealsCardProps
         <p className="text-xs text-muted-foreground text-center py-4">
           Unable to load similar deals
         </p>
-      ) : !dealId ? (
+      ) : !meetingId ? (
         <p className="text-xs text-muted-foreground text-center py-4">
-          No deal associated with this meeting
+          No meeting ID available
         </p>
       ) : deals.length === 0 ? (
         <p className="text-xs text-muted-foreground text-center py-4">
