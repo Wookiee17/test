@@ -281,7 +281,7 @@ function CustomVideoPlayer({
   const [hoverTime, setHoverTime] = useState<number | null>(null);
   const [hoverX, setHoverX] = useState(0);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
-  const [showChapters, setShowChapters] = useState(true);
+  const [showChapters, setShowChapters] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -979,7 +979,7 @@ export function MeetingMediaCard({
     if (audioRef.current) audioRef.current.currentTime = time;
   };
 
-  const canOpenModal = hasVideo || hasAudio || !!transcriptItem?.url;
+  const canOpenModal = hasVideo || hasAudio || !!transcriptItem?.url || !!summaryData;
   const previewSegments = transcriptSegments.slice(0, 4);
 
   // Speaker stats (memoized)
@@ -1367,7 +1367,7 @@ function ModalContent({
           {/* ── Left Pane ──────────────────────────────────────────── */}
           <div
             className={cn(
-              "flex flex-col border-input min-h-0",
+              "flex flex-col border-input min-h-0 overflow-hidden",
               isDesktop
                 ? "shrink-0 border-r"
                 : "order-2 flex-1 border-t"
@@ -1440,7 +1440,7 @@ function ModalContent({
             <Tabs
               value={activeTab}
               onValueChange={setActiveTab}
-              className="flex flex-col flex-1 min-h-0"
+              className="flex flex-col flex-1 min-h-0 overflow-hidden"
             >
               <div className="px-4 pt-2 shrink-0">
                 <TabsList className="w-full">
@@ -1479,24 +1479,26 @@ function ModalContent({
               </div>
 
               {/* Summary tab */}
-              <TabsContent value="summary" className="flex-1 overflow-y-auto px-4 pb-4 mt-0">
-                {summaryLoading ? (
-                  <div className="space-y-3 pt-2">
-                    <Skeleton className="h-4 w-3/4 rounded" />
-                    <Skeleton className="h-3 w-full rounded" />
-                    <Skeleton className="h-3 w-5/6 rounded" />
-                    <Skeleton className="h-4 w-2/3 rounded mt-4" />
-                    <Skeleton className="h-3 w-full rounded" />
-                  </div>
-                ) : summaryData ? (
-                  <SummaryTabContent summaryData={summaryData} searchQuery={q} />
-                ) : (
-                  <p className="text-xs text-muted-foreground pt-2">No summary available</p>
-                )}
+              <TabsContent value="summary" className="data-[state=active]:flex flex-col flex-1 min-h-0 mt-0">
+                <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
+                  {summaryLoading ? (
+                    <div className="space-y-3 pt-2">
+                      <Skeleton className="h-4 w-3/4 rounded" />
+                      <Skeleton className="h-3 w-full rounded" />
+                      <Skeleton className="h-3 w-5/6 rounded" />
+                      <Skeleton className="h-4 w-2/3 rounded mt-4" />
+                      <Skeleton className="h-3 w-full rounded" />
+                    </div>
+                  ) : summaryData ? (
+                    <SummaryTabContent summaryData={summaryData} searchQuery={q} />
+                  ) : (
+                    <p className="text-xs text-muted-foreground pt-2">No summary available</p>
+                  )}
+                </div>
               </TabsContent>
 
               {/* Transcript tab */}
-              <TabsContent value="transcript" className="flex flex-1 min-h-0 mt-0">
+              <TabsContent value="transcript" className="data-[state=active]:flex flex-1 min-h-0 mt-0">
               <div className="flex-1 overflow-y-auto">
                 {transcriptLoading ? (
                   <div className="flex items-center gap-2 p-4">
