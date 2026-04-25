@@ -1,45 +1,42 @@
 import { useState, useEffect, useCallback } from "react";
-import { ExternalLink, AlertTriangle, TrendingDown } from "lucide-react";
+import { AlertTriangle, TrendingDown } from "lucide-react";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 import { handleAuthFailure } from "@/utils/authUtils";
 import { cn } from "@/lib/utils";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface SimilarLostDealSeller {
-  name: string;
-  email?: string;
-}
-
-interface SimilarLostDealContact {
-  name: string;
-  title?: string;
-}
-
 export interface SimilarLostDeal {
   id?: string;
   name: string;
   amount?: number | null;
+  stage?: string | null;
+  pipeline?: string | null;
   industry?: string | null;
-  close_date?: string | null;
-  loss_date?: string | null;
+  closeddate?: string | null;
+  description?: string | null;
+  crmdealid?: string | null;
+  crmcompanyid?: string | null;
+  company_type?: string | null;
+  country?: string | null;
+  days_to_close?: string | null;
   closed_lost_reason?: string | null;
-  competitor?: string | null;
-  crm_url?: string | null;
-  crm_link?: string | null;
-  sellers?: SimilarLostDealSeller[];
-  contacts?: SimilarLostDealContact[];
+  ownerid?: string | null;
+  createddate?: string | null;
+  createdate?: string | null;
+  matchType?: "industry" | "size";
 }
 
 interface SimilarLostDealsMatchedBy {
   industry?: string;
-  employeeCount?: number;
-  companiesMatched?: number;
+  employeeCount?: number | null;
+  industryCompaniesMatched?: number;
+  sizeCompaniesMatched?: number;
 }
 
 interface SimilarLostDealsResponse {
-  deals: SimilarLostDeal[];
-  total: number;
+  byIndustry: SimilarLostDeal[];
+  bySize: SimilarLostDeal[];
   matchedBy?: SimilarLostDealsMatchedBy;
 }
 
@@ -95,7 +92,9 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json: SimilarLostDealsResponse = await res.json();
-      setDeals(json.deals ?? []);
+      const industryDeals = (json.byIndustry ?? []).map((d) => ({ ...d, matchType: "industry" as const }));
+      const sizeDeals = (json.bySize ?? []).map((d) => ({ ...d, matchType: "size" as const }));
+      setDeals([...industryDeals, ...sizeDeals]);
       setMatchedBy(json.matchedBy ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load similar lost deals");
@@ -111,28 +110,34 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
   return (
     <div className={cn("border border-teams-divider rounded-lg overflow-hidden bg-card", className)}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-teams-divider bg-amber-50 dark:bg-amber-950/20 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <TrendingDown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-          <span className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+      <div className="px-4 py-3 border-b border-teams-divider bg-amber-50 dark:bg-amber-950/20 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <TrendingDown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span className="text-sm font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
             Similar Lost Deals
           </span>
           {!loading && deals.length > 0 && (
             <span className="text-xs text-amber-600 dark:text-amber-400">({deals.length})</span>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          {matchedBy && (
-            <span className="text-xs text-teams-foreground-muted">
-              {[
-                matchedBy.industry,
-                matchedBy.employeeCount ? `${matchedBy.employeeCount} employees` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+        {matchedBy && (() => {
+          const label = [
+            matchedBy.industry,
+            matchedBy.industryCompaniesMatched
+              ? `${matchedBy.industryCompaniesMatched} co. matched`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <span
+              className="text-xs text-teams-foreground-muted text-right truncate min-w-0"
+              title={label}
+            >
+              {label}
             </span>
-          )}
-        </div>
+          );
+        })()}
       </div>
 
       {/* Body */}
@@ -158,9 +163,6 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function DealRow({ deal }: { deal: SimilarLostDeal }) {
-  const lossDate = deal.loss_date || deal.close_date;
-  const crmUrl = deal.crm_url || deal.crm_link;
-
   return (
     <div className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -174,25 +176,25 @@ function DealRow({ deal }: { deal: SimilarLostDeal }) {
               {formatCurrency(deal.amount)}
             </span>
           )}
-          {crmUrl && (
-            <a
-              href={crmUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-teams-accent hover:text-teams-accent/80"
-              title="Open in CRM"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+          {deal.matchType === "size" && (
+            <span className="text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 px-1.5 py-0.5 rounded">
+              by size
+            </span>
           )}
         </div>
       </div>
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-teams-foreground-muted pl-5">
-        {lossDate && (
+        {deal.closeddate && (
           <span>
             <span className="font-medium text-teams-foreground">Lost:</span>{" "}
-            {formatDate(lossDate)}
+            {formatDate(deal.closeddate)}
+          </span>
+        )}
+        {deal.days_to_close && (
+          <span>
+            <span className="font-medium text-teams-foreground">Days to close:</span>{" "}
+            {deal.days_to_close}
           </span>
         )}
         {deal.closed_lost_reason && (
@@ -201,33 +203,19 @@ function DealRow({ deal }: { deal: SimilarLostDeal }) {
             {deal.closed_lost_reason}
           </span>
         )}
-        {deal.competitor && (
-          <span>
-            <span className="font-medium text-teams-foreground">Lost to:</span>{" "}
-            {deal.competitor}
-          </span>
-        )}
         {deal.industry && (
           <span>
             <span className="font-medium text-teams-foreground">Industry:</span>{" "}
             {deal.industry}
           </span>
         )}
+        {deal.country && (
+          <span>
+            <span className="font-medium text-teams-foreground">Country:</span>{" "}
+            {deal.country}
+          </span>
+        )}
       </div>
-
-      {deal.sellers && deal.sellers.length > 0 && (
-        <div className="text-xs text-teams-foreground-muted pl-5 mt-1">
-          <span className="font-medium text-teams-foreground">Sellers:</span>{" "}
-          {deal.sellers.map((s) => s.name).join(", ")}
-        </div>
-      )}
-
-      {deal.contacts && deal.contacts.length > 0 && (
-        <div className="text-xs text-teams-foreground-muted pl-5 mt-0.5">
-          <span className="font-medium text-teams-foreground">Contacts:</span>{" "}
-          {deal.contacts.map((c) => (c.title ? `${c.name} (${c.title})` : c.name)).join(", ")}
-        </div>
-      )}
     </div>
   );
 }
