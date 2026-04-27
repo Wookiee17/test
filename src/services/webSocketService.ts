@@ -1,10 +1,11 @@
 import { config } from '@/config/env';
-import { Contact, WebhookUpdatePayload } from '@/types';
+import { Contact, WebhookUpdatePayload, RecordingStatusUpdatePayload } from '@/types';
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 type ContactUpdatedCallback = (contact: Contact) => void;
 type WebhookUpdateCallback = (payload: WebhookUpdatePayload) => void;
 type StatusChangeCallback = (status: ConnectionStatus) => void;
+type RecordingStatusUpdateCallback = (payload: RecordingStatusUpdatePayload) => void;
 
 let socket: WebSocket | null = null;
 let currentUserId: string | null = null;
@@ -21,6 +22,7 @@ const RECORD_SEPARATOR = '\x1e';
 const contactUpdatedCallbacks = new Set<ContactUpdatedCallback>();
 const webhookUpdateCallbacks = new Set<WebhookUpdateCallback>();
 const statusChangeCallbacks = new Set<StatusChangeCallback>();
+const recordingStatusUpdateCallbacks = new Set<RecordingStatusUpdateCallback>();
 
 // Debounce map for rapid successive events per contact ID
 const debounceMap = new Map<string, ReturnType<typeof setTimeout>>();
@@ -133,6 +135,21 @@ function handleSignalRMessage(msg: string) {
           webhookUpdateCallbacks.forEach((cb) => cb(payload));
         }, WEBHOOK_DEBOUNCE_MS)
       );
+    }
+
+    if (data.type === 1 && data.target === 'RecordingStatusUpdate') {
+      const payload: RecordingStatusUpdatePayload = data.arguments?.[0];
+
+      if (!payload || !payload.callId || !payload.changeType) {
+        console.warn('[WebSocket] RecordingStatusUpdate event missing required fields, discarding');
+        return;
+      }
+
+      console.log(
+        `[WebSocket] RecordingStatusUpdate received — changeType: ${payload.changeType}, callId: ${payload.callId}, time: ${new Date().toISOString()}`
+      );
+
+      recordingStatusUpdateCallbacks.forEach((cb) => cb(payload));
     }
   } catch (err) {
     console.warn('[WebSocket] Failed to parse message:', msg, err);
@@ -271,6 +288,14 @@ export function onWebhookUpdate(callback: WebhookUpdateCallback): void {
 
 export function offWebhookUpdate(callback: WebhookUpdateCallback): void {
   webhookUpdateCallbacks.delete(callback);
+}
+
+export function onRecordingStatusUpdate(callback: RecordingStatusUpdateCallback): void {
+  recordingStatusUpdateCallbacks.add(callback);
+}
+
+export function offRecordingStatusUpdate(callback: RecordingStatusUpdateCallback): void {
+  recordingStatusUpdateCallbacks.delete(callback);
 }
 
 export function onStatusChange(callback: StatusChangeCallback): void {
