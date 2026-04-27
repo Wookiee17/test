@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { Contact, WebhookUpdatePayload, RecordingStatusUpdatePayload } from '@/types';
 import {
   startConnection,
-  stopConnection,
   onContactUpdated,
   offContactUpdated,
   onWebhookUpdate,
@@ -74,21 +73,19 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     onRecordingStatusUpdate(handleRecordingStatusUpdate);
     startConnection(userId);
 
-    // Cleanup on tab close
-    const handleBeforeUnload = () => {
-      stopConnection();
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
     return () => {
       offStatusChange(handleStatusChange);
       offContactUpdated(handleContactUpdated);
       offWebhookUpdate(handleWebhookUpdate);
       offRecordingStatusUpdate(handleRecordingStatusUpdate);
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      // Do NOT call stopConnection() here — the service is a singleton and
-      // calling stop from any one consumer would kill the connection for all others.
-      // stopConnection() is only called via the beforeunload handler above.
+      // Do NOT call stopConnection() here — the service is a singleton and calling
+      // stop from any one consumer would kill the connection for all others.
+      // We also do NOT register a beforeunload handler here because protocol URL
+      // opens (saleslifeaiapp://) trigger beforeunload before the browser realises
+      // it is not a real navigation. With 5+ useWebSocket consumers mounted
+      // simultaneously, each listener would fire stopConnection(), setting
+      // intentionallyClosed=true and permanently blocking reconnection.
+      // The WebSocket cleans up naturally when the TCP connection drops on real navigation.
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
