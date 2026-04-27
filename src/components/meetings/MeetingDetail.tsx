@@ -1495,6 +1495,7 @@ export function MeetingDetail({
           window.open(url, "_blank");
           const link = document.createElement("a");
           link.href = url;
+          link.target = "_blank";
           link.click();
         } catch (e) {
           console.error("Error opening Electron app:", e);
@@ -1506,6 +1507,7 @@ export function MeetingDetail({
         window.open(url, "_blank");
         const link = document.createElement("a");
         link.href = url;
+        link.target = "_blank";
         link.click();
         setIsRecording(false);
 
@@ -1876,6 +1878,7 @@ export function MeetingDetail({
         window.open(deepLinkUrl, "_blank");
         const link = document.createElement("a");
         link.href = deepLinkUrl;
+        link.target = "_blank";
         link.click();
       } catch (e) {
         console.error("Error opening Electron app:", e);
