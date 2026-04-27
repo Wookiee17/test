@@ -900,6 +900,12 @@ export interface WebhookUpdatePayload {
   providerId?: string;
 }
 
+export interface RecordingStatusUpdatePayload {
+  type: string;
+  changeType: string;
+  callId: string;
+}
+
 export type Company = {
   id: string; // Guid as string
   name: string; // Mandatory

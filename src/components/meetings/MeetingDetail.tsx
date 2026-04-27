@@ -54,7 +54,9 @@ import {
   PlaybookModel,
   MeetingAttendeeModel,
   PlaybookResponseModel,
+  RecordingStatusUpdatePayload,
 } from "@/types/index";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
@@ -489,6 +491,28 @@ export function MeetingDetail({
   const [isRecording, setIsRecording] = useState(false);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
+
+  const handleRecordingStatusUpdate = useCallback((payload: RecordingStatusUpdatePayload) => {
+    if (payload.changeType !== 'stopped') return;
+
+    const activeCallId = localStorage.getItem('callId');
+    if (!activeCallId || payload.callId !== activeCallId) return;
+    if (!isRecording) return;
+
+    const id = selectedMeeting?.id || meetingId;
+    setIsRecording(false);
+    if (id) {
+      localStorage.setItem(`recording_${id}`, 'false');
+    }
+    localStorage.removeItem('callId');
+
+    toast({
+      title: 'Recording stopped',
+      description: 'Recording was stopped automatically.',
+    });
+  }, [isRecording, selectedMeeting, meetingId]);
+
+  useWebSocket({ onRecordingStatusUpdate: handleRecordingStatusUpdate });
 
   // Derive CRM redirect URL and provider icon from the first associated deal that has one
   const meetingCrmDeal = useMemo(() => {

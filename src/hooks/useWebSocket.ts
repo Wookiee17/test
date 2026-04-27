@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Contact, WebhookUpdatePayload } from '@/types';
+import { Contact, WebhookUpdatePayload, RecordingStatusUpdatePayload } from '@/types';
 import {
   startConnection,
   stopConnection,
@@ -7,6 +7,8 @@ import {
   offContactUpdated,
   onWebhookUpdate,
   offWebhookUpdate,
+  onRecordingStatusUpdate,
+  offRecordingStatusUpdate,
   onStatusChange,
   offStatusChange,
   getConnectionStatus,
@@ -17,12 +19,14 @@ type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnect
 interface UseWebSocketOptions {
   onContactUpdated?: (contact: Contact) => void;
   onWebhookUpdate?: (payload: WebhookUpdatePayload) => void;
+  onRecordingStatusUpdate?: (payload: RecordingStatusUpdatePayload) => void;
 }
 
 export function useWebSocket(options: UseWebSocketOptions = {}) {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(getConnectionStatus());
   const callbackRef = useRef(options.onContactUpdated);
   const webhookCallbackRef = useRef(options.onWebhookUpdate);
+  const recordingStatusCallbackRef = useRef(options.onRecordingStatusUpdate);
 
   // Keep callback refs up to date without triggering re-effects
   useEffect(() => {
@@ -32,6 +36,10 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   useEffect(() => {
     webhookCallbackRef.current = options.onWebhookUpdate;
   }, [options.onWebhookUpdate]);
+
+  useEffect(() => {
+    recordingStatusCallbackRef.current = options.onRecordingStatusUpdate;
+  }, [options.onRecordingStatusUpdate]);
 
   useEffect(() => {
     const userId = localStorage.getItem('userId');
@@ -55,9 +63,15 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       webhookCallbackRef.current?.(payload);
     };
 
+    // RecordingStatusUpdate listener — delegates to the ref so we always call the latest callback
+    const handleRecordingStatusUpdate = (payload: RecordingStatusUpdatePayload) => {
+      recordingStatusCallbackRef.current?.(payload);
+    };
+
     onStatusChange(handleStatusChange);
     onContactUpdated(handleContactUpdated);
     onWebhookUpdate(handleWebhookUpdate);
+    onRecordingStatusUpdate(handleRecordingStatusUpdate);
     startConnection(userId);
 
     // Cleanup on tab close
@@ -70,6 +84,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       offStatusChange(handleStatusChange);
       offContactUpdated(handleContactUpdated);
       offWebhookUpdate(handleWebhookUpdate);
+      offRecordingStatusUpdate(handleRecordingStatusUpdate);
       window.removeEventListener('beforeunload', handleBeforeUnload);
       // Do NOT call stopConnection() here — the service is a singleton and
       // calling stop from any one consumer would kill the connection for all others.
