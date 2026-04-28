@@ -47,14 +47,28 @@ function SummaryContent({
       ) : data ? (
         <div className="space-y-4">
           {/* Meeting Overview */}
-          {data.overview && (
+          {(data.overview_points?.length > 0 || data.overview) && (
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-2">
                 <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
                 <h3 className="text-sm font-medium">Meeting Overview</h3>
               </div>
               <div className="pl-6 bg-muted/50 p-3 rounded-md">
-                <p className="text-sm text-muted-foreground">{data.overview}</p>
+                {data.overview_points?.length > 0 ? (
+                  <ul className="space-y-1">
+                    {data.overview_points.map((point, index) => (
+                      <li
+                        key={`overview-point-${index}`}
+                        className="text-sm text-muted-foreground flex items-start gap-2"
+                      >
+                        <span className="text-teams-icon-DEFAULT">•</span>
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{data.overview}</p>
+                )}
               </div>
             </div>
           )}

@@ -588,6 +588,7 @@ export interface MeetingSummaryData {
   small_talk: SmallTalk[];
   sentiment_analysis: SentimentAnalysis;
   overview: string;
+  overview_points?: string[];
   unanswered_questions: string[];
   competitor_talks?: CompetitorTalk[];
   stakeholder_analysis?: string;
