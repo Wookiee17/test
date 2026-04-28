@@ -2192,9 +2192,7 @@ export function MeetingDetail({
                             <>
                               <button
                                 onClick={() => handleJoinMeetingAndListen()}
-                                disabled={!joinable}
-                                title={joinTooltip}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
                               >
                                 <Mic className="w-3.5 h-3.5" />
                                 Join and Listen
