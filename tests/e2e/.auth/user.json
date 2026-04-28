@@ -1,0 +1,42 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "https://staging.saleslife.ai",
+      "localStorage": [
+        {
+          "name": "userName",
+          "value": "Savitha S"
+        },
+        {
+          "name": "orgId",
+          "value": "df8f6be1-3060-49c8-922c-64b957b5cf7b"
+        },
+        {
+          "name": "email",
+          "value": "savitha@saleslife.ai"
+        },
+        {
+          "name": "linkedInUrl",
+          "value": "https://www.linkedin.com/in/savitha-shivakumar-15aa27363/"
+        },
+        {
+          "name": "isOnboardingDone",
+          "value": "true"
+        },
+        {
+          "name": "userId",
+          "value": "5f9f113e-cfcb-48b9-9fff-3bde8a8644ab"
+        },
+        {
+          "name": "authToken",
+          "value": "7f6e99a0-d601-4d7b-95b9-5e2603b3aa7d"
+        },
+        {
+          "name": "isEnrichmentDone",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

@@ -2298,7 +2298,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSelectedSecondaryItem("details");
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/B7E24A91?id=${customer.id}`, {
+      const response = await fetch(`${API_BASE_URL}/B7E24A91/${customer.id}`, {
         headers: { authToken: token || "" },
       });
       if (response.ok) {
@@ -7053,6 +7053,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Clear selected items and search values when changing menu items
   useEffect(() => {
+    // Clear meeting selection when navigating away from meetings routes
+    if (!location.pathname.toLowerCase().startsWith("/m")) {
+      setSelectedManageMeeting(null);
+    }
+
     // Clear meeting details when navigating to meetings page
     if (selectedMenu === "meetings") {
       const pathLower = location.pathname.toLowerCase();

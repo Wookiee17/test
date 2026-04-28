@@ -10,22 +10,22 @@ interface StockInfoCardProps {
 export default function StockInfoCard({ data }: StockInfoCardProps) {
   // Check if there's any stock data to display
   const hasData = data && (
-    Object.keys(data.ticker_info.stock_ticker_symbols).length > 0 ||
-    data.market_performance.market_cap !== "" ||
-    data.market_performance.current_price !== "" ||
-    data.market_performance.week_high_52 !== "" ||
-    data.market_performance.week_low_52 !== "" ||
-    Object.keys(data.investor_details.major_shareholders).length > 0 ||
-    data.investor_details.institutional_investors !== "" ||
-    data.dividend_info.dividend_yield !== "" ||
-    data.dividend_info.dividend_payout_ratio !== "" ||
-    data.dividend_info.stock_buyback_programs !== "" ||
-    data.financial_health.debt !== "" ||
-    data.financial_health.total_liabilities !== "" ||
-    Object.keys(data.financial_health.credit_ratings).length > 0 ||
-    data.strategic_moves.recent_activities !== "" ||
-    data.investment_info['r&d_expenditures'] !== "" ||
-    data.investment_info.capital_investments !== ""
+    Object.keys(data.ticker_info?.stock_ticker_symbols ?? {}).length > 0 ||
+    data.market_performance?.market_cap !== "" ||
+    data.market_performance?.current_price !== "" ||
+    data.market_performance?.week_high_52 !== "" ||
+    data.market_performance?.week_low_52 !== "" ||
+    Object.keys(data.investor_details?.major_shareholders ?? {}).length > 0 ||
+    data.investor_details?.institutional_investors !== "" ||
+    data.dividend_info?.dividend_yield !== "" ||
+    data.dividend_info?.dividend_payout_ratio !== "" ||
+    data.dividend_info?.stock_buyback_programs !== "" ||
+    data.financial_health?.debt !== "" ||
+    data.financial_health?.total_liabilities !== "" ||
+    Object.keys(data.financial_health?.credit_ratings ?? {}).length > 0 ||
+    data.strategic_moves?.recent_activities !== "" ||
+    data.investment_info?.['r&d_expenditures'] !== "" ||
+    data.investment_info?.capital_investments !== ""
   );
 
   if (!hasData) return null;
@@ -38,11 +38,11 @@ export default function StockInfoCard({ data }: StockInfoCardProps) {
       </h2>
       <div className="space-y-4">
         {/* Ticker Info */}
-        {Object.keys(data.ticker_info.stock_ticker_symbols).length > 0 && (
+        {Object.keys(data.ticker_info?.stock_ticker_symbols ?? {}).length > 0 && (
           <div>
             <h3 className="text-sm text-muted-foreground mb-1">Stock Symbols</h3>
             <div className="space-y-1">
-              {Object.entries(data.ticker_info.stock_ticker_symbols).map(([exchange, symbol]) => (
+              {Object.entries(data.ticker_info?.stock_ticker_symbols ?? {}).map(([exchange, symbol]) => (
                 <p key={exchange} className="text-xs text-teams-foreground">
                   <span className="font-medium">{exchange?.toUpperCase()}</span>: {symbol}
                 </p>
