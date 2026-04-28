@@ -38,8 +38,15 @@ interface AttendeeInitialReaction {
   concerns: string[];
 }
 
+interface NextStepAction {
+  description: string;
+  due_date: string | null;
+}
+
 interface NextSteps {
-  [key: string]: string;
+  my_actions: NextStepAction[];
+  customer_actions: NextStepAction[];
+  unknown_actions: NextStepAction[];
 }
 
 interface Stakeholder {
@@ -222,7 +229,7 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
           meeting_demo_highlights: summaryData.data.meeting_demo_highlights || [],
           attendee_initial_reaction: summaryData.data.attendee_initial_reaction || { liked_most: [], concerns: [] },
           feedback: summaryData.data.feedback || [],
-          next_steps: summaryData.data.next_steps || {},
+          next_steps: summaryData.data.next_steps || { my_actions: [], customer_actions: [], unknown_actions: [] },
           stakeholders: summaryData.data.stakeholders || [],
           action_item: summaryData.data.action_item || [],
           small_talk: summaryData.data.small_talk || [],
@@ -529,13 +536,32 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
                     <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
                     <h3 className="text-xs font-medium">Next Steps</h3>
                   </div>
-                  <div className="pl-6 space-y-2">
-                    {meetingSummaryData.next_steps && Object.keys(meetingSummaryData.next_steps).length > 0 ? (
-                      Object.entries(meetingSummaryData.next_steps).map(([key, value], index) => (
-                        <div key={`next-step-${index}`} className="text-xs">
-                          <span className="font-medium">{key}:</span> <span className="text-muted-foreground">{value}</span>
-                        </div>
-                      ))
+                  <div className="pl-6 space-y-3">
+                    {meetingSummaryData.next_steps &&
+                    (meetingSummaryData.next_steps.my_actions?.length > 0 ||
+                      meetingSummaryData.next_steps.customer_actions?.length > 0 ||
+                      meetingSummaryData.next_steps.unknown_actions?.length > 0) ? (
+                      [
+                        { label: "My Actions", items: meetingSummaryData.next_steps.my_actions },
+                        { label: "Customer Actions", items: meetingSummaryData.next_steps.customer_actions },
+                        { label: "Unknown Actions", items: meetingSummaryData.next_steps.unknown_actions },
+                      ]
+                        .filter(({ items }) => items?.length > 0)
+                        .map(({ label, items }) => (
+                          <div key={label}>
+                            <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-1 ${label === "My Actions" ? "bg-blue-100 text-blue-700" : label === "Customer Actions" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>{label}</span>
+                            <div className="space-y-1">
+                              {items.map((action, index) => (
+                                <div key={`${label}-${index}`} className="text-xs">
+                                  <span className="text-muted-foreground">{action.description}</span>
+                                  {action.due_date && (
+                                    <span className="text-muted-foreground/70 ml-1">· Due: {action.due_date}</span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))
                     ) : (
                       <div className="text-xs text-muted-foreground">
                         No next steps available

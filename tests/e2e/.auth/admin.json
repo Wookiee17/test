@@ -1,0 +1,42 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "https://staging.saleslife.ai",
+      "localStorage": [
+        {
+          "name": "userName",
+          "value": "Super Admin Saleslife"
+        },
+        {
+          "name": "orgId",
+          "value": "df8f6be1-3060-49c8-922c-64b957b5cf7b"
+        },
+        {
+          "name": "email",
+          "value": "admin@saleslife.ai"
+        },
+        {
+          "name": "linkedInUrl",
+          "value": "a"
+        },
+        {
+          "name": "isOnboardingDone",
+          "value": "true"
+        },
+        {
+          "name": "userId",
+          "value": "32449f22-f634-4291-8fba-9ffce85cec51"
+        },
+        {
+          "name": "authToken",
+          "value": "b85c0f14-d95e-46a1-a412-8bc614b8e223"
+        },
+        {
+          "name": "isEnrichmentDone",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

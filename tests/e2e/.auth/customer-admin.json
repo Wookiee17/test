@@ -1,0 +1,42 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "https://staging.saleslife.ai",
+      "localStorage": [
+        {
+          "name": "userName",
+          "value": "customeradmin "
+        },
+        {
+          "name": "orgId",
+          "value": "df8f6be1-3060-49c8-922c-64b957b5cf7b"
+        },
+        {
+          "name": "email",
+          "value": "customeradmin@saleslife.ai"
+        },
+        {
+          "name": "linkedInUrl",
+          "value": "https://www.linkedin.com/in/ankursawal/"
+        },
+        {
+          "name": "isOnboardingDone",
+          "value": "true"
+        },
+        {
+          "name": "userId",
+          "value": "57e94ac9-e341-4d0e-9e22-e8470162c6f1"
+        },
+        {
+          "name": "authToken",
+          "value": "63cebb51-a757-46d8-b926-5c411b4d2fc2"
+        },
+        {
+          "name": "isEnrichmentDone",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}
