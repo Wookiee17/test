@@ -4,10 +4,11 @@ import {
   Book,
   CheckCircle2,
   HelpCircle,
+  Loader2,
+  Save,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
+import { cn, API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import type {
   PlaybookScorecardResponse,
   ScorecardStage,
@@ -16,7 +17,8 @@ import type {
 
 interface PlaybookScorecardCardProps {
   companyId: string | undefined;
-  dealId: string | null;
+  dealId: string | null | undefined;
+  meetingId?: string;
 }
 
 // --- answerState label/style helpers ---
@@ -62,7 +64,7 @@ function StageRow({
         ) : (
           <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0" />
         )}
-        <span className="text-xs font-medium truncate">{stage.stageName}</span>
+        <span className="text-xs font-medium truncate">{stage.name}</span>
       </div>
       <span className="text-[10px] text-muted-foreground whitespace-nowrap flex-shrink-0">
         {stage.answeredQuestions} / {stage.totalQuestions}
@@ -71,11 +73,45 @@ function StageRow({
   );
 }
 
-function QuestionRow({ question }: { question: ScorecardQuestion }) {
+function QuestionRow({
+  question,
+  editValue,
+  focusedQuestionId,
+  savingQuestionId,
+  answerState,
+  savingStateQuestionId,
+  onFocus,
+  onBlur,
+  onChange,
+  onSave,
+  onStateChange,
+}: {
+  question: ScorecardQuestion;
+  editValue: string | undefined;
+  focusedQuestionId: string | null;
+  savingQuestionId: string | null;
+  answerState: number;
+  savingStateQuestionId: string | null;
+  onFocus: () => void;
+  onBlur: () => void;
+  onChange: (value: string) => void;
+  onSave: () => void;
+  onStateChange: (state: number) => void;
+}) {
+  const currentValue = editValue !== undefined ? editValue : question.answer || "";
+  const originalValue = question.answer || "";
+  const isDirty = editValue !== undefined && currentValue.trim() !== originalValue.trim();
+  const isFocused = focusedQuestionId === question.question_id;
+  const isSaving = savingQuestionId === question.question_id;
+  const isSavingState = savingStateQuestionId === question.question_id;
+  const showSave = isFocused || isDirty;
+
+  const btnBase = "px-2.5 py-1 text-[10px] leading-none font-medium rounded-full transition-colors disabled:opacity-50";
+
   return (
     <div className="p-3 rounded-md border border-input">
       <div className="flex items-start gap-2">
-        {question.answerFound ? (
+        {question.answer_found ? (
           <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
         ) : (
           <HelpCircle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
@@ -83,28 +119,83 @@ function QuestionRow({ question }: { question: ScorecardQuestion }) {
         <span
           className={cn(
             "text-xs",
-            question.answerFound ? "line-through text-muted-foreground" : "font-medium"
+            question.answer_found ? "line-through text-muted-foreground" : "font-medium"
           )}
         >
-          {question.questionText}
+          {question.question}
         </span>
       </div>
 
-      {question.answerText && (
-        <p className="mt-1.5 ml-6 text-xs text-muted-foreground leading-relaxed">
-          {question.answerText}
-        </p>
-      )}
-
       <div className="mt-2 ml-6">
-        <span
-          className={cn(
-            "px-2 py-0.5 text-[10px] leading-none font-medium rounded-full pointer-events-none cursor-default",
-            getStatusClasses(question.answerState)
+        <div className="flex items-start gap-2">
+          <div className="flex-1">
+            <textarea
+              className="w-full text-xs border border-input rounded-md p-2 focus:ring-2 focus:ring-teams-icon-DEFAULT focus:border-transparent bg-background resize-none"
+              rows={2}
+              value={currentValue}
+              placeholder="Type your answer..."
+              onFocus={onFocus}
+              onBlur={onBlur}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          </div>
+          {showSave && (
+            <button
+              className="mt-1 p-2 rounded-md border border-input bg-muted hover:bg-muted/80 transition-colors disabled:opacity-50"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={onSave}
+              disabled={isSaving || !isDirty}
+              title={isDirty ? "Save" : "No changes to save"}
+              aria-label="Save answer"
+            >
+              {isSaving ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+            </button>
           )}
+        </div>
+      </div>
+
+      {/* State buttons */}
+      <div className="mt-2 ml-6 flex gap-1.5 flex-wrap">
+        <button
+          className={cn(
+            btnBase,
+            "border border-green-300 bg-green-100 text-green-800 hover:bg-green-200",
+            answerState === 2 ? "ring-2 ring-green-400" : "opacity-50"
+          )}
+          onClick={() => onStateChange(2)}
+          disabled={isSavingState}
+          title="Good to go"
         >
-          {getStatusLabel(question.answerState)}
-        </span>
+          {answerState === 2 ? "Good to go" : "Good to go?"}
+        </button>
+        <button
+          className={cn(
+            btnBase,
+            "border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200",
+            answerState === 1 ? "ring-2 ring-amber-400" : "opacity-50"
+          )}
+          onClick={() => onStateChange(1)}
+          disabled={isSavingState}
+          title="Partially answered"
+        >
+          {answerState === 1 ? "Partial answered" : "Partial answered?"}
+        </button>
+        <button
+          className={cn(
+            btnBase,
+            "border border-red-300 bg-red-100 text-red-800 hover:bg-red-200",
+            answerState === 0 ? "ring-2 ring-red-400" : "opacity-50"
+          )}
+          onClick={() => onStateChange(0)}
+          disabled={isSavingState}
+          title="Not answered"
+        >
+          {answerState === 0 ? "Not answered" : "Not answered?"}
+        </button>
       </div>
     </div>
   );
@@ -158,19 +249,23 @@ function ScorecardError() {
 export function PlaybookScorecardCard({
   companyId,
   dealId,
+  meetingId,
 }: PlaybookScorecardCardProps) {
-  // T004: early-return guard
-  if (!companyId || !dealId) return null;
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [scorecardData, setScorecardData] = useState<
     PlaybookScorecardResponse["data"] | null
   >(null);
   const [selectedStageId, setSelectedStageId] = useState<string>("");
+  const [editingAnswers, setEditingAnswers] = useState<Record<string, string>>({});
+  const [focusedQuestionId, setFocusedQuestionId] = useState<string | null>(null);
+  const [savingQuestionId, setSavingQuestionId] = useState<string | null>(null);
+  const [answerStates, setAnswerStates] = useState<Record<string, number>>({});
+  const [savingStateQuestionId, setSavingStateQuestionId] = useState<string | null>(null);
 
-  // T003: fetch on mount
+  // Fetch on mount
   useEffect(() => {
+    if (!companyId) return;
     let cancelled = false;
 
     const fetchScorecard = async () => {
@@ -178,7 +273,7 @@ export function PlaybookScorecardCard({
         setLoading(true);
         setError(false);
 
-        const url = `${MEETINGS_DATA_API_BASE_URL}/api/v1/E3F1A290?company_id=${encodeURIComponent(companyId)}&deal_id=${encodeURIComponent(dealId)}`;
+        const url = `${MEETINGS_DATA_API_BASE_URL}/api/v1/E3F1A290?company_id=${encodeURIComponent(companyId)}&deal_id=${encodeURIComponent(dealId ?? "")}`;
         const response = await fetch(url, {
           headers: {
             authToken: localStorage.getItem("authToken") || "",
@@ -195,17 +290,15 @@ export function PlaybookScorecardCard({
 
         if (!cancelled) {
           if (parsed.success && parsed.data) {
-            // Sort stages by sortOrder
             const sortedData = {
               ...parsed.data,
               stages: [...parsed.data.stages].sort(
-                (a, b) => a.sortOrder - b.sortOrder
+                (a, b) => a.showSequence - b.showSequence
               ),
             };
             setScorecardData(sortedData);
-            // T009: auto-select first stage
             if (sortedData.stages.length > 0) {
-              setSelectedStageId(sortedData.stages[0].stageId);
+              setSelectedStageId(sortedData.stages[0].id);
             }
           } else {
             setScorecardData(null);
@@ -224,64 +317,196 @@ export function PlaybookScorecardCard({
     };
   }, [companyId, dealId]);
 
-  // T015: loading state
+  const handleSaveAnswer = async (question: ScorecardQuestion) => {
+    const answer = editingAnswers[question.question_id] ?? question.answer ?? "";
+    const isAnswerFound = answer.trim().length > 0;
+
+    setSavingQuestionId(question.question_id);
+    try {
+      const resp = await fetch(`${API_BASE_URL}/1EC6FD70`, {
+        method: "POST",
+        headers: {
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          callId: meetingId || "",
+          questionId: question.question_id,
+          answer,
+          isAnswerFound,
+          answerType: 0,
+        }),
+      });
+
+      if (resp.ok) {
+        // Update local scorecard state
+        setScorecardData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            stages: prev.stages.map((stage) => ({
+              ...stage,
+              answeredQuestions: stage.headings.reduce((stageCount, heading) => {
+                return stageCount + heading.questions.reduce((count, q) => {
+                  const updatedAnswer =
+                    q.question_id === question.question_id ? answer : q.answer;
+                  return count + (updatedAnswer?.trim() ? 1 : 0);
+                }, 0);
+              }, 0),
+              headings: stage.headings.map((heading) => ({
+                ...heading,
+                questions: heading.questions.map((q) =>
+                  q.question_id === question.question_id
+                    ? { ...q, answer, answer_found: isAnswerFound }
+                    : q
+                ),
+              })),
+            })),
+          };
+        });
+        // Clear editing state for this question
+        setEditingAnswers((prev) => {
+          const next = { ...prev };
+          delete next[question.question_id];
+          return next;
+        });
+      }
+    } finally {
+      setSavingQuestionId(null);
+    }
+  };
+
+  const handleSaveState = async (question: ScorecardQuestion, state: number) => {
+    setSavingStateQuestionId(question.question_id);
+    try {
+      const resp = await fetch(`${API_BASE_URL}/A3F7B9D2`, {
+        method: "POST",
+        headers: {
+          authToken: localStorage.getItem("authToken") || "",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          callId: meetingId || "",
+          questionId: question.question_id,
+          answerState: state,
+        }),
+      });
+      if (resp.ok) {
+        setAnswerStates((prev) => ({ ...prev, [question.question_id]: state }));
+        setScorecardData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            stages: prev.stages.map((stage) => ({
+              ...stage,
+              headings: stage.headings.map((heading) => ({
+                ...heading,
+                questions: heading.questions.map((q) =>
+                  q.question_id === question.question_id
+                    ? { ...q, answer_state: state }
+                    : q
+                ),
+              })),
+            })),
+          };
+        });
+      }
+    } finally {
+      setSavingStateQuestionId(null);
+    }
+  };
+
+  if (!companyId) return null;
   if (loading) return <ScorecardSkeleton />;
-
-  // T016: error state
   if (error) return <ScorecardError />;
-
-  // T017: empty-data guard
   if (!scorecardData || scorecardData.stages.length === 0) return null;
 
   const selectedStage =
-    scorecardData.stages.find((s) => s.stageId === selectedStageId) ??
+    scorecardData.stages.find((s) => s.id === selectedStageId) ??
     scorecardData.stages[0];
 
   return (
-    <div className="bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+    <div className="bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-input">
+      <div className="flex items-center px-4 py-3 border-b border-input">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <Book className="w-4 h-4 text-teams-icon-DEFAULT" />
           Playbook Answers
         </h2>
-        <span className="text-[10px] font-medium px-2 py-1 rounded-full bg-muted text-muted-foreground border border-input">
-          {scorecardData.playbookName}
-        </span>
       </div>
 
       {/* Two-pane body */}
-      <div className="flex min-h-[200px]">
+      <div className="flex h-[340px]">
         {/* Left: stage list */}
-        <div className="w-1/3 border-r border-input overflow-y-auto py-2">
+        <div className="w-1/3 border-r border-input overflow-y-auto py-1 flex-shrink-0">
           {scorecardData.stages.map((stage) => (
             <StageRow
-              key={stage.stageId}
+              key={stage.id}
               stage={stage}
-              isSelected={stage.stageId === selectedStageId}
-              onClick={() => setSelectedStageId(stage.stageId)}
+              isSelected={stage.id === selectedStageId}
+              onClick={() => setSelectedStageId(stage.id)}
             />
           ))}
         </div>
 
         {/* Right: question detail */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-3">
           {selectedStage ? (
             <>
               <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
-                {selectedStage.stageName}
+                {selectedStage.name}
               </p>
-              <div className="space-y-2">
-                {selectedStage.questions.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    No questions in this stage.
-                  </p>
-                ) : (
-                  selectedStage.questions.map((q) => (
-                    <QuestionRow key={q.questionId} question={q} />
-                  ))
-                )}
-              </div>
+
+              {(selectedStage.headings ?? []).length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No questions in this stage.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {(selectedStage.headings ?? []).map((heading) => (
+                    <div key={heading.id}>
+                      {heading.name && (
+                        <p className="text-[11px] font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+                          {heading.name}
+                        </p>
+                      )}
+                      <div className="space-y-2">
+                        {(heading.questions ?? []).length === 0 ? (
+                          <p className="text-xs text-muted-foreground">
+                            No questions in this section.
+                          </p>
+                        ) : (
+                          (heading.questions ?? []).map((q) => (
+                            <QuestionRow
+                              key={q.question_id}
+                              question={q}
+                              editValue={editingAnswers[q.question_id]}
+                              focusedQuestionId={focusedQuestionId}
+                              savingQuestionId={savingQuestionId}
+                              answerState={answerStates[q.question_id] ?? q.answer_state ?? 0}
+                              savingStateQuestionId={savingStateQuestionId}
+                              onFocus={() => setFocusedQuestionId(q.question_id)}
+                              onBlur={() => {
+                                setFocusedQuestionId((prev) =>
+                                  prev === q.question_id ? null : prev
+                                );
+                              }}
+                              onChange={(value) =>
+                                setEditingAnswers((prev) => ({
+                                  ...prev,
+                                  [q.question_id]: value,
+                                }))
+                              }
+                              onSave={() => handleSaveAnswer(q)}
+                              onStateChange={(state) => handleSaveState(q, state)}
+                            />
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <p className="text-xs text-muted-foreground">

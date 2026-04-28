@@ -107,6 +107,9 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
     fetchDeals();
   }, [fetchDeals]);
 
+  // Hide card when no data to show
+  if (!loading && (error || !domain || deals.length === 0)) return null;
+
   return (
     <div className={cn("border border-teams-divider rounded-lg overflow-hidden bg-card", className)}>
       {/* Header */}

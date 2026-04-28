@@ -2133,15 +2133,15 @@ export function MeetingDetail({
             ) : undefined
           }
         />
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="columns-1 lg:columns-3 gap-4">
+        <div className="flex-1 overflow-y-auto p-4 min-w-0">
+          <div className="w-full min-w-0">
+            <div className="[column-width:320px] gap-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Detail"
                   ) && (
-                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <h1 className="text-xs font-semibold mb-2">
@@ -2186,37 +2186,49 @@ export function MeetingDetail({
                         </div>
                       </div>
                       {/* Join button row — Listen (primary) + Join (secondary) */}
-                      {meetingJoinUrl && !isPastMeeting && (
+                      {!isPastMeeting && (
                         <div className="flex items-center gap-2 mb-3">
-                          <button
-                            onClick={() => handleJoinMeetingAndListen()}
-                            disabled={!joinable}
-                            title={joinTooltip}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            <Mic className="w-3.5 h-3.5" />
-                            Join and Listen
-                          </button>
-                          <button
-                            onClick={handleJoinMeetingOnly}
-                            disabled={!joinable}
-                            title={joinTooltip}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-input text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            Join
-                          </button>
-                          <button
-                            onClick={() => {
-                              navigator.clipboard.writeText(meetingJoinUrl);
-                              setCopiedUrl(true);
-                              setTimeout(() => setCopiedUrl(false), 2000);
-                            }}
-                            className={`p-1.5 rounded-md hover:bg-muted transition-colors ${copiedUrl ? "text-green-500" : "text-muted-foreground"}`}
-                            title={copiedUrl ? "Copied!" : "Copy meeting link"}
-                          >
-                            {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
+                          {meetingJoinUrl ? (
+                            <>
+                              <button
+                                onClick={() => handleJoinMeetingAndListen()}
+                                disabled={!joinable}
+                                title={joinTooltip}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <Mic className="w-3.5 h-3.5" />
+                                Join and Listen
+                              </button>
+                              <button
+                                onClick={handleJoinMeetingOnly}
+                                disabled={!joinable}
+                                title={joinTooltip}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-input text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                Join
+                              </button>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(meetingJoinUrl);
+                                  setCopiedUrl(true);
+                                  setTimeout(() => setCopiedUrl(false), 2000);
+                                }}
+                                className={`p-1.5 rounded-md hover:bg-muted transition-colors ${copiedUrl ? "text-green-500" : "text-muted-foreground"}`}
+                                title={copiedUrl ? "Copied!" : "Copy meeting link"}
+                              >
+                                {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => handleJoinMeetingAndListen()}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
+                            >
+                              <Mic className="w-3.5 h-3.5" />
+                              Listen
+                            </button>
+                          )}
                         </div>
                       )}
                       {/* Always render meeting description as HTML with decoded content, stripping the raw join link */}
@@ -2266,7 +2278,7 @@ export function MeetingDetail({
                     </div>
                   )}
                 {/* Meeting Media Card */}
-                <div className="break-inside-avoid mb-4">
+                <div className="break-inside-avoid mb-4 w-full min-w-0">
                   <MeetingMediaCard
                     meetingId={selectedMeeting?.id || meetingId}
                     meetingTitle={meeting?.subject}
@@ -2275,18 +2287,19 @@ export function MeetingDetail({
                     attendees={enrichedAttendees}
                     summaryData={meetingSummaryData}
                     summaryLoading={summaryLoading}
+                    onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
                   />
                 </div>
                 {/* Past Meetings Card */}
                 {companies[0]?.domain && (
-                  <div className="break-inside-avoid mb-4">
+                  <div className="break-inside-avoid mb-4 w-full min-w-0">
                     <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
                   </div>
                 )}
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (
-                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">Attendees</h2>
                         <div className="flex items-center gap-2">
@@ -2341,11 +2354,11 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
-                {/* Playbook Answers Card */}
-                {meetingCards &&
+                {/* Playbook Answers Card — replaced by PlaybookScorecardCard */}
+                {/* {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&
                   selectedPlaybook && (
-                    <div className="break-inside-avoid mb-4">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0">
                       <PlaybookAnswersCard
                         selectedPlaybook={selectedPlaybook}
                         meetingId={selectedMeeting?.id || meetingId}
@@ -2354,26 +2367,26 @@ export function MeetingDetail({
                         showErrors={showPlaybookAnswerErrors}
                       />
                     </div>
-                  )}
+                  )} */}
 
                 {/* Playbook Scorecard Card */}
                 {meetingCards &&
-                  meetingCards.some((card) => card.name === "Playbook Scorecard") &&
-                  selectedDealId &&
-                  companies[0]?.id && (
-                    <div className="break-inside-avoid mb-4">
-                      <PlaybookScorecardCard
-                        companyId={companies[0].id}
-                        dealId={selectedDealId}
-                      />
-                    </div>
-                  )}
+                  meetingCards.some((card) => card.name === "Playbook Answers") &&
+                  selectedPlaybook && (
+                  <div className="break-inside-avoid mb-4 w-full min-w-0">
+                    <PlaybookScorecardCard
+                      companyId={companies[0]?.id}
+                      dealId={selectedDealId}
+                      meetingId={selectedMeeting?.id || meetingId}
+                    />
+                  </div>
+                )}
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
                   pastMeetings.length > 0 && (
-                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2944,7 +2957,7 @@ export function MeetingDetail({
                     (card) => card.name === "Associated Companies"
                   ) &&
                   companies.length > 0 && (
-                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">
                           Associated Companies
@@ -2964,7 +2977,7 @@ export function MeetingDetail({
                   )}
                 {/* Join Meeting Card */}
                 {meetingJoinUrl && !isPastMeeting && (
-                  <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                  <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <div className="flex items-center gap-3 mb-4">
                       <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
                         <Video className="w-5 h-5 text-white" />
@@ -3005,7 +3018,7 @@ export function MeetingDetail({
                   meetingCards.some(
                     (card) => card.name === "Meeting Playbook"
                   ) && (
-                    <div className="break-inside-avoid mb-4 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <h2 className="text-xs font-semibold mb-4">
                         Playbook
                       </h2>
@@ -3311,11 +3324,11 @@ export function MeetingDetail({
                   meetingCards.some(
                     (card) => card.name === "Success Stories"
                   ) && (
-                    <div className="break-inside-avoid mb-4">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0">
                       <SuccessStoriesCard companies={companies} />
                     </div>
                   )}
-                <div className="break-inside-avoid mb-4">
+                <div className="break-inside-avoid mb-4 w-full min-w-0">
                   <SimilarLostDealsCard
                     dealId={selectedDealId ?? ""}
                     domain={companies[0]?.domain}
@@ -3323,7 +3336,7 @@ export function MeetingDetail({
                 </div>
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
-                    <div className="break-inside-avoid mb-4">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0">
                       <SoundBitesCard companies={companies} />
                     </div>
                   )}

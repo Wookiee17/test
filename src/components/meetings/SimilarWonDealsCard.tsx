@@ -184,6 +184,9 @@ export function SimilarWonDealsCard({ domain }: SimilarWonDealsCardProps) {
   const deals = response?.deals ?? [];
   const matchedBy = response?.matchedBy;
 
+  // Hide card when no data to show
+  if (!loading && (error || !domain || deals.length === 0)) return null;
+
   return (
     <div className="bg-card rounded-lg p-4 border border-input">
       {/* Header */}
