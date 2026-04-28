@@ -19,7 +19,7 @@
 
 **Purpose**: Add new TypeScript types that all phases depend on.
 
-- [ ] T001 Add `ScorecardQuestion`, `ScorecardStage`, and `PlaybookScorecardResponse` interfaces to `src/types/index.ts` after the existing `PlaybookStage` type (~line 685)
+- [x] T001 Add `ScorecardQuestion`, `ScorecardStage`, and `PlaybookScorecardResponse` interfaces to `src/types/index.ts` after the existing `PlaybookStage` type (~line 685)
 
 ---
 
@@ -29,9 +29,9 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T002 Create `src/components/meetings/PlaybookScorecardCard.tsx` with props interface (`companyId: string | undefined`, `dealId: string | null`), state variables (`loading`, `error`, `scorecardData`, `selectedStageId`), and named export
-- [ ] T003 Implement `useEffect` fetch from `MEETINGS_DATA_API_BASE_URL/api/v1/E3F1A290?company_id=&deal_id=` with `authToken` header in `src/components/meetings/PlaybookScorecardCard.tsx` — set `loading`, `error`, and `scorecardData` states accordingly
-- [ ] T004 Add early-return null guard at top of render: `if (!companyId || !dealId) return null` in `src/components/meetings/PlaybookScorecardCard.tsx`
+- [x] T002 Create `src/components/meetings/PlaybookScorecardCard.tsx` with props interface (`companyId: string | undefined`, `dealId: string | null`), state variables (`loading`, `error`, `scorecardData`, `selectedStageId`), and named export
+- [x] T003 Implement `useEffect` fetch from `MEETINGS_DATA_API_BASE_URL/api/v1/E3F1A290?company_id=&deal_id=` with `authToken` header in `src/components/meetings/PlaybookScorecardCard.tsx` — set `loading`, `error`, and `scorecardData` states accordingly
+- [x] T004 Add early-return null guard at top of render: `if (!companyId || !dealId) return null` in `src/components/meetings/PlaybookScorecardCard.tsx`
 
 **Checkpoint**: Component file exists, fetches data, holds state — no visible output yet.
 
@@ -45,10 +45,10 @@
 
 ### Implementation
 
-- [ ] T005 [US1] Implement outer card wrapper in `src/components/meetings/PlaybookScorecardCard.tsx`: `bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors p-6` with header row containing `<Book>` icon, "Playbook Answers" title (text-sm font-semibold), and `playbookName` badge (text-xs muted pill)
-- [ ] T006 [US1] Implement stage list (left column, `w-1/3 border-r border-input`) in `src/components/meetings/PlaybookScorecardCard.tsx`: render each `ScorecardStage` as a button row showing stage name + score chip (`{answeredQuestions} / {totalQuestions}`) + completion icon (`<CheckCircle2>` green if fully answered, `<AlertCircle>` amber otherwise)
-- [ ] T007 [P] [US1] Add import for `PlaybookScorecardCard` in `src/components/meetings/MeetingDetail.tsx`
-- [ ] T008 [US1] Add render block in `src/components/meetings/MeetingDetail.tsx` after the existing `PlaybookAnswersCard` block (~line 2356): gate on `meetingCards.some(card => card.name === "Playbook Scorecard") && selectedDealId && companies[0]?.id`, render `<PlaybookScorecardCard companyId={companies[0].id} dealId={selectedDealId} />`
+- [x] T005 [US1] Implement outer card wrapper in `src/components/meetings/PlaybookScorecardCard.tsx`: `bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors p-6` with header row containing `<Book>` icon, "Playbook Answers" title (text-sm font-semibold), and `playbookName` badge (text-xs muted pill)
+- [x] T006 [US1] Implement stage list (left column, `w-1/3 border-r border-input`) in `src/components/meetings/PlaybookScorecardCard.tsx`: render each `ScorecardStage` as a button row showing stage name + score chip (`{answeredQuestions} / {totalQuestions}`) + completion icon (`<CheckCircle2>` green if fully answered, `<AlertCircle>` amber otherwise)
+- [x] T007 [P] [US1] Add import for `PlaybookScorecardCard` in `src/components/meetings/MeetingDetail.tsx`
+- [x] T008 [US1] Add render block in `src/components/meetings/MeetingDetail.tsx` after the existing `PlaybookAnswersCard` block (~line 2356): gate on `meetingCards.some(card => card.name === "Playbook Scorecard") && selectedDealId && companies[0]?.id`, render `<PlaybookScorecardCard companyId={companies[0].id} dealId={selectedDealId} />`
 
 **Checkpoint**: Tile visible on meeting page, stage list with scores renders correctly.
 
@@ -62,12 +62,12 @@
 
 ### Implementation
 
-- [ ] T009 [US2] Initialize `selectedStageId` to `stages[0].stageId` after data loads (inside `useEffect` after setting `scorecardData`) in `src/components/meetings/PlaybookScorecardCard.tsx`
-- [ ] T010 [US2] Wire stage button `onClick` to `setSelectedStageId(stage.stageId)` in the stage list in `src/components/meetings/PlaybookScorecardCard.tsx`
-- [ ] T011 [US2] Apply selected-stage highlight to active stage row: `bg-muted border-l-2 border-teams-icon-DEFAULT` when `stage.stageId === selectedStageId` in `src/components/meetings/PlaybookScorecardCard.tsx`
-- [ ] T012 [US2] Implement question detail pane (right column, `flex-1 overflow-y-auto`) in `src/components/meetings/PlaybookScorecardCard.tsx`: header showing selected stage name, then scrollable question list for the active stage's questions
-- [ ] T013 [US2] Implement question row in `src/components/meetings/PlaybookScorecardCard.tsx`: `<CheckCircle2 green>` if `answerFound`, else `<HelpCircle muted>`; question text (strikethrough muted if answered, normal if not); answer text below in `text-xs text-muted-foreground` (omit if `answerText` is empty)
-- [ ] T014 [US2] Implement display-only status badge per question in `src/components/meetings/PlaybookScorecardCard.tsx`: single pill chip — green "Good to go" if `answerState === 2`, amber "Partially answered" if `answerState === 1`, red "Not answered" if `answerState === 0`; apply `pointer-events-none cursor-default` to enforce non-interactive
+- [x] T009 [US2] Initialize `selectedStageId` to `stages[0].stageId` after data loads (inside `useEffect` after setting `scorecardData`) in `src/components/meetings/PlaybookScorecardCard.tsx`
+- [x] T010 [US2] Wire stage button `onClick` to `setSelectedStageId(stage.stageId)` in the stage list in `src/components/meetings/PlaybookScorecardCard.tsx`
+- [x] T011 [US2] Apply selected-stage highlight to active stage row: `bg-muted border-l-2 border-teams-icon-DEFAULT` when `stage.stageId === selectedStageId` in `src/components/meetings/PlaybookScorecardCard.tsx`
+- [x] T012 [US2] Implement question detail pane (right column, `flex-1 overflow-y-auto`) in `src/components/meetings/PlaybookScorecardCard.tsx`: header showing selected stage name, then scrollable question list for the active stage's questions
+- [x] T013 [US2] Implement question row in `src/components/meetings/PlaybookScorecardCard.tsx`: `<CheckCircle2 green>` if `answerFound`, else `<HelpCircle muted>`; question text (strikethrough muted if answered, normal if not); answer text below in `text-xs text-muted-foreground` (omit if `answerText` is empty)
+- [x] T014 [US2] Implement display-only status badge per question in `src/components/meetings/PlaybookScorecardCard.tsx`: single pill chip — green "Good to go" if `answerState === 2`, amber "Partially answered" if `answerState === 1`, red "Not answered" if `answerState === 0`; apply `pointer-events-none cursor-default` to enforce non-interactive
 
 **Checkpoint**: Clicking any stage switches the detail pane to show that stage's questions with correct icons, text, and status badges.
 
@@ -81,10 +81,10 @@
 
 ### Implementation
 
-- [ ] T015 [US3] Implement loading skeleton in `src/components/meetings/PlaybookScorecardCard.tsx`: show when `loading === true` — card wrapper with header skeleton + 3 `<Skeleton>` rows in left column + rectangular `<Skeleton>` in right column (using `src/components/ui/skeleton`)
-- [ ] T016 [US3] Implement error fallback in `src/components/meetings/PlaybookScorecardCard.tsx`: show when `error === true` — card wrapper with `<AlertCircle>` icon and text "Playbook data unavailable. Contact your admin." in `text-xs text-muted-foreground`
-- [ ] T017 [US3] Implement empty-data guard in `src/components/meetings/PlaybookScorecardCard.tsx`: `if (!scorecardData || scorecardData.stages.length === 0) return null` after loading/error checks
-- [ ] T018 [P] [US3] Verify render guard in `src/components/meetings/MeetingDetail.tsx` correctly prevents tile from rendering when `!selectedDealId` or `!companies[0]?.id` — confirm no prop is passed as undefined to `PlaybookScorecardCard`
+- [x] T015 [US3] Implement loading skeleton in `src/components/meetings/PlaybookScorecardCard.tsx`: show when `loading === true` — card wrapper with header skeleton + 3 `<Skeleton>` rows in left column + rectangular `<Skeleton>` in right column (using `src/components/ui/skeleton`)
+- [x] T016 [US3] Implement error fallback in `src/components/meetings/PlaybookScorecardCard.tsx`: show when `error === true` — card wrapper with `<AlertCircle>` icon and text "Playbook data unavailable. Contact your admin." in `text-xs text-muted-foreground`
+- [x] T017 [US3] Implement empty-data guard in `src/components/meetings/PlaybookScorecardCard.tsx`: `if (!scorecardData || scorecardData.stages.length === 0) return null` after loading/error checks
+- [x] T018 [P] [US3] Verify render guard in `src/components/meetings/MeetingDetail.tsx` correctly prevents tile from rendering when `!selectedDealId` or `!companies[0]?.id` — confirm no prop is passed as undefined to `PlaybookScorecardCard`
 
 **Checkpoint**: All fallback states behave correctly — no blank space, no broken renders.
 
@@ -94,9 +94,9 @@
 
 **Purpose**: Type safety, visual consistency, and final verification across all stories.
 
-- [ ] T019 [P] Run `npx tsc --noEmit` from repo root and fix any type errors introduced by the new types or component in `src/types/index.ts` and `src/components/meetings/PlaybookScorecardCard.tsx`
-- [ ] T020 [P] Audit all conditional classNames in `src/components/meetings/PlaybookScorecardCard.tsx` — replace any string concatenation with `cn()` from `@/lib/utils`
-- [ ] T021 [P] Verify `MEETINGS_DATA_API_BASE_URL` is imported from `@/lib/utils` (not hardcoded) in `src/components/meetings/PlaybookScorecardCard.tsx`
+- [x] T019 [P] Run `npx tsc --noEmit` from repo root and fix any type errors introduced by the new types or component in `src/types/index.ts` and `src/components/meetings/PlaybookScorecardCard.tsx`
+- [x] T020 [P] Audit all conditional classNames in `src/components/meetings/PlaybookScorecardCard.tsx` — replace any string concatenation with `cn()` from `@/lib/utils`
+- [x] T021 [P] Verify `MEETINGS_DATA_API_BASE_URL` is imported from `@/lib/utils` (not hardcoded) in `src/components/meetings/PlaybookScorecardCard.tsx`
 - [ ] T022 Manual smoke test: open meeting with deal → scorecard tile renders with stages and scores; click each stage → detail pane updates; open meeting without deal → tile absent; confirm no console errors in either path
 
 ---

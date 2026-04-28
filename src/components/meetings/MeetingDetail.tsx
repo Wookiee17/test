@@ -79,6 +79,7 @@ import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
+import { PlaybookScorecardCard } from "./PlaybookScorecardCard";
 import { SimilarWonDealsCard } from "./SimilarWonDealsCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
@@ -2351,6 +2352,19 @@ export function MeetingDetail({
                         loading={isPlaybooksLoading || localPlaybooksLoading}
                         onDirtyChange={setPlaybookAnswersDirty}
                         showErrors={showPlaybookAnswerErrors}
+                      />
+                    </div>
+                  )}
+
+                {/* Playbook Scorecard Card */}
+                {meetingCards &&
+                  meetingCards.some((card) => card.name === "Playbook Scorecard") &&
+                  selectedDealId &&
+                  companies[0]?.id && (
+                    <div className="break-inside-avoid mb-4">
+                      <PlaybookScorecardCard
+                        companyId={companies[0].id}
+                        dealId={selectedDealId}
                       />
                     </div>
                   )}
