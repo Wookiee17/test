@@ -420,6 +420,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedSecondaryItem("details");
       fetchTeams();
       fetchUsers();
+    } else if (selectedMenu === "deals" || selectedMenu === "companies" || selectedMenu === "contacts") {
+      fetchTeamMembers();
     } else if (selectedMenu === "customers") {
       // Ensure fetchCustomers exists, otherwise use what CustomerList uses which might be passed as prop or fetched internally
       // Based on CustomerList outline, it takes 'customers' prop. So we need to fetch them.
