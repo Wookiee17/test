@@ -13,7 +13,6 @@ import type { SimilarWonDeal, SimilarWonDealsResponse } from "@/types/index";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 
 interface SimilarWonDealsCardProps {
-  meetingId: string | null;
   domain: string | null;
 }
 
@@ -130,13 +129,13 @@ function DealRow({ deal, index }: { deal: SimilarWonDeal; index: number }) {
   );
 }
 
-export function SimilarWonDealsCard({ meetingId, domain }: SimilarWonDealsCardProps) {
+export function SimilarWonDealsCard({ domain }: SimilarWonDealsCardProps) {
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<SimilarWonDealsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!meetingId) {
+    if (!domain) {
       setResponse(null);
       setLoading(false);
       setError(null);
@@ -148,11 +147,11 @@ export function SimilarWonDealsCard({ meetingId, domain }: SimilarWonDealsCardPr
     setError(null);
 
     const authToken = localStorage.getItem("authToken") || "";
-    const params = new URLSearchParams({ limit: "10" });
-    if (domain) params.set("domain", domain);
+    const orgId = localStorage.getItem("orgId") || "";
+    const params = new URLSearchParams({ domain, limit: "10" });
 
     fetch(
-      `${API_BASE_URL}/api/${API_ENDPOINTS.SIMILAR_WON_DEALS}/${meetingId}?${params.toString()}`,
+      `${API_BASE_URL}/api/${API_ENDPOINTS.SIMILAR_WON_DEALS}/${orgId}?${params.toString()}`,
       {
         headers: {
           authToken,
@@ -180,13 +179,13 @@ export function SimilarWonDealsCard({ meetingId, domain }: SimilarWonDealsCardPr
     return () => {
       cancelled = true;
     };
-  }, [meetingId, domain]);
+  }, [domain]);
 
   const deals = response?.deals ?? [];
   const matchedBy = response?.matchedBy;
 
   return (
-    <div className="bg-card rounded-lg p-4 border border-input hover:border-emerald-400 transition-colors">
+    <div className="bg-card rounded-lg p-4 border border-input">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -229,9 +228,9 @@ export function SimilarWonDealsCard({ meetingId, domain }: SimilarWonDealsCardPr
         <p className="text-xs text-muted-foreground text-center py-4">
           Unable to load similar deals
         </p>
-      ) : !meetingId ? (
+      ) : !domain ? (
         <p className="text-xs text-muted-foreground text-center py-4">
-          No meeting ID available
+          No company domain available
         </p>
       ) : deals.length === 0 ? (
         <p className="text-xs text-muted-foreground text-center py-4">
