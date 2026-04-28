@@ -38,6 +38,7 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
 
   return (
     <div
+      data-testid="crm-row"
       onClick={onClick}
       className={`flex items-center gap-2 py-1 rounded${onClick ? ' cursor-pointer hover:bg-muted/60 teams-transition' : ''}`}
     >
@@ -136,7 +137,7 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto scrollbar-none">
+    <div data-testid={`crm-panel-${type}`} className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto scrollbar-none">
       {filteredRecords.map((record) => (
         <CrmRow
             key={record.id}
