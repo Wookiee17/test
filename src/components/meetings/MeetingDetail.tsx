@@ -74,6 +74,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
+import { SimilarLostDealsCard } from "./SimilarLostDealsCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
@@ -3299,6 +3300,12 @@ export function MeetingDetail({
                       <SuccessStoriesCard companies={companies} />
                     </div>
                   )}
+                <div className="break-inside-avoid mb-4">
+                  <SimilarLostDealsCard
+                    dealId={selectedDealId ?? ""}
+                    domain={companies[0]?.domain}
+                  />
+                </div>
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <div className="break-inside-avoid mb-4">
@@ -4191,6 +4198,12 @@ export function MeetingDetail({
                   )}
                 </div>
               </div>
+
+              {/* Similar Lost Deals Card */}
+              <SimilarLostDealsCard
+                dealId={selectedDealId ?? ""}
+                domain={companies[0]?.domain}
+              />
 
               {/* Past Meetings Card */}
               {companies[0]?.domain && (
