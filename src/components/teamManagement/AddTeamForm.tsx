@@ -69,6 +69,7 @@ export default function AddTeamForm({
         ? prev.filter((m) => m.id !== user.id)
         : [...prev, user]
     );
+    setMemberSearch("");
   };
 
   const removeMember = (userId: string) => {
