@@ -53,17 +53,17 @@ If no playbook has been configured by the admin for the rep's team, or if the sc
 
 **Acceptance Scenarios**:
 
-1. **Given** a meeting has no associated deal or the deal has no configured playbook, **When** the meeting page loads, **Then** the scorecard tile is not shown or shows a "Playbook data unavailable. Contact your admin." message.
-2. **Given** the scorecard data fails to load, **When** the page renders, **Then** the fallback message "Playbook data unavailable. Contact your admin." is shown in place of the tile content.
+1. **Given** a meeting has no associated deal or the deal has no configured playbook, **When** the meeting page loads, **Then** the scorecard tile is completely hidden — not rendered at all.
+2. **Given** the scorecard data fails to load due to an API error, **When** the page renders, **Then** the fallback message "Playbook data unavailable. Contact your admin." is shown in place of the tile content.
 
 ---
 
 ### Edge Cases
 
-- What happens when a meeting has no associated deal? → Tile is hidden or shows fallback.
+- What happens when a meeting has no associated deal? → Tile is completely hidden (not rendered).
 - What happens when the deal exists but no playbook is configured for the team? → Fallback message shown.
 - What happens when the scorecard API returns an empty stages list? → Fallback message shown.
-- What happens when a stage has zero questions? → Stage is still listed but shows "0/0" or is omitted.
+- What happens when a stage has zero questions? → Stage is still listed and shows "0 / 0", consistent with existing PlaybookAnswersCard behavior.
 - What happens when a rep views the meeting from a deal where they are not a participant? → Behavior follows existing access control; scorecard still reflects deal-level data.
 - What happens when the scorecard data is stale or slow to load? → Loading skeleton shown until data resolves.
 
@@ -76,11 +76,11 @@ If no playbook has been configured by the admin for the rep's team, or if the sc
 - **FR-001**: The Playbook Scorecard tile MUST appear on the Meeting detail page for any meeting linked to a deal with a configured sales methodology.
 - **FR-002**: The tile MUST display all playbook stages configured by the company admin, each showing the number of answered questions out of total questions (e.g., "3 / 7").
 - **FR-003**: Outstanding (unanswered) items MUST be visually distinguished from completed items — through distinct color, icon, or ordering — so reps can identify gaps in under 10 seconds.
-- **FR-004**: The tile MUST be read-only; reps MUST NOT be able to edit the playbook configuration or reorder stages from this view.
+- **FR-004**: The tile MUST be fully read-only; reps MUST NOT be able to edit the playbook configuration, reorder stages, or modify answer states from this view.
 - **FR-005**: Clicking a stage MUST update the detail panel to show all questions within that stage, each with its current answer status and any captured answer text.
-- **FR-006**: Answer status per question MUST reflect one of three states: Not Answered, Partially Answered, or Good to Go — sourced from CRM data and prior meeting records without requiring manual rep input.
+- **FR-006**: Answer status per question MUST reflect one of three states: Not Answered, Partially Answered, or Good to Go — sourced from CRM data and prior meeting records without requiring manual rep input. The status buttons are display-only indicators; they are not interactive.
 - **FR-007**: Completion status MUST be derived from deal-level data (across all meetings for the deal), not limited to the current meeting only.
-- **FR-008**: If scorecard data cannot be loaded or no playbook is configured, the tile MUST display the fallback message: "Playbook data unavailable. Contact your admin."
+- **FR-008**: If the meeting has no associated deal or no playbook is configured, the tile MUST be completely hidden (not rendered). If scorecard data fails to load due to an API error, the tile MUST display the fallback message: "Playbook data unavailable. Contact your admin."
 - **FR-009**: The tile MUST show a loading state (skeleton or spinner) while data is being fetched.
 - **FR-010**: The scorecard data MUST reflect the playbook assigned to the rep's team or role as configured by the company admin — the rep cannot change or select a different playbook.
 
@@ -113,6 +113,16 @@ If no playbook has been configured by the admin for the rep's team, or if the sc
 - The first stage in the list is selected by default when the tile loads.
 - The scorecard tile is additive — it coexists with the existing per-meeting Playbook Answers card and does not replace it.
 - No real-time updates required for the scorecard; data is fetched once on page load.
+
+---
+
+## Clarifications
+
+### Session 2026-04-28
+
+- Q: Should the answer state buttons (Good to go / Partial / Not answered) be interactive (reps can update) or display-only? → A: Display-only — no write API exists for the scorecard endpoint; buttons show current state only.
+- Q: When a meeting has no deal or no configured playbook, should the tile be hidden or show a fallback message? → A: Completely hidden — tile is not rendered at all. Only API errors show the fallback message.
+- Q: When a stage has zero questions, should it be shown (with "0/0") or omitted? → A: Shown with "0 / 0" score — matches existing PlaybookAnswersCard behavior, no extra filtering logic needed.
 
 ---
 
