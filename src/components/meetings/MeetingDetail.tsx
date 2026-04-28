@@ -74,8 +74,9 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
+import { SimilarLostDealsCard } from "./SimilarLostDealsCard";
 import { SoundBitesCard } from "./SoundBitesCard";
-import { MeetingSummaryCard } from "./MeetingSummaryCard";
+import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import { SimilarWonDealsCard } from "./SimilarWonDealsCard";
@@ -468,6 +469,30 @@ export function MeetingDetail({
   const pastMeetings = useMemo(() => pastMeetingsState.data || [], [pastMeetingsState.data]);
   const pastPlaybooks = useMemo(() => pastPlaybooksState.data || [], [pastPlaybooksState.data]);
   const pastPlaybooksLoading = pastPlaybooksState.loading && !pastPlaybooksState.data;
+
+  // Enrich meeting attendees with profile images from pastMeetings eventAttendees
+  const enrichedAttendees = useMemo<MeetingAttendee[]>(() => {
+    const meeting = selectedMeeting || meetingData;
+    if (!meeting?.attendees) return [];
+
+    // Build email → profileimage map from all pastMeetings eventAttendees
+    const profileMap = new Map<string, string>();
+    for (const pm of pastMeetings) {
+      for (const ea of pm.eventAttendees || []) {
+        if (ea.profileimage && ea.email) {
+          profileMap.set(ea.email.toLowerCase(), ea.profileimage);
+        }
+      }
+    }
+
+    return meeting.attendees.map((att) => ({
+      attendeeId: att.attendeeId,
+      attendeeName: att.attendeeName,
+      attendeeEmail: att.attendeeEmail,
+      attendeeRole: att.attendeeRole,
+      profileImage: profileMap.get(att.attendeeEmail?.toLowerCase()) || null,
+    }));
+  }, [selectedMeeting, meetingData, pastMeetings]);
 
   const [playbookAnswersDirty, setPlaybookAnswersDirty] = useState(false);
   const [showPlaybookAnswerErrors, setShowPlaybookAnswerErrors] = useState(false);
@@ -2239,12 +2264,16 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
-                {/* Meeting Summary Card */}
+                {/* Meeting Media Card */}
                 <div className="break-inside-avoid mb-4">
-                  <MeetingSummaryCard
-                    data={meetingSummaryData}
-                    loading={summaryLoading}
-                    meetingSubject={selectedMeeting?.subject || meetingData?.subject}
+                  <MeetingMediaCard
+                    meetingId={selectedMeeting?.id || meetingId}
+                    meetingTitle={meeting?.subject}
+                    meetingStartTime={meeting?.starttime}
+                    meetingEndTime={meeting?.endtime}
+                    attendees={enrichedAttendees}
+                    summaryData={meetingSummaryData}
+                    summaryLoading={summaryLoading}
                   />
                 </div>
                 {/* Past Meetings Card */}
@@ -3272,6 +3301,12 @@ export function MeetingDetail({
                       <SuccessStoriesCard companies={companies} />
                     </div>
                   )}
+                <div className="break-inside-avoid mb-4">
+                  <SimilarLostDealsCard
+                    dealId={selectedDealId ?? ""}
+                    domain={companies[0]?.domain}
+                  />
+                </div>
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <div className="break-inside-avoid mb-4">
@@ -4170,6 +4205,12 @@ export function MeetingDetail({
                   )}
                 </div>
               </div>
+
+              {/* Similar Lost Deals Card */}
+              <SimilarLostDealsCard
+                dealId={selectedDealId ?? ""}
+                domain={companies[0]?.domain}
+              />
 
               {/* Past Meetings Card */}
               {companies[0]?.domain && (

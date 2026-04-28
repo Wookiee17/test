@@ -185,6 +185,7 @@ export const API_ENDPOINTS = {
 
   // Similar Won Deals (SAL-126) — GET /api/di/deals/{meetingId}?domain={domain}&limit=10
   SIMILAR_WON_DEALS: "di/deals",
+  DI_SIMILAR_LOST_DEALS: "4E04F717",
 } as const;
 
 export function getAppVersionParam(): string {

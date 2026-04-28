@@ -1587,6 +1587,20 @@ export interface AppVersion {
   modifiedDate: string;
 }
 
+// Meeting Media Card types
+export type MeetingMediaStatus = "ready" | "processing" | "unavailable";
+
+export interface MeetingMediaItem {
+  status: MeetingMediaStatus;
+  url: string | null;
+}
+
+export interface MeetingMediaData {
+  transcript: MeetingMediaItem | null;
+  audio: MeetingMediaItem | null;
+  recording: MeetingMediaItem | null;
+}
+
 // ===== Similar Won Deals (SAL-126) =====
 
 export interface SimilarWonDeal {
