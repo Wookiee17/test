@@ -79,6 +79,7 @@ import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
+import { SimilarWonDealsCard } from "./SimilarWonDealsCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
@@ -3312,6 +3313,12 @@ export function MeetingDetail({
                       <SoundBitesCard companies={companies} />
                     </div>
                   )}
+
+                {/* Similar Won Deals — SAL-126 (always show) */}
+                <SimilarWonDealsCard
+                  domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
+                />
+
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
                 {/* Playbook Analysis Popup */}

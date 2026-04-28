@@ -1600,3 +1600,32 @@ export interface MeetingMediaData {
   audio: MeetingMediaItem | null;
   recording: MeetingMediaItem | null;
 }
+
+// ===== Similar Won Deals (SAL-126) =====
+
+export interface SimilarWonDeal {
+  name?: string | null;
+  amount?: number | null;
+  industry?: string | null;
+  close_date?: string | null;
+  won_date?: string | null;
+  closed_won_reason?: string | null;
+  competitor?: string | null;
+  owner?: string | null;
+  sellers?: string[] | null;
+  contacts?: Array<{ name?: string; title?: string }> | null;
+  crm_url?: string | null;
+  crmRedirectUrl?: string | null;
+}
+
+export interface SimilarWonDealsMatchedBy {
+  industry?: string | null;
+  employeeCount?: number | null;
+  companiesMatched?: number | null;
+}
+
+export interface SimilarWonDealsResponse {
+  deals: SimilarWonDeal[];
+  total: number;
+  matchedBy?: SimilarWonDealsMatchedBy | null;
+}
