@@ -5,7 +5,6 @@ import {
   ClipboardCopy,
   ExternalLink,
   FileText,
-  Headphones,
   Loader2,
   Maximize2,
   Minimize2,
@@ -1668,17 +1667,7 @@ function ModalContent({
                 />
               )}
               {!hasVideo && !hasAudio && (
-                onListenClick ? (
-                  <button
-                    onClick={onListenClick}
-                    className="flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium text-teams-icon-DEFAULT border border-teams-icon-DEFAULT/30 hover:bg-teams-icon-DEFAULT/10 transition-colors"
-                  >
-                    <Headphones className="w-4 h-4" />
-                    Listen
-                  </button>
-                ) : (
-                  <p className="text-xs text-muted-foreground">No recording available</p>
-                )
+                <p className="text-xs text-muted-foreground">No recording available</p>
               )}
             </div>
 
