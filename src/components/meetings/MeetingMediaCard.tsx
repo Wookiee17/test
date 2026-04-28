@@ -1177,6 +1177,7 @@ export function MeetingMediaCard({
           effectiveDuration={effectiveDuration}
           currentTime={currentTime}
           q={q}
+          onListenClick={onListenClick}
         />
       )}
     </>
@@ -1274,6 +1275,7 @@ function ModalContent({
   effectiveDuration,
   currentTime,
   q,
+  onListenClick,
 }: any) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
 
