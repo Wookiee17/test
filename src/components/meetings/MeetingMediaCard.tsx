@@ -5,6 +5,7 @@ import {
   ClipboardCopy,
   ExternalLink,
   FileText,
+  Headphones,
   Loader2,
   Maximize2,
   Minimize2,
@@ -49,6 +50,7 @@ interface MeetingMediaCardProps {
   attendees?: MeetingAttendee[];
   summaryData?: MeetingSummaryData | null;
   summaryLoading?: boolean;
+  onListenClick?: () => void;
 }
 
 interface MeetingMediaApiResponse {
@@ -818,6 +820,7 @@ export function MeetingMediaCard({
   attendees = [],
   summaryData,
   summaryLoading,
+  onListenClick,
 }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
@@ -1663,7 +1666,17 @@ function ModalContent({
                 />
               )}
               {!hasVideo && !hasAudio && (
-                <p className="text-xs text-muted-foreground">No recording available</p>
+                onListenClick ? (
+                  <button
+                    onClick={onListenClick}
+                    className="flex items-center gap-2 px-3 py-2 rounded-md text-xs font-medium text-teams-icon-DEFAULT border border-teams-icon-DEFAULT/30 hover:bg-teams-icon-DEFAULT/10 transition-colors"
+                  >
+                    <Headphones className="w-4 h-4" />
+                    Listen
+                  </button>
+                ) : (
+                  <p className="text-xs text-muted-foreground">No recording available</p>
+                )
               )}
             </div>
 

@@ -689,6 +689,44 @@ export type PlaybookStage = {
   showSequence: number;
 };
 
+// --- Playbook Scorecard (SAL-128) ---
+
+export interface ScorecardQuestion {
+  question_id: string;
+  answer_id: string;
+  question: string;
+  answer: string;
+  answer_found: boolean;
+  question_asked: boolean;
+  answer_state: number; // 0=Not Answered, 1=Partially Answered, 2=Good to Go
+  sentiment: string;
+}
+
+export interface ScorecardHeading {
+  id: string;
+  name: string;
+  questions: ScorecardQuestion[];
+}
+
+export interface ScorecardStage {
+  id: string;
+  name: string;
+  showSequence: number;
+  status: string;
+  totalQuestions: number;
+  answeredQuestions: number;
+  headings: ScorecardHeading[];
+}
+
+export interface PlaybookScorecardResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    stages: ScorecardStage[];
+  } | null;
+}
+
 export type BattleCardResponseModel = {
   success: boolean;
   message: string;
