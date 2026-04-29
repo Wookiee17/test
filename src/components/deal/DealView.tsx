@@ -572,6 +572,7 @@ const DealView = ({
         companyDomain={orgChartCompanyDomain}
         companyId={orgChartCompanyId}
         onOrgChartClick={handleOrgChartClick}
+        onCompanyClick={onCompanyClick}
       />
       <div className="p-4 overflow-auto flex-1">
         <Masonry

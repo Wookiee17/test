@@ -13,6 +13,7 @@ interface DealHeaderProps {
   companyDomain?: string | null;
   companyId?: string | null;
   onOrgChartClick?: () => void;
+  onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
 }
 
 export default function DealHeader({
@@ -26,6 +27,7 @@ export default function DealHeader({
   companyDomain,
   companyId,
   onOrgChartClick,
+  onCompanyClick,
 }: DealHeaderProps) {
   // Convert title to title case
   const formatTitleCase = (text: string) => {
@@ -107,10 +109,10 @@ export default function DealHeader({
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-px h-8 bg-teams-divider" />
             <div className="flex flex-col min-w-0">
-              {companyId ? (
+              {companyId && onCompanyClick ? (
                 <button
                   type="button"
-                  onClick={() => window.open(`/a/${companyId}`, "_blank", "noopener,noreferrer")}
+                  onClick={() => onCompanyClick(companyId, companyName!, companyDomain ?? undefined)}
                   className="font-semibold text-sm truncate max-w-[140px] text-left hover:underline text-teams-link"
                 >
                   {companyName}
