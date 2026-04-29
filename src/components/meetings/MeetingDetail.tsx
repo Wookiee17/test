@@ -45,7 +45,10 @@ import {
   ExternalLink,
   Video,
   Plus,
+  Globe,
+  Network,
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
   MeetingModel,
@@ -489,6 +492,10 @@ export function MeetingDetail({
   const meetingData = meetingDetailsState.data;
   const loading = meetingDetailsState.loading && !meetingDetailsState.data;
   const companies = useMemo(() => companiesState.data || [], [companiesState.data]);
+  const firstCompany = companies[0] || null;
+  const headerCompanyName = firstCompany?.name || null;
+  const headerCompanyDomain = firstCompany?.domain || null;
+  const headerCompanyId = firstCompany?.id || null;
   const meetingSummaryData = meetingSummaryState.data;
   const summaryLoading = meetingSummaryState.loading && !meetingSummaryState.data;
   const meetingDeals = useMemo(() => meetingDealsState.data || [], [meetingDealsState.data]);
@@ -2082,20 +2089,75 @@ export function MeetingDetail({
           onToggleDetails={onToggleDetails}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
+          nameExtra={headerCompanyName ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-px h-5 bg-teams-divider mx-1" />
+              <div className="w-6 h-6 rounded flex-shrink-0 overflow-hidden bg-white border border-teams-divider flex items-center justify-center">
+                {headerCompanyDomain ? (
+                  <img
+                    src={`https://logo.clearbit.com/${headerCompanyDomain}?size=80`}
+                    alt={`${headerCompanyName} logo`}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      const t = e.currentTarget as HTMLImageElement;
+                      t.style.display = 'none';
+                      const p = t.parentElement as HTMLElement;
+                      p.innerHTML = `<span class='text-teams-accent text-xs font-semibold'>${headerCompanyName.charAt(0).toUpperCase()}</span>`;
+                    }}
+                  />
+                ) : (
+                  <span className="text-teams-accent text-xs font-semibold">
+                    {headerCompanyName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <span className="font-semibold text-sm truncate max-w-[120px]">{headerCompanyName}</span>
+            </div>
+          ) : undefined}
           rightContent={
-            meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId ? (
-              <button
-                onClick={() => window.open(meetingCrmDeal.crmRedirectUrl!, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
-                className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-                title="View in CRM"
-              >
-                <img
-                  src={`https://wcst01.blob.core.windows.net/provider/${meetingCrmDeal.providerId}.png`}
-                  alt="CRM"
-                  className="w-4 h-4 object-contain"
-                />
-              </button>
-            ) : undefined
+            <div className="flex items-center gap-1">
+              {headerCompanyDomain && (
+                <a
+                  href={`https://${headerCompanyDomain}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-teams-link hover:underline px-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                  <span className="truncate max-w-[100px]">{headerCompanyDomain}</span>
+                </a>
+              )}
+              {headerCompanyId && headerCompanyDomain && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/a/${headerCompanyId}/orgChart?view=my-org&domain=${encodeURIComponent(headerCompanyDomain)}`)}
+                        className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+                      >
+                        <Network className="w-4 h-4 text-teams-accent" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent><p>View Org Chart</p></TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              {meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId && (
+                <button
+                  onClick={() => window.open(meetingCrmDeal.crmRedirectUrl!, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
+                  className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+                  title="View in CRM"
+                >
+                  <img
+                    src={`https://wcst01.blob.core.windows.net/provider/${meetingCrmDeal.providerId}.png`}
+                    alt="CRM"
+                    className="w-4 h-4 object-contain"
+                  />
+                </button>
+              )}
+            </div>
           }
         />
         <div className="flex-1 overflow-y-auto p-4">
@@ -2176,32 +2238,6 @@ export function MeetingDetail({
                         </div>
                       </div>
                       <CardActions cardName="Agenda" />
-                    </div>
-                  )}
-
-                {/* Companies Card - New section */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Associated Companies"
-                  ) &&
-                  companies.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">
-                          Associated Companies
-                        </h2>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {companies.map((company, index) => (
-                          <CompanyCard
-                            key={`company-${index}-${company.name}`}
-                            company={company}
-                            onClick={() => handleCompanyClick(company)}
-                          />
-                        ))}
-                      </div>
-
-                      <CardActions cardName="Companies" />
                     </div>
                   )}
 
