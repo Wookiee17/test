@@ -1,4 +1,4 @@
-import { DollarSign, Info, Globe, Network } from "lucide-react";
+import { DollarSign, Info, Network } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -105,42 +105,39 @@ export default function DealHeader({
 
         {companyName && (
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-px h-5 bg-teams-divider" />
+            <div className="w-px h-8 bg-teams-divider" />
             <div className="flex flex-col min-w-0">
               <span className="font-semibold text-sm truncate max-w-[140px]">{companyName}</span>
-              <div className="flex items-center gap-1">
-                {companyDomain && (
-                  <a
-                    href={`https://${companyDomain}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-teams-link hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-                    <span className="truncate max-w-[100px]">{companyDomain}</span>
-                  </a>
-                )}
-                {companyId && onOrgChartClick && (
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={onOrgChartClick}
-                          className="flex items-center justify-center h-4 w-4 rounded hover:text-teams-accent teams-transition"
-                        >
-                          <Network className="w-3 h-3 text-teams-accent" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>View Org Chart</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                )}
-              </div>
+              {companyDomain && (
+                <a
+                  href={`https://${companyDomain}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-teams-link hover:underline truncate max-w-[100px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {companyDomain}
+                </a>
+              )}
             </div>
+            {companyId && onOrgChartClick && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={onOrgChartClick}
+                      className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition flex-shrink-0"
+                    >
+                      <Network className="w-4 h-4 text-teams-accent" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>View Org Chart</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
           </div>
         )}
       </div>
