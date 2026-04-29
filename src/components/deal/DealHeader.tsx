@@ -1,7 +1,6 @@
 import { DollarSign, Info, Network } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useNavigate } from "react-router-dom";
 
 interface DealHeaderProps {
   title: string;
@@ -78,8 +77,6 @@ export default function DealHeader({
       .join(" ");
   };
 
-  const navigate = useNavigate();
-
   const formattedTitle = formatTitleCase(title);
   const formattedAmount = formatCurrency(amount);
   const stageColor = getStageColor(stage);
@@ -113,7 +110,7 @@ export default function DealHeader({
               {companyId ? (
                 <button
                   type="button"
-                  onClick={() => navigate(`/a/${companyId}`)}
+                  onClick={() => window.open(`/a/${companyId}`, "_blank", "noopener,noreferrer")}
                   className="font-semibold text-sm truncate max-w-[140px] text-left hover:underline text-teams-link"
                 >
                   {companyName}
