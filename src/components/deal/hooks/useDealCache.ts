@@ -17,6 +17,7 @@ interface PeopleYouKnowPerson {
   name: string;
   email: string;
   title?: string;
+  designation?: string;
   company?: string;
   linkedin?: string;
   twitter?: string;
@@ -606,6 +607,7 @@ export function useDealCache(
               name: person.name || "Unknown",
               email: person.email || "",
               title: person.title,
+              designation: person.designation || undefined,
               company: person.company,
               linkedin: person.linkedin || person.linked_in,
               twitter: person.twitter,
