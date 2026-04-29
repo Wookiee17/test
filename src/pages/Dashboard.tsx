@@ -9940,6 +9940,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 />
                 <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden">
                   <ContactTabWrapper
+                    onContactTabClose={() => {
+                      setSelectedContactId(null);
+                      setSelectedContact(null);
+                      setSelectedContactEmail(null);
+                      setSelectedContactPhone(null);
+                      setSelectedSecondaryItem(null);
+                    }}
                     selectedContact={
                       // Always resolve by unique ID to support contacts with duplicate names
                       (selectedContactId
