@@ -1385,6 +1385,8 @@ export interface Personnel {
   title: string;
   profile_pic: string;
   is_contact: boolean;
+  role?: string;
+  persona?: string;
 }
 
 export interface KeyPersonnelResponse {

@@ -23,6 +23,8 @@ interface PeopleYouKnowPerson {
   phone?: string;
   location?: string;
   avatar?: string;
+  role?: string;
+  persona?: string;
 }
 
 export interface DealActivity {
@@ -610,6 +612,8 @@ export function useDealCache(
               phone: person.phone,
               location: person.location,
               avatar: person.avatar || person.profile_pic,
+              role: person.role || undefined,
+              persona: person.persona || undefined,
             })
           );
 

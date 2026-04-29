@@ -58,6 +58,7 @@ import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 // Don't import KeyPersonnelCard, as we're implementing a custom version inline
 import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize, Linkedin } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OrgChart } from "./orgChartComponents/OrgChart";
@@ -94,6 +95,8 @@ interface Personnel {
   email?: string;
   linked_in?: string;
   is_contact?: boolean;
+  role?: string;
+  persona?: string;
 }
 
 import {
@@ -1402,6 +1405,16 @@ export default function CompanyTabularView({
                 <p className="text-xs text-muted-foreground truncate">
                   {person?.title}
                 </p>
+                {person?.role && (
+                  <p className="text-xs text-muted-foreground truncate">
+                    {person.role}
+                  </p>
+                )}
+                {person?.persona && (
+                  <Badge variant="secondary" className="mt-1 text-xs">
+                    {person.persona}
+                  </Badge>
+                )}
               </div>
             </div>
           </div>
