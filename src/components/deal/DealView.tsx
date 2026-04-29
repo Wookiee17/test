@@ -290,8 +290,8 @@ const DealView = ({
   const [showAllActivities, setShowAllActivities] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<DealActivityHook | null>(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
-  const pastEventsSentinelRef = useRef<HTMLDivElement>(null);
-  const upcomingEventsSentinelRef = useRef<HTMLDivElement>(null);
+  const [visiblePastCount, setVisiblePastCount] = useState(3);
+  const [visibleUpcomingCount, setVisibleUpcomingCount] = useState(3);
   const [showAllPeople, setShowAllPeople] = useState(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
@@ -300,37 +300,11 @@ const DealView = ({
 
   const filteredDealEvents = dealEvents;
 
-  // IntersectionObserver for Past Meetings infinite scroll
+  // Reset visible counts when deal changes
   useEffect(() => {
-    const sentinel = pastEventsSentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && eventsHasMore && !isLoadingMoreEvents) {
-          loadMoreEvents();
-        }
-      },
-      { threshold: 0.1 }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [eventsHasMore, isLoadingMoreEvents, loadMoreEvents]);
-
-  // IntersectionObserver for Upcoming Meetings infinite scroll
-  useEffect(() => {
-    const sentinel = upcomingEventsSentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && upcomingHasMore && !isLoadingMoreUpcoming) {
-          loadMoreUpcomingEvents();
-        }
-      },
-      { threshold: 0.1 }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [upcomingHasMore, isLoadingMoreUpcoming, loadMoreUpcomingEvents]);
+    setVisiblePastCount(3);
+    setVisibleUpcomingCount(3);
+  }, [dealId]);
 
   // Load cards from localStorage when component mounts
   useEffect(() => {
@@ -742,7 +716,7 @@ const DealView = ({
             />
           )}
 
-          {/* Upcoming Meetings */}
+          {/* Future Events */}
           <Card className="relative">
             {!isUpcomingEventsLoading && !upcomingEventsError && upcomingEventsCount > 0 && (
               <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
@@ -752,7 +726,7 @@ const DealView = ({
             <CardHeader className="p-2 pb-4">
               <h3 className="text-14px font-medium flex items-center">
                 <CalendarIcon className="w-4 h-4 mr-2 text-green-500" />
-                Upcoming Meetings
+                Future Events
               </h3>
             </CardHeader>
             <CardContent>
@@ -760,17 +734,18 @@ const DealView = ({
                 <div className="space-y-2">
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
                 </div>
               ) : upcomingEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">No upcoming meetings</p>
+                  <p className="text-xs font-medium text-muted-foreground mb-1">No future events</p>
                   <p className="text-xs text-muted-foreground/70">
-                    No scheduled meetings found for this deal
+                    No scheduled events found for this deal
                   </p>
                 </div>
               ) : (
-                <div className="max-h-[400px] overflow-y-auto">
-                  {upcomingEvents.map((event, index) => {
+                <div>
+                  {upcomingEvents.slice(0, visibleUpcomingCount).map((event, index) => {
                     const rawDate = event.start || event.timestamp;
                     let subtitle = "";
                     if (rawDate) {
@@ -810,7 +785,7 @@ const DealView = ({
                           onClick={handleUpcomingClick}
                         >
                           <p className="text-xs font-semibold text-teams-foreground line-clamp-1">
-                            {event.subject || "Meeting"}
+                            {event.subject || "Event"}
                           </p>
                           {subtitle && (
                             <div className="mt-0.5 flex items-center text-[11px] text-muted-foreground">
@@ -819,31 +794,39 @@ const DealView = ({
                             </div>
                           )}
                         </div>
-                        {index < upcomingEvents.length - 1 && (
+                        {index < Math.min(visibleUpcomingCount, upcomingEvents.length) - 1 && (
                           <hr className="border-border/40" />
                         )}
                       </div>
                     );
                   })}
 
-                  <div ref={upcomingEventsSentinelRef} className="py-1" />
                   {isLoadingMoreUpcoming && (
                     <div className="space-y-2 pt-2">
                       <Skeleton className="h-10 w-full" />
                       <Skeleton className="h-10 w-full" />
                     </div>
                   )}
-                  {!upcomingHasMore && upcomingEvents.length > 0 && (
-                    <p className="text-[10px] text-muted-foreground/50 text-center pt-2">
-                      All {upcomingEvents.length} meetings loaded
-                    </p>
+                  {(visibleUpcomingCount < upcomingEvents.length || upcomingHasMore) && !isLoadingMoreUpcoming && (
+                    <button
+                      className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1"
+                      onClick={() => {
+                        const next = visibleUpcomingCount + 3;
+                        if (next > upcomingEvents.length && upcomingHasMore) {
+                          loadMoreUpcomingEvents();
+                        }
+                        setVisibleUpcomingCount(next);
+                      }}
+                    >
+                      Show more
+                    </button>
                   )}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Past Meetings */}
+          {/* Past Events */}
           <Card className="relative">
             {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
               <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
@@ -853,7 +836,7 @@ const DealView = ({
             <CardHeader className="p-2 pb-4">
               <h3 className="text-14px font-medium flex items-center">
                 <CalendarIcon className="w-4 h-4 mr-2 text-teams-accent" />
-                Past Meetings
+                Past Events
               </h3>
             </CardHeader>
             <CardContent>
@@ -866,16 +849,15 @@ const DealView = ({
               ) : filteredDealEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
                   <p className="text-xs font-medium text-muted-foreground mb-1">
-                    No meetings found
+                    No past events found
                   </p>
                   <p className="text-xs text-muted-foreground/70">
-                    We couldn't find any meetings for the primary contact on this deal
+                    We couldn't find any events for the primary contact on this deal
                   </p>
                 </div>
               ) : (
-                <div className="max-h-[400px] overflow-y-auto">
-                  {filteredDealEvents
-                    .map((event, index) => {
+                <div>
+                  {filteredDealEvents.slice(0, visiblePastCount).map((event, index) => {
                       const rawDate = event.start || event.timestamp || event.date;
                       let subtitle = "";
                       if (rawDate) {
@@ -891,21 +873,11 @@ const DealView = ({
                       }
 
                       const rawLocation = event.location || event.description || "";
-                      let location = "";
-                      if (rawLocation) {
-                        const text = String(rawLocation)
-                          .replace(/<[^>]+>/g, " ")
-                          .replace(/\s+/g, " ")
-                          .trim();
-                        location =
-                          text.length > 120 ? `${text.slice(0, 117)}...` : text;
-                      }
                       const url = (event.link as string | undefined) || (event.htmlbody as string | undefined);
 
                       const handleClick = () => {
                         const meetingId = event.id;
 
-                        // Preferred: open in-tab meeting view if handler is provided
                         if (meetingId && onMeetingClick) {
                           onMeetingClick({
                             id: meetingId,
@@ -918,18 +890,16 @@ const DealView = ({
                           return;
                         }
 
-                        // Fallback: use existing meeting route
                         if (meetingId) {
                           navigate(`/m/${meetingId}`);
                           return;
                         }
 
-                        // Last resort: open raw URL/htmlbody in a new tab as before
                         if (!url || typeof window === "undefined") return;
                         try {
                           window.open(url, "_blank", "noopener,noreferrer");
                         } catch (err) {
-                          console.error("Failed to open meeting link:", err);
+                          console.error("Failed to open event link:", err);
                         }
                       };
 
@@ -940,7 +910,7 @@ const DealView = ({
                             onClick={handleClick}
                           >
                             <p className="text-xs font-semibold text-teams-foreground line-clamp-1">
-                              {event.subject || "Meeting"}
+                              {event.subject || "Event"}
                             </p>
                             {subtitle && (
                               <div className="mt-0.5 flex items-center text-[11px] text-muted-foreground">
@@ -949,24 +919,32 @@ const DealView = ({
                               </div>
                             )}
                           </div>
-                          {index < filteredDealEvents.length - 1 && (
+                          {index < Math.min(visiblePastCount, filteredDealEvents.length) - 1 && (
                             <hr className="border-border/40" />
                           )}
                         </div>
                       );
                     })}
 
-                  <div ref={pastEventsSentinelRef} className="py-1" />
                   {isLoadingMoreEvents && (
                     <div className="space-y-2 pt-2">
                       <Skeleton className="h-10 w-full" />
                       <Skeleton className="h-10 w-full" />
                     </div>
                   )}
-                  {!eventsHasMore && filteredDealEvents.length > 0 && (
-                    <p className="text-[10px] text-muted-foreground/50 text-center pt-2">
-                      All {filteredDealEvents.length} meetings loaded
-                    </p>
+                  {(visiblePastCount < filteredDealEvents.length || eventsHasMore) && !isLoadingMoreEvents && (
+                    <button
+                      className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1"
+                      onClick={() => {
+                        const next = visiblePastCount + 3;
+                        if (next > filteredDealEvents.length && eventsHasMore) {
+                          loadMoreEvents();
+                        }
+                        setVisiblePastCount(next);
+                      }}
+                    >
+                      Show more
+                    </button>
                   )}
                 </div>
               )}
