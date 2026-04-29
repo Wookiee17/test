@@ -106,61 +106,46 @@ export default function DealHeader({
         {companyName && (
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-px h-5 bg-teams-divider" />
-            <div className="w-6 h-6 rounded flex-shrink-0 overflow-hidden bg-white border border-teams-divider flex items-center justify-center">
-              {companyDomain ? (
-                <img
-                  src={`https://logo.clearbit.com/${companyDomain}?size=80`}
-                  alt={`${companyName} logo`}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    const t = e.currentTarget as HTMLImageElement;
-                    t.style.display = "none";
-                    const p = t.parentElement as HTMLElement;
-                    p.innerHTML = `<span class='text-teams-accent text-xs font-semibold'>${companyName.charAt(0).toUpperCase()}</span>`;
-                  }}
-                />
-              ) : (
-                <span className="text-teams-accent text-xs font-semibold">
-                  {companyName.charAt(0).toUpperCase()}
-                </span>
-              )}
+            <div className="flex flex-col min-w-0">
+              <span className="font-semibold text-sm truncate max-w-[140px]">{companyName}</span>
+              <div className="flex items-center gap-1">
+                {companyDomain && (
+                  <a
+                    href={`https://${companyDomain}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-teams-link hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                    <span className="truncate max-w-[100px]">{companyDomain}</span>
+                  </a>
+                )}
+                {companyId && onOrgChartClick && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={onOrgChartClick}
+                          className="flex items-center justify-center h-4 w-4 rounded hover:text-teams-accent teams-transition"
+                        >
+                          <Network className="w-3 h-3 text-teams-accent" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>View Org Chart</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+              </div>
             </div>
-            <span className="font-semibold text-sm truncate max-w-[120px]">{companyName}</span>
           </div>
         )}
       </div>
 
       <div className="flex items-center gap-3">
-        {companyDomain && (
-          <a
-            href={`https://${companyDomain}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-xs text-teams-link hover:underline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-            <span className="truncate max-w-[100px]">{companyDomain}</span>
-          </a>
-        )}
-        {companyId && companyDomain && onOrgChartClick && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={onOrgChartClick}
-                  className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-                >
-                  <Network className="w-4 h-4 text-teams-accent" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>View Org Chart</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
         {amount !== undefined && (
           <div className="text-xs font-semibold">{formattedAmount}</div>
         )}
