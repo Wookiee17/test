@@ -532,8 +532,15 @@ export interface AttendeeInitialReaction {
   concerns: string[];
 }
 
+export interface NextStepAction {
+  description: string;
+  due_date: string | null;
+}
+
 export interface NextSteps {
-  [key: string]: string;
+  my_actions: NextStepAction[];
+  customer_actions: NextStepAction[];
+  unknown_actions: NextStepAction[];
 }
 
 export interface Stakeholder {
@@ -581,6 +588,7 @@ export interface MeetingSummaryData {
   small_talk: SmallTalk[];
   sentiment_analysis: SentimentAnalysis;
   overview: string;
+  overview_points?: string[];
   unanswered_questions: string[];
   competitor_talks?: CompetitorTalk[];
   stakeholder_analysis?: string;
@@ -681,6 +689,44 @@ export type PlaybookStage = {
   isActive: boolean;
   showSequence: number;
 };
+
+// --- Playbook Scorecard (SAL-128) ---
+
+export interface ScorecardQuestion {
+  question_id: string;
+  answer_id: string;
+  question: string;
+  answer: string;
+  answer_found: boolean;
+  question_asked: boolean;
+  answer_state: number; // 0=Not Answered, 1=Partially Answered, 2=Good to Go
+  sentiment: string;
+}
+
+export interface ScorecardHeading {
+  id: string;
+  name: string;
+  questions: ScorecardQuestion[];
+}
+
+export interface ScorecardStage {
+  id: string;
+  name: string;
+  showSequence: number;
+  status: string;
+  totalQuestions: number;
+  answeredQuestions: number;
+  headings: ScorecardHeading[];
+}
+
+export interface PlaybookScorecardResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    stages: ScorecardStage[];
+  } | null;
+}
 
 export type BattleCardResponseModel = {
   success: boolean;
@@ -891,6 +937,12 @@ export interface WebhookUpdatePayload {
   provider: WebhookProvider;
   crmRedirectUrl?: string;
   providerId?: string;
+}
+
+export interface RecordingStatusUpdatePayload {
+  type: string;
+  changeType: string;
+  callId: string;
 }
 
 export type Company = {
@@ -1572,4 +1624,70 @@ export interface AppVersion {
   isLive: boolean;
   createdDate: string;
   modifiedDate: string;
+}
+
+// Meeting Media Card types
+export type MeetingMediaStatus = "ready" | "processing" | "unavailable";
+
+export interface MeetingMediaItem {
+  status: MeetingMediaStatus;
+  url: string | null;
+}
+
+export interface MeetingMediaData {
+  transcript: MeetingMediaItem | null;
+  audio: MeetingMediaItem | null;
+  recording: MeetingMediaItem | null;
+}
+
+// ===== Similar Won Deals (SAL-126) =====
+
+export interface SimilarWonDeal {
+  name?: string | null;
+  amount?: number | null;
+  industry?: string | null;
+  close_date?: string | null;
+  won_date?: string | null;
+  closed_won_reason?: string | null;
+  competitor?: string | null;
+  owner?: string | null;
+  sellers?: string[] | null;
+  contacts?: Array<{ name?: string; title?: string }> | null;
+  crm_url?: string | null;
+  crmRedirectUrl?: string | null;
+}
+
+export interface SimilarWonDealsMatchedBy {
+  industry?: string | null;
+  employeeCount?: number | null;
+  companiesMatched?: number | null;
+}
+
+export interface SimilarWonDealsResponse {
+  deals: SimilarWonDeal[];
+  total: number;
+  matchedBy?: SimilarWonDealsMatchedBy | null;
+}
+
+// ===== Activity Drawer (SAL-232) =====
+
+export type ActivityType = "email-sent" | "email-received" | "dm" | "meetings";
+
+export interface ActivityDrawerSelection {
+  contactId: string;
+  contactName: string;
+  contactEmail?: string;
+  activityType: ActivityType;
+}
+
+export interface ContactTimelineItem {
+  id: string;
+  type: ActivityType;
+  timestamp: number;
+  subject?: string;
+  preview?: string;
+  link?: string;
+  fromName?: string;
+  source?: number;   // Source enum: 0=Provider, 1=CRM, 2=DM, 3=Event
+  typeEnum?: number; // Type enum: 0=Email, 1=Dm, 2=Call, 3=Meeting, 4=Task, 5=Note, 6=VoiceNote, 7=VideoNote
 }

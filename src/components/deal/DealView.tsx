@@ -14,15 +14,15 @@ import {
   XCircle,
   BarChart2,
   Linkedin,
-  Mail,
   Globe,
   MessageSquare,
   Network,
-  Loader2,
+  Send,
+  Inbox,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, DealActivity as DealActivityHook, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
-import { Deal } from "@/types";
+import { Deal, ActivityDrawerSelection } from "@/types";
 import {
   Card,
   CardContent,
@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
+import { ActivityDrawer } from "./ActivityDrawer";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
 import DealIntelligencePanel from "@/components/deal-health/DealIntelligencePanel";
 import { useFeatureCards } from "@/hooks/useFeatureCards";
@@ -234,6 +235,14 @@ const DealView = ({
     activities: activitiesState,
     dealEvents: dealEventsState,
     dealEventsCount,
+    eventsHasMore,
+    isLoadingMoreEvents,
+    loadMoreEvents,
+    upcomingEvents: upcomingEventsState,
+    upcomingEventsCount,
+    upcomingHasMore,
+    isLoadingMoreUpcoming,
+    loadMoreUpcomingEvents,
     peopleYouKnow: peopleYouKnowState,
     peopleYouShouldKnow: peopleYouShouldKnowState,
     suggestedPeopleFromOrg: suggestedPeopleFromOrgState,
@@ -254,6 +263,9 @@ const DealView = ({
   const dealEvents = dealEventsState.data || [];
   const isDealEventsLoading = dealEventsState.loading && !dealEventsState.data;
   const dealEventsError = dealEventsState.error;
+  const upcomingEvents = upcomingEventsState.data || [];
+  const isUpcomingEventsLoading = upcomingEventsState.loading && !upcomingEventsState.data;
+  const upcomingEventsError = upcomingEventsState.error;
   const peopleYouKnow = peopleYouKnowState.data || [];
   const isPeopleYouKnowLoading = peopleYouKnowState.loading && !peopleYouKnowState.data;
   const peopleError = peopleYouKnowState.error;
@@ -264,6 +276,7 @@ const DealView = ({
   const isSuggestedPeopleFromOrgLoading = suggestedPeopleFromOrgState.loading && !suggestedPeopleFromOrgState.data;
   const suggestedPeopleFromOrgError = suggestedPeopleFromOrgState.error;
   const contactActivities = contactActivitiesState.data || {};
+  const isContactActivitiesLoading = contactActivitiesState.loading && !contactActivitiesState.data;
 
   // Card configuration state
   const [dealCards, setDealCards] = useState<DealCard[]>([]);
@@ -272,42 +285,47 @@ const DealView = ({
   const [showAllActivities, setShowAllActivities] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState<DealActivityHook | null>(null);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
-  const [visibleEventsCount, setVisibleEventsCount] = useState<number>(3);
-  const eventsLoaderRef = useRef<HTMLDivElement>(null);
-  const eventsContainerRef = useRef<HTMLDivElement>(null);
+  const pastEventsSentinelRef = useRef<HTMLDivElement>(null);
+  const upcomingEventsSentinelRef = useRef<HTMLDivElement>(null);
   const [showAllPeople, setShowAllPeople] = useState(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
   const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
   const [isDealIntelligenceOpen, setIsDealIntelligenceOpen] = useState(false);
+  const [activityDrawerSelection, setActivityDrawerSelection] = useState<ActivityDrawerSelection | null>(null);
 
-  // Reset visible events count when deal events change (new deal loaded)
+  const filteredDealEvents = dealEvents;
+
+  // IntersectionObserver for Past Meetings infinite scroll
   useEffect(() => {
-    setVisibleEventsCount(3);
-  }, [dealId]);
-
-  // IntersectionObserver for events infinite scroll
-  useEffect(() => {
-    const loader = eventsLoaderRef.current;
-    const container = eventsContainerRef.current;
-    if (!loader || !container) return;
-
+    const sentinel = pastEventsSentinelRef.current;
+    if (!sentinel) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        const [entry] = entries;
-        if (entry.isIntersecting) {
-          setVisibleEventsCount((prev) => {
-            const total = dealEvents.length;
-            if (prev >= total) return prev;
-            return Math.min(prev + 3, total);
-          });
+        if (entries[0].isIntersecting && eventsHasMore && !isLoadingMoreEvents) {
+          loadMoreEvents();
         }
       },
-      { root: container, threshold: 0.1 }
+      { threshold: 0.1 }
     );
-
-    observer.observe(loader);
+    observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [dealEvents.length]);
+  }, [eventsHasMore, isLoadingMoreEvents, loadMoreEvents]);
+
+  // IntersectionObserver for Upcoming Meetings infinite scroll
+  useEffect(() => {
+    const sentinel = upcomingEventsSentinelRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && upcomingHasMore && !isLoadingMoreUpcoming) {
+          loadMoreUpcomingEvents();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [upcomingHasMore, isLoadingMoreUpcoming, loadMoreUpcomingEvents]);
 
   // Load cards from localStorage when component mounts
   useEffect(() => {
@@ -453,14 +471,11 @@ const DealView = ({
   // Get stage color
   const getStageColor = (stage: string) => {
     const stageMap: { [key: string]: string } = {
-      qualifiedtobuy: "bg-indigo-100 text-indigo-800",
-      presentationscheduled: "bg-purple-100 text-purple-800",
-      decisionmakerboughtin: "bg-pink-100 text-pink-800",
-      contractsent: getStatusBadgeClasses('warning'),
       closedwon: getStatusBadgeClasses('success'),
       closedlost: getStatusBadgeClasses('error'),
+      contractsent: getStatusBadgeClasses('warning'),
     };
-    return stageMap[stage.toLowerCase()] || "bg-gray-100 text-gray-800";
+    return stageMap[stage.toLowerCase()] || "bg-[#444791] text-white hover:bg-[#444791]/80 border-[#444791]";
   };
 
   // Format stage name
@@ -501,14 +516,13 @@ const DealView = ({
     deal?.companies?.[0]?.companyDomain ||
     null;
 
+  const orgChartCompanyName =
+    deal?.companies?.[0]?.companyName ||
+    deal?.Companies?.[0]?.CompanyName ||
+    null;
+
   const dealHealthCards = useFeatureCards("Deals");
   const shouldShowDealHealthCard = dealHealthCards("Deal Health Score");
-
-  console.log("DealView org chart debug", {
-    dealId: deal?.id,
-    orgChartCompanyId,
-    orgChartCompanyDomain,
-  });
 
   const handleOrgChartClick = () => {
     if (!orgChartCompanyId || !orgChartCompanyDomain) {
@@ -563,7 +577,20 @@ const DealView = ({
   // Main component return
   return (
     <div className="flex flex-col h-full">
-      <DealHeader title={deal.name} amount={deal.amount} stage={deal.stage} crmRedirectUrl={deal.crmRedirectUrl} providerId={deal.providerid} />
+      <div className="flex flex-1 overflow-hidden min-h-0">
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+      <DealHeader
+        title={deal.name}
+        amount={deal.amount}
+        stage={deal.stage}
+        crmRedirectUrl={deal.crmRedirectUrl}
+        providerId={deal.providerid}
+        companyName={orgChartCompanyName}
+        companyDomain={orgChartCompanyDomain}
+        companyId={orgChartCompanyId}
+        onOrgChartClick={handleOrgChartClick}
+        onCompanyClick={onCompanyClick}
+      />
       <div className="p-4 overflow-auto flex-1">
         <Masonry
           breakpointCols={{
@@ -586,108 +613,39 @@ const DealView = ({
             </CardHeader>
             <CardContent className="space-y-2">
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Deal Name
                 </h3>
-                <p className="text-xs text-teams-foreground">{deal.name}</p>
+                <p className="text-sm text-teams-foreground">{deal.name}</p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Deal Size
                 </h3>
-                <p className="text-xs text-teams-foreground">
+                <p className="text-sm text-teams-foreground">
                   {formatCurrency(deal.amount)}
                 </p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Create Date
                 </h3>
-                <p className="text-xs text-teams-foreground">
+                <p className="text-sm text-teams-foreground">
 
                   {deal.createdate
                     ? (() => {
-                      // Log the actual date format for debugging
-                      console.log('createdate format:', deal.createdate);
-
-                      try {
-                        // Simple approach: If it's a string with date format, show just the date part
-                        if (typeof deal.createdate === 'string') {
-                          // If it's in DD/MM/YYYY format (with or without time)
-                          if (/\d{2}\/\d{2}\/\d{4}/.test(deal.createdate)) {
-                            // Try to extract just the date part
-                            const dateMatch = deal.createdate.match(/(\d{2}\/\d{2}\/\d{4})/);
-                            if (dateMatch && dateMatch[1]) {
-                              const datePart = dateMatch[1];
-                              try {
-                                const parsedDate = parse(datePart, 'dd/MM/yyyy', new Date());
-                                if (!isNaN(parsedDate.getTime())) {
-                                  return format(parsedDate, 'MMM d, yyyy');
-                                }
-                              } catch (innerError) {
-                                console.log('Error parsing date part:', innerError);
-                                // Fall through to next approach
-                              }
-                            }
-                          }
-
-                          // Try parsing the full string with time
-                          try {
-                            // Try common formats
-                            const formats = [
-                              'dd/MM/yyyy hh:mm:ss a',
-                              'dd/MM/yyyy',
-                              'MM/dd/yyyy',
-                              'yyyy-MM-dd'
-                            ];
-
-                            for (const formatStr of formats) {
-                              try {
-                                const parsedDate = parse(deal.createdate, formatStr, new Date());
-                                if (!isNaN(parsedDate.getTime())) {
-                                  return format(parsedDate, 'MMM d, yyyy');
-                                }
-                              } catch (formatError) {
-                                // Try next format
-                              }
-                            }
-                          } catch (parseError) {
-                            console.log('Error parsing with formats:', parseError);
-                          }
-
-                          // If we can't parse it but it has a date pattern, show the raw date part
-                          if (/\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/.test(deal.createdate)) {
-                            return deal.createdate.split(' ')[0]; // Just return the date part before any space
-                          }
-
-                          // Last resort: return the string as is if it's short (likely just a date)
-                          if (deal.createdate.length < 12) {
-                            return deal.createdate;
-                          }
+                        try {
+                          const d = new Date(deal.createdate);
+                          return isValid(d) ? format(d, 'MMM d, yyyy') : '-';
+                        } catch {
+                          return '-';
                         }
-
-                        // If it's a timestamp or can be parsed as a date
-                        if (!isNaN(Date.parse(deal.createdate))) {
-                          const date = new Date(deal.createdate);
-                          return format(date, 'MMM d, yyyy');
-                        }
-
-                        // If all parsing fails, return a placeholder
-                        return '-';
-                      } catch (e) {
-                        console.error('Error parsing date:', e);
-                        // Show the raw date as fallback if it's not too long
-                        if (typeof deal.createdate === 'string' && deal.createdate.length < 20) {
-                          return deal.createdate;
-                        }
-                        return '-'; // Return placeholder on error
-                      }
-                    })()
+                      })()
                     : "N/A"}
                 </p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">Stage</h3>
+                <h3 className="text-[10px] text-muted-foreground mb-1">Stage</h3>
                 <Badge className={getStageColor(deal.stage)}>
                   {formatStageName(deal.stage)}
                 </Badge>
@@ -698,19 +656,19 @@ const DealView = ({
                 )}
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Description
                 </h3>
-                <p className="text-xs text-teams-foreground whitespace-pre-line">
+                <p className="text-sm text-teams-foreground whitespace-pre-line">
                   {deal.description || "No description provided"}
                 </p>
               </div>
               {deal.closeddate && (
                 <div>
-                  <h3 className="text-xs text-muted-foreground mb-1">
+                  <h3 className="text-[10px] text-muted-foreground mb-1">
                     Estimated Close Date
                   </h3>
-                  <p className="text-xs text-teams-foreground">
+                  <p className="text-sm text-teams-foreground">
                     {(() => {
                       try {
                         // First check if it's already in the format we want to extract just the date part
@@ -779,6 +737,108 @@ const DealView = ({
             />
           )}
 
+          {/* Upcoming Meetings */}
+          <Card className="relative">
+            {!isUpcomingEventsLoading && !upcomingEventsError && upcomingEventsCount > 0 && (
+              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                {upcomingEventsCount}
+              </span>
+            )}
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-14px font-medium flex items-center">
+                <CalendarIcon className="w-4 h-4 mr-2 text-green-500" />
+                Upcoming Meetings
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {isUpcomingEventsLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : upcomingEvents.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-6 text-center">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">No upcoming meetings</p>
+                  <p className="text-xs text-muted-foreground/70">
+                    No scheduled meetings found for this deal
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[400px] overflow-y-auto">
+                  {upcomingEvents.map((event, index) => {
+                    const rawDate = event.start || event.timestamp;
+                    let subtitle = "";
+                    if (rawDate) {
+                      const d = new Date(String(rawDate));
+                      if (!isNaN(d.getTime())) {
+                        subtitle = `${d.toLocaleDateString()} • ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                      }
+                    }
+
+                    const handleUpcomingClick = () => {
+                      const meetingId = event.id;
+                      if (meetingId && onMeetingClick) {
+                        onMeetingClick({
+                          id: meetingId,
+                          subject: event.subject,
+                          start: event.start,
+                          end: event.end,
+                          location: event.location,
+                          description: event.description,
+                        });
+                        return;
+                      }
+                      if (meetingId) {
+                        navigate(`/m/${meetingId}`);
+                        return;
+                      }
+                      const url = event.link as string | undefined;
+                      if (url && typeof window !== "undefined") {
+                        try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ }
+                      }
+                    };
+
+                    return (
+                      <div key={event.id || index}>
+                        <div
+                          className="py-2 cursor-pointer hover:opacity-80 transition-opacity"
+                          onClick={handleUpcomingClick}
+                        >
+                          <p className="text-xs font-semibold text-teams-foreground line-clamp-1">
+                            {event.subject || "Meeting"}
+                          </p>
+                          {subtitle && (
+                            <div className="mt-0.5 flex items-center text-[11px] text-muted-foreground">
+                              <Clock className="w-3 h-3 mr-1 flex-shrink-0" />
+                              <span className="truncate">{subtitle}</span>
+                            </div>
+                          )}
+                        </div>
+                        {index < upcomingEvents.length - 1 && (
+                          <hr className="border-border/40" />
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  <div ref={upcomingEventsSentinelRef} className="py-1" />
+                  {isLoadingMoreUpcoming && (
+                    <div className="space-y-2 pt-2">
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  )}
+                  {!upcomingHasMore && upcomingEvents.length > 0 && (
+                    <p className="text-[10px] text-muted-foreground/50 text-center pt-2">
+                      All {upcomingEvents.length} meetings loaded
+                    </p>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Past Meetings */}
           <Card className="relative">
             {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
               <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
@@ -788,7 +848,7 @@ const DealView = ({
             <CardHeader className="p-2 pb-4">
               <h3 className="text-14px font-medium flex items-center">
                 <CalendarIcon className="w-4 h-4 mr-2 text-teams-accent" />
-                Events
+                Past Meetings
               </h3>
             </CardHeader>
             <CardContent>
@@ -798,12 +858,7 @@ const DealView = ({
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />
                 </div>
-              ) : dealEventsError ? (
-                <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
-                  <XCircle className="w-4 h-4 mr-2 text-destructive" />
-                  Unable to load meetings. Please try again later.
-                </div>
-              ) : dealEvents.length === 0 ? (
+              ) : filteredDealEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
                   <p className="text-xs font-medium text-muted-foreground mb-1">
                     No meetings found
@@ -813,12 +868,8 @@ const DealView = ({
                   </p>
                 </div>
               ) : (
-                <div
-                  ref={eventsContainerRef}
-                  className="space-y-3 max-h-[400px] overflow-y-auto"
-                >
-                  {dealEvents
-                    .slice(0, visibleEventsCount)
+                <div className="max-h-[400px] overflow-y-auto">
+                  {filteredDealEvents
                     .map((event, index) => {
                       const rawDate = event.start || event.timestamp || event.date;
                       let subtitle = "";
@@ -878,253 +929,40 @@ const DealView = ({
                       };
 
                       return (
-                        <div
-                          key={event.id || index}
-                          className="p-3 bg-muted/40 hover:bg-muted/70 transition-colors rounded-md border border-teams-border cursor-pointer"
-                          onClick={handleClick}
-                        >
-                          <p className="text-xs font-medium text-teams-foreground line-clamp-1">
-                            {event.subject || "Meeting"}
-                          </p>
-                          {subtitle && (
-                            <div className="mt-1 flex items-center text-xs text-muted-foreground">
-                              <Clock className="w-3 h-3 mr-1" />
-                              <span className="truncate">{subtitle}</span>
-                            </div>
-                          )}
-                          {location && (
-                            <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
-                              {location}
+                        <div key={event.id || index}>
+                          <div
+                            className="py-2 cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={handleClick}
+                          >
+                            <p className="text-xs font-semibold text-teams-foreground line-clamp-1">
+                              {event.subject || "Meeting"}
                             </p>
+                            {subtitle && (
+                              <div className="mt-0.5 flex items-center text-[11px] text-muted-foreground">
+                                <Clock className="w-3 h-3 mr-1 flex-shrink-0" />
+                                <span className="truncate">{subtitle}</span>
+                              </div>
+                            )}
+                          </div>
+                          {index < filteredDealEvents.length - 1 && (
+                            <hr className="border-border/40" />
                           )}
                         </div>
                       );
                     })}
 
-                  <div ref={eventsLoaderRef} className="flex justify-center py-2">
-                    {visibleEventsCount < dealEvents.length && (
-                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                    )}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-
-          {/* Company Information */}
-          <Card className="relative">
-            {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
-              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                {(deal.companies?.length || 0) +
-                  (deal.Companies?.length || 0)}
-              </span>
-            )}
-            <CardHeader className="p-2 pb-4">
-              <h3 className="text-sm font-medium flex items-center">
-                <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company
-                Information
-              </h3>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {dealDetailsState.loading && !(deal.companies?.length > 0 || deal.Companies?.length > 0) ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ) : deal.companies?.length > 0 || deal.Companies?.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3">
-                  {deal.companies?.map(
-                    (
-                      company: {
-                        companyName: string;
-                        companyDomain: string;
-                        companyId: string;
-                      },
-                      index: number
-                    ) => (
-                      <div
-                        key={company.companyId || `new-company-${index}`}
-                        className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 transition-colors duration-200 rounded-md"
-                        style={{ cursor: "pointer" }}
-                        onClick={() =>
-                          onCompanyClick &&
-                          company.companyId &&
-                          onCompanyClick(
-                            company.companyId,
-                            company.companyName || "Company",
-                            company.companyDomain
-                          )
-                        }
-                      >
-                        <div className="flex items-start w-full">
-                          <div className="flex-shrink-0 w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex items-center justify-center">
-                            {company.companyDomain ? (
-                              <img
-                                src={`https://logo.clearbit.com/${company.companyDomain}?size=80`}
-                                alt={`${company.companyName || 'Company'} logo`}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  const target = e.currentTarget as HTMLImageElement;
-                                  target.style.display = 'none';
-                                  const parent = target.parentElement as HTMLElement;
-                                  parent.classList.add(
-                                    'bg-teams-accent/10',
-                                    'flex',
-                                    'items-center',
-                                    'justify-center'
-                                  );
-                                  const initial = company.companyName?.charAt(0)?.toUpperCase() || 'C';
-                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${initial}</span>`;
-                                }}
-                              />
-                            ) : (
-                              <Building className="w-5 h-5 text-teams-accent" />
-                            )}
-                          </div>
-                          <div className="ml-3 flex-1 min-w-0">
-                            <h4 className="font-medium text-sm text-ellipsis overflow-hidden whitespace-nowrap">
-                              {company.companyName || 'Unnamed Company'}
-                            </h4>
-                            {company.companyDomain && (
-                              <div className="mt-1">
-                                <a
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-teams-link hover:underline flex items-center"
-                                >
-                                  <Globe className="w-3 h-3 mr-1 text-muted-foreground" />
-                                  <span className="truncate">{company.companyDomain}</span>
-                                </a>
-                              </div>
-                            )}
-                          </div>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type="button"
-                                  className="ml-2 p-1.5 rounded-md hover:bg-teams-accent/10 transition-colors flex-shrink-0"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (company.companyId && company.companyDomain && onOrgChartClick) {
-                                      onOrgChartClick(
-                                        company.companyId,
-                                        company.companyName || 'Company',
-                                        company.companyDomain
-                                      );
-                                    }
-                                  }}
-                                >
-                                  <Network className="w-4 h-4 text-teams-accent" />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>View My Org Chart</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
-                      </div>
-                    )
+                  <div ref={pastEventsSentinelRef} className="py-1" />
+                  {isLoadingMoreEvents && (
+                    <div className="space-y-2 pt-2">
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                    </div>
                   )}
-
-                  {deal.Companies &&
-                    deal.Companies.map((company, index) => (
-                      <div
-                        key={company.CompanyId}
-                        className="p-4 border border-gray-200 rounded-lg flex items-center space-x-2 cursor-pointer hover:bg-gray-50"
-                        onClick={() =>
-                          onCompanyClick &&
-                          onCompanyClick(
-                            company.CompanyId,
-                            company.CompanyName || "Company",
-                            company.CompanyDomain
-                          )
-                        }
-                      >
-                        <div className="flex items-start">
-                          <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
-                            {company.CompanyDomain || company.CompanyDomain ? (
-                              <img
-                                src={`https://logo.clearbit.com/${company.CompanyDomain || company.CompanyDomain
-                                  }`}
-                                alt={`${company.CompanyName || company.CompanyName
-                                  } logo`}
-                                className="w-full h-full object-contain"
-                                onError={(e) => {
-                                  const target =
-                                    e.currentTarget as HTMLImageElement;
-                                  target.style.display = "none";
-                                  const parent =
-                                    target.parentElement as HTMLElement;
-                                  parent.classList.add(
-                                    "bg-teams-accent/20",
-                                    "flex",
-                                    "items-center",
-                                    "justify-center"
-                                  );
-                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${(
-                                    company.CompanyName || company.CompanyName
-                                  )?.charAt(0) || ""
-                                    }</span>`;
-                                }}
-                              />
-                            ) : (
-                              <Building className="w-5 h-5 text-teams-accent m-auto" />
-                            )}
-                          </div>
-                          <div className="ml-3 flex-1">
-                            <h4 className="font-medium text-sm">
-                              {company.CompanyName}
-                            </h4>
-                            {company.CompanyDomain && (
-                              <a
-                                href={`https://${company.CompanyDomain}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-teams-link hover:underline"
-                              >
-                                {company.CompanyDomain}
-                              </a>
-                            )}
-                          </div>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type="button"
-                                  className="ml-auto p-1.5 rounded-md hover:bg-teams-accent/10 transition-colors flex-shrink-0"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (company.CompanyId && company.CompanyDomain && onOrgChartClick) {
-                                      onOrgChartClick(
-                                        company.CompanyId,
-                                        company.CompanyName || 'Company',
-                                        company.CompanyDomain
-                                      );
-                                    }
-                                  }}
-                                >
-                                  <Network className="w-4 h-4 text-teams-accent" />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>View My Org Chart</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <Building className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
-                  <p className="text-xs text-muted-foreground">
-                    No companies associated with this deal
-                  </p>
+                  {!eventsHasMore && filteredDealEvents.length > 0 && (
+                    <p className="text-[10px] text-muted-foreground/50 text-center pt-2">
+                      All {filteredDealEvents.length} meetings loaded
+                    </p>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -1218,38 +1056,58 @@ const DealView = ({
                                   return null;
                                 }
 
+                                if (isContactActivitiesLoading) {
+                                  return <div className="mt-2 flex gap-4"><Skeleton className="h-3 w-32" /></div>;
+                                }
+
                                 const stats = contactActivities[person.id] || {};
                                 const hasStats =
-                                  "email_count" in stats ||
-                                  "incoming_email_count" in stats ||
-                                  "dm_sent" in stats ||
-                                  "event_count" in stats;
+                                  "emailSent" in stats ||
+                                  "emailReceived" in stats ||
+                                  "dmsSent" in stats ||
+                                  "eventsScheduled" in stats;
 
                                 if (!hasStats) {
                                   return null;
                                 }
 
-                                const emailCount = stats.email_count ?? 0;
-                                const incomingEmailCount = stats.incoming_email_count ?? 0;
-                                const dmSent = stats.dm_sent ?? 0;
-                                const eventCount = stats.event_count ?? 0;
+                                const emailSent = stats.emailSent ?? 0;
+                                const emailReceived = stats.emailReceived ?? 0;
+                                const dmsSent = stats.dmsSent ?? 0;
+                                const eventsScheduled = stats.eventsScheduled ?? 0;
 
                                 return (
                                   <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-                                    <div className="flex items-center gap-1" title="Emails sent">
-                                      <span className="font-medium">{emailCount}</span>
-                                      <Mail className="w-3 h-3 text-blue-500" />
+                                    <div
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      title="Emails sent"
+                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-sent" }); }}
+                                    >
+                                      <span className="font-medium">{emailSent}</span>
+                                      <Send className="w-3 h-3 text-blue-500" />
                                     </div>
-                                    <div className="flex items-center gap-1" title="Emails received">
-                                      <span className="font-medium">{incomingEmailCount}</span>
-                                      <Mail className="w-3 h-3 text-emerald-500" />
+                                    <div
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      title="Emails received"
+                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-received" }); }}
+                                    >
+                                      <span className="font-medium">{emailReceived}</span>
+                                      <Inbox className="w-3 h-3 text-amber-500" />
                                     </div>
-                                    <div className="flex items-center gap-1" title="DMs sent">
-                                      <span className="font-medium">{dmSent}</span>
+                                    <div
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      title="DMs sent"
+                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "dm" }); }}
+                                    >
+                                      <span className="font-medium">{dmsSent}</span>
                                       <MessageSquare className="w-3 h-3 text-purple-500" />
                                     </div>
-                                    <div className="flex items-center gap-1" title="Events">
-                                      <span className="font-medium">{eventCount}</span>
+                                    <div
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      title="Meetings"
+                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "meetings" }); }}
+                                    >
+                                      <span className="font-medium">{eventsScheduled}</span>
                                       <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
                                     </div>
                                   </div>
@@ -1847,6 +1705,15 @@ const DealView = ({
             min-width: 0;
           }
         `}</style>
+      </div>
+      </div>
+      {activityDrawerSelection !== null && (
+        <ActivityDrawer
+          selection={activityDrawerSelection}
+          onClose={() => setActivityDrawerSelection(null)}
+          dealId={dealId}
+        />
+      )}
       </div>
 
 

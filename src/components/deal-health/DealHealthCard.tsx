@@ -244,7 +244,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
             <div className="h-px bg-teams-divider" />
             <div className="space-y-1">
               {score.icpSegmentName ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold truncate max-w-full">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#444791] text-white text-[10px] font-semibold truncate max-w-full">
                   {score.icpSegmentName}
                 </span>
               ) : (
