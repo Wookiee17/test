@@ -147,6 +147,8 @@ interface PeopleYouKnowPerson {
   phone?: string;
   location?: string;
   avatar?: string;
+  role?: string;
+  persona?: string;
 }
 
 interface DealActivity {
@@ -999,10 +1001,20 @@ const DealView = ({
                               <p className="text-xs font-medium">
                                 {person.name}
                               </p>
-                              {person.email && (
+                              {person.email && !person.role && !person.title && (
                                 <p className="text-xs text-muted-foreground">
                                   {person.email}
                                 </p>
+                              )}
+                              {person.role && (
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {person.role}
+                                </p>
+                              )}
+                              {person.persona && (
+                                <Badge className="mt-1 text-[10px] px-1.5 py-0 font-normal bg-gray-100 text-gray-800">
+                                  {person.persona}
+                                </Badge>
                               )}
 
                               {/* Conversation Stats */}
