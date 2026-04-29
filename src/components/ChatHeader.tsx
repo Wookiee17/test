@@ -65,7 +65,6 @@ interface ChatHeaderProps {
   isMeetingListCollapsed?: boolean;
   rightContent?: React.ReactNode;
   icon?: React.ReactNode;
-  nameExtra?: React.ReactNode;
 }
 
 const getInitials = (name: string | null): string => {
@@ -78,7 +77,7 @@ const getInitials = (name: string | null): string => {
     .slice(0, 2);
 };
 
-const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed, rightContent, icon, nameExtra }: ChatHeaderProps) => {
+const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed, rightContent, icon }: ChatHeaderProps) => {
   const initials = getInitials(chatName);
 
   return (
@@ -103,10 +102,9 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
             <span className="text-xs font-medium text-white">{initials}</span>
           </div>
         )}
-        <div className="flex items-center gap-2 min-w-0">
+        <div>
           <div className="flex items-center gap-2">
             <h2 className="font-semibold">{chatName}</h2>
-            {nameExtra}
           </div>
           {participants && (
             <div className="text-xs text-muted-foreground">
