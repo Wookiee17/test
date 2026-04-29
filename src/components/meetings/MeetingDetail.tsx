@@ -2092,25 +2092,6 @@ export function MeetingDetail({
           nameExtra={headerCompanyName ? (
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-px h-5 bg-teams-divider mx-1" />
-              <div className="w-6 h-6 rounded flex-shrink-0 overflow-hidden bg-white border border-teams-divider flex items-center justify-center">
-                {headerCompanyDomain ? (
-                  <img
-                    src={`https://logo.clearbit.com/${headerCompanyDomain}?size=80`}
-                    alt={`${headerCompanyName} logo`}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      const t = e.currentTarget as HTMLImageElement;
-                      t.style.display = 'none';
-                      const p = t.parentElement as HTMLElement;
-                      p.innerHTML = `<span class='text-teams-accent text-xs font-semibold'>${headerCompanyName.charAt(0).toUpperCase()}</span>`;
-                    }}
-                  />
-                ) : (
-                  <span className="text-teams-accent text-xs font-semibold">
-                    {headerCompanyName.charAt(0).toUpperCase()}
-                  </span>
-                )}
-              </div>
               <span className="font-semibold text-sm truncate max-w-[120px]">{headerCompanyName}</span>
             </div>
           ) : undefined}
@@ -2128,13 +2109,13 @@ export function MeetingDetail({
                   <span className="truncate max-w-[100px]">{headerCompanyDomain}</span>
                 </a>
               )}
-              {headerCompanyId && headerCompanyDomain && (
+              {headerCompanyId && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <button
                         type="button"
-                        onClick={() => navigate(`/a/${headerCompanyId}/orgChart?view=my-org&domain=${encodeURIComponent(headerCompanyDomain)}`)}
+                        onClick={() => navigate(`/a/${headerCompanyId}/orgChart?view=my-org${headerCompanyDomain ? `&domain=${encodeURIComponent(headerCompanyDomain)}` : ''}`)}
                         className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
                       >
                         <Network className="w-4 h-4 text-teams-accent" />
