@@ -143,6 +143,7 @@ interface PeopleYouKnowPerson {
   name: string;
   email: string;
   title?: string;
+  designation?: string;
   company?: string;
   linkedin?: string;
   twitter?: string;
@@ -1003,19 +1004,24 @@ const DealView = ({
                               <p className="text-xs font-medium">
                                 {person.name}
                               </p>
-                              {(person.email || person.title) && (
+                              {(person.designation || person.title) && (
                                 <p className="text-xs text-muted-foreground truncate">
-                                  {person.email || person.title}
+                                  {person.designation || person.title}
+                                </p>
+                              )}
+                              {person.email && (
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {person.email}
                                 </p>
                               )}
                               {person.role && (
                                 <Badge className={`mt-1 text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
-                                  {person.role} role
+                                  {person.role}
                                 </Badge>
                               )}
                               {person.persona && (
                                 <Badge className={`mt-1 text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
-                                  {person.persona} persona
+                                  {person.persona}
                                 </Badge>
                               )}
 
@@ -1153,8 +1159,7 @@ const DealView = ({
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
                                   <Badge
-                                    variant="secondary"
-                                    className="text-[10px] px-2 py-0 bg-blue-50 text-blue-700 border-blue-100"
+                                    className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}
                                   >
                                     {person.role}
                                   </Badge>
@@ -1162,8 +1167,7 @@ const DealView = ({
                               {person.persona &&
                                 person.persona.toLowerCase() !== "none" && (
                                   <Badge
-                                    variant="outline"
-                                    className="text-[10px] px-2 py-0 bg-purple-50 text-purple-700 border-purple-100"
+                                    className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}
                                   >
                                     {person.persona}
                                   </Badge>
@@ -1289,8 +1293,7 @@ const DealView = ({
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
                                   <Badge
-                                    variant="secondary"
-                                    className="text-[10px] px-2 py-0 bg-blue-50 text-blue-700 border-blue-100"
+                                    className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}
                                   >
                                     {person.role}
                                   </Badge>
@@ -1298,8 +1301,7 @@ const DealView = ({
                               {person.persona &&
                                 person.persona.toLowerCase() !== "none" && (
                                   <Badge
-                                    variant="outline"
-                                    className="text-[10px] px-2 py-0 bg-purple-50 text-purple-700 border-purple-100"
+                                    className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}
                                   >
                                     {person.persona}
                                   </Badge>
@@ -1368,7 +1370,7 @@ const DealView = ({
             <Card className="deal-activity-card w-full">
               <CardHeader className="p-2 pb-4">
                 <h3 className="text-14px font-medium flex items-center">
-                  <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Deal Activities
+                  <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Past Activities
                 </h3>
               </CardHeader>
               <CardContent className="p-2 overflow-hidden">
