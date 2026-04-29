@@ -501,14 +501,13 @@ const DealView = ({
     deal?.companies?.[0]?.companyDomain ||
     null;
 
+  const orgChartCompanyName =
+    deal?.companies?.[0]?.companyName ||
+    deal?.Companies?.[0]?.CompanyName ||
+    null;
+
   const dealHealthCards = useFeatureCards("Deals");
   const shouldShowDealHealthCard = dealHealthCards("Deal Health Score");
-
-  console.log("DealView org chart debug", {
-    dealId: deal?.id,
-    orgChartCompanyId,
-    orgChartCompanyDomain,
-  });
 
   const handleOrgChartClick = () => {
     if (!orgChartCompanyId || !orgChartCompanyDomain) {
@@ -563,7 +562,17 @@ const DealView = ({
   // Main component return
   return (
     <div className="flex flex-col h-full">
-      <DealHeader title={deal.name} amount={deal.amount} stage={deal.stage} crmRedirectUrl={deal.crmRedirectUrl} providerId={deal.providerid} />
+      <DealHeader
+        title={deal.name}
+        amount={deal.amount}
+        stage={deal.stage}
+        crmRedirectUrl={deal.crmRedirectUrl}
+        providerId={deal.providerid}
+        companyName={orgChartCompanyName}
+        companyDomain={orgChartCompanyDomain}
+        companyId={orgChartCompanyId}
+        onOrgChartClick={handleOrgChartClick}
+      />
       <div className="p-4 overflow-auto flex-1">
         <Masonry
           breakpointCols={{
@@ -912,223 +921,6 @@ const DealView = ({
           </Card>
 
 
-          {/* Company Information */}
-          <Card className="relative">
-            {(deal.companies?.length > 0 || deal.Companies?.length > 0) && (
-              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                {(deal.companies?.length || 0) +
-                  (deal.Companies?.length || 0)}
-              </span>
-            )}
-            <CardHeader className="p-2 pb-4">
-              <h3 className="text-sm font-medium flex items-center">
-                <Building className="w-4 h-4 mr-2 text-teams-accent" /> Company
-                Information
-              </h3>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {dealDetailsState.loading && !(deal.companies?.length > 0 || deal.Companies?.length > 0) ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ) : deal.companies?.length > 0 || deal.Companies?.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3">
-                  {deal.companies?.map(
-                    (
-                      company: {
-                        companyName: string;
-                        companyDomain: string;
-                        companyId: string;
-                      },
-                      index: number
-                    ) => (
-                      <div
-                        key={company.companyId || `new-company-${index}`}
-                        className="flex items-start p-3 border-b border-teams-border last:border-0 hover:bg-muted/30 transition-colors duration-200 rounded-md"
-                        style={{ cursor: "pointer" }}
-                        onClick={() =>
-                          onCompanyClick &&
-                          company.companyId &&
-                          onCompanyClick(
-                            company.companyId,
-                            company.companyName || "Company",
-                            company.companyDomain
-                          )
-                        }
-                      >
-                        <div className="flex items-start w-full">
-                          <div className="flex-shrink-0 w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex items-center justify-center">
-                            {company.companyDomain ? (
-                              <img
-                                src={`https://logo.clearbit.com/${company.companyDomain}?size=80`}
-                                alt={`${company.companyName || 'Company'} logo`}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  const target = e.currentTarget as HTMLImageElement;
-                                  target.style.display = 'none';
-                                  const parent = target.parentElement as HTMLElement;
-                                  parent.classList.add(
-                                    'bg-teams-accent/10',
-                                    'flex',
-                                    'items-center',
-                                    'justify-center'
-                                  );
-                                  const initial = company.companyName?.charAt(0)?.toUpperCase() || 'C';
-                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${initial}</span>`;
-                                }}
-                              />
-                            ) : (
-                              <Building className="w-5 h-5 text-teams-accent" />
-                            )}
-                          </div>
-                          <div className="ml-3 flex-1 min-w-0">
-                            <h4 className="font-medium text-sm text-ellipsis overflow-hidden whitespace-nowrap">
-                              {company.companyName || 'Unnamed Company'}
-                            </h4>
-                            {company.companyDomain && (
-                              <div className="mt-1">
-                                <a
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-teams-link hover:underline flex items-center"
-                                >
-                                  <Globe className="w-3 h-3 mr-1 text-muted-foreground" />
-                                  <span className="truncate">{company.companyDomain}</span>
-                                </a>
-                              </div>
-                            )}
-                          </div>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type="button"
-                                  className="ml-2 p-1.5 rounded-md hover:bg-teams-accent/10 transition-colors flex-shrink-0"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (company.companyId && company.companyDomain && onOrgChartClick) {
-                                      onOrgChartClick(
-                                        company.companyId,
-                                        company.companyName || 'Company',
-                                        company.companyDomain
-                                      );
-                                    }
-                                  }}
-                                >
-                                  <Network className="w-4 h-4 text-teams-accent" />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>View My Org Chart</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
-                      </div>
-                    )
-                  )}
-
-                  {deal.Companies &&
-                    deal.Companies.map((company, index) => (
-                      <div
-                        key={company.CompanyId}
-                        className="p-4 border border-gray-200 rounded-lg flex items-center space-x-2 cursor-pointer hover:bg-gray-50"
-                        onClick={() =>
-                          onCompanyClick &&
-                          onCompanyClick(
-                            company.CompanyId,
-                            company.CompanyName || "Company",
-                            company.CompanyDomain
-                          )
-                        }
-                      >
-                        <div className="flex items-start">
-                          <div className="relative w-10 h-10 rounded-md overflow-hidden bg-white shadow-sm border border-teams-divider flex-shrink-0">
-                            {company.CompanyDomain || company.CompanyDomain ? (
-                              <img
-                                src={`https://logo.clearbit.com/${company.CompanyDomain || company.CompanyDomain
-                                  }`}
-                                alt={`${company.CompanyName || company.CompanyName
-                                  } logo`}
-                                className="w-full h-full object-contain"
-                                onError={(e) => {
-                                  const target =
-                                    e.currentTarget as HTMLImageElement;
-                                  target.style.display = "none";
-                                  const parent =
-                                    target.parentElement as HTMLElement;
-                                  parent.classList.add(
-                                    "bg-teams-accent/20",
-                                    "flex",
-                                    "items-center",
-                                    "justify-center"
-                                  );
-                                  parent.innerHTML = `<span class='text-teams-accent text-sm font-semibold'>${(
-                                    company.CompanyName || company.CompanyName
-                                  )?.charAt(0) || ""
-                                    }</span>`;
-                                }}
-                              />
-                            ) : (
-                              <Building className="w-5 h-5 text-teams-accent m-auto" />
-                            )}
-                          </div>
-                          <div className="ml-3 flex-1">
-                            <h4 className="font-medium text-sm">
-                              {company.CompanyName}
-                            </h4>
-                            {company.CompanyDomain && (
-                              <a
-                                href={`https://${company.CompanyDomain}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-teams-link hover:underline"
-                              >
-                                {company.CompanyDomain}
-                              </a>
-                            )}
-                          </div>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type="button"
-                                  className="ml-auto p-1.5 rounded-md hover:bg-teams-accent/10 transition-colors flex-shrink-0"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (company.CompanyId && company.CompanyDomain && onOrgChartClick) {
-                                      onOrgChartClick(
-                                        company.CompanyId,
-                                        company.CompanyName || 'Company',
-                                        company.CompanyDomain
-                                      );
-                                    }
-                                  }}
-                                >
-                                  <Network className="w-4 h-4 text-teams-accent" />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>View My Org Chart</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <Building className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
-                  <p className="text-xs text-muted-foreground">
-                    No companies associated with this deal
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
 
           {/* People You Know */}
           {dealCards.some(
