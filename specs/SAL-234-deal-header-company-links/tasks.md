@@ -18,8 +18,8 @@
 
 **Purpose**: Add required imports to DealHeader before any feature work begins
 
-- [ ] T001 Add `Globe`, `Network` to the Lucide React import in `src/components/deal/DealHeader.tsx` (line 1: currently imports `DollarSign, BarChart2, Info`)
-- [ ] T002 Add `Tooltip`, `TooltipContent`, `TooltipProvider`, `TooltipTrigger` imports from `@/components/ui/tooltip` in `src/components/deal/DealHeader.tsx`
+- [x] T001 Add `Globe`, `Network` to the Lucide React import in `src/components/deal/DealHeader.tsx` (line 1: currently imports `DollarSign, BarChart2, Info`)
+- [x] T002 Add `Tooltip`, `TooltipContent`, `TooltipProvider`, `TooltipTrigger` imports from `@/components/ui/tooltip` in `src/components/deal/DealHeader.tsx`
 
 ---
 
@@ -29,9 +29,9 @@
 
 **⚠️ CRITICAL**: Both tasks must complete before Phase 3 begins
 
-- [ ] T003 Extend `DealHeaderProps` interface in `src/components/deal/DealHeader.tsx` — add four optional props: `companyName?: string | null`, `companyDomain?: string | null`, `companyId?: string | null`, `onOrgChartClick?: () => void`
-- [ ] T004 Destructure the four new props in the `DealHeader` function signature in `src/components/deal/DealHeader.tsx`
-- [ ] T005 Add `orgChartCompanyName` derived variable in `src/components/deal/DealView.tsx` after line 502 (after the existing `orgChartCompanyDomain` block): `const orgChartCompanyName = deal?.companies?.[0]?.companyName || deal?.Companies?.[0]?.CompanyName || null;`
+- [x] T003 Extend `DealHeaderProps` interface in `src/components/deal/DealHeader.tsx` — add four optional props: `companyName?: string | null`, `companyDomain?: string | null`, `companyId?: string | null`, `onOrgChartClick?: () => void`
+- [x] T004 Destructure the four new props in the `DealHeader` function signature in `src/components/deal/DealHeader.tsx`
+- [x] T005 Add `orgChartCompanyName` derived variable in `src/components/deal/DealView.tsx` after line 502 (after the existing `orgChartCompanyDomain` block): `const orgChartCompanyName = deal?.companies?.[0]?.companyName || deal?.Companies?.[0]?.CompanyName || null;`
 
 **Checkpoint**: Props interface extended, company name available in DealView — ready for user story implementation
 
@@ -45,12 +45,12 @@
 
 ### Implementation for User Story 1
 
-- [ ] T006 [US1] Update the `DealHeader` call in `src/components/deal/DealView.tsx` (line 566) to pass all four new props: `companyName={orgChartCompanyName}`, `companyDomain={orgChartCompanyDomain}`, `companyId={orgChartCompanyId}`, `onOrgChartClick={handleOrgChartClick}`
-- [ ] T007 [US1] In `src/components/deal/DealHeader.tsx`, inside the left-side `flex items-center gap-3` div (after the existing `flex-col` block containing the deal name h2 and stage Badge), add a conditional block: if `companyName` is truthy, render a thin vertical divider (`div w-px h-5 bg-teams-divider mx-1`) followed by a `flex items-center gap-2 min-w-0` container
-- [ ] T008 [US1] Inside the company container added in T007, add the logo element in `src/components/deal/DealHeader.tsx`: a `div` (w-6 h-6 rounded flex-shrink-0 overflow-hidden bg-white border border-teams-divider flex items-center justify-center) containing an `img` with `src={https://logo.clearbit.com/${companyDomain}?size=80}` — only rendered when `companyDomain` is truthy; otherwise render the initial-letter fallback directly
-- [ ] T009 [US1] Add the `onError` handler to the Clearbit `img` in `src/components/deal/DealHeader.tsx`: on error, hide the img (`target.style.display='none'`) and set parent innerHTML to `<span class='text-teams-accent text-xs font-semibold'>{initial}</span>` where initial is `companyName.charAt(0).toUpperCase()`
-- [ ] T010 [US1] When `companyDomain` is falsy (but `companyName` is truthy), render the initial-letter fallback directly in the logo container in `src/components/deal/DealHeader.tsx` (no img tag — just the span with the initial)
-- [ ] T011 [US1] Add the company name `span` after the logo container in `src/components/deal/DealHeader.tsx`: `<span className="font-semibold truncate max-w-[120px] text-sm">{companyName}</span>`
+- [x] T006 [US1] Update the `DealHeader` call in `src/components/deal/DealView.tsx` (line 566) to pass all four new props: `companyName={orgChartCompanyName}`, `companyDomain={orgChartCompanyDomain}`, `companyId={orgChartCompanyId}`, `onOrgChartClick={handleOrgChartClick}`
+- [x] T007 [US1] In `src/components/deal/DealHeader.tsx`, inside the left-side `flex items-center gap-3` div (after the existing `flex-col` block containing the deal name h2 and stage Badge), add a conditional block: if `companyName` is truthy, render a thin vertical divider (`div w-px h-5 bg-teams-divider mx-1`) followed by a `flex items-center gap-2 min-w-0` container
+- [x] T008 [US1] Inside the company container added in T007, add the logo element in `src/components/deal/DealHeader.tsx`: a `div` (w-6 h-6 rounded flex-shrink-0 overflow-hidden bg-white border border-teams-divider flex items-center justify-center) containing an `img` with `src={https://logo.clearbit.com/${companyDomain}?size=80}` — only rendered when `companyDomain` is truthy; otherwise render the initial-letter fallback directly
+- [x] T009 [US1] Add the `onError` handler to the Clearbit `img` in `src/components/deal/DealHeader.tsx`: on error, hide the img (`target.style.display='none'`) and set parent innerHTML to `<span class='text-teams-accent text-xs font-semibold'>{initial}</span>` where initial is `companyName.charAt(0).toUpperCase()`
+- [x] T010 [US1] When `companyDomain` is falsy (but `companyName` is truthy), render the initial-letter fallback directly in the logo container in `src/components/deal/DealHeader.tsx` (no img tag — just the span with the initial)
+- [x] T011 [US1] Add the company name `span` after the logo container in `src/components/deal/DealHeader.tsx`: `<span className="font-semibold truncate max-w-[120px] text-sm">{companyName}</span>`
 
 **Checkpoint**: US1 complete — deal header shows company logo + name inline with deal name. Verify with a real deal in the browser.
 
@@ -64,8 +64,8 @@
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] In `src/components/deal/DealHeader.tsx`, in the right-side `flex items-center gap-3` div, add a website link **before** the amount element: conditionally render `{companyDomain && (<a href={https://${companyDomain}} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-teams-link hover:underline" onClick={(e) => e.stopPropagation()}><Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" /><span className="truncate max-w-[100px]">{companyDomain}</span></a>)}`
-- [ ] T013 [US2] In `src/components/deal/DealHeader.tsx`, after the website link (T012) and before the amount, add the org chart icon button wrapped in `TooltipProvider` + `Tooltip`: conditionally render `{companyId && companyDomain && onOrgChartClick && (<TooltipProvider><Tooltip><TooltipTrigger asChild><button type="button" onClick={onOrgChartClick} className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"><Network className="w-4 h-4 text-teams-accent" /></button></TooltipTrigger><TooltipContent><p>View Org Chart</p></TooltipContent></Tooltip></TooltipProvider>)}`
+- [x] T012 [US2] In `src/components/deal/DealHeader.tsx`, in the right-side `flex items-center gap-3` div, add a website link **before** the amount element: conditionally render `{companyDomain && (<a href={https://${companyDomain}} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-teams-link hover:underline" onClick={(e) => e.stopPropagation()}><Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" /><span className="truncate max-w-[100px]">{companyDomain}</span></a>)}`
+- [x] T013 [US2] In `src/components/deal/DealHeader.tsx`, after the website link (T012) and before the amount, add the org chart icon button wrapped in `TooltipProvider` + `Tooltip`: conditionally render `{companyId && companyDomain && onOrgChartClick && (<TooltipProvider><Tooltip><TooltipTrigger asChild><button type="button" onClick={onOrgChartClick} className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"><Network className="w-4 h-4 text-teams-accent" /></button></TooltipTrigger><TooltipContent><p>View Org Chart</p></TooltipContent></Tooltip></TooltipProvider>)}`
 
 **Checkpoint**: US2 complete — website link and org chart icon appear correctly on the right side. Both are hidden on deals with missing company data.
 
@@ -79,7 +79,7 @@
 
 ### Implementation for User Story 3
 
-- [ ] T014 [US3] In `src/components/deal/DealView.tsx`, locate and delete the entire `{/* Company Information */}` block — from the opening `<Card className="relative">` (line ~916) through its closing `</Card>` tag (line ~1131), including both the `deal.companies` map and the `deal.Companies` map sections and the empty-state fallback
+- [x] T014 [US3] In `src/components/deal/DealView.tsx`, locate and delete the entire `{/* Company Information */}` block — from the opening `<Card className="relative">` (line ~916) through its closing `</Card>` tag (line ~1131), including both the `deal.companies` map and the `deal.Companies` map sections and the empty-state fallback
 
 **Checkpoint**: US3 complete — Company Information card is gone. Verify the right column layout is intact in the browser.
 
@@ -87,10 +87,10 @@
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T015 Remove the debug `console.log("DealView org chart debug", {...})` statement from `src/components/deal/DealView.tsx` (lines ~507–511)
-- [ ] T016 Run `npx tsc --noEmit` from repo root and fix any TypeScript errors introduced by the new props or JSX changes in `src/components/deal/DealHeader.tsx` or `src/components/deal/DealView.tsx`
-- [ ] T017 [P] Visual verification: open a deal with a linked company (e.g. Cartier Deal 1) and confirm: (a) company logo + name appear inline with deal name, (b) website link + org chart icon appear on the right, (c) Company Information card is absent from right column, (d) no layout overflow
-- [ ] T018 [P] Visual verification: open a deal with NO linked companies and confirm: (a) header shows only deal name + stage, (b) no empty company placeholder, (c) no website link or org chart icon in the right side
+- [x] T015 Remove the debug `console.log("DealView org chart debug", {...})` statement from `src/components/deal/DealView.tsx` (lines ~507–511)
+- [x] T016 Run `npx tsc --noEmit` from repo root and fix any TypeScript errors introduced by the new props or JSX changes in `src/components/deal/DealHeader.tsx` or `src/components/deal/DealView.tsx`
+- [x] T017 [P] Visual verification: open a deal with a linked company (e.g. Cartier Deal 1) and confirm: (a) company logo + name appear inline with deal name, (b) website link + org chart icon appear on the right, (c) Company Information card is absent from right column, (d) no layout overflow
+- [x] T018 [P] Visual verification: open a deal with NO linked companies and confirm: (a) header shows only deal name + stage, (b) no empty company placeholder, (c) no website link or org chart icon in the right side
 
 ---
 
