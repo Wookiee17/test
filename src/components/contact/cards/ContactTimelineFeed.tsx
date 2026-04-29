@@ -146,14 +146,14 @@ export default function ContactTimelineFeed({
           <CardTitle className="text-sm font-semibold text-teams-foreground flex items-center gap-2">
             <Activity className="w-4 h-4 text-teams-primary" />
             Timeline
-            {/* <button
+            <button
               onClick={() => setLogDialogOpen(true)}
               title="Log Activity"
               aria-label="Log Activity"
               className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
             >
               <PlusCircle className="w-4 h-4" />
-            </button> */}
+            </button>
           </CardTitle>
         </CardHeader>
 

@@ -17,12 +17,15 @@ interface PeopleYouKnowPerson {
   name: string;
   email: string;
   title?: string;
+  designation?: string;
   company?: string;
   linkedin?: string;
   twitter?: string;
   phone?: string;
   location?: string;
   avatar?: string;
+  role?: string;
+  persona?: string;
 }
 
 export interface DealActivity {
@@ -718,12 +721,15 @@ export function useDealCache(
               name: person.name || "Unknown",
               email: person.email || "",
               title: person.title,
+              designation: person.designation || undefined,
               company: person.company,
               linkedin: person.linkedin || person.linked_in,
               twitter: person.twitter,
               phone: person.phone,
               location: person.location,
               avatar: person.avatar || person.profile_pic,
+              role: person.role || undefined,
+              persona: person.persona || undefined,
             })
           );
 
