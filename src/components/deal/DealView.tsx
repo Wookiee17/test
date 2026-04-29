@@ -595,24 +595,24 @@ const DealView = ({
             </CardHeader>
             <CardContent className="space-y-2">
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Deal Name
                 </h3>
-                <p className="text-xs text-teams-foreground">{deal.name}</p>
+                <p className="text-sm text-teams-foreground">{deal.name}</p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Deal Size
                 </h3>
-                <p className="text-xs text-teams-foreground">
+                <p className="text-sm text-teams-foreground">
                   {formatCurrency(deal.amount)}
                 </p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Create Date
                 </h3>
-                <p className="text-xs text-teams-foreground">
+                <p className="text-sm text-teams-foreground">
 
                   {deal.createdate
                     ? (() => {
@@ -696,7 +696,7 @@ const DealView = ({
                 </p>
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">Stage</h3>
+                <h3 className="text-[10px] text-muted-foreground mb-1">Stage</h3>
                 <Badge className={getStageColor(deal.stage)}>
                   {formatStageName(deal.stage)}
                 </Badge>
@@ -707,19 +707,19 @@ const DealView = ({
                 )}
               </div>
               <div>
-                <h3 className="text-xs text-muted-foreground mb-1">
+                <h3 className="text-[10px] text-muted-foreground mb-1">
                   Description
                 </h3>
-                <p className="text-xs text-teams-foreground whitespace-pre-line">
+                <p className="text-sm text-teams-foreground whitespace-pre-line">
                   {deal.description || "No description provided"}
                 </p>
               </div>
               {deal.closeddate && (
                 <div>
-                  <h3 className="text-xs text-muted-foreground mb-1">
+                  <h3 className="text-[10px] text-muted-foreground mb-1">
                     Estimated Close Date
                   </h3>
-                  <p className="text-xs text-teams-foreground">
+                  <p className="text-sm text-teams-foreground">
                     {(() => {
                       try {
                         // First check if it's already in the format we want to extract just the date part
