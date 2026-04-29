@@ -2092,53 +2092,55 @@ export function MeetingDetail({
           nameExtra={headerCompanyName ? (
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-px h-5 bg-teams-divider mx-1" />
-              <span className="font-semibold text-sm truncate max-w-[120px]">{headerCompanyName}</span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-semibold text-sm truncate max-w-[140px]">{headerCompanyName}</span>
+                <div className="flex items-center gap-1">
+                  {headerCompanyDomain && (
+                    <a
+                      href={`https://${headerCompanyDomain}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 text-xs text-teams-link hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                      <span className="truncate max-w-[100px]">{headerCompanyDomain}</span>
+                    </a>
+                  )}
+                  {headerCompanyId && (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/a/${headerCompanyId}/orgChart?view=my-org${headerCompanyDomain ? `&domain=${encodeURIComponent(headerCompanyDomain)}` : ''}`)}
+                            className="flex items-center justify-center h-4 w-4 rounded hover:text-teams-accent teams-transition"
+                          >
+                            <Network className="w-3 h-3 text-teams-accent" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent><p>View Org Chart</p></TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
+                </div>
+              </div>
             </div>
           ) : undefined}
           rightContent={
-            <div className="flex items-center gap-1">
-              {headerCompanyDomain && (
-                <a
-                  href={`https://${headerCompanyDomain}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-xs text-teams-link hover:underline px-1"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-                  <span className="truncate max-w-[100px]">{headerCompanyDomain}</span>
-                </a>
-              )}
-              {headerCompanyId && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/a/${headerCompanyId}/orgChart?view=my-org${headerCompanyDomain ? `&domain=${encodeURIComponent(headerCompanyDomain)}` : ''}`)}
-                        className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-                      >
-                        <Network className="w-4 h-4 text-teams-accent" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent><p>View Org Chart</p></TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId && (
-                <button
-                  onClick={() => window.open(meetingCrmDeal.crmRedirectUrl!, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
-                  className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
-                  title="View in CRM"
-                >
-                  <img
-                    src={`https://wcst01.blob.core.windows.net/provider/${meetingCrmDeal.providerId}.png`}
-                    alt="CRM"
-                    className="w-4 h-4 object-contain"
-                  />
-                </button>
-              )}
-            </div>
+            meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId ? (
+              <button
+                onClick={() => window.open(meetingCrmDeal.crmRedirectUrl!, "_blank", "noopener,noreferrer,width=1200,height=800,left=100,top=100")}
+                className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition"
+                title="View in CRM"
+              >
+                <img
+                  src={`https://wcst01.blob.core.windows.net/provider/${meetingCrmDeal.providerId}.png`}
+                  alt="CRM"
+                  className="w-4 h-4 object-contain"
+                />
+              </button>
+            ) : undefined
           }
         />
         <div className="flex-1 overflow-y-auto p-4">
