@@ -42,6 +42,8 @@ import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
 import DealIntelligencePanel from "@/components/deal-health/DealIntelligencePanel";
 import { useFeatureCards } from "@/hooks/useFeatureCards";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
+import { getRoleColor } from "@/components/company/orgChartComponents/utils/roleUtils";
+import { getPersonaColor } from "@/components/company/orgChartComponents/utils/personaUtils";
 
 
 
@@ -1001,19 +1003,19 @@ const DealView = ({
                               <p className="text-xs font-medium">
                                 {person.name}
                               </p>
-                              {person.email && !person.role && !person.title && (
-                                <p className="text-xs text-muted-foreground">
-                                  {person.email}
+                              {(person.email || person.title) && (
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {person.email || person.title}
                                 </p>
                               )}
                               {person.role && (
-                                <p className="text-xs text-muted-foreground truncate">
-                                  {person.role}
-                                </p>
+                                <Badge className={`mt-1 text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
+                                  {person.role} role
+                                </Badge>
                               )}
                               {person.persona && (
-                                <Badge className="mt-1 text-[10px] px-1.5 py-0 font-normal bg-gray-100 text-gray-800">
-                                  {person.persona}
+                                <Badge className={`mt-1 text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
+                                  {person.persona} persona
                                 </Badge>
                               )}
 
