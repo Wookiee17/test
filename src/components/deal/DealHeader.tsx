@@ -141,7 +141,7 @@ export default function DealHeader({
                       onClick={onOrgChartClick}
                       className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition flex-shrink-0"
                     >
-                      <Network className="w-4 h-4 text-teams-accent" />
+                      <Network className="w-5 h-6 text-teams-accent" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>
