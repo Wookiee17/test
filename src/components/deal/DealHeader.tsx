@@ -182,30 +182,32 @@ export default function DealHeader({
                     {companyDomain}
                   </a>
                 )}
-                {companyId && onOrgChartClick && (
-                  <div className="w-px h-6 bg-teams-divider" />
-                )}
-                {companyId && onOrgChartClick && (
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={onOrgChartClick}
-                          className="flex items-center justify-center h-7 w-7 rounded-md hover:bg-teams-hover teams-transition flex-shrink-0"
-                        >
-                          <Network className="w-4 h-4 text-teams-accent" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>View Org Chart</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                )}
               </div>
             )}
           </div>
+
+          {/* Org Chart — in main row, same level as meta items */}
+          {companyId && onOrgChartClick && (
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <div className="w-px h-6 bg-teams-divider" />
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={onOrgChartClick}
+                      className="flex items-center justify-center h-7 w-7 rounded-md hover:bg-teams-hover teams-transition"
+                    >
+                      <Network className="w-4 h-4 text-teams-accent" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>View Org Chart</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          )}
 
           {/* Deal Size · Created · Est. Close */}
           {metaItems.length > 0 && metaItems.map((item, i) => (
