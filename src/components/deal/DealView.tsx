@@ -596,16 +596,6 @@ const DealView = ({
 
           <DealHealthCardComponent
             dealId={dealId}
-            onDealHealthClick={
-              onDealHealthClick && dealId
-                ? () => onDealHealthClick(dealId)
-                : () => setIsDealIntelligenceOpen(true)
-            }
-            onShowSampleDealHealth={
-              onShowSampleDealHealth && dealId
-                ? () => onShowSampleDealHealth(dealId)
-                : undefined
-            }
           />
 
           <DealIntelligencePanel
