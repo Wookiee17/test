@@ -452,9 +452,6 @@ export default function DealList({
                       </h3>
                     </div>
                   </div>
-                  <p className={cn("text-xs text-muted-foreground truncate mt-1")}>
-                    {deal.description}
-                  </p>
                   {isTeamManager && deal.ownerName && deal.ownerUserId !== currentUserId && (
                     <div className="mt-0.5">
                       <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal">
