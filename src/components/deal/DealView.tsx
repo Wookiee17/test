@@ -644,7 +644,7 @@ const DealView = ({
                   ) :
                     peopleYouKnow.length > 0 ? (
                       <div className="space-y-3">
-                        {peopleYouKnow.slice(0, 2).map((person, index) => (
+                        {peopleYouKnow.slice(0, 5).map((person, index) => (
                           <div
                             key={person.id || person.email || `person-${index}`}
                             className="flex items-center p-3 border-0 hover:bg-muted/30"
@@ -788,9 +788,9 @@ const DealView = ({
                             </div>
                           </div>
                         ))}
-                        {peopleYouKnow.length > 2 && (
+                        {peopleYouKnow.length > 5 && (
                           <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowPeopleYouKnowModal(true)}>
-                            View {peopleYouKnow.length - 2} more
+                            View {peopleYouKnow.length - 5} more
                           </Button>
                         )}
                       </div>
