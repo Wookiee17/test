@@ -1201,6 +1201,18 @@ const DealView = ({
                   </div>
                   {(person.designation || person.title) && <p className="text-xs text-muted-foreground truncate">{person.designation || person.title}</p>}
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
+                  {(() => {
+                    const stats = contactActivities[person.id!] || {};
+                    return (
+                      <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1" title="Emails sent"><span className="font-medium">{stats.emailSent ?? 0}</span><Send className="w-3 h-3 text-blue-500" /></div>
+                        <div className="flex items-center gap-1" title="Emails received"><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3 text-amber-500" /></div>
+                        <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{stats.dmsSent ?? 0}</span><MessageSquare className="w-3 h-3 text-purple-500" /></div>
+                        <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.eventsScheduled ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} /></div>
+                        <div className="flex items-center gap-1" title="Calls"><span className="font-medium">{stats.callsMade ?? 0}</span><Video className="w-3 h-3 text-green-500" /></div>
+                      </div>
+                    );
+                  })()}
                 </div>
                 {person.linkedin && (
                   <a href={person.linkedin} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
