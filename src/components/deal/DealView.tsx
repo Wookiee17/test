@@ -21,8 +21,8 @@ import {
   Inbox,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
-import { useDealCache, DealActivity as DealActivityHook, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
-import { Deal, ActivityDrawerSelection } from "@/types";
+import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
+import { Deal, ActivityDrawerSelection, PastActivitiesFilter, PastActivitiesContact } from "@/types";
 import {
   Card,
   CardContent,
@@ -38,7 +38,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
-import { ActivityDrawer } from "./ActivityDrawer";
+import { ActivityModal } from "./ActivityDrawer";
+import { PastActivitiesCard } from "./cards/PastActivitiesCard";
+import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
 import DealIntelligencePanel from "@/components/deal-health/DealIntelligencePanel";
 import { useFeatureCards } from "@/hooks/useFeatureCards";
@@ -287,23 +289,35 @@ const DealView = ({
   const [dealCards, setDealCards] = useState<DealCard[]>([]);
 
   // UI-only state
-  const [showAllActivities, setShowAllActivities] = useState(false);
-  const [selectedActivity, setSelectedActivity] = useState<DealActivityHook | null>(null);
-  const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
-  const [visiblePastCount, setVisiblePastCount] = useState(3);
-  const [visibleUpcomingCount, setVisibleUpcomingCount] = useState(3);
-  const [showAllPeople, setShowAllPeople] = useState(false);
+  const [visiblePastCount, setVisiblePastCount] = useState(2);
+  const [visibleUpcomingCount, setVisibleUpcomingCount] = useState(2);
+  const [showFutureEventsModal, setShowFutureEventsModal] = useState(false);
+  const [showPastEventsModal, setShowPastEventsModal] = useState(false);
+  const [showPeopleYouKnowModal, setShowPeopleYouKnowModal] = useState(false);
+  const [showEltModal, setShowEltModal] = useState(false);
   const [isCreatingContact, setIsCreatingContact] = useState(false);
-  const [showAllSuggestedPeople, setShowAllSuggestedPeople] = useState(false);
+  const [showSuggestedPeopleModal, setShowSuggestedPeopleModal] = useState(false);
   const [isDealIntelligenceOpen, setIsDealIntelligenceOpen] = useState(false);
-  const [activityDrawerSelection, setActivityDrawerSelection] = useState<ActivityDrawerSelection | null>(null);
+  const [activityModalSelection, setActivityModalSelection] = useState<ActivityDrawerSelection | null>(null);
+  const [pastActivitiesFilter, setPastActivitiesFilter] = useState<PastActivitiesFilter>({ contactIds: [], activityTypes: [] });
+  const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
+
+  // Derive PastActivitiesContact[] from peopleYouKnow for the Past Activities card and filter
+  const pastActivitiesContacts: PastActivitiesContact[] = (peopleYouKnow || [])
+    .filter((p) => !!p.id)
+    .map((p) => ({
+      id: p.id!,
+      name: p.name || p.email || "Unknown",
+      email: p.email,
+      profile_pic: p.avatar,
+    }));
 
   const filteredDealEvents = dealEvents;
 
   // Reset visible counts when deal changes
   useEffect(() => {
-    setVisiblePastCount(3);
-    setVisibleUpcomingCount(3);
+    setVisiblePastCount(2);
+    setVisibleUpcomingCount(2);
   }, [dealId]);
 
   // Load cards from localStorage when component mounts
@@ -504,15 +518,12 @@ const DealView = ({
   const shouldShowDealHealthCard = dealHealthCards("Deal Health Score");
 
   const handleOrgChartClick = () => {
-    if (!orgChartCompanyId || !orgChartCompanyDomain) {
+    if (!orgChartCompanyId || !orgChartCompanyName) {
       return;
     }
-
-    navigate(
-      `/a/${orgChartCompanyId}/orgChart?view=my-org&domain=${encodeURIComponent(
-        orgChartCompanyDomain
-      )}`
-    );
+    if (onOrgChartClick) {
+      onOrgChartClick(orgChartCompanyId, orgChartCompanyName, orgChartCompanyDomain ?? undefined);
+    }
   };
 
   // Early return for loading state
@@ -557,7 +568,7 @@ const DealView = ({
   return (
     <div className="flex flex-col h-full">
       <div className="flex flex-1 overflow-hidden min-h-0">
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0">
       <DealHeader
         title={deal.name}
         amount={deal.amount}
@@ -569,6 +580,8 @@ const DealView = ({
         companyId={orgChartCompanyId}
         onOrgChartClick={handleOrgChartClick}
         onCompanyClick={onCompanyClick}
+        createDate={deal.createdate || (deal as any).createDate || (deal as any).createddate || (deal as any).CreatedDate || null}
+        closeDate={deal.closeddate || (deal as any).closedDate || (deal as any).closeDate || (deal as any).CloseDate || (deal as any).closedate || null}
       />
       <div className="p-4 overflow-auto flex-1">
         <Masonry
@@ -582,138 +595,38 @@ const DealView = ({
           className="masonry-grid"
           columnClassName="masonry-grid_column"
         >
-          {/* Deal Overview */}
-          <Card>
-            <CardHeader className="p-2 pb-4">
-              <h3 className="text-14px font-medium flex items-center">
-                <FileText className="w-4 h-4 mr-2 text-teams-accent" /> Deal
-                Overview
-              </h3>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div>
-                <h3 className="text-[10px] text-muted-foreground mb-1">
-                  Deal Name
-                </h3>
-                <p className="text-sm text-teams-foreground">{deal.name}</p>
-              </div>
-              <div>
-                <h3 className="text-[10px] text-muted-foreground mb-1">
-                  Deal Size
-                </h3>
-                <p className="text-sm text-teams-foreground">
-                  {formatCurrency(deal.amount)}
-                </p>
-              </div>
-              <div>
-                <h3 className="text-[10px] text-muted-foreground mb-1">
-                  Create Date
-                </h3>
-                <p className="text-sm text-teams-foreground">
-
-                  {deal.createdate
-                    ? (() => {
-                        try {
-                          const d = new Date(deal.createdate);
-                          return isValid(d) ? format(d, 'MMM d, yyyy') : '-';
-                        } catch {
-                          return '-';
-                        }
-                      })()
-                    : "N/A"}
-                </p>
-              </div>
-              <div>
-                <h3 className="text-[10px] text-muted-foreground mb-1">Stage</h3>
-                <Badge className={getStageColor(deal.stage)}>
-                  {formatStageName(deal.stage)}
-                </Badge>
-                {deal.iswon === "True" && (
-                  <Badge className={`${getStatusBadgeClasses('success')} ml-2`}>
-                    Won
-                  </Badge>
-                )}
-              </div>
-              <div>
-                <h3 className="text-[10px] text-muted-foreground mb-1">
-                  Description
-                </h3>
-                <p className="text-sm text-teams-foreground whitespace-pre-line">
-                  {deal.description || "No description provided"}
-                </p>
-              </div>
-              {deal.closeddate && (
-                <div>
-                  <h3 className="text-[10px] text-muted-foreground mb-1">
-                    Estimated Close Date
-                  </h3>
-                  <p className="text-sm text-teams-foreground">
-                    {(() => {
-                      try {
-                        // First check if it's already in the format we want to extract just the date part
-                        if (typeof deal.closeddate === 'string') {
-                          // If it's in ISO format
-                          if (deal.closeddate.includes('T')) {
-                            const parsedDate = parseISO(deal.closeddate);
-                            if (!isNaN(parsedDate.getTime())) {
-                              return format(parsedDate, "MMM d, yyyy");
-                            }
-                          }
-
-                          // If it's in DD/MM/YYYY format with or without time
-                          if (/^\d{2}\/\d{2}\/\d{4}/.test(deal.closeddate)) {
-                            // Extract just the date part
-                            const datePart = deal.closeddate.match(/^(\d{2}\/\d{2}\/\d{4})/)?.[1];
-                            if (datePart) {
-                              const parsedDate = parse(datePart, 'dd/MM/yyyy', new Date());
-                              if (!isNaN(parsedDate.getTime())) {
-                                return format(parsedDate, "MMM d, yyyy");
-                              }
-                            }
-                          }
-                        }
-
-                        // If all specific format handling fails, try generic ISO parsing
-                        const parsedDate = parseISO(deal.closeddate);
-                        if (!isNaN(parsedDate.getTime())) {
-                          return format(parsedDate, "MMM d, yyyy");
-                        }
-
-                        // If all parsing fails, return a placeholder
-                        return '-';
-                      } catch (e) {
-                        console.error('Error parsing closed date:', e);
-                        return '-'; // Return placeholder on error
-                      }
-                    })()}
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
           {shouldShowDealHealthCard && (
-            <DealHealthCardComponent
-              dealId={dealId}
-              onDealHealthClick={
-                onDealHealthClick && dealId
-                  ? () => onDealHealthClick(dealId)
-                  : () => setIsDealIntelligenceOpen(true)
-              }
-              onShowSampleDealHealth={
-                onShowSampleDealHealth && dealId
-                  ? () => onShowSampleDealHealth(dealId)
-                  : undefined
-              }
-            />
+            <div className="relative">
+              <DealHealthCardComponent
+                dealId={dealId}
+                onDealHealthClick={
+                  onDealHealthClick && dealId
+                    ? () => onDealHealthClick(dealId)
+                    : () => setIsDealIntelligenceOpen(true)
+                }
+                onShowSampleDealHealth={
+                  onShowSampleDealHealth && dealId
+                    ? () => onShowSampleDealHealth(dealId)
+                    : undefined
+                }
+              />
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                <span className="text-2xl font-bold text-muted-foreground/20 rotate-[-15deg] select-none whitespace-nowrap">Work in Progress</span>
+              </div>
+            </div>
           )}
 
           {!onDealHealthClick && (
-            <DealIntelligencePanel
-              dealId={dealId}
-              isOpen={isDealIntelligenceOpen}
-              onClose={() => setIsDealIntelligenceOpen(false)}
-            />
+            <div className="relative">
+              <DealIntelligencePanel
+                dealId={dealId}
+                isOpen={isDealIntelligenceOpen}
+                onClose={() => setIsDealIntelligenceOpen(false)}
+              />
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                <span className="text-2xl font-bold text-muted-foreground/20 rotate-[-15deg] select-none whitespace-nowrap">Work in Progress</span>
+              </div>
+            </div>
           )}
 
           {/* Future Events */}
@@ -738,20 +651,22 @@ const DealView = ({
                 </div>
               ) : upcomingEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">No future events</p>
-                  <p className="text-xs text-muted-foreground/70">
+                  <p className="text-xs font-medium text-muted-foreground">No future events</p>
+                  <p className="text-xs text-muted-foreground/70 hidden">
                     No scheduled events found for this deal
                   </p>
                 </div>
               ) : (
-                <div>
+                <div className="space-y-0">
                   {upcomingEvents.slice(0, visibleUpcomingCount).map((event, index) => {
                     const rawDate = event.start || event.timestamp;
-                    let subtitle = "";
+                    let dateLabel = "";
+                    let timeLabel = "";
                     if (rawDate) {
                       const d = new Date(String(rawDate));
                       if (!isNaN(d.getTime())) {
-                        subtitle = `${d.toLocaleDateString()} • ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                        dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                        timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
                       }
                     }
 
@@ -778,45 +693,35 @@ const DealView = ({
                       }
                     };
 
+                    const visibleCount = Math.min(visibleUpcomingCount, upcomingEvents.length);
                     return (
-                      <div key={event.id || index}>
-                        <div
-                          className="py-2 cursor-pointer hover:opacity-80 transition-opacity"
-                          onClick={handleUpcomingClick}
-                        >
-                          <p className="text-xs font-semibold text-teams-foreground line-clamp-1">
-                            {event.subject || "Event"}
-                          </p>
-                          {subtitle && (
-                            <div className="mt-0.5 flex items-center text-[11px] text-muted-foreground">
-                              <Clock className="w-3 h-3 mr-1 flex-shrink-0" />
-                              <span className="truncate">{subtitle}</span>
-                            </div>
+                      <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={handleUpcomingClick}>
+                        <div className="flex flex-col items-center">
+                          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
+                            <CalendarIcon className="w-3.5 h-3.5 text-green-500" />
+                          </div>
+                          {index < visibleCount - 1 && (
+                            <div className="w-px flex-1 bg-border mt-1 mb-1" />
                           )}
                         </div>
-                        {index < Math.min(visibleUpcomingCount, upcomingEvents.length) - 1 && (
-                          <hr className="border-border/40" />
-                        )}
+                        <div className="pb-4 flex-1 min-w-0">
+                          {dateLabel && (
+                            <p className="text-[11px] text-muted-foreground">
+                              {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
+                            </p>
+                          )}
+                          <p className="text-xs font-medium mt-0.5 line-clamp-1 group-hover:text-teams-accent transition-colors">
+                            {event.subject || "Event"}
+                          </p>
+                        </div>
                       </div>
                     );
                   })}
 
-                  {isLoadingMoreUpcoming && (
-                    <div className="space-y-2 pt-2">
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-10 w-full" />
-                    </div>
-                  )}
-                  {(visibleUpcomingCount < upcomingEvents.length || upcomingHasMore) && !isLoadingMoreUpcoming && (
+                  {upcomingEvents.length > 2 && (
                     <button
                       className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1"
-                      onClick={() => {
-                        const next = visibleUpcomingCount + 3;
-                        if (next > upcomingEvents.length && upcomingHasMore) {
-                          loadMoreUpcomingEvents();
-                        }
-                        setVisibleUpcomingCount(next);
-                      }}
+                      onClick={() => setShowFutureEventsModal(true)}
                     >
                       Show more
                     </button>
@@ -848,27 +753,19 @@ const DealView = ({
                 </div>
               ) : filteredDealEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-xs font-medium text-muted-foreground mb-1">
-                    No past events found
-                  </p>
-                  <p className="text-xs text-muted-foreground/70">
-                    We couldn't find any events for the primary contact on this deal
-                  </p>
+                  <p className="text-xs font-medium text-muted-foreground">No past events found</p>
                 </div>
               ) : (
-                <div>
+                <div className="space-y-0">
                   {filteredDealEvents.slice(0, visiblePastCount).map((event, index) => {
                       const rawDate = event.start || event.timestamp || event.date;
-                      let subtitle = "";
+                      let dateLabel = "";
+                      let timeLabel = "";
                       if (rawDate) {
                         const d = new Date(String(rawDate));
                         if (!isNaN(d.getTime())) {
-                          const datePart = d.toLocaleDateString();
-                          const timePart = d.toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          });
-                          subtitle = `${datePart} • ${timePart}`;
+                          dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                          timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
                         }
                       }
 
@@ -903,45 +800,35 @@ const DealView = ({
                         }
                       };
 
+                      const visibleCount = Math.min(visiblePastCount, filteredDealEvents.length);
                       return (
-                        <div key={event.id || index}>
-                          <div
-                            className="py-2 cursor-pointer hover:opacity-80 transition-opacity"
-                            onClick={handleClick}
-                          >
-                            <p className="text-xs font-semibold text-teams-foreground line-clamp-1">
-                              {event.subject || "Event"}
-                            </p>
-                            {subtitle && (
-                              <div className="mt-0.5 flex items-center text-[11px] text-muted-foreground">
-                                <Clock className="w-3 h-3 mr-1 flex-shrink-0" />
-                                <span className="truncate">{subtitle}</span>
-                              </div>
+                        <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={handleClick}>
+                          <div className="flex flex-col items-center">
+                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
+                              <CalendarIcon className="w-3.5 h-3.5 text-orange-400" />
+                            </div>
+                            {index < visibleCount - 1 && (
+                              <div className="w-px flex-1 bg-border mt-1 mb-1" />
                             )}
                           </div>
-                          {index < Math.min(visiblePastCount, filteredDealEvents.length) - 1 && (
-                            <hr className="border-border/40" />
-                          )}
+                          <div className="pb-4 flex-1 min-w-0">
+                            {dateLabel && (
+                              <p className="text-[11px] text-muted-foreground">
+                                {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
+                              </p>
+                            )}
+                            <p className="text-xs font-medium mt-0.5 line-clamp-1 group-hover:text-teams-accent transition-colors">
+                              {event.subject || "Event"}
+                            </p>
+                          </div>
                         </div>
                       );
                     })}
 
-                  {isLoadingMoreEvents && (
-                    <div className="space-y-2 pt-2">
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-10 w-full" />
-                    </div>
-                  )}
-                  {(visiblePastCount < filteredDealEvents.length || eventsHasMore) && !isLoadingMoreEvents && (
+                  {filteredDealEvents.length > 2 && (
                     <button
                       className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1"
-                      onClick={() => {
-                        const next = visiblePastCount + 3;
-                        if (next > filteredDealEvents.length && eventsHasMore) {
-                          loadMoreEvents();
-                        }
-                        setVisiblePastCount(next);
-                      }}
+                      onClick={() => setShowPastEventsModal(true)}
                     >
                       Show more
                     </button>
@@ -981,21 +868,25 @@ const DealView = ({
                   ) :
                     peopleYouKnow.length > 0 ? (
                       <div className="space-y-3">
-                        {peopleYouKnow.map((person, index) => (
+                        {peopleYouKnow.slice(0, 2).map((person, index) => (
                           <div
                             key={person.id || person.email || `person-${index}`}
-                            className="flex items-center p-3 border-b border-teams-border last:border-0 hover:bg-muted/30"
-                            style={{ cursor: onContactClick && person.id ? "pointer" : "default" }}
-                            onClick={() =>
-                              onContactClick &&
-                              person.id &&
-                              onContactClick(
-                                person.id,
-                                person.name || person.email || "Contact",
-                                person.email,
-                                person.linkedin
-                              )
-                            }
+                            className="flex items-center p-3 border-0 hover:bg-muted/30"
+                            style={{ cursor: person.id ? "pointer" : "default" }}
+                            onClick={() => {
+                              if (onContactClick && person.id) {
+                                onContactClick(
+                                  person.id,
+                                  person.name || person.email || "Contact",
+                                  person.email,
+                                  person.linkedin
+                                );
+                              }
+                              if (person.id) {
+                                setActivityModalSelection(null);
+                                setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] });
+                              }
+                            }}
                           >
                             {(() => {
                               const displayName =
@@ -1024,9 +915,26 @@ const DealView = ({
                               );
                             })()}
                             <div className="flex-1 ml-3">
-                              <p className="text-xs font-medium">
-                                {person.name}
-                              </p>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="text-xs font-medium">
+                                  {person.name}
+                                </p>
+                                {person.role && (
+                                  <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
+                                    {person.role}
+                                  </Badge>
+                                )}
+                                {person.persona && (
+                                  <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
+                                    {person.persona}
+                                  </Badge>
+                                )}
+                                {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
+                                  <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
+                                    {person.owner_name}
+                                  </Badge>
+                                )}
+                              </div>
                               {(person.designation || person.title) && (
                                 <p className="text-xs text-muted-foreground truncate">
                                   {person.designation || person.title}
@@ -1036,16 +944,6 @@ const DealView = ({
                                 <p className="text-xs text-muted-foreground truncate">
                                   {person.email}
                                 </p>
-                              )}
-                              {person.role && (
-                                <Badge className={`mt-1 text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
-                                  {person.role}
-                                </Badge>
-                              )}
-                              {person.persona && (
-                                <Badge className={`mt-1 text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
-                                  {person.persona}
-                                </Badge>
                               )}
 
                               {/* Conversation Stats */}
@@ -1079,7 +977,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails sent"
-                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-sent" }); }}
+                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-sent" }); }}
                                     >
                                       <span className="font-medium">{emailSent}</span>
                                       <Send className="w-3 h-3 text-blue-500" />
@@ -1087,7 +985,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails received"
-                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-received" }); }}
+                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-received" }); }}
                                     >
                                       <span className="font-medium">{emailReceived}</span>
                                       <Inbox className="w-3 h-3 text-amber-500" />
@@ -1095,7 +993,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="DMs sent"
-                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "dm" }); }}
+                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "dm" }); }}
                                     >
                                       <span className="font-medium">{dmsSent}</span>
                                       <MessageSquare className="w-3 h-3 text-purple-500" />
@@ -1103,7 +1001,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Meetings"
-                                      onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "meetings" }); }}
+                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "meetings" }); }}
                                     >
                                       <span className="font-medium">{eventsScheduled}</span>
                                       <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
@@ -1114,7 +1012,11 @@ const DealView = ({
                             </div>
                           </div>
                         ))}
-
+                        {peopleYouKnow.length > 2 && (
+                          <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowPeopleYouKnowModal(true)}>
+                            View {peopleYouKnow.length - 2} more
+                          </Button>
+                        )}
                       </div>
                     ) : (
                       <div className="text-center py-4">
@@ -1157,7 +1059,7 @@ const DealView = ({
                   <div className="space-y-3">
                     {peopleYouShouldKnow
                       // Only show people with both email and LinkedIn
-                      .slice(0, showAllPeople ? peopleYouShouldKnow.length : 3)
+                      .slice(0, 2)
                       .map((person, index) => (
                         <div
                           key={person.id || index}
@@ -1187,18 +1089,10 @@ const DealView = ({
                             })()
                           )}
                           <div className="flex-1">
-                            <p className="text-xs font-medium">
-                              {person.name || "Unknown"}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {person.title || "No title"}
-                            </p>
-                            {person.email && (
-                              <p className="text-xs text-teams-link mt-1">
-                                {person.email}
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-xs font-medium">
+                                {person.name || "Unknown"}
                               </p>
-                            )}
-                            <div className="mt-2 flex flex-wrap gap-1">
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
                                   <Badge
@@ -1221,6 +1115,14 @@ const DealView = ({
                                 </span>
                               )}
                             </div>
+                            <p className="text-xs text-muted-foreground">
+                              {person.title || "No title"}
+                            </p>
+                            {person.email && (
+                              <p className="text-xs text-teams-link mt-1">
+                                {person.email}
+                              </p>
+                            )}
                           </div>
                           {person.linked_in && (
                             <a
@@ -1234,16 +1136,9 @@ const DealView = ({
                           )}
                         </div>
                       ))}
-                    {peopleYouShouldKnow.length > 3 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full text-xs text-teams-link hover:text-teams-link-hover"
-                        onClick={() => setShowAllPeople(!showAllPeople)}
-                      >
-                        {showAllPeople
-                          ? "Show less"
-                          : `View ${peopleYouShouldKnow.length - 3} more people`}
+                    {peopleYouShouldKnow.length > 2 && (
+                      <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowEltModal(true)}>
+                        View {peopleYouShouldKnow.length - 2} more
                       </Button>
                     )}
                   </div>
@@ -1286,12 +1181,7 @@ const DealView = ({
                 ) : suggestedPeopleFromOrg.length > 0 ? (
                   <div className="space-y-3">
                     {suggestedPeopleFromOrg
-                      .slice(
-                        0,
-                        showAllSuggestedPeople
-                          ? suggestedPeopleFromOrg.length
-                          : 5
-                      )
+                      .slice(0, 2)
                       .map((person, index) => (
                         <div
                           key={person.id || index}
@@ -1321,18 +1211,10 @@ const DealView = ({
                             })()
                           )}
                           <div className="flex-1">
-                            <p className="text-xs font-medium">
-                              {person.name || "Unknown"}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {person.title || "No title"}
-                            </p>
-                            {person.email && (
-                              <p className="text-xs text-teams-link mt-1">
-                                {person.email}
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-xs font-medium">
+                                {person.name || "Unknown"}
                               </p>
-                            )}
-                            <div className="mt-2 flex flex-wrap gap-1">
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
                                   <Badge
@@ -1349,22 +1231,15 @@ const DealView = ({
                                     {person.persona}
                                   </Badge>
                                 )}
-                              {/* {person.isAlumni ? (
-                              <Badge
-                                variant="secondary"
-                                className="text-[10px] px-2 py-0 bg-green-50 text-green-700 border-green-100"
-                              >
-                                Alumni: Yes
-                              </Badge>
-                            ) : (
-                              <Badge
-                                variant="secondary"
-                                className="text-[10px] px-2 py-0 bg-red-50 text-red-700 border-red-100"
-                              >
-                                Alumni: No
-                              </Badge>
-                            )} */}
                             </div>
+                            <p className="text-xs text-muted-foreground">
+                              {person.title || "No title"}
+                            </p>
+                            {person.email && (
+                              <p className="text-xs text-teams-link mt-1">
+                                {person.email}
+                              </p>
+                            )}
                           </div>
                           {person.linked_in && (
                             <a
@@ -1378,304 +1253,37 @@ const DealView = ({
                           )}
                         </div>
                       ))}
-                    {suggestedPeopleFromOrg.length > 5 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full text-xs text-teams-link hover:text-teams-link-hover"
-                        onClick={() =>
-                          setShowAllSuggestedPeople(!showAllSuggestedPeople)
-                        }
-                      >
-                        {showAllSuggestedPeople
-                          ? "Show less"
-                          : `View ${suggestedPeopleFromOrg.length - 5
-                          } more people`}
+                    {suggestedPeopleFromOrg.length > 2 && (
+                      <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowSuggestedPeopleModal(true)}>
+                        View {suggestedPeopleFromOrg.length - 2} more
                       </Button>
                     )}
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center p-6 text-center">
-                    <p className="text-xs font-medium text-muted-foreground mb-1">
+                    <p className="text-xs font-medium text-muted-foreground">
                       No suggested people
                     </p>
-                    <p className="text-xs text-muted-foreground/70">
-                      We couldn't find any additional people for this organisation
-                    </p>
                   </div>
                 )}
               </CardContent>
             </Card>
           )}
 
-          {/* Deal Activities Timeline */}
+          {/* Past Activities */}
           {dealCards.some((card) => card.name === "Deal Activities") && (
-            <Card className="deal-activity-card w-full">
-              <CardHeader className="p-2 pb-4">
-                <h3 className="text-14px font-medium flex items-center">
-                  <BarChart2 className="w-4 h-4 mr-2 text-teams-accent" /> Past Activities
-                </h3>
-              </CardHeader>
-              <CardContent className="p-2 overflow-hidden">
-                {isActivitiesLoading ? (
-                  <div className="space-y-2 w-full">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                ) : activitiesError ? (
-                  <p className="text-xs text-destructive">{activitiesError}</p>
-                ) : activities.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <p className="text-xs text-muted-foreground">
-                      No activities found for this deal
-                    </p>
-                  </div>
-                ) : (
-                  <div className="w-full">
-                    <div className="relative w-full max-h-[240px] overflow-y-auto overflow-x-hidden pr-1">
-                      {/* Timeline connecting line */}
-                      <div className="absolute left-[19px] top-6 bottom-2 w-[2px] bg-teams-border-light z-0"></div>
-
-                      {/* Timeline Items */}
-                      <div className="space-y-2 w-full">
-                        {activities.slice(0, 3).map((activity) => (
-                          <div key={activity.engagement.id} className="relative pl-8 w-full">
-                            {/* Timeline dot with connecting elements */}
-                            <div className="absolute left-0 w-10 flex items-center justify-center z-10">
-                              <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
-                              <div
-                                className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center relative
-                                ${activity.engagement.type === "NOTE"
-                                    ? "bg-blue-100"
-                                    : activity.engagement.type === "TASK"
-                                      ? "bg-amber-100"
-                                      : "bg-green-100"
-                                  }`}
-                                style={{
-                                  backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
-                                }}
-                              >
-                                <div
-                                  className={`w-2 h-2 rounded-full 
-                                ${activity.engagement.type === "NOTE"
-                                      ? "bg-blue-500"
-                                      : activity.engagement.type === "TASK"
-                                        ? "bg-amber-500"
-                                        : "bg-green-500"
-                                    }`}
-                                style={{
-                                  backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
-                                }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Content */}
-                            <div
-                              onClick={() => setSelectedActivity(activity)}
-                              className={`bg-muted/30 p-1.5 rounded border-l-4 hover:shadow-sm transition-all overflow-hidden w-full cursor-pointer text-xs
-                            ${activity.engagement.type === "NOTE"
-                                  ? "border-l-blue-400"
-                                  : activity.engagement.type === "TASK"
-                                    ? "border-l-amber-400"
-                                    : "border-l-green-400"
-                                }`}
-                            >
-                              <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                                <Badge
-                                  variant="default"
-                                  className={`text-[9px] h-4 px-1.5 ${getActivityBadgeClass(
-                                    activity.engagement.type
-                                  )}`}
-                                >
-                                  {activity.engagement.type}
-                                </Badge>
-                                <span className="text-[9px] text-muted-foreground whitespace-nowrap">
-                                  {format(
-                                    new Date(activity.engagement.timestamp),
-                                    "MM/dd"
-                                  )}
-                                </span>
-                              </div>
-                              <h4 className="text-xs font-medium line-clamp-1">
-                                {activity.metadata.subject ||
-                                  (activity.engagement.type === "NOTE"
-                                    ? "Note"
-                                    : "Task")}
-                              </h4>
-                              <div
-                                className="text-xs text-muted-foreground break-words overflow-hidden"
-                                style={{
-                                  display: '-webkit-box',
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: 'vertical',
-                                  textOverflow: 'ellipsis',
-                                  maxHeight: '2.2em',
-                                  lineClamp: 2,
-                                  fontSize: '0.7rem',
-                                  lineHeight: '1.1'
-                                }}
-                                dangerouslySetInnerHTML={{
-                                  __html: activity.engagement.bodyPreviewHtml,
-                                }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {activities.length > 3 && (
-                      <div className="relative pl-6 mt-1">
-                        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-6 flex items-center justify-center">
-                          <div className="w-3 h-3 rounded-full border border-teams-border bg-muted flex items-center justify-center">
-                            <div className="w-1.5 h-1.5 rounded-full bg-teams-accent" />
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          className="w-full text-[10px] h-6 px-1"
-                          size="sm"
-                          onClick={() => setShowAllActivities(true)}
-                        >
-                          View All ({activities.length})
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <div className="deal-activity-card w-full">
+              <PastActivitiesCard
+                dealId={dealId}
+                contacts={pastActivitiesContacts}
+                filter={pastActivitiesFilter}
+                onFilterChange={setPastActivitiesFilter}
+                onShowMore={() => setShowPastActivitiesModal(true)}
+                onItemClick={undefined}
+              />
+            </div>
           )}
 
-          {/* Activities Timeline Modal */}
-          <Dialog open={showAllActivities} onOpenChange={setShowAllActivities}>
-            <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Deal Activities Timeline</DialogTitle>
-              </DialogHeader>
-
-              {/* Timeline View */}
-              <div className="relative mt-6">
-                {/* Vertical timeline line */}
-                <div className="absolute left-[19px] top-2 bottom-6 w-[2px] bg-teams-border-light z-0"></div>
-
-                {/* Timeline Items */}
-                <div className="space-y-6">
-                  {activities.map((activity, index) => (
-                    <div
-                      key={activity.engagement.id}
-                      className="relative pl-10"
-                    >
-                      {/* Timeline dot with connecting elements */}
-                      <div className="absolute left-0 w-10 flex items-center justify-center z-10">
-                        {/* Connection line from dot */}
-                        <div className="absolute w-3 h-[2px] bg-teams-border-light right-0"></div>
-
-                        {/* Main dot */}
-                        <div
-                          className={`w-5 h-5 rounded-full border-2 border-teams-border flex items-center justify-center
-                          ${activity.engagement.type === "NOTE"
-                              ? "bg-blue-100"
-                              : activity.engagement.type === "TASK"
-                                ? "bg-amber-100"
-                                : "bg-green-100"
-                            }`}
-                          style={{
-                            backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
-                          }}
-                        >
-                          <div
-                            className={`w-2 h-2 rounded-full 
-                              ${activity.engagement.type === "NOTE"
-                                ? "bg-blue-500"
-                                : activity.engagement.type === "TASK"
-                                  ? "bg-amber-500"
-                                  : "bg-green-500"
-                              }`}
-                              style={{
-                                backgroundColor: activity.engagement.type === "TASK" ? COLORS.STATUS.WARNING : activity.engagement.type === "EMAIL" ? COLORS.STATUS.SUCCESS : undefined
-                              }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Content */}
-                      <div
-                        className={`bg-muted/30 p-4 rounded-md border-l-4 shadow-sm
-                        ${activity.engagement.type === "NOTE"
-                            ? "border-l-blue-400"
-                            : activity.engagement.type === "TASK"
-                              ? "border-l-amber-400"
-                              : "border-l-green-400"
-                          }`}
-                      >
-                        <div className="flex justify-between items-start mb-2">
-                          <Badge
-                            variant="default"
-                            className={`mb-2 ${getActivityBadgeClass(
-                              activity.engagement.type
-                            )}`}
-                          >
-                            {activity.engagement.type}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {format(
-                              new Date(activity.engagement.timestamp),
-                              "MMM d, yyyy h:mm a"
-                            )}
-                          </span>
-                        </div>
-                        <h4 className="text-xs font-medium mb-2">
-                          {activity.metadata.subject ||
-                            (activity.engagement.type === "NOTE"
-                              ? "Note"
-                              : "Task")}
-                        </h4>
-                        <div
-                          className="text-xs text-muted-foreground overflow-hidden break-words"
-                          dangerouslySetInnerHTML={{
-                            __html: activity.engagement.bodyPreviewHtml,
-                          }}
-                        />
-                        {activity.metadata.status && (
-                          <div className="mt-2 flex items-center">
-                            <span className="text-xs font-medium mr-2">
-                              Status:
-                            </span>
-                            <Badge variant="outline">
-                              {activity.metadata.status}
-                            </Badge>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Date label on the line */}
-                      {(index === 0 ||
-                        format(
-                          new Date(activity.engagement.timestamp),
-                          "yyyy-MM-dd"
-                        ) !==
-                        format(
-                          new Date(
-                            activities[index - 1].engagement.timestamp
-                          ),
-                          "yyyy-MM-dd"
-                        )) && (
-                          <div className="absolute -left-2 top-0 -mt-3 bg-white dark:bg-background px-1 text-xs text-muted-foreground z-10">
-                            {format(
-                              new Date(activity.engagement.timestamp),
-                              "MMM d, yyyy"
-                            )}
-                          </div>
-                        )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
         </Masonry>
 
         <style>{`
@@ -1701,75 +1309,258 @@ const DealView = ({
         `}</style>
       </div>
       </div>
-      {activityDrawerSelection !== null && (
-        <ActivityDrawer
-          selection={activityDrawerSelection}
-          onClose={() => setActivityDrawerSelection(null)}
-          dealId={dealId}
-        />
-      )}
-      </div>
+      <ActivityModal
+        selection={activityModalSelection}
+        onClose={() => setActivityModalSelection(null)}
+        dealId={dealId}
+      />
 
+      {/* Past Activities Full Modal */}
+      <PastActivitiesFullModal
+        open={showPastActivitiesModal}
+        onClose={() => setShowPastActivitiesModal(false)}
+        dealId={dealId}
+        contacts={pastActivitiesContacts}
+        initialFilter={pastActivitiesFilter}
+      />
 
-      {/* Activity Details Dialog */}
-      <Dialog open={!!selectedActivity} onOpenChange={(open) => !open && setSelectedActivity(null)}>
-        <DialogContent className="flex flex-col max-w-2xl h-[80vh] max-h-[90vh] p-0 overflow-hidden">
-          {selectedActivity && (
-            <>
-              <DialogHeader className="px-6 pt-6 pb-4 border-b">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <DialogTitle className="text-xs font-semibold text-foreground">
-                      {selectedActivity.metadata.subject ||
-                        (selectedActivity.engagement.type === "NOTE" ? "Note" : "Task")}
-                    </DialogTitle>
-                    <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-                      <Badge variant="outline" className={getActivityBadgeClass(selectedActivity.engagement.type)}>
-                        {selectedActivity.engagement.type}
+      {/* People You Know Modal */}
+      <Dialog open={showPeopleYouKnowModal} onOpenChange={(open) => !open && setShowPeopleYouKnowModal(false)}>
+        <DialogContent className="max-w-lg max-h-[80vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+              <User className="w-4 h-4 text-teams-accent" /> People You Know ({peopleYouKnow.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto px-4 py-2">
+            {peopleYouKnow.map((person, index) => (
+              <div
+                key={person.id || person.email || `pyk-modal-${index}`}
+                className="flex items-center p-3 border-0 hover:bg-muted/30 cursor-pointer"
+                onClick={() => {
+                  setShowPeopleYouKnowModal(false);
+                  if (onContactClick && person.id) onContactClick(person.id, person.name || person.email || "Contact", person.email, person.linkedin);
+                  if (person.id) { setActivityModalSelection(null); setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] }); }
+                }}
+              >
+                {(() => {
+                  const displayName = person.name || person.email || "Unknown";
+                  if (person.avatar) return <img src={person.avatar} alt={displayName} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />;
+                  return <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(displayName)}`}>{getInitials(displayName)}</div>;
+                })()}
+                <div className="flex-1 ml-3 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-xs font-medium">{person.name}</p>
+                    {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
+                      <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
+                        {person.owner_name}
                       </Badge>
-                      <span className="text-xs">
-                        {format(
-                          new Date(selectedActivity.engagement.timestamp),
-                          "MMM d, yyyy 'at' h:mm a"
-                        )}
-                      </span>
-                    </div>
+                    )}
                   </div>
-                  {selectedActivity.metadata.status && (
-                    <Badge variant="outline" className="bg-muted/50">
-                      {selectedActivity.metadata.status}
-                    </Badge>
-                  )}
+                  {(person.designation || person.title) && <p className="text-xs text-muted-foreground truncate">{person.designation || person.title}</p>}
+                  {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>
-              </DialogHeader>
-
-
-              <div className="flex-1 overflow-y-auto px-6 py-4">
-                <div
-                  className="prose prose-sm max-w-none dark:prose-invert prose-p:my-2 prose-p:leading-relaxed
-                    prose-ul:my-1 prose-li:my-0 prose-headings:font-medium prose-a:text-primary
-                    prose-strong:font-medium prose-code:bg-muted/50 prose-code:px-1 prose-code:rounded
-                    break-words"
-                  dangerouslySetInnerHTML={{
-                    __html: selectedActivity.engagement.bodyPreviewHtml || "<p>No content available</p>"
-                  }}
-                />
+                {person.linkedin && (
+                  <a href={person.linkedin} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
+                    <Linkedin className="w-4 h-4 text-teams-link" />
+                  </a>
+                )}
               </div>
-
-
-              <div className="p-4 border-t flex justify-end space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedActivity(null)}
-                >
-                  Close
-                </Button>
-              </div>
-            </>
-          )}
+            ))}
+          </div>
         </DialogContent>
       </Dialog>
+
+      {/* ELT Modal */}
+      <Dialog open={showEltModal} onOpenChange={(open) => !open && setShowEltModal(false)}>
+        <DialogContent className="max-w-lg max-h-[80vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+              <User className="w-4 h-4 text-teams-accent" /> ELT ({peopleYouShouldKnow.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto px-4 py-2">
+            {peopleYouShouldKnow.map((person, index) => (
+              <div
+                key={person.id || index}
+                className="flex items-center p-3 border-0 hover:bg-muted/30 cursor-pointer"
+                onClick={() => { setShowEltModal(false); handlePersonClick(person); }}
+              >
+                {person.profile_pic ? (
+                  <img src={person.profile_pic} alt={person.name || "Profile"} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
+                ) : (
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name || person.email || "Unknown")}`}>
+                    {getInitials(person.name || person.email || "Unknown")}
+                  </div>
+                )}
+                <div className="flex-1 ml-3 min-w-0">
+                  <p className="text-xs font-medium">{person.name}</p>
+                  {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
+                  {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
+                </div>
+                {person.linked_in && (
+                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
+                    <Linkedin className="w-4 h-4 text-teams-link" />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* People You Should Know Modal */}
+      <Dialog open={showSuggestedPeopleModal} onOpenChange={(open) => !open && setShowSuggestedPeopleModal(false)}>
+        <DialogContent className="max-w-lg max-h-[80vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+              <User className="w-4 h-4 text-teams-accent" /> People You Should Know ({suggestedPeopleFromOrg.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto px-4 py-2">
+            {suggestedPeopleFromOrg.map((person, index) => (
+              <div
+                key={person.id || index}
+                className="flex items-center p-3 border-0 hover:bg-muted/30 cursor-pointer"
+                onClick={() => { setShowSuggestedPeopleModal(false); handlePersonClick(person); }}
+              >
+                {person.profile_pic ? (
+                  <img src={person.profile_pic} alt={person.name || "Profile"} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
+                ) : (
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name || person.email || "Unknown")}`}>
+                    {getInitials(person.name || person.email || "Unknown")}
+                  </div>
+                )}
+                <div className="flex-1 ml-3 min-w-0">
+                  <p className="text-xs font-medium">{person.name}</p>
+                  {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
+                  {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
+                </div>
+                {person.linked_in && (
+                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
+                    <Linkedin className="w-4 h-4 text-teams-link" />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Future Events Modal */}
+      <Dialog open={showFutureEventsModal} onOpenChange={(open) => !open && setShowFutureEventsModal(false)}>
+        <DialogContent className="max-w-lg max-h-[80vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+              <CalendarIcon className="w-4 h-4 text-green-500" /> Future Events ({upcomingEvents.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="space-y-0">
+              {upcomingEvents.map((event, index) => {
+                const rawDate = event.start || event.timestamp;
+                let dateLabel = "";
+                let timeLabel = "";
+                if (rawDate) {
+                  const d = new Date(String(rawDate));
+                  if (!isNaN(d.getTime())) {
+                    dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                    timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                  }
+                }
+                return (
+                  <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={() => {
+                    setShowFutureEventsModal(false);
+                    const meetingId = event.id;
+                    if (meetingId && onMeetingClick) { onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description }); return; }
+                    if (meetingId) { navigate(`/m/${meetingId}`); return; }
+                    const url = event.link as string | undefined;
+                    if (url) window.open(url, "_blank", "noopener,noreferrer");
+                  }}>
+                    <div className="flex flex-col items-center">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
+                        <CalendarIcon className="w-3.5 h-3.5 text-green-500" />
+                      </div>
+                      {index < upcomingEvents.length - 1 && (
+                        <div className="w-px flex-1 bg-border mt-1 mb-1" />
+                      )}
+                    </div>
+                    <div className="pb-4 flex-1 min-w-0">
+                      {dateLabel && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
+                        </p>
+                      )}
+                      <p className="text-xs font-medium mt-0.5 line-clamp-2 group-hover:text-teams-accent transition-colors">
+                        {event.subject || "Event"}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Past Events Modal */}
+      <Dialog open={showPastEventsModal} onOpenChange={(open) => !open && setShowPastEventsModal(false)}>
+        <DialogContent className="max-w-lg max-h-[80vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+              <CalendarIcon className="w-4 h-4 text-teams-accent" /> Past Events ({filteredDealEvents.length})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <div className="space-y-0">
+              {filteredDealEvents.map((event, index) => {
+                const rawDate = event.start || event.timestamp || event.date;
+                let dateLabel = "";
+                let timeLabel = "";
+                if (rawDate) {
+                  const d = new Date(String(rawDate));
+                  if (!isNaN(d.getTime())) {
+                    dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                    timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                  }
+                }
+                const rawLocation = event.location || event.description || "";
+                const url = (event.link as string | undefined) || (event.htmlbody as string | undefined);
+                return (
+                  <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={() => {
+                    setShowPastEventsModal(false);
+                    const meetingId = event.id;
+                    if (meetingId && onMeetingClick) { onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description || (typeof rawLocation === "string" ? rawLocation : undefined) }); return; }
+                    if (meetingId) { navigate(`/m/${meetingId}`); return; }
+                    if (url) { try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ } }
+                  }}>
+                    <div className="flex flex-col items-center">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
+                        <CalendarIcon className="w-3.5 h-3.5 text-orange-400" />
+                      </div>
+                      {index < filteredDealEvents.length - 1 && (
+                        <div className="w-px flex-1 bg-border mt-1 mb-1" />
+                      )}
+                    </div>
+                    <div className="pb-4 flex-1 min-w-0">
+                      {dateLabel && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
+                        </p>
+                      )}
+                      <p className="text-xs font-medium mt-0.5 line-clamp-2 group-hover:text-teams-accent transition-colors">
+                        {event.subject || "Event"}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      </div>
     </div>
   );
 };

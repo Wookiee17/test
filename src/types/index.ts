@@ -1693,3 +1693,18 @@ export interface ContactTimelineItem {
   source?: number;   // Source enum: 0=Provider, 1=CRM, 2=DM, 3=Event
   typeEnum?: number; // Type enum: 0=Email, 1=Dm, 2=Call, 3=Meeting, 4=Task, 5=Note, 6=VoiceNote, 7=VideoNote
 }
+
+/** Filter state for the Past Activities section */
+export interface PastActivitiesFilter {
+  contactIds: string[];        // empty = all contacts
+  activityTypes: ActivityType[]; // empty = all types
+}
+
+/** A known contact for display in the Past Activities filter dropdown */
+export interface PastActivitiesContact {
+  id: string;
+  name: string;
+  email: string;
+  profile_pic?: string;
+}
+
