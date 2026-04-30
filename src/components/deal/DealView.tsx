@@ -775,14 +775,6 @@ const DealView = ({
                                       <span className="font-medium">{callLogs}</span>
                                       <Video className="w-3 h-3 text-green-500" />
                                     </div>
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="Tasks"
-                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "tasks" }); }}
-                                    >
-                                      <span className="font-medium">{tasks}</span>
-                                      <CheckSquare className="w-3 h-3 text-orange-500" />
-                                    </div>
                                   </div>
                                 );
                               })()}
@@ -1224,7 +1216,6 @@ const DealView = ({
                         <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{stats.dmsSent ?? 0}</span><MessageSquare className="w-3 h-3 text-purple-500" /></div>
                         <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.eventsScheduled ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} /></div>
                         <div className="flex items-center gap-1" title="Calls"><span className="font-medium">{stats.callLogs ?? 0}</span><Video className="w-3 h-3 text-green-500" /></div>
-                        <div className="flex items-center gap-1" title="Tasks"><span className="font-medium">{stats.tasks ?? 0}</span><CheckSquare className="w-3 h-3 text-orange-500" /></div>
                       </div>
                     );
                   })()}
