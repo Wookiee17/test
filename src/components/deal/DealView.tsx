@@ -667,8 +667,8 @@ const DealView = ({
                             {(() => {
                               const fallback = person.name || person.email || "Unknown";
                               return (
-                                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0 relative ${getAvatarColor(fallback)}`} style={{ color: "#ffffff" }}>
-                                  {getInitials(fallback)}
+                                <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
+                                  <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600, lineHeight: 1, position: "relative", zIndex: 1, userSelect: "none" }}>{getInitials(fallback)}</span>
                                   {person.avatar && person.name && (
                                     <img
                                       src={person.avatar}
@@ -1179,8 +1179,8 @@ const DealView = ({
                 {(() => {
                   const fallback = person.name || person.email || "Unknown";
                   return (
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0 relative ${getAvatarColor(fallback)}`} style={{ color: "#ffffff" }}>
-                      {getInitials(fallback)}
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
+                      <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600, lineHeight: 1, position: "relative", zIndex: 1, userSelect: "none" }}>{getInitials(fallback)}</span>
                       {person.avatar && person.name && (
                         <img src={person.avatar} alt={fallback} className="absolute inset-0 w-full h-full rounded-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                       )}
