@@ -83,7 +83,8 @@ type ContactActivitiesMap = Record<
     emailReceived?: number;
     eventsScheduled?: number;
     dmsSent?: number;
-    callsMade?: number;
+    callLogs?: number;
+    tasks?: number;
   }
 >;
 
@@ -965,57 +966,30 @@ export function useDealCache(
             return;
           }
 
-          // Single call with all contact IDs comma-separated
-          const res = await fetch(
-            `${API_BASE_URL}/E2C9D4F1?contactIds=${encodeURIComponent(pykIds.join(","))}`,
-            { headers: { authToken }, signal }
-          );
-          if (res.status === 401) { handleAuthFailure(); throw new Error("401"); }
-          if (!res.ok) throw new Error(`${res.status}`);
-          const json = await res.json();
-
-          if (isStale(currentDealId)) return;
-
+          // One call per contact — API returns flat { emailSent, emailReceived, eventsScheduled, dmsSent, callLogs, tasks }
           const activitiesMap: ContactActivitiesMap = {};
-
-          if (Array.isArray(json)) {
-            // Array: [{ contactId/id, emailSent, ... }]
-            for (const item of json) {
-              const id = item.contactId || item.id;
-              if (id) {
-                activitiesMap[id] = {
-                  emailSent: item.emailSent ?? 0,
-                  emailReceived: item.emailReceived ?? 0,
-                  eventsScheduled: item.eventsScheduled ?? 0,
-                  dmsSent: item.dmsSent ?? 0,
-                  callsMade: item.callsMade ?? 0,
+          await Promise.all(
+            pykIds.map(async (contactId) => {
+              try {
+                const res = await fetch(
+                  `${API_BASE_URL}/E2C9D4F1?contactIds=${encodeURIComponent(contactId)}`,
+                  { headers: { authToken }, signal }
+                );
+                if (res.status === 401) { handleAuthFailure(); return; }
+                if (!res.ok) return;
+                const json = await res.json();
+                if (isStale(currentDealId)) return;
+                activitiesMap[contactId] = {
+                  emailSent: json.emailSent ?? 0,
+                  emailReceived: json.emailReceived ?? 0,
+                  eventsScheduled: json.eventsScheduled ?? 0,
+                  dmsSent: json.dmsSent ?? 0,
+                  callLogs: json.callLogs ?? 0,
+                  tasks: json.tasks ?? 0,
                 };
-              }
-            }
-          } else if (json && typeof json === "object") {
-            const firstVal = Object.values(json)[0];
-            if (firstVal && typeof firstVal === "object" && !Array.isArray(firstVal)) {
-              // Map keyed by contactId: { "id1": { emailSent, ... }, ... }
-              for (const [id, stats] of Object.entries(json)) {
-                const s = stats as any;
-                activitiesMap[id] = {
-                  emailSent: s.emailSent ?? 0,
-                  emailReceived: s.emailReceived ?? 0,
-                  eventsScheduled: s.eventsScheduled ?? 0,
-                  dmsSent: s.dmsSent ?? 0,
-                };
-              }
-            } else if (pykIds.length === 1) {
-              // Single contact flat response: { emailSent, ... }
-              activitiesMap[pykIds[0]] = {
-                emailSent: json.emailSent ?? 0,
-                emailReceived: json.emailReceived ?? 0,
-                eventsScheduled: json.eventsScheduled ?? 0,
-                dmsSent: json.dmsSent ?? 0,
-                callsMade: json.callsMade ?? 0,
-              };
-            }
-          }
+              } catch { /* individual contact failure is non-critical */ }
+            })
+          );
 
           setContactActivities({ data: activitiesMap, loading: false, error: null });
 

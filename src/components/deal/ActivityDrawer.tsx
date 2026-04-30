@@ -7,6 +7,21 @@ import { ActivityDrawerSelection, ActivityType, ContactTimelineItem } from "@/ty
 import { useActivityDrawerData } from "./hooks/useActivityDrawerData";
 import { cn, API_BASE_URL } from "@/lib/utils";
 
+function getInitials(name: string): string {
+  if (!name) return "?";
+  if (name.includes("@")) name = name.split("@")[0];
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
+function getAvatarColor(name: string): string {
+  const colors = ["bg-blue-500","bg-green-500","bg-yellow-500","bg-red-500","bg-purple-500","bg-pink-500","bg-indigo-500","bg-teal-500"];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return colors[Math.abs(hash) % colors.length];
+}
+
 function stripHtml(html: string): string {
   try {
     const doc = new DOMParser().parseFromString(html, "text/html");
@@ -22,6 +37,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   "dm": "Direct Messages",
   "meetings": "Meetings",
   "calls": "Calls",
+  "tasks": "Tasks",
 };
 
 export function ActivityIcon({ type, className }: { type: ActivityType; className?: string }) {
@@ -118,7 +134,10 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
 
   if (!item) return null;
 
-  const fromName = (detail?.fromName as string) || item.fromName;
+  const fromName = (detail?.from as string) || (detail?.fromName as string) || item.fromName;
+  const toList = (detail?.to as string[]) || [];
+  const ccList = (detail?.cc as string[]) || [];
+  const attendees = (detail?.attendees as { name?: string; email: string; isUser?: boolean }[]) || [];
   const rawBody = (detail?.body as string) || (detail?.bodyPreview as string) || item.preview;
   const body = rawBody ? stripHtml(rawBody) : undefined;
   const link = (detail?.link as string) || item.link;
@@ -156,10 +175,49 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
           )}
           {!detailLoading && (
             <>
-              {fromName && (
+              {[
+                { label: "From", emails: fromName ? [fromName] : [] },
+                { label: "To", emails: toList },
+                { label: "CC", emails: ccList },
+              ].filter(g => g.emails.length > 0).map(({ label, emails }) => (
+                <div key={label}>
+                  <p className="text-xs text-muted-foreground mb-2">{label}</p>
+                  <div className="space-y-2">
+                    {emails.map((email, i) => (
+                      <div key={i} className="flex items-center space-x-3 p-1 rounded-md hover:bg-muted/50 transition-colors">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${getAvatarColor(email)}`}>
+                          <span style={{ color: "#fff", fontSize: "11px", fontWeight: 600 }}>{getInitials(email)}</span>
+                        </div>
+                        <p className="text-xs font-medium truncate">{email}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {attendees.length > 0 && (
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">From</p>
-                  <p className="text-sm">{fromName}</p>
+                  <p className="text-xs text-muted-foreground mb-2">Attendees</p>
+                  <div className="space-y-2">
+                    {attendees.map((a, i) => {
+                      const displayName = a.name || a.email || "Unknown";
+                      return (
+                        <div key={i} className="flex items-start space-x-3 p-1 rounded-md hover:bg-muted/50 transition-colors">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${getAvatarColor(displayName)}`}>
+                            <span style={{ color: "#fff", fontSize: "11px", fontWeight: 600 }}>{getInitials(displayName)}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-xs font-medium truncate">{a.name || a.email}</p>
+                              {a.isUser && <span className="text-[10px] text-teams-accent flex-shrink-0">You</span>}
+                            </div>
+                            {a.name && a.email && (
+                              <p className="text-xs text-muted-foreground truncate">{a.email}</p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
               {body && (
@@ -178,7 +236,7 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
                   Open original →
                 </a>
               )}
-              {!fromName && !body && !link && (
+              {!fromName && toList.length === 0 && ccList.length === 0 && attendees.length === 0 && !body && !link && (
                 <p className="text-sm text-muted-foreground">No additional details available.</p>
               )}
             </>
