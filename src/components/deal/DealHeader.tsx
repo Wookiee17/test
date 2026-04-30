@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DollarSign, Info, Network } from "lucide-react";
+import { DollarSign, Info, Network, Globe } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface DealHeaderProps {
@@ -91,6 +91,12 @@ export default function DealHeader({
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
   };
 
+  const formatStage = (s: string) =>
+    s.replace(/([a-z])([A-Z])/g, "$1 $2")
+     .replace(/[_\-]/g, " ")
+     .replace(/\b\w/g, c => c.toUpperCase())
+     .trim();
+
   const formattedTitle = formatTitleCase(title);
   const formattedAmount = formatCurrency(amount);
   const formattedCreateDate = formatDate(createDate);
@@ -116,7 +122,7 @@ export default function DealHeader({
   return (
     <div className="border-b border-teams-divider bg-teams">
       {/* Single header row — logo · title · company · dates · [actions] */}
-      <div className="px-4 h-12 flex items-center gap-3">
+      <div className="px-4 h-14 flex items-center gap-3">
         <div className="flex-1 min-w-0 flex items-center gap-3 overflow-x-auto" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           {/* Logo */}
           <div className="w-8 h-8 bg-teams-icon-hover flex items-center justify-center rounded-md overflow-hidden flex-shrink-0">
@@ -132,23 +138,36 @@ export default function DealHeader({
             )}
           </div>
 
-          {/* Deal title */}
-          {formattedTitle.length > 40 ? (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <h2 className="font-semibold whitespace-nowrap cursor-default">
-                    {formattedTitle.slice(0, 40)}…
-                  </h2>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{formattedTitle}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : (
-            <h2 className="font-semibold whitespace-nowrap">{formattedTitle}</h2>
-          )}
+          {/* Deal title + domain */}
+          <div className="flex flex-col leading-tight flex-shrink-0">
+            {formattedTitle.length > 40 ? (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <h2 className="font-semibold whitespace-nowrap cursor-default text-sm">
+                      {formattedTitle.slice(0, 40)}…
+                    </h2>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{formattedTitle}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : (
+              <h2 className="font-semibold whitespace-nowrap text-sm">{formattedTitle}</h2>
+            )}
+            {companyDomain && (
+              <a
+                href={`https://${companyDomain}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-accent transition-colors whitespace-nowrap"
+              >
+                <Globe className="w-3 h-3" />
+                {companyDomain}
+              </a>
+            )}
+          </div>
 
           {/* Company */}
           {companyName && (
@@ -196,6 +215,16 @@ export default function DealHeader({
               </div>
             </div>
           ))}
+
+          {/* Stage pill */}
+          {stage && (
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <div className="w-px h-6 bg-teams-divider" />
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-teams-icon-hover text-teams-foreground font-medium whitespace-nowrap">
+                {formatStage(stage)}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Right-side actions */}

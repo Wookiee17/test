@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 // import { Switch } from '@/components/ui/switch';
-import { HeartPulse, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { HeartPulse, Loader2, RefreshCw } from 'lucide-react';
+import { cn, API_BASE_URL, API_ENDPOINTS } from '@/lib/utils';
 import DealHealthRing from './DealHealthRing';
 import { useDealScore } from './hooks/useDealScore';
 import type { DealHealthRingSegment } from '@/types/dealHealth';
@@ -50,9 +50,25 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
   const sampleOn = true;
   const isClickable = typeof onDealHealthClick === 'function';
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshQueued, setRefreshQueued] = useState(false);
+
+  const handleRefresh = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!dealId) return;
+    setRefreshing(true);
+    setRefreshQueued(false);
+    const token = localStorage.getItem('authToken') || '';
+    fetch(`${API_BASE_URL}/api/di/deals/${dealId}/${API_ENDPOINTS.DI_NARRATIVE_REFRESH}/refresh-summary`, {
+      method: 'POST',
+      headers: { authToken: token },
+    })
+      .finally(() => { setRefreshing(false); setRefreshQueued(true); });
+  }, [dealId]);
+
   if (isLoading) {
     return (
-      <Card className="transition-colors">
+      <Card className="transition-colors relative overflow-hidden">
         <CardHeader className="p-2 pb-4">
           <h3 className="text-xs font-medium flex items-center">
             <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
@@ -73,7 +89,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
     return (
       <Card
         className={cn(
-          'transition-colors',
+          'transition-colors relative overflow-hidden',
           canShowSample && sampleOn ? 'cursor-pointer hover:bg-teams-hover' : ''
         )}
         onClick={canShowSample && sampleOn ? (e) => { e.stopPropagation(); onShowSampleDealHealth!(); } : undefined}
@@ -206,7 +222,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
 
   return (
     <Card
-      className={isClickable ? 'cursor-pointer hover:bg-teams-hover transition-colors' : 'transition-colors'}
+      className={isClickable ? 'cursor-pointer hover:bg-teams-hover transition-colors relative overflow-hidden' : 'transition-colors relative overflow-hidden'}
       onClick={onDealHealthClick}
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
@@ -219,12 +235,25 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
       }}
     >
       <CardHeader className="p-2 pb-2">
-        <h3 className="text-xs font-medium flex items-center">
-          <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-medium flex items-center">
+            <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
+          </h3>
+          <button
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
+            title="Refresh deal health"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </CardHeader>
 
       <CardContent className="space-y-3">
+        {refreshQueued && (
+          <p className="text-xs text-muted-foreground">Updated summary generation is in progress.</p>
+        )}
         <div className="flex items-center gap-4">
           <div className="flex-1 min-w-0 space-y-3">
             <div className="space-y-0.5">
