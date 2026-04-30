@@ -647,7 +647,7 @@ const DealView = ({
                         {peopleYouKnow.slice(0, 2).map((person, index) => (
                           <div
                             key={person.id || person.email || `person-${index}`}
-                            className="flex items-center p-3 border-0 hover:bg-muted/30"
+                            className="flex items-start p-3 border-0 hover:bg-muted/30"
                             style={{ cursor: person.id ? "pointer" : "default" }}
                             onClick={() => {
                               if (onContactClick && person.id) {
