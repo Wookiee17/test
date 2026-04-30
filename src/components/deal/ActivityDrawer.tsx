@@ -40,7 +40,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   "tasks": "Tasks",
 };
 
-export function ActivityIcon({ type, className }: { type: ActivityType; className?: string }) {
+export function ActivityIcon({ type, typeEnum, className }: { type: ActivityType; typeEnum?: number; className?: string }) {
   switch (type) {
     case "email-sent":
       return <Send className={cn("w-3.5 h-3.5 text-blue-500", className)} />;
@@ -79,7 +79,7 @@ export function TimelineList({ items, onItemClick }: TimelineListProps) {
         >
           <div className="flex flex-col items-center">
             <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
-              <ActivityIcon type={item.type} />
+              <ActivityIcon type={item.type} typeEnum={item.typeEnum} />
             </div>
             {idx < items.length - 1 && (
               <div className="w-px flex-1 bg-border mt-1 mb-1" />
@@ -148,7 +148,7 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
         <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0 mt-0.5">
-              <ActivityIcon type={item.type} />
+              <ActivityIcon type={item.type} typeEnum={item.typeEnum} />
             </div>
             <div className="flex-1 min-w-0">
               <DialogTitle className="text-sm font-semibold leading-snug">
