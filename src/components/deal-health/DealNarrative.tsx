@@ -61,7 +61,7 @@ export default function DealNarrative({ dealId }: Props) {
           </div>
           <button
             onClick={handleRefresh}
-            disabled={refreshing || loading}
+            disabled={refreshing || loading || (!loading && paragraphs.length === 0 && !refreshQueued)}
             className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
             title="Refresh summary"
           >
@@ -81,7 +81,7 @@ export default function DealNarrative({ dealId }: Props) {
             ))}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No summary available yet.</p>
+          <p className="text-xs text-muted-foreground">Work in progress.</p>
         )}
       </CardContent>
     </Card>
