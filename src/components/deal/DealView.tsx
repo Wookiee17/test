@@ -665,29 +665,30 @@ const DealView = ({
                             }}
                           >
                             {(() => {
-                              const displayName =
-                                person.name || person.email || "Unknown";
-                              const initials = getInitials(displayName);
-                              const colorClass = getAvatarColor(displayName);
-
                               if (person.avatar) {
                                 return (
                                   <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
                                     <img
                                       src={person.avatar}
-                                      alt={displayName}
+                                      alt={person.name || person.email || "Unknown"}
                                       className="w-full h-full object-cover"
                                     />
                                   </div>
                                 );
                               }
 
+                              if (person.name) {
+                                return (
+                                  <div
+                                    className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name)}`}
+                                  >
+                                    {getInitials(person.name)}
+                                  </div>
+                                );
+                              }
+
                               return (
-                                <div
-                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
-                                >
-                                  {initials}
-                                </div>
+                                <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-muted" />
                               );
                             })()}
                             <div className="flex-1 ml-3">
@@ -1187,9 +1188,9 @@ const DealView = ({
                 }}
               >
                 {(() => {
-                  const displayName = person.name || person.email || "Unknown";
-                  if (person.avatar) return <img src={person.avatar} alt={displayName} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />;
-                  return <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(displayName)}`}>{getInitials(displayName)}</div>;
+                  if (person.avatar) return <img src={person.avatar} alt={person.name || person.email || "Unknown"} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />;
+                  if (person.name) return <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name)}`}>{getInitials(person.name)}</div>;
+                  return <div className="w-9 h-9 rounded-full flex-shrink-0 bg-muted" />;
                 })()}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">

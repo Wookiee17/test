@@ -122,7 +122,7 @@ export default function DealHeader({
   return (
     <div className="border-b border-teams-divider bg-teams">
       {/* Single header row — logo · title · company · dates · [actions] */}
-      <div className="px-4 h-14 flex items-center gap-3">
+      <div className="px-4 min-h-14 py-1.5 flex items-center gap-3">
         <div className="flex-1 min-w-0 flex items-center gap-3 overflow-x-auto" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           {/* Logo */}
           <div className="w-8 h-8 bg-teams-icon-hover flex items-center justify-center rounded-md overflow-hidden flex-shrink-0">
@@ -138,7 +138,7 @@ export default function DealHeader({
             )}
           </div>
 
-          {/* Deal title + domain */}
+          {/* Deal title + company name + domain */}
           <div className="flex flex-col leading-tight flex-shrink-0">
             {formattedTitle.length > 40 ? (
               <TooltipProvider>
@@ -156,54 +156,53 @@ export default function DealHeader({
             ) : (
               <h2 className="font-semibold whitespace-nowrap text-sm">{formattedTitle}</h2>
             )}
-            {companyDomain && (
-              <a
-                href={`https://${companyDomain}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-accent transition-colors whitespace-nowrap"
-              >
-                <Globe className="w-3 h-3" />
-                {companyDomain}
-              </a>
+            {(companyName || companyDomain) && (
+              <div className="flex items-center gap-2">
+                {companyName && (
+                  companyId && onCompanyClick ? (
+                    <button
+                      type="button"
+                      onClick={() => onCompanyClick(companyId!, companyName!, companyDomain ?? undefined)}
+                      className="text-[11px] text-muted-foreground hover:text-teams-accent hover:underline whitespace-nowrap text-left"
+                    >
+                      {companyName}
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground whitespace-nowrap">{companyName}</span>
+                  )
+                )}
+                {companyDomain && (
+                  <a
+                    href={`https://${companyDomain}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-accent transition-colors whitespace-nowrap"
+                  >
+                    <Globe className="w-3 h-3" />
+                    {companyDomain}
+                  </a>
+                )}
+                {companyId && onOrgChartClick && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={onOrgChartClick}
+                          className="flex items-center justify-center h-5 w-5 rounded hover:bg-teams-hover teams-transition flex-shrink-0"
+                        >
+                          <Network className="w-3.5 h-3.5 text-teams-accent" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>View Org Chart</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+              </div>
             )}
           </div>
-
-          {/* Company */}
-          {companyName && (
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <div className="w-px h-6 bg-teams-divider" />
-              {companyId && onCompanyClick ? (
-                <button
-                  type="button"
-                  onClick={() => onCompanyClick(companyId, companyName!, companyDomain ?? undefined)}
-                  className="font-semibold text-sm truncate max-w-[140px] text-left hover:underline text-teams-link"
-                >
-                  {companyName}
-                </button>
-              ) : (
-                <span className="font-semibold text-sm truncate max-w-[140px]">{companyName}</span>
-              )}
-              {companyId && onOrgChartClick && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={onOrgChartClick}
-                        className="flex items-center justify-center h-7 w-7 rounded-md hover:bg-teams-hover teams-transition flex-shrink-0"
-                      >
-                        <Network className="w-4 h-4 text-teams-accent" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>View Org Chart</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-            </div>
-          )}
 
           {/* Deal Size · Created · Est. Close */}
           {metaItems.length > 0 && metaItems.map((item, i) => (
