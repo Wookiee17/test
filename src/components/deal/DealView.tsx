@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
-import { Deal, ActivityDrawerSelection, PastActivitiesFilter, PastActivitiesContact } from "@/types";
+import { Deal, ActivityDrawerSelection, PastActivitiesFilter, PastActivitiesContact, ContactTimelineItem } from "@/types";
 import {
   Card,
   CardContent,
@@ -39,7 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
-import { ActivityModal } from "./ActivityDrawer";
+import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
@@ -308,6 +308,7 @@ const DealView = ({
   const [activityModalSelection, setActivityModalSelection] = useState<ActivityDrawerSelection | null>(null);
   const [pastActivitiesFilter, setPastActivitiesFilter] = useState<PastActivitiesFilter>({ contactIds: [], activityTypes: [] });
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
+  const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
 
   // Derive PastActivitiesContact[] from peopleYouKnow for the Past Activities card and filter
   const pastActivitiesContacts: PastActivitiesContact[] = (peopleYouKnow || [])
@@ -815,7 +816,7 @@ const DealView = ({
                 filter={pastActivitiesFilter}
                 onFilterChange={setPastActivitiesFilter}
                 onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={undefined}
+                onItemClick={setPastActivitySelectedItem}
               />
             </div>
           )}
@@ -1165,6 +1166,12 @@ const DealView = ({
         dealId={dealId}
         contacts={pastActivitiesContacts}
         initialFilter={pastActivitiesFilter}
+      />
+
+      <ItemDetailModal
+        item={pastActivitySelectedItem}
+        label={pastActivitySelectedItem ? (ACTIVITY_LABELS[pastActivitySelectedItem.type] ?? pastActivitySelectedItem.type) : ""}
+        onClose={() => setPastActivitySelectedItem(null)}
       />
 
       {/* People You Know Modal */}
