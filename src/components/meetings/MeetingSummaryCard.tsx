@@ -14,7 +14,6 @@ import {
   ThumbsUp,
   Users,
 } from "lucide-react";
-import bgImage from "@/assets/image.png";
 import type { MeetingSummaryData } from "@/types/index";
 
 interface MeetingSummaryCardProps {
@@ -30,7 +29,6 @@ export function MeetingSummaryCard({
 }: MeetingSummaryCardProps) {
   return (
     <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors relative overflow-hidden">
-      <img src={bgImage} className="absolute inset-0 w-full h-full object-cover opacity-[0.07] pointer-events-none select-none" />
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-teams-icon-DEFAULT" />
