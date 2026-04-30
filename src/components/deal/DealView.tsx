@@ -847,7 +847,8 @@ const DealView = ({
                 </div>
               ) : upcomingEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-xs font-medium text-muted-foreground">No future events</p>
+                  <p className="text-xs font-medium text-muted-foreground">No meetings scheduled.</p>
+                  <p className="text-xs text-muted-foreground mt-1">Schedule your next step.</p>
                 </div>
               ) : (
                 <div className="space-y-0">
