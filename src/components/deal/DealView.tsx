@@ -665,24 +665,18 @@ const DealView = ({
                             }}
                           >
                             {(() => {
-                              if (person.avatar) {
-                                return (
-                                  <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                                    <img
-                                      src={person.avatar}
-                                      alt={person.name || person.email || "Unknown"}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  </div>
-                                );
-                              }
-
                               const fallback = person.name || person.email || "Unknown";
                               return (
-                                <div
-                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(fallback)}`}
-                                >
+                                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
                                   {getInitials(fallback)}
+                                  {person.avatar && (
+                                    <img
+                                      src={person.avatar}
+                                      alt={fallback}
+                                      className="absolute inset-0 w-full h-full rounded-full object-cover"
+                                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                                    />
+                                  )}
                                 </div>
                               );
                             })()}
@@ -1184,8 +1178,14 @@ const DealView = ({
               >
                 {(() => {
                   const fallback = person.name || person.email || "Unknown";
-                  if (person.avatar) return <img src={person.avatar} alt={fallback} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />;
-                  return <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(fallback)}`}>{getInitials(fallback)}</div>;
+                  return (
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
+                      {getInitials(fallback)}
+                      {person.avatar && (
+                        <img src={person.avatar} alt={fallback} className="absolute inset-0 w-full h-full rounded-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                      )}
+                    </div>
+                  );
                 })()}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
