@@ -691,9 +691,9 @@ const DealView = ({
                                 <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-muted" />
                               );
                             })()}
-                            <div className="flex-1 ml-3">
+                            <div className="flex-1 ml-3 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-xs font-medium">
+                                <p className="text-xs font-medium truncate">
                                   {person.name}
                                 </p>
                                 {person.role && (
