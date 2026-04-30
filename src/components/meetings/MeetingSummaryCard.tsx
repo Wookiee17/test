@@ -28,7 +28,7 @@ export function MeetingSummaryCard({
   meetingSubject,
 }: MeetingSummaryCardProps) {
   return (
-    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors relative overflow-hidden">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-teams-icon-DEFAULT" />

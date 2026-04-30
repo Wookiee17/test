@@ -2,6 +2,7 @@
 import { Users2, UserPlus2 } from "lucide-react";
 import { Personnel } from "@/types";
 import CardActions from "../ui/CardActions";
+import { Badge } from "@/components/ui/badge";
 
 interface PeopleYouKnowCardProps {
   data: Personnel[];
@@ -38,6 +39,16 @@ export default function PeopleYouKnowCard({ data }: PeopleYouKnowCardProps) {
                   <p className="text-xs text-muted-foreground truncate">
                     {person?.title}
                   </p>
+                  {person?.role && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {person.role}
+                    </p>
+                  )}
+                  {person?.persona && (
+                    <Badge variant="secondary" className="mt-1 text-xs">
+                      {person.persona}
+                    </Badge>
+                  )}
                 </div>
               </div>
             </div>
