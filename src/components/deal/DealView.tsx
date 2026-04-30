@@ -1,5 +1,4 @@
 ﻿import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import Masonry from "react-masonry-css";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
 import {
@@ -43,6 +42,8 @@ import { PastActivitiesCard } from "./cards/PastActivitiesCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
 import DealIntelligencePanel from "@/components/deal-health/DealIntelligencePanel";
+import DealNarrative from "@/components/deal-health/DealNarrative";
+import { useDiDealData } from "@/components/deal-health/hooks/useDiDealData";
 import { useFeatureCards } from "@/hooks/useFeatureCards";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 import { getRoleColor } from "@/components/company/orgChartComponents/utils/roleUtils";
@@ -270,6 +271,10 @@ const DealView = ({
   const dealEvents = dealEventsState.data || [];
   const isDealEventsLoading = dealEventsState.loading && !dealEventsState.data;
   const dealEventsError = dealEventsState.error;
+
+  // Always fetch DI deal data (0942556A) on page load
+  useDiDealData(dealId);
+
   const upcomingEvents = upcomingEventsState.data || [];
   const isUpcomingEventsLoading = upcomingEventsState.loading && !upcomingEventsState.data;
   const upcomingEventsError = upcomingEventsState.error;
@@ -584,259 +589,39 @@ const DealView = ({
         closeDate={deal.closeddate || (deal as any).closedDate || (deal as any).closeDate || (deal as any).CloseDate || (deal as any).closedate || null}
       />
       <div className="p-4 overflow-auto flex-1">
-        <Masonry
-          breakpointCols={{
-            default: 3,
-            1800: 3,
-            1400: 2,
-            1100: 2,
-            900: 1
-          }}
-          className="masonry-grid"
-          columnClassName="masonry-grid_column"
-        >
-          {shouldShowDealHealthCard && (
-            <div className="relative">
-              <DealHealthCardComponent
-                dealId={dealId}
-                onDealHealthClick={
-                  onDealHealthClick && dealId
-                    ? () => onDealHealthClick(dealId)
-                    : () => setIsDealIntelligenceOpen(true)
-                }
-                onShowSampleDealHealth={
-                  onShowSampleDealHealth && dealId
-                    ? () => onShowSampleDealHealth(dealId)
-                    : undefined
-                }
-              />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                <span className="text-2xl font-bold text-muted-foreground/20 rotate-[-15deg] select-none whitespace-nowrap">Work in Progress</span>
-              </div>
-            </div>
-          )}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
 
-          {!onDealHealthClick && (
-            <div className="relative">
-              <DealIntelligencePanel
-                dealId={dealId}
-                isOpen={isDealIntelligenceOpen}
-                onClose={() => setIsDealIntelligenceOpen(false)}
-              />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                <span className="text-2xl font-bold text-muted-foreground/20 rotate-[-15deg] select-none whitespace-nowrap">Work in Progress</span>
-              </div>
-            </div>
-          )}
+          {/* ── Column 1: Deal Health + Meeting Summary ── */}
+          <div className="flex flex-col gap-4">
 
-          {/* Future Events */}
-          <Card className="relative">
-            {!isUpcomingEventsLoading && !upcomingEventsError && upcomingEventsCount > 0 && (
-              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                {upcomingEventsCount}
-              </span>
-            )}
-            <CardHeader className="p-2 pb-4">
-              <h3 className="text-14px font-medium flex items-center">
-                <CalendarIcon className="w-4 h-4 mr-2 text-green-500" />
-                Future Events
-              </h3>
-            </CardHeader>
-            <CardContent>
-              {isUpcomingEventsLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ) : upcomingEvents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-xs font-medium text-muted-foreground">No future events</p>
-                  <p className="text-xs text-muted-foreground/70 hidden">
-                    No scheduled events found for this deal
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-0">
-                  {upcomingEvents.slice(0, visibleUpcomingCount).map((event, index) => {
-                    const rawDate = event.start || event.timestamp;
-                    let dateLabel = "";
-                    let timeLabel = "";
-                    if (rawDate) {
-                      const d = new Date(String(rawDate));
-                      if (!isNaN(d.getTime())) {
-                        dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-                        timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                      }
-                    }
+          <DealHealthCardComponent
+            dealId={dealId}
+            onDealHealthClick={
+              onDealHealthClick && dealId
+                ? () => onDealHealthClick(dealId)
+                : () => setIsDealIntelligenceOpen(true)
+            }
+            onShowSampleDealHealth={
+              onShowSampleDealHealth && dealId
+                ? () => onShowSampleDealHealth(dealId)
+                : undefined
+            }
+          />
 
-                    const handleUpcomingClick = () => {
-                      const meetingId = event.id;
-                      if (meetingId && onMeetingClick) {
-                        onMeetingClick({
-                          id: meetingId,
-                          subject: event.subject,
-                          start: event.start,
-                          end: event.end,
-                          location: event.location,
-                          description: event.description,
-                        });
-                        return;
-                      }
-                      if (meetingId) {
-                        navigate(`/m/${meetingId}`);
-                        return;
-                      }
-                      const url = event.link as string | undefined;
-                      if (url && typeof window !== "undefined") {
-                        try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ }
-                      }
-                    };
+          <DealIntelligencePanel
+            dealId={dealId}
+            isOpen={isDealIntelligenceOpen}
+            onClose={() => setIsDealIntelligenceOpen(false)}
+          />
 
-                    const visibleCount = Math.min(visibleUpcomingCount, upcomingEvents.length);
-                    return (
-                      <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={handleUpcomingClick}>
-                        <div className="flex flex-col items-center">
-                          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
-                            <CalendarIcon className="w-3.5 h-3.5 text-green-500" />
-                          </div>
-                          {index < visibleCount - 1 && (
-                            <div className="w-px flex-1 bg-border mt-1 mb-1" />
-                          )}
-                        </div>
-                        <div className="pb-4 flex-1 min-w-0">
-                          {dateLabel && (
-                            <p className="text-[11px] text-muted-foreground">
-                              {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
-                            </p>
-                          )}
-                          <p className="text-xs font-medium mt-0.5 line-clamp-1 group-hover:text-teams-accent transition-colors">
-                            {event.subject || "Event"}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
+          {/* Deal Summary */}
+          <DealNarrative dealId={dealId} />
 
-                  {upcomingEvents.length > 2 && (
-                    <button
-                      className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1"
-                      onClick={() => setShowFutureEventsModal(true)}
-                    >
-                      Show more
-                    </button>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          </div>{/* end col 1 */}
 
-          {/* Past Events */}
-          <Card className="relative">
-            {!isDealEventsLoading && !dealEventsError && dealEventsCount > 0 && (
-              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                {dealEventsCount}
-              </span>
-            )}
-            <CardHeader className="p-2 pb-4">
-              <h3 className="text-14px font-medium flex items-center">
-                <CalendarIcon className="w-4 h-4 mr-2 text-teams-accent" />
-                Past Events
-              </h3>
-            </CardHeader>
-            <CardContent>
-              {isDealEventsLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ) : filteredDealEvents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-xs font-medium text-muted-foreground">No past events found</p>
-                </div>
-              ) : (
-                <div className="space-y-0">
-                  {filteredDealEvents.slice(0, visiblePastCount).map((event, index) => {
-                      const rawDate = event.start || event.timestamp || event.date;
-                      let dateLabel = "";
-                      let timeLabel = "";
-                      if (rawDate) {
-                        const d = new Date(String(rawDate));
-                        if (!isNaN(d.getTime())) {
-                          dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-                          timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                        }
-                      }
+          {/* ── Column 2: People You Know + Past Activities ── */}
+          <div className="flex flex-col gap-4">
 
-                      const rawLocation = event.location || event.description || "";
-                      const url = (event.link as string | undefined) || (event.htmlbody as string | undefined);
-
-                      const handleClick = () => {
-                        const meetingId = event.id;
-
-                        if (meetingId && onMeetingClick) {
-                          onMeetingClick({
-                            id: meetingId,
-                            subject: event.subject,
-                            start: event.start,
-                            end: event.end,
-                            location: event.location,
-                            description: event.description || (typeof rawLocation === 'string' ? rawLocation : undefined),
-                          });
-                          return;
-                        }
-
-                        if (meetingId) {
-                          navigate(`/m/${meetingId}`);
-                          return;
-                        }
-
-                        if (!url || typeof window === "undefined") return;
-                        try {
-                          window.open(url, "_blank", "noopener,noreferrer");
-                        } catch (err) {
-                          console.error("Failed to open event link:", err);
-                        }
-                      };
-
-                      const visibleCount = Math.min(visiblePastCount, filteredDealEvents.length);
-                      return (
-                        <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={handleClick}>
-                          <div className="flex flex-col items-center">
-                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
-                              <CalendarIcon className="w-3.5 h-3.5 text-orange-400" />
-                            </div>
-                            {index < visibleCount - 1 && (
-                              <div className="w-px flex-1 bg-border mt-1 mb-1" />
-                            )}
-                          </div>
-                          <div className="pb-4 flex-1 min-w-0">
-                            {dateLabel && (
-                              <p className="text-[11px] text-muted-foreground">
-                                {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
-                              </p>
-                            )}
-                            <p className="text-xs font-medium mt-0.5 line-clamp-1 group-hover:text-teams-accent transition-colors">
-                              {event.subject || "Event"}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                  {filteredDealEvents.length > 2 && (
-                    <button
-                      className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1"
-                      onClick={() => setShowPastEventsModal(true)}
-                    >
-                      Show more
-                    </button>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
 
           {/* People You Know */}
           {dealCards.some(
@@ -957,15 +742,6 @@ const DealView = ({
                                 }
 
                                 const stats = contactActivities[person.id] || {};
-                                const hasStats =
-                                  "emailSent" in stats ||
-                                  "emailReceived" in stats ||
-                                  "dmsSent" in stats ||
-                                  "eventsScheduled" in stats;
-
-                                if (!hasStats) {
-                                  return null;
-                                }
 
                                 const emailSent = stats.emailSent ?? 0;
                                 const emailReceived = stats.emailReceived ?? 0;
@@ -1030,7 +806,107 @@ const DealView = ({
               </Card>
             )}
 
-          {/* People You Should Know */}
+          {/* Past Activities */}
+          {dealCards.some((card) => card.name === "Deal Activities") && (
+            <div className="deal-activity-card w-full">
+              <PastActivitiesCard
+                dealId={dealId}
+                contacts={pastActivitiesContacts}
+                filter={pastActivitiesFilter}
+                onFilterChange={setPastActivitiesFilter}
+                onShowMore={() => setShowPastActivitiesModal(true)}
+                onItemClick={undefined}
+              />
+            </div>
+          )}
+
+          </div>{/* end col 2 */}
+
+          {/* ── Column 3: Future Events + ELT + People You Should Know ── */}
+          <div className="flex flex-col gap-4">
+
+          {/* Future Events */}
+          <Card className="relative">
+            {!isUpcomingEventsLoading && !upcomingEventsError && upcomingEventsCount > 0 && (
+              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                {upcomingEventsCount}
+              </span>
+            )}
+            <CardHeader className="p-2 pb-4">
+              <h3 className="text-14px font-medium flex items-center">
+                <CalendarIcon className="w-4 h-4 mr-2 text-green-500" />
+                Future Events
+              </h3>
+            </CardHeader>
+            <CardContent>
+              {isUpcomingEventsLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : upcomingEvents.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-6 text-center">
+                  <p className="text-xs font-medium text-muted-foreground">No future events</p>
+                </div>
+              ) : (
+                <div className="space-y-0">
+                  {upcomingEvents.slice(0, visibleUpcomingCount).map((event, index) => {
+                    const rawDate = event.start || event.timestamp;
+                    let dateLabel = "";
+                    let timeLabel = "";
+                    if (rawDate) {
+                      const d = new Date(String(rawDate));
+                      if (!isNaN(d.getTime())) {
+                        dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                        timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      }
+                    }
+                    const handleUpcomingClick = () => {
+                      const meetingId = event.id;
+                      if (meetingId && onMeetingClick) {
+                        onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description });
+                        return;
+                      }
+                      if (meetingId) { navigate(`/m/${meetingId}`); return; }
+                      const url = event.link as string | undefined;
+                      if (url && typeof window !== "undefined") {
+                        try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ }
+                      }
+                    };
+                    const visibleCount = Math.min(visibleUpcomingCount, upcomingEvents.length);
+                    return (
+                      <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={handleUpcomingClick}>
+                        <div className="flex flex-col items-center">
+                          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
+                            <CalendarIcon className="w-3.5 h-3.5 text-green-500" />
+                          </div>
+                          {index < visibleCount - 1 && <div className="w-px flex-1 bg-border mt-1 mb-1" />}
+                        </div>
+                        <div className="pb-4 flex-1 min-w-0">
+                          {dateLabel && (
+                            <p className="text-[11px] text-muted-foreground">
+                              {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
+                            </p>
+                          )}
+                          <p className="text-xs font-medium mt-0.5 line-clamp-1 group-hover:text-teams-accent transition-colors">
+                            {event.subject || "Event"}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {upcomingEvents.length > 2 && (
+                    <button className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1" onClick={() => setShowFutureEventsModal(true)}>
+                      Show more
+                    </button>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* ELT */}
           {dealCards.some((card) => card.name === "ELT" || card.name === "People You Should Know") && (
             <Card className="relative">
               {peopleYouShouldKnow.length > 0 && (
@@ -1270,43 +1146,9 @@ const DealView = ({
             </Card>
           )}
 
-          {/* Past Activities */}
-          {dealCards.some((card) => card.name === "Deal Activities") && (
-            <div className="deal-activity-card w-full">
-              <PastActivitiesCard
-                dealId={dealId}
-                contacts={pastActivitiesContacts}
-                filter={pastActivitiesFilter}
-                onFilterChange={setPastActivitiesFilter}
-                onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={undefined}
-              />
-            </div>
-          )}
+          </div>{/* end col 3 */}
 
-        </Masonry>
-
-        <style>{`
-          .masonry-grid {
-            display: flex;
-            width: auto;
-            margin-left: -16px; /* Adjust for column padding */
-          }
-          .masonry-grid_column {
-            flex: 1;
-            min-width: 0; /* Prevent content from breaking flexbox */
-            padding-left: 16px; /* Gutter size */
-            background-clip: padding-box;
-          }
-          .masonry-grid_column > div {
-            margin-bottom: 16px;
-          }
-          .deal-activity-card .body-preview {
-            overflow-wrap: break-word;
-            word-break: break-word;
-            min-width: 0;
-          }
-        `}</style>
+        </div>{/* end grid */}
       </div>
       </div>
       <ActivityModal
@@ -1432,7 +1274,19 @@ const DealView = ({
                   </div>
                 )}
                 <div className="flex-1 ml-3 min-w-0">
-                  <p className="text-xs font-medium">{person.name}</p>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-xs font-medium">{person.name}</p>
+                    {person.role && person.role.toLowerCase() !== "none" && (
+                      <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
+                        {person.role}
+                      </Badge>
+                    )}
+                    {person.persona && person.persona.toLowerCase() !== "none" && (
+                      <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
+                        {person.persona}
+                      </Badge>
+                    )}
+                  </div>
                   {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>

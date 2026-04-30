@@ -74,9 +74,9 @@ export function PastActivitiesCard({
 
         {!isLoading && !error && items.length > 0 && contactIds.length > 0 && (
           <>
-            <TimelineList items={items} onItemClick={onItemClick} />
+            <TimelineList items={items.slice(0, 5)} onItemClick={onItemClick} />
 
-            {(hasMore || items.length >= 5) && (
+            {(hasMore || items.length > 5) && (
               <Button
                 variant="ghost"
                 size="sm"
