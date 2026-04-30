@@ -948,7 +948,7 @@ const DealView = ({
                             <img
                               src={person.profile_pic}
                               alt={person.name || "Profile"}
-                              className="w-8 h-8 rounded-full object-cover"
+                              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
                             />
                           ) : (
                             (() => {
@@ -959,14 +959,14 @@ const DealView = ({
 
                               return (
                                 <div
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${colorClass}`}
                                 >
                                   {initials}
                                 </div>
                               );
                             })()
                           )}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
                                 {person.name || "Unknown"}
@@ -1070,7 +1070,7 @@ const DealView = ({
                             <img
                               src={person.profile_pic}
                               alt={person.name || "Profile"}
-                              className="w-8 h-8 rounded-full object-cover"
+                              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
                             />
                           ) : (
                             (() => {
@@ -1081,14 +1081,14 @@ const DealView = ({
 
                               return (
                                 <div
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${colorClass}`}
                                 >
                                   {initials}
                                 </div>
                               );
                             })()
                           )}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
                                 {person.name || "Unknown"}
