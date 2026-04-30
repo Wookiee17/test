@@ -677,18 +677,13 @@ const DealView = ({
                                 );
                               }
 
-                              if (person.name) {
-                                return (
-                                  <div
-                                    className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name)}`}
-                                  >
-                                    {getInitials(person.name)}
-                                  </div>
-                                );
-                              }
-
+                              const fallback = person.name || person.email || "Unknown";
                               return (
-                                <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-muted" />
+                                <div
+                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(fallback)}`}
+                                >
+                                  {getInitials(fallback)}
+                                </div>
                               );
                             })()}
                             <div className="flex-1 ml-3 min-w-0">
@@ -1188,9 +1183,9 @@ const DealView = ({
                 }}
               >
                 {(() => {
-                  if (person.avatar) return <img src={person.avatar} alt={person.name || person.email || "Unknown"} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />;
-                  if (person.name) return <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name)}`}>{getInitials(person.name)}</div>;
-                  return <div className="w-9 h-9 rounded-full flex-shrink-0 bg-muted" />;
+                  const fallback = person.name || person.email || "Unknown";
+                  if (person.avatar) return <img src={person.avatar} alt={fallback} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />;
+                  return <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(fallback)}`}>{getInitials(fallback)}</div>;
                 })()}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
