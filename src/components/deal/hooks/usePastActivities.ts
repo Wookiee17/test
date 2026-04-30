@@ -14,12 +14,13 @@ export interface UsePastActivitiesResult {
 const DEFAULT_PAGE_SIZE = 5;
 const MODAL_PAGE_SIZE = 15;
 
-// types param values for 117FED7D: email, dm, meeting
+// types param values for 117FED7D: email, dm, meeting, call
 const ACTIVITY_TYPE_PARAM: Record<ActivityType, string> = {
   "email-sent":     "email",
   "email-received": "email",
   "dm":             "dm",
   "meetings":       "meeting",
+  "calls":          "call",
 };
 
 function buildTypesParam(activityTypes: ActivityType[]): string | null {
@@ -46,6 +47,7 @@ interface RawTimelineItem {
 
 function rawToActivityType(source?: number, typeEnum?: number): ActivityType {
   if (typeEnum === 1) return "dm";
+  if (typeEnum === 2) return "calls";
   if (typeEnum === 3) return "meetings";
   return "email-sent"; // email items — direction filter refines sent vs received
 }

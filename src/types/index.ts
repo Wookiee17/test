@@ -1673,7 +1673,7 @@ export interface SimilarWonDealsResponse {
 
 // ===== Activity Drawer (SAL-232) =====
 
-export type ActivityType = "email-sent" | "email-received" | "dm" | "meetings";
+export type ActivityType = "email-sent" | "email-received" | "dm" | "meetings" | "calls";
 
 export interface ActivityDrawerSelection {
   contactId: string;

@@ -18,6 +18,7 @@ import {
   Network,
   Send,
   Inbox,
+  Video,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
@@ -596,16 +597,6 @@ const DealView = ({
 
           <DealHealthCardComponent
             dealId={dealId}
-            onDealHealthClick={
-              onDealHealthClick && dealId
-                ? () => onDealHealthClick(dealId)
-                : () => setIsDealIntelligenceOpen(true)
-            }
-            onShowSampleDealHealth={
-              onShowSampleDealHealth && dealId
-                ? () => onShowSampleDealHealth(dealId)
-                : undefined
-            }
           />
 
           <DealIntelligencePanel
@@ -747,6 +738,7 @@ const DealView = ({
                                 const emailReceived = stats.emailReceived ?? 0;
                                 const dmsSent = stats.dmsSent ?? 0;
                                 const eventsScheduled = stats.eventsScheduled ?? 0;
+                                const callsMade = stats.callsMade ?? 0;
 
                                 return (
                                   <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
@@ -781,6 +773,14 @@ const DealView = ({
                                     >
                                       <span className="font-medium">{eventsScheduled}</span>
                                       <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
+                                    </div>
+                                    <div
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      title="Calls"
+                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "calls" }); }}
+                                    >
+                                      <span className="font-medium">{callsMade}</span>
+                                      <Video className="w-3 h-3 text-green-500" />
                                     </div>
                                   </div>
                                 );

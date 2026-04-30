@@ -158,7 +158,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
               </div>
 
               <div className="text-[10px] text-teams-foreground-muted leading-tight">
-                Sample data. Click to view full detail.
+                Sample data.
               </div>
             </>
           ) : (
@@ -301,7 +301,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
         </div>
 
         <div className="text-[10px] text-teams-foreground-muted leading-tight">
-          Hover rings for details.{isClickable ? ' Click to open.' : ''}
+          Hover rings for details.
         </div>
       </CardContent>
     </Card>

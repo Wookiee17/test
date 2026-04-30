@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Send, Inbox, MessageSquare, CalendarIcon } from "lucide-react";
+import { Send, Inbox, MessageSquare, CalendarIcon, Video } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   "email-received": "Emails Received",
   "dm": "Direct Messages",
   "meetings": "Meetings",
+  "calls": "Calls",
 };
 
 export function ActivityIcon({ type, className }: { type: ActivityType; className?: string }) {
@@ -33,6 +34,8 @@ export function ActivityIcon({ type, className }: { type: ActivityType; classNam
       return <MessageSquare className={cn("w-3.5 h-3.5 text-purple-500", className)} />;
     case "meetings":
       return <CalendarIcon className={cn("w-3.5 h-3.5 text-orange-400", className)} />;
+    case "calls":
+      return <Video className={cn("w-3.5 h-3.5 text-green-500", className)} />;
   }
 }
 

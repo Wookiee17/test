@@ -83,6 +83,7 @@ type ContactActivitiesMap = Record<
     emailReceived?: number;
     eventsScheduled?: number;
     dmsSent?: number;
+    callsMade?: number;
   }
 >;
 
@@ -987,6 +988,7 @@ export function useDealCache(
                   emailReceived: item.emailReceived ?? 0,
                   eventsScheduled: item.eventsScheduled ?? 0,
                   dmsSent: item.dmsSent ?? 0,
+                  callsMade: item.callsMade ?? 0,
                 };
               }
             }
@@ -1010,6 +1012,7 @@ export function useDealCache(
                 emailReceived: json.emailReceived ?? 0,
                 eventsScheduled: json.eventsScheduled ?? 0,
                 dmsSent: json.dmsSent ?? 0,
+                callsMade: json.callsMade ?? 0,
               };
             }
           }
