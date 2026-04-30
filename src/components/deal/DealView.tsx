@@ -669,7 +669,7 @@ const DealView = ({
                               return (
                                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
                                   {getInitials(fallback)}
-                                  {person.avatar && (
+                                  {person.avatar && person.name && (
                                     <img
                                       src={person.avatar}
                                       alt={fallback}
@@ -1181,7 +1181,7 @@ const DealView = ({
                   return (
                     <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
                       {getInitials(fallback)}
-                      {person.avatar && (
+                      {person.avatar && person.name && (
                         <img src={person.avatar} alt={fallback} className="absolute inset-0 w-full h-full rounded-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                       )}
                     </div>
