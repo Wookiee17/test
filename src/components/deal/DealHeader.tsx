@@ -183,7 +183,7 @@ export default function DealHeader({
                   </a>
                 )}
                 {companyId && onOrgChartClick && (
-                  <div className="w-px h-3.5 bg-teams-divider mx-0.5" />
+                  <div className="w-px h-6 bg-teams-divider" />
                 )}
                 {companyId && onOrgChartClick && (
                   <TooltipProvider>
@@ -192,9 +192,9 @@ export default function DealHeader({
                         <button
                           type="button"
                           onClick={onOrgChartClick}
-                          className="flex items-center justify-center h-5 w-5 rounded hover:bg-teams-hover teams-transition flex-shrink-0"
+                          className="flex items-center justify-center h-7 w-7 rounded-md hover:bg-teams-hover teams-transition flex-shrink-0"
                         >
-                          <Network className="w-3.5 h-3.5 text-teams-accent" />
+                          <Network className="w-4 h-4 text-teams-accent" />
                         </button>
                       </TooltipTrigger>
                       <TooltipContent>
