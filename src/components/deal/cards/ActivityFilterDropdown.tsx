@@ -1,4 +1,4 @@
-import { Check, Send, Inbox, MessageSquare, CalendarIcon, Filter, X, Video } from "lucide-react";
+import { Check, Send, Inbox, MessageSquare, CalendarIcon, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,7 +15,6 @@ const ACTIVITY_TYPES: { type: ActivityType; label: string; icon: React.ReactNode
   { type: "email-received", label: "Emails Received", icon: <Inbox className="w-3.5 h-3.5 text-amber-500" /> },
   { type: "dm", label: "Direct Messages", icon: <MessageSquare className="w-3.5 h-3.5 text-purple-500" /> },
   { type: "meetings", label: "Meetings", icon: <CalendarIcon className="w-3.5 h-3.5 text-orange-400" /> },
-  { type: "calls", label: "Calls", icon: <Video className="w-3.5 h-3.5 text-green-500" /> },
 ];
 
 interface ActivityFilterDropdownProps {

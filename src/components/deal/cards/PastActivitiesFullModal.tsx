@@ -36,7 +36,8 @@ export function PastActivitiesFullModal({
     dealId,
     contactIds,
     filter,
-    MODAL_PAGE_SIZE
+    MODAL_PAGE_SIZE,
+    open
   ) as ReturnType<typeof usePastActivities> & { isLoadingMore?: boolean };
 
   // Infinite scroll
