@@ -81,7 +81,7 @@ export default function DealNarrative({ dealId }: Props) {
             ))}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Work in progress.</p>
+          <p className="text-xs text-muted-foreground text-center py-4">Work in progress.</p>
         )}
       </CardContent>
     </Card>
