@@ -26,6 +26,8 @@ interface PeopleYouKnowPerson {
   avatar?: string;
   role?: string;
   persona?: string;
+  owner_name?: string;
+  owner_user_id?: string;
 }
 
 export interface DealActivity {
@@ -452,6 +454,8 @@ export function useDealCache(
                 companyDomain: detail.companyDomain ?? cachedDeal.companyDomain,
                 crmRedirectUrl: cachedDeal.crmRedirectUrl,
                 providerid: cachedDeal.providerid,
+                createdate: detail.createdate || cachedDeal.createdate,
+                closeddate: detail.closeddate || cachedDeal.closeddate,
               }
             : detail;
 
@@ -730,6 +734,8 @@ export function useDealCache(
               avatar: person.avatar || person.profile_pic,
               role: person.role || undefined,
               persona: person.persona || undefined,
+              owner_name: person.owner_name || undefined,
+              owner_user_id: person.owner_user_id || undefined,
             })
           );
 
@@ -958,31 +964,52 @@ export function useDealCache(
             return;
           }
 
-          // Fetch per contact in parallel
-          const results = await Promise.allSettled(
-            pykIds.map(async (id) => {
-              const res = await fetch(
-                `${API_BASE_URL}/E2C9D4F1?contactIds=${encodeURIComponent(id)}`,
-                { headers: { authToken }, signal }
-              );
-              if (res.status === 401) { handleAuthFailure(); throw new Error("401"); }
-              if (!res.ok) throw new Error(`${res.status}`);
-              const json = await res.json();
-              return { id, stats: json as { emailSent?: number; emailReceived?: number; eventsScheduled?: number; dmsSent?: number } };
-            })
+          // Single call with all contact IDs comma-separated
+          const res = await fetch(
+            `${API_BASE_URL}/E2C9D4F1?contactIds=${encodeURIComponent(pykIds.join(","))}`,
+            { headers: { authToken }, signal }
           );
+          if (res.status === 401) { handleAuthFailure(); throw new Error("401"); }
+          if (!res.ok) throw new Error(`${res.status}`);
+          const json = await res.json();
 
           if (isStale(currentDealId)) return;
 
           const activitiesMap: ContactActivitiesMap = {};
-          for (const result of results) {
-            if (result.status === "fulfilled") {
-              const { id, stats } = result.value;
-              activitiesMap[id] = {
-                emailSent: stats.emailSent ?? 0,
-                emailReceived: stats.emailReceived ?? 0,
-                eventsScheduled: stats.eventsScheduled ?? 0,
-                dmsSent: stats.dmsSent ?? 0,
+
+          if (Array.isArray(json)) {
+            // Array: [{ contactId/id, emailSent, ... }]
+            for (const item of json) {
+              const id = item.contactId || item.id;
+              if (id) {
+                activitiesMap[id] = {
+                  emailSent: item.emailSent ?? 0,
+                  emailReceived: item.emailReceived ?? 0,
+                  eventsScheduled: item.eventsScheduled ?? 0,
+                  dmsSent: item.dmsSent ?? 0,
+                };
+              }
+            }
+          } else if (json && typeof json === "object") {
+            const firstVal = Object.values(json)[0];
+            if (firstVal && typeof firstVal === "object" && !Array.isArray(firstVal)) {
+              // Map keyed by contactId: { "id1": { emailSent, ... }, ... }
+              for (const [id, stats] of Object.entries(json)) {
+                const s = stats as any;
+                activitiesMap[id] = {
+                  emailSent: s.emailSent ?? 0,
+                  emailReceived: s.emailReceived ?? 0,
+                  eventsScheduled: s.eventsScheduled ?? 0,
+                  dmsSent: s.dmsSent ?? 0,
+                };
+              }
+            } else if (pykIds.length === 1) {
+              // Single contact flat response: { emailSent, ... }
+              activitiesMap[pykIds[0]] = {
+                emailSent: json.emailSent ?? 0,
+                emailReceived: json.emailReceived ?? 0,
+                eventsScheduled: json.eventsScheduled ?? 0,
+                dmsSent: json.dmsSent ?? 0,
               };
             }
           }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Send, Inbox, MessageSquare, CalendarIcon, X } from "lucide-react";
+import { Send, Inbox, MessageSquare, CalendarIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -16,14 +16,14 @@ function stripHtml(html: string): string {
   }
 }
 
-const ACTIVITY_LABELS: Record<ActivityType, string> = {
+export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   "email-sent": "Emails Sent",
   "email-received": "Emails Received",
   "dm": "Direct Messages",
   "meetings": "Meetings",
 };
 
-function ActivityIcon({ type, className }: { type: ActivityType; className?: string }) {
+export function ActivityIcon({ type, className }: { type: ActivityType; className?: string }) {
   switch (type) {
     case "email-sent":
       return <Send className={cn("w-3.5 h-3.5 text-blue-500", className)} />;
@@ -36,7 +36,7 @@ function ActivityIcon({ type, className }: { type: ActivityType; className?: str
   }
 }
 
-function formatTimestamp(ts: number): string {
+export function formatTimestamp(ts: number): string {
   return new Date(ts).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -49,7 +49,7 @@ interface TimelineListProps {
   onItemClick?: (item: ContactTimelineItem) => void;
 }
 
-function TimelineList({ items, onItemClick }: TimelineListProps) {
+export function TimelineList({ items, onItemClick }: TimelineListProps) {
   return (
     <div className="space-y-0">
       {items.map((item, idx) => (
@@ -89,7 +89,7 @@ interface ItemDetailModalProps {
   onClose: () => void;
 }
 
-function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) {
+export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) {
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
@@ -100,7 +100,11 @@ function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) {
     setDetailLoading(true);
     setDetail(null);
     const authToken = localStorage.getItem("authToken") || "";
-    fetch(`${API_BASE_URL}/CCE0B007/${item.source}/${item.typeEnum}/${item.id}`, {
+    const SOURCE_NAMES: Record<number, string> = { 0: "Provider", 1: "CRM", 2: "DM", 3: "Event" };
+    const TYPE_NAMES: Record<number, string> = { 0: "Email", 1: "Dm", 2: "Call", 3: "Meeting", 4: "Task", 5: "Note", 6: "VoiceNote", 7: "VideoNote" };
+    const sourceName = SOURCE_NAMES[item.source!] ?? item.source;
+    const typeName = TYPE_NAMES[item.typeEnum!] ?? item.typeEnum;
+    fetch(`${API_BASE_URL}/CCE0B007/${sourceName}/${typeName}/${item.id}`, {
       headers: { authToken },
     })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -182,13 +186,13 @@ function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) {
   );
 }
 
-interface ActivityDrawerProps {
+interface ActivityModalProps {
   selection: ActivityDrawerSelection | null;
   onClose: () => void;
   dealId: string;
 }
 
-export function ActivityDrawer({ selection, onClose, dealId }: ActivityDrawerProps) {
+export function ActivityModal({ selection, onClose, dealId }: ActivityModalProps) {
   const [selectedItem, setSelectedItem] = useState<ContactTimelineItem | null>(null);
   const { items, isLoading, isLoadingMore, error, hasMore, loadMore } = useActivityDrawerData(selection, dealId);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -214,67 +218,59 @@ export function ActivityDrawer({ selection, onClose, dealId }: ActivityDrawerPro
 
   return (
     <>
-      {/* Full-height inline sidebar */}
-      <div className="flex flex-col h-full w-[300px] border-l border-border bg-muted/30 animate-in slide-in-from-right duration-300 flex-shrink-0">
-        {/* Header */}
-        <div className="p-3 border-b border-border flex items-center justify-between flex-shrink-0">
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold truncate">{selection?.contactName}</p>
+      <Dialog open={!!selection} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-w-2xl h-[80vh] max-h-[90vh] p-0 flex flex-col overflow-hidden">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+            <DialogTitle className="text-sm font-semibold">{selection?.contactName}</DialogTitle>
             {selection && (
               <p className="text-xs text-muted-foreground">{label}</p>
             )}
+          </DialogHeader>
+
+          {/* Scrollable content */}
+          <div className="flex-1 overflow-y-auto scrollbar-thin p-4">
+            {isLoading && (
+              <div className="space-y-3">
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-14 w-full" />
+                ))}
+              </div>
+            )}
+
+            {!isLoading && error && (
+              <p className="text-xs text-destructive">{error}</p>
+            )}
+
+            {!isLoading && !error && items.length === 0 && (
+              <p className="text-xs text-muted-foreground text-center py-6">
+                No {label.toLowerCase()} recorded yet.
+              </p>
+            )}
+
+            {!isLoading && !error && items.length > 0 && (
+              <>
+                <TimelineList items={items} onItemClick={setSelectedItem} />
+
+                {/* Sentinel for infinite scroll */}
+                <div ref={sentinelRef} className="py-1" />
+
+                {isLoadingMore && (
+                  <div className="space-y-2 pt-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                )}
+
+                {!hasMore && items.length > 0 && (
+                  <p className="text-[10px] text-muted-foreground/50 text-center pt-2">
+                    All {items.length} items loaded
+                  </p>
+                )}
+              </>
+            )}
           </div>
-          <button
-            onClick={onClose}
-            className="ml-2 opacity-70 hover:opacity-100 transition-opacity flex-shrink-0"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto scrollbar-thin p-4">
-          {isLoading && (
-            <div className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-14 w-full" />
-              ))}
-            </div>
-          )}
-
-          {!isLoading && error && (
-            <p className="text-xs text-destructive">{error}</p>
-          )}
-
-          {!isLoading && !error && items.length === 0 && (
-            <p className="text-xs text-muted-foreground text-center py-6">
-              No {label.toLowerCase()} recorded yet.
-            </p>
-          )}
-
-          {!isLoading && !error && items.length > 0 && (
-            <>
-              <TimelineList items={items} onItemClick={setSelectedItem} />
-
-              {/* Sentinel for infinite scroll */}
-              <div ref={sentinelRef} className="py-1" />
-
-              {isLoadingMore && (
-                <div className="space-y-2 pt-2">
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-10 w-full" />
-                </div>
-              )}
-
-              {!hasMore && items.length > 0 && (
-                <p className="text-[10px] text-muted-foreground/50 text-center pt-2">
-                  All {items.length} items loaded
-                </p>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Item detail modal */}
       <ItemDetailModal
