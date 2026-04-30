@@ -83,7 +83,7 @@ export function ActivityFilterDropdown({ contacts, filter, onChange }: ActivityF
             <DropdownMenuLabel className="text-[10px] text-muted-foreground uppercase tracking-wide py-1">
               By Contact
             </DropdownMenuLabel>
-            <div className="max-h-40 overflow-y-auto">
+            <div className="max-h-64 overflow-y-auto">
               {contacts.map((contact) => {
                 const selected = filter.contactIds.includes(contact.id);
                 return (
