@@ -118,7 +118,10 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
 
   if (!item) return null;
 
-  const fromName = (detail?.fromName as string) || item.fromName;
+  const fromName = (detail?.from as string) || (detail?.fromName as string) || item.fromName;
+  const toList = (detail?.to as string[]) || [];
+  const ccList = (detail?.cc as string[]) || [];
+  const attendees = (detail?.attendees as { name?: string; email: string; isUser?: boolean }[]) || [];
   const rawBody = (detail?.body as string) || (detail?.bodyPreview as string) || item.preview;
   const body = rawBody ? stripHtml(rawBody) : undefined;
   const link = (detail?.link as string) || item.link;
@@ -162,6 +165,31 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
                   <p className="text-sm">{fromName}</p>
                 </div>
               )}
+              {toList.length > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">To</p>
+                  <p className="text-sm">{toList.join(", ")}</p>
+                </div>
+              )}
+              {ccList.length > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">CC</p>
+                  <p className="text-sm">{ccList.join(", ")}</p>
+                </div>
+              )}
+              {attendees.length > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Attendees</p>
+                  <div className="space-y-1">
+                    {attendees.map((a, i) => (
+                      <p key={i} className="text-sm">
+                        {a.name ? `${a.name} (${a.email})` : a.email}
+                        {a.isUser && <span className="ml-1 text-[10px] text-teams-accent">You</span>}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
               {body && (
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Preview</p>
@@ -178,7 +206,7 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
                   Open original →
                 </a>
               )}
-              {!fromName && !body && !link && (
+              {!fromName && toList.length === 0 && attendees.length === 0 && !body && !link && (
                 <p className="text-sm text-muted-foreground">No additional details available.</p>
               )}
             </>
