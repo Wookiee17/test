@@ -183,6 +183,9 @@ export default function DealHeader({
                   </a>
                 )}
                 {companyId && onOrgChartClick && (
+                  <div className="w-px h-3.5 bg-teams-divider mx-0.5" />
+                )}
+                {companyId && onOrgChartClick && (
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
