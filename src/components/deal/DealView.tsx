@@ -310,6 +310,10 @@ const DealView = ({
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
   const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
 
+  useEffect(() => {
+    setPastActivitiesFilter({ contactIds: [], activityTypes: [] });
+  }, [dealId]);
+
   // Derive PastActivitiesContact[] from peopleYouKnow for the Past Activities card and filter
   const pastActivitiesContacts: PastActivitiesContact[] = (peopleYouKnow || [])
     .filter((p) => !!p.id)
@@ -687,7 +691,7 @@ const DealView = ({
                             <div className="flex-1 ml-3 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <p className="text-xs font-medium truncate">
-                                  {person.name}
+                                  {person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}
                                 </p>
                                 {person.role && (
                                   <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
@@ -697,11 +701,6 @@ const DealView = ({
                                 {person.persona && (
                                   <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
                                     {person.persona}
-                                  </Badge>
-                                )}
-                                {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                                  <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
-                                    {person.owner_name}
                                   </Badge>
                                 )}
                               </div>
@@ -735,17 +734,16 @@ const DealView = ({
                                 const callLogs = stats.callLogs ?? 0;
                                 const tasks = stats.tasks ?? 0;
 
-                                const openFiltered = (e: React.MouseEvent, activityType: ActivityType) => {
+                                const filterByType = (e: React.MouseEvent, activityType: ActivityType) => {
                                   e.stopPropagation();
                                   setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
-                                  setShowPastActivitiesModal(true);
                                 };
                                 return (
                                   <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails sent"
-                                      onClick={(e) => openFiltered(e, "email-sent")}
+                                      onClick={(e) => filterByType(e, "email-sent")}
                                     >
                                       <span className="font-medium">{emailSent}</span>
                                       <Send className="w-3 h-3 text-blue-500" />
@@ -753,7 +751,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails received"
-                                      onClick={(e) => openFiltered(e, "email-received")}
+                                      onClick={(e) => filterByType(e, "email-received")}
                                     >
                                       <span className="font-medium">{emailReceived}</span>
                                       <Inbox className="w-3 h-3 text-amber-500" />
@@ -761,7 +759,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="DMs sent"
-                                      onClick={(e) => openFiltered(e, "dm")}
+                                      onClick={(e) => filterByType(e, "dm")}
                                     >
                                       <span className="font-medium">{dmsSent}</span>
                                       <MessageSquare className="w-3 h-3 text-purple-500" />
@@ -769,7 +767,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Meetings"
-                                      onClick={(e) => openFiltered(e, "meetings")}
+                                      onClick={(e) => filterByType(e, "meetings")}
                                     >
                                       <span className="font-medium">{eventsScheduled}</span>
                                       <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
@@ -778,6 +776,15 @@ const DealView = ({
                                 );
                               })()}
                             </div>
+                            {person.linkedin && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); const url = person.linkedin!.startsWith('http') ? person.linkedin! : `https://linkedin.com/in/${person.linkedin}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                                className="ml-2 flex-shrink-0 self-center p-0.5 rounded hover:bg-blue-50 transition-colors"
+                                title="View LinkedIn profile"
+                              >
+                                <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                              </button>
+                            )}
                           </div>
                         ))}
                         {peopleYouKnow.length > 2 && (
@@ -961,7 +968,7 @@ const DealView = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
+                                {person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}
                               </p>
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
@@ -995,14 +1002,13 @@ const DealView = ({
                             )}
                           </div>
                           {person.linked_in && (
-                            <a
-                              href={person.linked_in}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
+                            <button
+                              onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                              className="flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                              title="View LinkedIn profile"
                             >
-                              <Linkedin className="w-4 h-4 text-teams-link" />
-                            </a>
+                              <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                            </button>
                           )}
                         </div>
                       ))}
@@ -1083,7 +1089,7 @@ const DealView = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
+                                {person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}
                               </p>
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
@@ -1112,14 +1118,13 @@ const DealView = ({
                             )}
                           </div>
                           {person.linked_in && (
-                            <a
-                              href={person.linked_in}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
+                            <button
+                              onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                              className="flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                              title="View LinkedIn profile"
                             >
-                              <Linkedin className="w-4 h-4 text-teams-link" />
-                            </a>
+                              <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                            </button>
                           )}
                         </div>
                       ))}
@@ -1200,12 +1205,7 @@ const DealView = ({
                 })()}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
-                    {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
-                        {person.owner_name}
-                      </Badge>
-                    )}
+                    <p className="text-xs font-medium">{person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}</p>
                   </div>
                   {(person.designation || person.title) && <p className="text-xs text-muted-foreground truncate">{person.designation || person.title}</p>}
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
@@ -1222,9 +1222,13 @@ const DealView = ({
                   })()}
                 </div>
                 {person.linkedin && (
-                  <a href={person.linkedin} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); const url = person.linkedin!.startsWith('http') ? person.linkedin! : `https://linkedin.com/in/${person.linkedin}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                    className="ml-2 flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                    title="View LinkedIn profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  </button>
                 )}
               </div>
             ))}
@@ -1255,14 +1259,18 @@ const DealView = ({
                   </div>
                 )}
                 <div className="flex-1 ml-3 min-w-0">
-                  <p className="text-xs font-medium">{person.name}</p>
+                  <p className="text-xs font-medium">{person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}</p>
                   {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>
                 {person.linked_in && (
-                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                    className="ml-2 flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                    title="View LinkedIn profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  </button>
                 )}
               </div>
             ))}
@@ -1294,7 +1302,7 @@ const DealView = ({
                 )}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
+                    <p className="text-xs font-medium">{person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}</p>
                     {person.role && person.role.toLowerCase() !== "none" && (
                       <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
                         {person.role}
@@ -1310,9 +1318,13 @@ const DealView = ({
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>
                 {person.linked_in && (
-                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                    className="ml-2 flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                    title="View LinkedIn profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  </button>
                 )}
               </div>
             ))}
