@@ -726,7 +726,7 @@ const DealView = ({
                                   return <div className="mt-2 flex gap-4"><Skeleton className="h-3 w-32" /></div>;
                                 }
 
-                                const stats = contactActivities[person.id] || {};
+                                const stats = contactActivities[person.id ?? ""] ?? contactActivities[person.email ?? ""] ?? {};
 
                                 const emailSent = stats.emailSent ?? 0;
                                 const emailReceived = stats.emailReceived ?? 0;
@@ -960,8 +960,8 @@ const DealView = ({
                           )}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
+                              <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>
+                                {person.name?.trim() || "No name"}
                               </p>
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
@@ -1082,8 +1082,8 @@ const DealView = ({
                           )}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
+                              <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>
+                                {person.name?.trim() || "No name"}
                               </p>
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
@@ -1200,7 +1200,7 @@ const DealView = ({
                 })()}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
+                    <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>{person.name?.trim() || "No name"}</p>
                     {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
                       <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
                         {person.owner_name}
@@ -1255,7 +1255,7 @@ const DealView = ({
                   </div>
                 )}
                 <div className="flex-1 ml-3 min-w-0">
-                  <p className="text-xs font-medium">{person.name}</p>
+                  <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>{person.name?.trim() || "No name"}</p>
                   {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>
@@ -1294,7 +1294,7 @@ const DealView = ({
                 )}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
+                    <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>{person.name?.trim() || "No name"}</p>
                     {person.role && person.role.toLowerCase() !== "none" && (
                       <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
                         {person.role}
