@@ -777,9 +777,13 @@ const DealView = ({
                               })()}
                             </div>
                             {person.linkedin && (
-                              <a href={person.linkedin} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0 self-center">
-                                <Linkedin className="w-4 h-4 text-teams-link" />
-                              </a>
+                              <button
+                                onClick={(e) => { e.stopPropagation(); const url = person.linkedin!.startsWith('http') ? person.linkedin! : `https://linkedin.com/in/${person.linkedin}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                                className="ml-2 flex-shrink-0 self-center p-0.5 rounded hover:bg-blue-50 transition-colors"
+                                title="View LinkedIn profile"
+                              >
+                                <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                              </button>
                             )}
                           </div>
                         ))}
@@ -998,14 +1002,13 @@ const DealView = ({
                             )}
                           </div>
                           {person.linked_in && (
-                            <a
-                              href={person.linked_in}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-shrink-0"
+                            <button
+                              onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                              className="flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                              title="View LinkedIn profile"
                             >
-                              <Linkedin className="w-4 h-4 text-teams-link" />
-                            </a>
+                              <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                            </button>
                           )}
                         </div>
                       ))}
@@ -1115,14 +1118,13 @@ const DealView = ({
                             )}
                           </div>
                           {person.linked_in && (
-                            <a
-                              href={person.linked_in}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-shrink-0"
+                            <button
+                              onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                              className="flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                              title="View LinkedIn profile"
                             >
-                              <Linkedin className="w-4 h-4 text-teams-link" />
-                            </a>
+                              <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                            </button>
                           )}
                         </div>
                       ))}
@@ -1220,9 +1222,13 @@ const DealView = ({
                   })()}
                 </div>
                 {person.linkedin && (
-                  <a href={person.linkedin} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); const url = person.linkedin!.startsWith('http') ? person.linkedin! : `https://linkedin.com/in/${person.linkedin}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                    className="ml-2 flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                    title="View LinkedIn profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  </button>
                 )}
               </div>
             ))}
@@ -1258,9 +1264,13 @@ const DealView = ({
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>
                 {person.linked_in && (
-                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                    className="ml-2 flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                    title="View LinkedIn profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  </button>
                 )}
               </div>
             ))}
@@ -1308,9 +1318,13 @@ const DealView = ({
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>
                 {person.linked_in && (
-                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); const url = person.linked_in!.startsWith('http') ? person.linked_in! : `https://linkedin.com/in/${person.linked_in}`; const w = window.open(url, 'linkedin_window', 'noopener,noreferrer,width=1024,height=768'); if (!w) toast({ title: "Popup blocked", description: "Please allow popups to open LinkedIn profiles." }); }}
+                    className="ml-2 flex-shrink-0 p-0.5 rounded hover:bg-blue-50 transition-colors"
+                    title="View LinkedIn profile"
+                  >
+                    <Linkedin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  </button>
                 )}
               </div>
             ))}
