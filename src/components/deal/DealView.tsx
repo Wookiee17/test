@@ -310,6 +310,10 @@ const DealView = ({
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
   const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
 
+  useEffect(() => {
+    setPastActivitiesFilter({ contactIds: [], activityTypes: [] });
+  }, [dealId]);
+
   // Derive PastActivitiesContact[] from peopleYouKnow for the Past Activities card and filter
   const pastActivitiesContacts: PastActivitiesContact[] = (peopleYouKnow || [])
     .filter((p) => !!p.id)
