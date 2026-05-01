@@ -687,7 +687,7 @@ const DealView = ({
                             <div className="flex-1 ml-3 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <p className="text-xs font-medium truncate">
-                                  {person.name}
+                                  {person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}
                                 </p>
                                 {person.role && (
                                   <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
@@ -697,11 +697,6 @@ const DealView = ({
                                 {person.persona && (
                                   <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
                                     {person.persona}
-                                  </Badge>
-                                )}
-                                {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                                  <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
-                                    {person.owner_name}
                                   </Badge>
                                 )}
                               </div>
@@ -735,41 +730,32 @@ const DealView = ({
                                 const callLogs = stats.callLogs ?? 0;
                                 const tasks = stats.tasks ?? 0;
 
-                                const openFiltered = (e: React.MouseEvent, activityType: ActivityType) => {
-                                  e.stopPropagation();
-                                  setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
-                                  setShowPastActivitiesModal(true);
-                                };
                                 return (
                                   <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
                                     <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      className="flex items-center gap-1 cursor-default"
                                       title="Emails sent"
-                                      onClick={(e) => openFiltered(e, "email-sent")}
                                     >
                                       <span className="font-medium">{emailSent}</span>
                                       <Send className="w-3 h-3 text-blue-500" />
                                     </div>
                                     <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      className="flex items-center gap-1 cursor-default"
                                       title="Emails received"
-                                      onClick={(e) => openFiltered(e, "email-received")}
                                     >
                                       <span className="font-medium">{emailReceived}</span>
                                       <Inbox className="w-3 h-3 text-amber-500" />
                                     </div>
                                     <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      className="flex items-center gap-1 cursor-default"
                                       title="DMs sent"
-                                      onClick={(e) => openFiltered(e, "dm")}
                                     >
                                       <span className="font-medium">{dmsSent}</span>
                                       <MessageSquare className="w-3 h-3 text-purple-500" />
                                     </div>
                                     <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      className="flex items-center gap-1 cursor-default"
                                       title="Meetings"
-                                      onClick={(e) => openFiltered(e, "meetings")}
                                     >
                                       <span className="font-medium">{eventsScheduled}</span>
                                       <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
@@ -961,7 +947,7 @@ const DealView = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
+                                {person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}
                               </p>
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
@@ -1083,7 +1069,7 @@ const DealView = ({
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
+                                {person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}
                               </p>
                               {person.role &&
                                 person.role.toLowerCase() !== "none" && (
@@ -1200,12 +1186,7 @@ const DealView = ({
                 })()}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
-                    {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
-                        {person.owner_name}
-                      </Badge>
-                    )}
+                    <p className="text-xs font-medium">{person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}</p>
                   </div>
                   {(person.designation || person.title) && <p className="text-xs text-muted-foreground truncate">{person.designation || person.title}</p>}
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
@@ -1255,7 +1236,7 @@ const DealView = ({
                   </div>
                 )}
                 <div className="flex-1 ml-3 min-w-0">
-                  <p className="text-xs font-medium">{person.name}</p>
+                  <p className="text-xs font-medium">{person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}</p>
                   {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                 </div>
@@ -1294,7 +1275,7 @@ const DealView = ({
                 )}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
+                    <p className="text-xs font-medium">{person.name?.trim() ? person.name : <span className="text-gray-400 font-normal">No name</span>}</p>
                     {person.role && person.role.toLowerCase() !== "none" && (
                       <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
                         {person.role}
