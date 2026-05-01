@@ -1,206 +1,161 @@
-# Tasks: Timeline Activity Drawer UI (SAL-232)
+# Tasks: Activity Drawer UI Polish (SAL-232)
 
 **Input**: Design documents from `specs/001-activity-drawer-ui/`
 **Branch**: `001-activity-drawer-ui`
 **Tests**: Not requested — no test tasks generated
 
 **Organization**: Tasks grouped by user story for independent implementation and testing.
+**Single file scope**: All changes are in `src/components/deal/DealView.tsx` only. No new files, no new types, no API changes.
 
 ## Format: `[ID] [P?] [Story] Description`
 
-- **[P]**: Can run in parallel (different files, no dependency on incomplete task)
-- **[Story]**: User story label (US1–US4)
+- **[P]**: Can run in parallel (different sections of DealView.tsx, no blocking dependency)
+- **[Story]**: User story label (US2, US5, US6, US1, US7 — in priority order P0 first, then P1)
 - Exact file paths included in every task description
 
 ---
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-**Purpose**: New types and cache helpers that all user stories depend on
+**Purpose**: Import additions that US-1 depends on. Must complete before Phase 5.
 
-- [ ] T001 Add `ActivityType`, `ActivityDrawerSelection`, and `ContactTimelineItem` types to `src/types/index.ts`
-- [ ] T002 [P] Add `saveContactTimelineCache` and `getContactTimelineCache` helpers to `src/utils/indexedDB.ts` using existing `deal_cache` store with key pattern `contact_timeline_{contactId}_{activityType}` and 30-min TTL
-- [ ] T003 [P] Add `Send` and `Inbox` to Lucide React imports in `src/components/deal/DealView.tsx` (alongside existing `Mail`, `MessageSquare`, `CalendarIcon` — remove `Mail` after icon swap tasks complete)
+- [x] T001 In `src/components/deal/DealView.tsx`, add `Send` and `Inbox` to the Lucide React import line (alongside existing `Mail`, `MessageSquare`, `CalendarIcon` — do NOT remove `Mail` yet, it may be used elsewhere in the file)
 
-**Checkpoint**: Types defined, cache helpers available, icons imported — user story work can begin
+**Checkpoint**: `Send` and `Inbox` are importable — no TypeScript import errors
 
 ---
 
-## Phase 2: Foundational (Blocking Prerequisites)
+## Phase 2: US-2 — Display-Only Badges (P0)
 
-**Purpose**: Shared state and data hook that all interactive stories require
+**Purpose**: Remove all click interaction from activity counter badges across all three card sections.
 
-**⚠️ CRITICAL**: Phases 4–6 depend on this phase being complete
+**Story goal**: Activity counter badges (email sent, email received, DM, events) are purely visual. No onClick. No modal or drawer opens. Cursor does not change to pointer on hover.
 
-- [ ] T004 Add `activityDrawerSelection` state (`ActivityDrawerSelection | null`, default `null`) to `src/components/deal/DealView.tsx` component body
-- [ ] T005 [P] Create `src/components/deal/hooks/useActivityDrawerData.ts` — export `useActivityDrawerData(selection, dealId)` hook skeleton returning `{ items: [], isLoading: false, error: null, hasMore: false }`
-- [ ] T006 Create `src/components/deal/ActivityDrawer.tsx` — skeleton component that renders a closed `Sheet side="left"` with `w-[400px]`; imports `Sheet, SheetContent, SheetHeader, SheetTitle` from `@/components/ui/sheet`
+**Independent test**: Click any activity counter badge in People You Know, ELT, or Suggested People sections. Nothing opens. Hover shows default cursor.
 
-**Checkpoint**: State slot exists, hook scaffold ready, drawer shell exists — stories 2–4 can now build on this
+- [x] T002 [US2] In `src/components/deal/DealView.tsx`, locate the People You Know section (~line 1020–1050): remove all `onClick` handler props from the activity counter badge `<div>` elements; remove any `cursor-pointer` Tailwind class from those elements
+- [x] T00X [P] [US2] In `src/components/deal/DealView.tsx`, locate the ELT (`peopleYouShouldKnow`) section (~line 1095–1135): remove all `onClick` handler props from the activity counter badge `<div>` elements; remove any `cursor-pointer` Tailwind class from those elements
+- [x] T00X [P] [US2] In `src/components/deal/DealView.tsx`, locate the Suggested People (`suggestedPeopleFromOrg`) section (~line 1155–1195): remove all `onClick` handler props from the activity counter badge `<div>` elements; remove any `cursor-pointer` Tailwind class from those elements
 
----
-
-## Phase 3: User Story 1 — Refreshed Activity Badge Icons (Priority: P1) 🎯 MVP
-
-**Goal**: Email sent shows `Send` (blue), email received shows `Inbox` (amber) in People You Know card
-
-**Independent Test**: Open any deal page with contacts — confirm `Send` icon (blue) for sent count and `Inbox` icon (amber) for received count render correctly. No drawer interaction needed.
-
-- [ ] T007 [US1] In `src/components/deal/DealView.tsx` ~line 1034: replace `<Mail className="w-3 h-3 text-blue-500" />` (email sent badge) with `<Send className="w-3 h-3 text-blue-500" />`
-- [ ] T008 [US1] In `src/components/deal/DealView.tsx` ~line 1038: replace `<Mail className="w-3 h-3 text-emerald-500" />` (email received badge) with `<Inbox className="w-3 h-3 text-amber-500" />`
-- [ ] T009 [US1] Remove `Mail` from Lucide import in `src/components/deal/DealView.tsx` (no longer used after T007+T008; confirm `Send` and `Inbox` are imported from T003)
-
-**Checkpoint**: Icon swap complete — email badges are visually distinct by shape and color. US1 independently deliverable.
+**Checkpoint**: All three card sections have display-only badges — no click handlers remain on counter elements
 
 ---
 
-## Phase 4: User Story 2 — Left-Side Activity Drawer on Badge Click (Priority: P1)
+## Phase 3: US-5 — Hide Owner Pill in People You Know (P0)
 
-**Goal**: Clicking any activity badge opens a left Sheet drawer headed `{Name} — {ActivityType}` with a vertical timeline of items
+**Purpose**: Remove the role/owner pill badge from People You Know contact rows.
 
-**Independent Test**: Click an email-sent badge on a People You Know contact → left drawer opens with correct heading and timeline (or loading state). Click X → closes. Click a different badge → drawer updates in place.
+**Story goal**: No pill, badge, or chip showing a role label (e.g., "Jason", "Owner") appears next to any contact name in People You Know. Avatar, name, email, and activity counters remain untouched.
 
-### Implementation
+**Independent test**: Open any deal page. People You Know card shows no role/owner pill next to any contact name. Layout is clean — no whitespace gap where pill was.
 
-- [ ] T010 [US2] In `src/components/deal/DealView.tsx` People You Know stats row (~line 1032): wrap each badge `<div>` with `onClick={(e) => { e.stopPropagation(); setActivityDrawerSelection({ contactId: person.id!, contactName: person.name || person.email || 'Contact', contactEmail: person.email, activityType: 'email-sent' }); }}` and add `cursor-pointer hover:opacity-80 transition-opacity` — do this for all 4 badges (email-sent, email-received, dm, meetings)
-- [ ] T011 [US2] Implement `useActivityDrawerData` fetch logic in `src/components/deal/hooks/useActivityDrawerData.ts`:
-  - On `selection` change: check IndexedDB cache via `getContactTimelineCache`; if miss, fetch from correct endpoint (`F9F0A1B2` for email-sent/received, `B9C4E2A7` for dm, `ADF2E767` for meetings); normalize response to `ContactTimelineItem[]`; save via `saveContactTimelineCache`; set `hasMore = items.length > 5`
-  - Use `useEffect` with `[selection?.contactId, selection?.activityType]` deps; manage `isLoading`, `error`, `items` state
-- [ ] T012 [P] [US2] Build `ActivityDrawer` component body in `src/components/deal/ActivityDrawer.tsx`:
-  - Props: `{ selection: ActivityDrawerSelection | null; onClose: () => void; dealId: string }`
-  - Use `useActivityDrawerData(selection, dealId)` hook
-  - Render `<Sheet open={selection !== null} onOpenChange={(open) => !open && onClose()}>` with `SheetContent side="left" className="w-[400px] p-0 flex flex-col"`
-  - `SheetHeader`: title = `{selection.contactName} — {ACTIVITY_LABELS[selection.activityType]}`
-  - Body: loading skeleton (3 skeleton rows) when `isLoading`; error message when `error`; empty state `"No {label} recorded yet."` when `items.length === 0`; vertical timeline when items exist
-- [ ] T013 [P] [US2] Implement vertical timeline item render inside `ActivityDrawer.tsx`: for each `item` in `items.slice(0, 5)` render — activity icon (Send/Inbox/MessageSquare/CalendarIcon based on type), formatted date, `subject` or `preview` (line-clamp-2), optional `link` anchor ("Open →"); add connecting line between items using `w-px bg-border` divider
-- [ ] T014 [US2] Add `"View All"` button in `ActivityDrawer.tsx` below timeline list when `hasMore === true`; clicking opens a `Dialog` (shadcn/ui) showing all `items` in the same timeline format — import `Dialog, DialogContent, DialogHeader, DialogTitle` from `@/components/ui/dialog`
-- [ ] T015 [US2] In `src/components/deal/DealView.tsx`, render `<ActivityDrawer selection={activityDrawerSelection} onClose={() => setActivityDrawerSelection(null)} dealId={dealId} />` just before the closing `</>` of the component's return JSX
-- [ ] T016 [US2] Define `ACTIVITY_LABELS` constant in `src/components/deal/ActivityDrawer.tsx`: `{ "email-sent": "Emails Sent", "email-received": "Emails Received", "dm": "Direct Messages", "meetings": "Meetings" }`
+- [x] T00X [US5] In `src/components/deal/DealView.tsx`, locate the People You Know section (~line 960–1000): find the JSX element rendering `person.role`, `person.persona`, or any role/owner label as a pill, badge, or `<span>` with badge styling next to the contact name — delete that JSX element entirely. Verify the name and email fields still render correctly after removal.
 
-**Checkpoint**: Drawer fully functional for People You Know card. US2 independently deliverable.
+**Checkpoint**: No owner pill visible in People You Know; name/email/avatar layout unaffected
 
 ---
 
-## Phase 5: User Story 3 — Activity Badges on ELT Card (Priority: P2)
+## Phase 4: US-6 — Fix Missing Activity Counters in People You Know (P0)
 
-**Goal**: Same four activity badge stats row added to each contact in the "People You Should Know (ELT)" card
+**Purpose**: Fix the activity counter lookup so contacts with data in `contactActivities` always show their counter row.
 
-**Independent Test**: Open deal page with ELT contacts — each ELT person row shows email-sent, email-received, DM, events badges. Click any ELT badge → same left drawer opens with correct heading.
+**Story goal**: Every People You Know contact that has an entry in `contactActivities` renders the counter row (even if all counts are zero). Contacts with no entry still show no row.
 
-- [ ] T017 [US3] In `src/components/deal/DealView.tsx` ELT card person row (~line 1126), after the person name/title block: add the same activity stats row used in People You Know — guard with `{person.id && contactActivities[person.id] && (() => { ... })()}` to avoid render when no data
-- [ ] T018 [US3] In the ELT activity stats row (T017), add identical badge `onClick` handlers as T010 — use `person.id`, `person.name`, `person.email` from `KeyPersonnel` type; same `e.stopPropagation()` pattern to prevent `handlePersonClick` from firing
+**Independent test**: Open a deal page with multiple People You Know contacts. Confirm each contact with available activity data shows the counter row. Check a contact that was previously missing counters — it now shows counts.
 
-**Checkpoint**: ELT card has full badge + drawer parity with People You Know card. US3 independently deliverable.
+- [x] T00X [US6] In `src/components/deal/DealView.tsx`, locate the People You Know section where `contactActivities` is accessed per contact (e.g., `contactActivities[person.id]`): update the lookup to `const stats = contactActivities[person.id ?? ""] ?? contactActivities[person.email ?? ""] ?? null;` and update the render condition to `const hasStats = stats !== undefined && stats !== null;` — render the counter row whenever `hasStats` is true, including when all counts are zero. Do NOT change ELT or Suggested People lookup (those use ID-only).
 
----
-
-## Phase 6: User Story 4 — "Past Activity" Rename + Contact Filter (Priority: P2)
-
-**Goal**: "Events" card renamed to "Past Activity"; badge click activates a filter chip; X clears filter
-
-**Independent Test**: Deal page shows "Past Activity" heading (not "Events"). Click a contact badge → heading becomes "Past Activity — {Name}" with X chip. Click X → heading resets to "Past Activity", filter clears.
-
-- [ ] T019 [US4] In `src/components/deal/DealView.tsx` Events card header (~line 801): change heading text from `"Events"` to `"Past Activity"`
-- [ ] T020 [US4] In `src/components/deal/DealView.tsx` Events card `CardHeader`: replace simple `<h3>` with a flex row — left side keeps the `CalendarIcon` + dynamic heading (`activityDrawerSelection ? \`Past Activity — ${activityDrawerSelection.contactName}\` : "Past Activity"`); right side renders filter chip when `activityDrawerSelection !== null`: `<button onClick={() => setActivityDrawerSelection(null)} className="flex items-center gap-1 text-xs bg-teams-accent/10 text-teams-accent px-2 py-0.5 rounded-full hover:bg-teams-accent/20">{activityDrawerSelection.contactName} <X className="w-3 h-3" /></button>`
-- [ ] T021 [US4] Add `X` to Lucide imports in `src/components/deal/DealView.tsx` (for filter chip close icon in T020)
-- [ ] T022 [US4] In `src/components/deal/DealView.tsx` Events card content: derive `filteredDealEvents` — when `activityDrawerSelection` is set, filter `dealEvents` to events where `event.subject` includes `activityDrawerSelection.contactName` (case-insensitive, best-effort); replace `dealEvents` with `filteredDealEvents` in the `.slice()` and `.map()` render (preserving `visibleEventsCount` pagination)
-
-**Checkpoint**: Events card renamed + contact filter chip working. US4 independently deliverable.
+**Checkpoint**: All People You Know contacts with activity data show counters; ELT/Suggested lookup unchanged
 
 ---
 
-## Phase 7: Polish & Cross-Cutting Concerns
+## Phase 5: US-1 — Refreshed Activity Badge Icons (P1)
 
-**Purpose**: Loading states, edge cases, and final cleanup
+**Purpose**: Replace the two generic Mail icons with distinct Send (outgoing) and Inbox (incoming) icons in People You Know.
 
-- [ ] T023 In `src/components/deal/DealView.tsx` People You Know stats row: when `contactActivities` map is being loaded (`isPeopleYouKnowLoading`), render `<div className="mt-2 flex gap-4"><Skeleton className="h-3 w-32" /></div>` as badge placeholder; badges should not be clickable during loading
-- [ ] T024 [P] In `src/components/deal/ActivityDrawer.tsx`: add 3-row skeleton loader for `isLoading` state — `<div className="space-y-3">{[0,1,2].map(i => <Skeleton key={i} className="h-14 w-full" />)}</div>`
-- [ ] T025 [P] In `src/components/deal/DealView.tsx`: ensure contacts with no `id` field (`!person.id`) do NOT render the activity stats row in either People You Know or ELT card (edge case guard already assumed in T010/T017 — verify and add explicit guard)
-- [ ] T026 Review and clean up `Mail` import removal from `src/components/deal/DealView.tsx` — confirm `Mail` is fully removed and no other usage remains in the file
-- [ ] T027 [P] Verify `activityDrawerSelection` closes cleanly when drawer is dismissed via Sheet overlay click or Escape key — `onOpenChange` handler in `ActivityDrawer.tsx` already covers this (T012); smoke-test only
+**Story goal**: Email-sent stat shows `Send` icon in blue; email-received shows `Inbox` icon in amber. DM (purple) and Events (orange) icons unchanged.
 
-**Checkpoint**: All 4 user stories complete, edge cases handled, no stale imports.
+**Independent test**: People You Know card shows a paper-plane/send icon in blue for email-sent and an inbox/tray icon in amber for email-received. Both distinct by shape, not just color.
 
----
+- [x] T00X [US1] In `src/components/deal/DealView.tsx`, locate the People You Know email-sent stat (`email_count` rendered with a `Mail` icon in blue): replace `<Mail className="w-3 h-3 text-blue-500" />` with `<Send className="w-3 h-3 text-blue-500" />` (requires T001 complete)
+- [x] T00X [P] [US1] In `src/components/deal/DealView.tsx`, locate the People You Know email-received stat (`incoming_email_count` rendered with a `Mail` icon in amber): replace `<Mail className="w-3 h-3 text-amber-500" />` with `<Inbox className="w-3 h-3 text-amber-500" />` (requires T001 complete)
+- [x] T00X [US1] In `src/components/deal/DealView.tsx`, search for remaining uses of `<Mail` in the file — if `Mail` is no longer used anywhere after T007 and T008, remove it from the Lucide React import line; if still used elsewhere, leave it
 
-## Dependencies & Execution Order
-
-### Phase Dependencies
-
-- **Phase 1 (Setup)**: No dependencies — start immediately
-- **Phase 2 (Foundational)**: Depends on Phase 1 — BLOCKS Phases 4–6
-- **Phase 3 (US1 — Icons)**: Depends on Phase 1 only (T003). Can run alongside Phase 2.
-- **Phase 4 (US2 — Drawer)**: Depends on Phase 2 complete (T004, T005, T006)
-- **Phase 5 (US3 — ELT)**: Depends on Phase 2 + Phase 4 (needs `setActivityDrawerSelection` and `ActivityDrawer` rendered)
-- **Phase 6 (US4 — Past Activity)**: Depends on Phase 2 only (needs `activityDrawerSelection` state from T004)
-- **Phase 7 (Polish)**: Depends on Phases 3–6 complete
-
-### User Story Dependencies
-
-- **US1**: Independent — only needs Phase 1 icon imports (T003)
-- **US2**: Depends on Phase 2 (state + hook + drawer shell)
-- **US3**: Depends on Phase 2 + US2 drawer being rendered (T015)
-- **US4**: Depends on Phase 2 state only — can be built independently of US2/US3
-
-### Parallel Opportunities Within Phases
-
-- T002 + T003 (Phase 1) — parallel, different files
-- T005 + T006 (Phase 2) — parallel, different files
-- T012 + T013 (Phase 4) — parallel, both in ActivityDrawer.tsx but non-overlapping sections
-- T023 + T024 + T025 (Phase 7) — all parallel, different files
+**Checkpoint**: Email-sent icon is Send (blue), email-received icon is Inbox (amber), no TypeScript errors
 
 ---
 
-## Parallel Example: Phase 4 (US2 — Drawer)
+## Phase 6: US-7 — "No Name" Fallback (P1)
 
-```text
-# Can run in parallel:
-Task T012: Build ActivityDrawer component body (ActivityDrawer.tsx)
-Task T013: Implement timeline item render (ActivityDrawer.tsx — separate render section)
+**Purpose**: Show "No name" in muted grey when a contact's name is null/undefined/empty/whitespace.
 
-# Must sequence:
-T010 (badge click handlers) → T011 (hook fetch logic) → T015 (render drawer in DealView)
-T016 (ACTIVITY_LABELS constant) → T012 (uses it in heading)
-T014 (View All dialog) → after T012+T013 are done
+**Story goal**: No blank name fields in any of the three card sections. "No name" text appears in muted grey. Real names render unchanged.
+
+**Independent test**: On a deal page with any nameless contact in any section, "No name" appears in grey. Real-name contacts are unaffected. All three sections behave identically.
+
+- [x] T01X [US7] In `src/components/deal/DealView.tsx`, locate the People You Know contact name `<h3>` (or equivalent element): replace the name expression with `{person.name?.trim() || "No name"}` and add conditional className using `cn()`: `className={cn("text-xs font-medium break-words", person.name?.trim() ? "text-teams-foreground" : "text-muted-foreground")}`
+- [x] T01X [P] [US7] In `src/components/deal/DealView.tsx`, locate the ELT (`peopleYouShouldKnow`) contact name field: apply the same "No name" fallback — `{person.name?.trim() || "No name"}` with `text-muted-foreground` conditional class via `cn()`
+- [x] T01X [P] [US7] In `src/components/deal/DealView.tsx`, locate the Suggested People (`suggestedPeopleFromOrg`) contact name field: apply the same "No name" fallback — `{person.name?.trim() || "No name"}` with `text-muted-foreground` conditional class via `cn()`
+
+**Checkpoint**: All three sections show "No name" in grey for blank/null contact names; real names unchanged
+
+---
+
+## Final Phase: Validation
+
+**Purpose**: Confirm no regressions before committing
+
+- [x] T01X Run `npx tsc --noEmit` from repo root — confirm zero TypeScript errors introduced by changes in `src/components/deal/DealView.tsx`
+- [x] T01X [P] Visual QA: open deal page via `npm run dev` and verify all five changes together: (1) Send/Inbox icons distinct in People You Know, (2) clicking any counter badge opens nothing, (3) no owner pill in People You Know, (4) all contacts with activity data show counter row, (5) nameless contacts show "No name" in grey across all three card sections
+
+---
+
+## Dependencies
+
+```
+T001 (imports) ──────────────────────────────→ T007, T008 (icon swap)
+
+T002 (PYK badges) ┐
+T003 (ELT badges) ├─ independent, parallel
+T004 (SG badges)  ┘
+
+T005 (owner pill) ─── independent of all phases
+
+T006 (counter fix) ─── independent of all phases
+
+T007 ─┐
+T008 ─┴──→ T009 (check Mail import)
+
+T010 ┐
+T011 ├─ parallel within US-7
+T012 ┘
+
+T013, T014 ─── after ALL implementation tasks complete
 ```
 
----
+## Parallel Execution Opportunities
 
-## Implementation Strategy
+| Phase | Parallelizable Tasks | Notes |
+|-------|---------------------|-------|
+| Phase 2 | T003, T004 with T002 | Different card sections |
+| Phase 5 | T007, T008 | Different icon instances |
+| Phase 6 | T011, T012 with T010 | Different card sections |
+| Final | T014 with T013 | Independent checks |
 
-### MVP First (US1 + US2 only — Icons + Drawer)
+## Implementation Strategy (MVP → Full)
 
-1. Complete **Phase 1** (Setup — T001–T003)
-2. Complete **Phase 2** (Foundational — T004–T006)
-3. Complete **Phase 3** (US1 icons — T007–T009) — *immediately visible win*
-4. Complete **Phase 4** (US2 drawer — T010–T016)
-5. **STOP and VALIDATE**: Drawer opens, timeline loads, heading correct, X closes
-6. Ship if approved — US1+US2 deliver the full core value
+**MVP = P0 tasks first (Phases 2–4)**: T002–T006
+These deliver the three most impactful fixes: no unwanted overlays, clean owner pill removal, consistent counters.
 
-### Incremental Delivery
+**Then P1 tasks (Phases 1, 5–6)**: T001 → T007–T009 → T010–T012
+Icon refresh and "No name" fallback complete the feature.
 
-1. Phase 1 + 2 → Foundation ready
-2. Phase 3 → ✅ New icons visible (no behaviour change, safe to ship)
-3. Phase 4 → ✅ Drawer works for People You Know
-4. Phase 5 → ✅ ELT card parity
-5. Phase 6 → ✅ Past Activity rename + filter
-6. Phase 7 → ✅ Polish
+**Final**: T013–T014 before commit.
 
 ---
 
-## Task Summary
-
-| Phase | User Story | Tasks | Parallelizable |
-|-------|-----------|-------|---------------|
-| Phase 1: Setup | — | T001–T003 | T002, T003 |
-| Phase 2: Foundational | — | T004–T006 | T005, T006 |
-| Phase 3: Icons | US1 (P1) | T007–T009 | — |
-| Phase 4: Drawer | US2 (P1) | T010–T016 | T012, T013 |
-| Phase 5: ELT Badges | US3 (P2) | T017–T018 | — |
-| Phase 6: Past Activity | US4 (P2) | T019–T022 | — |
-| Phase 7: Polish | — | T023–T027 | T024, T025, T027 |
-
-**Total tasks**: 27
-**P1 tasks (MVP)**: T001–T016 (16 tasks across Phases 1–4)
-**P2 tasks**: T017–T022 (6 tasks across Phases 5–6)
-**Polish**: T023–T027 (5 tasks)
+**Total tasks**: 14
+**P0 user story tasks**: T002–T006 (5)
+**P1 user story tasks**: T001, T007–T012 (7)
+**Validation tasks**: T013–T014 (2)
+**Parallel opportunities**: 4 groups

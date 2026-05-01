@@ -1,7 +1,8 @@
-# Specification Quality Checklist: Timeline Activity Drawer UI
+# Specification Quality Checklist: Activity Drawer UI Polish (SAL-232)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-04-29
+**Updated**: 2026-05-01 (revision — drawer deferred, polish items added)
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -29,6 +30,12 @@
 - [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
 
-## Notes
+## Revision Notes (2026-05-01)
 
-All items pass. Spec is ready for `/speckit.clarify` or `/speckit.plan`.
+- US-2 (drawer) removed — activity badges are now display-only (no click interaction)
+- US-5 added: hide owner pill in People You Know
+- US-6 added: fix missing activity counter lookup (ID → email fallback)
+- US-7 added: "No name" fallback for nameless contacts in all three card sections
+- FR-004–FR-022 removed/deferred; FR-023–FR-036 added
+- SC-001, SC-002, SC-004, SC-005, SC-006 removed; SC-008–SC-010 added
+- All checklist items pass — spec is ready for `/clarify` or `/plan`

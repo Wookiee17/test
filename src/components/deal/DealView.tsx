@@ -14,11 +14,12 @@ import {
   XCircle,
   BarChart2,
   Linkedin,
-  Mail,
   Globe,
   MessageSquare,
   Network,
   Loader2,
+  Send,
+  Inbox,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, DealActivity as DealActivityHook, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
@@ -996,8 +997,8 @@ const DealView = ({
                               );
                             })()}
                             <div className="flex-1 ml-3">
-                              <p className="text-xs font-medium">
-                                {person.name}
+                              <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>
+                                {person.name?.trim() || "No name"}
                               </p>
                               {person.email && (
                                 <p className="text-xs text-muted-foreground">
@@ -1007,18 +1008,12 @@ const DealView = ({
 
                               {/* Conversation Stats */}
                               {(() => {
-                                if (!person.id) {
-                                  return null;
-                                }
+                                const stats =
+                                  contactActivities[person.id ?? ""] ??
+                                  contactActivities[person.email ?? ""] ??
+                                  null;
 
-                                const stats = contactActivities[person.id] || {};
-                                const hasStats =
-                                  "email_count" in stats ||
-                                  "incoming_email_count" in stats ||
-                                  "dm_sent" in stats ||
-                                  "event_count" in stats;
-
-                                if (!hasStats) {
+                                if (!stats) {
                                   return null;
                                 }
 
@@ -1028,14 +1023,17 @@ const DealView = ({
                                 const eventCount = stats.event_count ?? 0;
 
                                 return (
-                                  <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                                  <div
+                                    className="mt-2 flex items-center gap-4 text-xs text-muted-foreground"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
                                     <div className="flex items-center gap-1" title="Emails sent">
                                       <span className="font-medium">{emailCount}</span>
-                                      <Mail className="w-3 h-3 text-blue-500" />
+                                      <Send className="w-3 h-3 text-blue-500" />
                                     </div>
                                     <div className="flex items-center gap-1" title="Emails received">
                                       <span className="font-medium">{incomingEmailCount}</span>
-                                      <Mail className="w-3 h-3 text-emerald-500" />
+                                      <Inbox className="w-3 h-3 text-amber-500" />
                                     </div>
                                     <div className="flex items-center gap-1" title="DMs sent">
                                       <span className="font-medium">{dmSent}</span>
@@ -1124,8 +1122,8 @@ const DealView = ({
                             })()
                           )}
                           <div className="flex-1">
-                            <p className="text-xs font-medium">
-                              {person.name || "Unknown"}
+                            <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>
+                              {person.name?.trim() || "No name"}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {person.title || "No title"}
@@ -1135,31 +1133,11 @@ const DealView = ({
                                 {person.email}
                               </p>
                             )}
-                            <div className="mt-2 flex flex-wrap gap-1">
-                              {person.role &&
-                                person.role.toLowerCase() !== "none" && (
-                                  <Badge
-                                    variant="secondary"
-                                    className="text-[10px] px-2 py-0 bg-blue-50 text-blue-700 border-blue-100"
-                                  >
-                                    {person.role}
-                                  </Badge>
-                                )}
-                              {person.persona &&
-                                person.persona.toLowerCase() !== "none" && (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[10px] px-2 py-0 bg-purple-50 text-purple-700 border-purple-100"
-                                  >
-                                    {person.persona}
-                                  </Badge>
-                                )}
-                              {(person.isAlumni === true || person.isAlumni === "Yes" || person.isAlumni === "yes") && (
-                                <span className="text-[10px]" style={{ color: COLORS.STATUS.WARNING }}>
-                                  Alumni
-                                </span>
-                              )}
-                            </div>
+                            {(person.isAlumni === true || person.isAlumni === "Yes" || person.isAlumni === "yes") && (
+                              <span className="text-[10px]" style={{ color: COLORS.STATUS.WARNING }}>
+                                Alumni
+                              </span>
+                            )}
                           </div>
                           {person.linked_in && (
                             <a
@@ -1260,8 +1238,8 @@ const DealView = ({
                             })()
                           )}
                           <div className="flex-1">
-                            <p className="text-xs font-medium">
-                              {person.name || "Unknown"}
+                            <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>
+                              {person.name?.trim() || "No name"}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {person.title || "No title"}
@@ -1271,41 +1249,6 @@ const DealView = ({
                                 {person.email}
                               </p>
                             )}
-                            <div className="mt-2 flex flex-wrap gap-1">
-                              {person.role &&
-                                person.role.toLowerCase() !== "none" && (
-                                  <Badge
-                                    variant="secondary"
-                                    className="text-[10px] px-2 py-0 bg-blue-50 text-blue-700 border-blue-100"
-                                  >
-                                    {person.role}
-                                  </Badge>
-                                )}
-                              {person.persona &&
-                                person.persona.toLowerCase() !== "none" && (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[10px] px-2 py-0 bg-purple-50 text-purple-700 border-purple-100"
-                                  >
-                                    {person.persona}
-                                  </Badge>
-                                )}
-                              {/* {person.isAlumni ? (
-                              <Badge
-                                variant="secondary"
-                                className="text-[10px] px-2 py-0 bg-green-50 text-green-700 border-green-100"
-                              >
-                                Alumni: Yes
-                              </Badge>
-                            ) : (
-                              <Badge
-                                variant="secondary"
-                                className="text-[10px] px-2 py-0 bg-red-50 text-red-700 border-red-100"
-                              >
-                                Alumni: No
-                              </Badge>
-                            )} */}
-                            </div>
                           </div>
                           {person.linked_in && (
                             <a

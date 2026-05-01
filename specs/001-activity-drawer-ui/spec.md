@@ -2,9 +2,10 @@
 
 **Feature Branch**: `001-activity-drawer-ui`
 **Created**: 2026-04-29
-**Status**: Draft
+**Updated**: 2026-05-01
+**Status**: Draft — Revised
 **Jira**: SAL-232
-**Input**: Enhance People You Know and People You Should Know (ELT) cards in the Deal page with clickable activity badges that open a left-side drawer showing communication history per contact.
+**Input**: UI polish for People You Know, ELT, and People You Should Know cards on the Deal page: hide owner pill, make activity badges display-only (no click interaction), fix missing activity counters, and add "No name" fallback for contacts without names.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -24,26 +25,24 @@ As a sales representative, I can see distinct, intuitive icons for email sent an
 
 ---
 
-### User Story 2 - Left-Side Activity Drawer on Badge Click (Priority: P1)
+### User Story 2 - Activity Badges are Display-Only (No Click Interaction) (Priority: P0 — Replaces Original US-2)
 
-As a sales representative, I can click any activity badge (email sent, email received, DM, meetings) on a contact in the People You Know or ELT card, and a left-side drawer opens showing the last 5 items for that contact and activity type, so I can review communication history without leaving the deal page.
+> **SPEC REVISION (2026-05-01)**: The original US-2 planned a left-side activity drawer that opened on badge click. This has been **removed**. Activity badges (email, DM, events counters) are now display-only — clicking them must not open any modal, drawer, or sheet.
 
-**Why this priority**: This is the core interaction of SAL-232 and eliminates the multi-click navigation to individual contact records during deal reviews.
+As a sales representative, I can see activity counters on each contact row in People You Know and ELT cards without accidentally triggering any overlay or navigation, so the card remains focused and scannable.
 
-**Independent Test**: Click an email-sent badge on any contact in People You Know. A left-side panel slides in with heading "{ContactName} — Emails Sent". Panel shows up to 5 activity items. Clicking X closes the panel.
+**Why this priority**: The existing modal/drawer open on badge click causes unwanted interruptions. Removing click interaction is required before any further polish.
+
+**Independent Test**: Click any activity counter badge (email, DM, meetings) on any contact in People You Know or ELT. Confirm no modal, no drawer, no sheet, and no page navigation occurs. Badges remain visible and styled identically.
 
 **Acceptance Scenarios**:
 
-1. **Given** a contact with activity stats, **When** I click the email-sent badge, **Then** a left-side drawer opens with heading `{ContactName} — Emails Sent` and shows up to 5 sent-email items.
-2. **Given** a contact with activity stats, **When** I click the email-received badge, **Then** the drawer opens with heading `{ContactName} — Emails Received` and shows up to 5 received-email items.
-3. **Given** a contact with activity stats, **When** I click the DM badge, **Then** the drawer opens with heading `{ContactName} — Direct Messages`.
-4. **Given** a contact with activity stats, **When** I click the meetings/events badge, **Then** the drawer opens with heading `{ContactName} — Meetings`.
-5. **Given** the activity drawer is open, **When** I click a badge for a different contact or activity type, **Then** the drawer updates immediately to the new selection (heading and items change).
-6. **Given** the activity drawer is open, **When** I click the close X button, **Then** the drawer closes.
-7. **Given** a contact with more than 5 items for an activity type, **When** the drawer is open, **Then** a "View All" text link appears at the bottom of the list.
-8. **Given** the "View All" link is clicked, **Then** a popup/modal opens showing the complete list of items.
-9. **Given** a contact with zero items for the clicked activity type, **When** the drawer opens, **Then** it shows: "No {ActivityTypeLabel} recorded yet."
-10. **Given** I click any badge icon, **When** the click event fires, **Then** the contact row's navigation to the contact detail page does NOT trigger.
+1. **Given** a contact row with activity stats, **When** I click the email-sent counter, **Then** nothing opens (no modal, no drawer, no sheet).
+2. **Given** a contact row with activity stats, **When** I click the email-received counter, **Then** nothing opens.
+3. **Given** a contact row with activity stats, **When** I click the DM counter, **Then** nothing opens.
+4. **Given** a contact row with activity stats, **When** I click the meetings/events counter, **Then** nothing opens.
+5. **Given** activity badges have no click handler, **When** I hover over a badge, **Then** the cursor does not change to a pointer (badges are not styled as interactive).
+6. **Given** any badge is clicked, **When** the click event fires, **Then** the contact row's navigation to the contact detail page does NOT trigger either (propagation handled).
 
 ---
 
@@ -81,13 +80,63 @@ As a sales representative, the existing "Events" card is renamed "Past Activity"
 
 ---
 
+### User Story 5 - Hide Owner Pill in People You Know (Priority: P0)
+
+As a sales representative, I no longer see an "owner" role pill badge (e.g., "Jason", "Owner") next to a contact's name in the People You Know card, so the row is cleaner and focuses on the contact's own name and activity data.
+
+**Why this priority**: The owner pill is visual noise that incorrectly implies role context. Removing it declutters the card.
+
+**Independent Test**: Open any deal page with the People You Know card. Confirm no role/owner badge appears next to any contact name. All other row content (avatar, name, email, activity counters) must be unchanged.
+
+**Acceptance Scenarios**:
+
+1. **Given** the People You Know card renders a contact who previously showed an owner pill, **When** the card loads, **Then** no pill, badge, or chip appears next to the contact name.
+2. **Given** the owner pill is hidden, **When** the card renders, **Then** the contact's name, email, and activity counters all remain visible and correctly positioned.
+
+---
+
+### User Story 6 - Fix Missing Activity Counters in People You Know (Priority: P0)
+
+As a sales representative, every contact in the People You Know card that has activity data shows its activity counters, so I have consistent visibility into communication history across all contacts.
+
+**Why this priority**: Some contacts currently show `0 0 0 0` counters while others show no counter row at all — this is a data-lookup bug, not intentional behaviour.
+
+**Independent Test**: Open a deal page with multiple contacts in People You Know. Confirm that every contact with available activity data (even all-zero counts) shows the counter row. Identify any contact whose counter row is missing despite having data in the activity map.
+
+**Acceptance Scenarios**:
+
+1. **Given** a contact whose activity data exists in the contact-activities map keyed by contact ID, **When** People You Know renders, **Then** the counter row is visible for that contact.
+2. **Given** a contact whose ID is used to look up activity stats, **When** the lookup returns all-zero counts, **Then** the counter row still renders (showing `0 0 0 0`).
+3. **Given** a contact with no entry in the activity map at all, **When** People You Know renders, **Then** no counter row is shown for that contact (existing intentional behaviour preserved).
+4. **Given** a contact whose activity data is keyed by email rather than ID, **When** the lookup runs, **Then** the system falls back to email-based lookup so the counter row renders correctly.
+
+---
+
+### User Story 7 - "No Name" Fallback for Nameless Contacts (Priority: P1)
+
+As a sales representative, when a contact in People You Know, ELT, or People You Should Know has no name (null, undefined, or empty string), the name field shows "No name" in grey/muted text, so I can identify the card slot without seeing a blank.
+
+**Why this priority**: Blank name fields are visually confusing and hard to scan; a styled fallback makes the absence of data explicit.
+
+**Independent Test**: Open any deal page. For any contact row where the name field would be blank, confirm the text "No name" appears in a muted/grey colour. For contacts with real names, confirm nothing changes.
+
+**Acceptance Scenarios**:
+
+1. **Given** a contact with `name: null`, `name: undefined`, or `name: ""` in People You Know, **When** the row renders, **Then** the name field shows "No name" in muted/grey text.
+2. **Given** the same condition in ELT (People You Should Know) card, **When** the row renders, **Then** "No name" appears in muted/grey text.
+3. **Given** the same condition in People You Should Know card, **When** the row renders, **Then** "No name" appears in muted/grey text.
+4. **Given** a contact with a real name, **When** the row renders, **Then** the name renders unchanged (no "No name" shown).
+5. **Given** "No name" is displayed, **When** the contact also has an email address, **Then** the email address still displays normally below the name.
+
+---
+
 ### Edge Cases
 
-- What happens when a contact has no `id`? No activity badges are rendered for that contact row.
-- What happens when activity data is still loading? Badge stats show a loading placeholder; badges are not clickable.
-- What happens when a contact has exactly 5 items? "View All" does NOT appear (only for > 5 items).
-- What happens when two contacts share the same name? The filter label shows the name as-is; disambiguation is out of scope.
-- What happens when the user navigates away with the drawer open? The drawer closes with page navigation (no special handling required).
+- What happens when a contact has no `id`? No activity badges are rendered for that contact row (unchanged).
+- What happens when activity data is still loading? Badge stats show a loading placeholder (unchanged).
+- What happens when activity lookup key is by email vs ID? Fall back to email-based lookup (US-6 fix).
+- What happens when all three card sections have a nameless contact? All three show "No name" in grey (US-7 covers all three sections).
+- What happens when the owner pill removal causes layout shift? Adjacent elements (name, email) must reflow cleanly — no whitespace gaps.
 
 ---
 
@@ -95,29 +144,31 @@ As a sales representative, the existing "Events" card is renamed "Past Activity"
 
 ### Functional Requirements
 
+> **REVISION NOTE (2026-05-01)**: FR-004 through FR-015 (drawer interaction, API fetch, timeline) are **removed**. FR-016–FR-022 from original spec are **deferred**. New requirements FR-023–FR-035 replace them.
+
+#### Retained (from original spec)
+
 - **FR-001**: The People You Know card MUST replace the outgoing-email icon with a send/outgoing-style icon in blue for "email sent" activity count.
 - **FR-002**: The People You Know card MUST replace the incoming-email icon with an inbox/incoming-style icon in amber for "email received" activity count.
 - **FR-003**: DM (purple) and Events (orange) icons in People You Know card MUST remain visually unchanged.
-- **FR-004**: Each activity badge in both People You Know and ELT cards MUST be individually clickable.
-- **FR-005**: Clicking an activity badge MUST NOT trigger contact-row navigation (event propagation must stop at the badge).
-- **FR-006**: Clicking an activity badge MUST open a left-side drawer panel anchored to the left edge of the viewport.
-- **FR-007**: The drawer heading MUST display `{ContactName} — {ActivityTypeLabel}` (e.g., "bcd — Emails Sent").
-- **FR-008**: The drawer MUST show a vertical timeline of activity items for the selected contact and activity type.
-- **FR-009**: Each timeline item in the drawer MUST display: activity type icon, date/timestamp, subject or body preview, and a link to open the full item.
-- **FR-010**: If more than 5 items exist, a "View All" text link MUST appear at the bottom; clicking it opens a popup with the complete list.
-- **FR-010b**: The existing "Deal Activities" card on the deal page MUST NOT be modified or removed — it is a separate, unrelated component.
-- **FR-011**: Per-contact activity item data MUST be fetched at deal page load (new API endpoint) and cached for the session — drawer opens instantly without re-fetching.
-- **FR-012**: When the drawer is open and a different badge is clicked, the drawer MUST update its content to the new selection without closing and reopening.
-- **FR-013**: Only one drawer instance MUST be active at any time.
-- **FR-014**: The drawer MUST be closeable via an X button in its header.
-- **FR-015**: When a contact has zero items for the selected activity type, the drawer MUST show: "No {ActivityTypeLabel} recorded yet."
-- **FR-016**: The ELT (People You Should Know) card MUST display the same four activity badge stats per contact as People You Know.
-- **FR-017**: The ELT card activity badges MUST trigger the same left-side drawer behaviour.
-- **FR-018**: The existing "Events" card heading MUST be renamed to "Past Activity".
-- **FR-019**: When any contact badge is clicked, the "Past Activity" card MUST filter its list to show only that contact's events and update its heading to "Past Activity — {ContactName}".
-- **FR-020**: A dismissable filter chip (with X) MUST appear in the "Past Activity" card header when a contact filter is active.
-- **FR-021**: Clicking the filter chip X MUST clear the contact filter and restore the "Past Activity" card to showing all-contacts events with heading "Past Activity".
-- **FR-022**: "Future Events" section is out of scope for this phase — deferred to a follow-up.
+
+#### New Requirements (2026-05-01 revision)
+
+- **FR-023**: Activity counter badges in People You Know MUST have all `onClick` handlers removed — badges are display-only.
+- **FR-024**: Activity counter badges in ELT (`peopleYouShouldKnow`) and Suggested People from Org (`suggestedPeopleFromOrg`) MUST have all `onClick` handlers removed — badges are display-only.
+- **FR-025**: Clicking an activity counter badge MUST NOT open any modal, drawer, or sheet.
+- **FR-026**: The cursor style on activity counter badges MUST NOT be `pointer` — they must not appear interactive.
+- **FR-027**: The owner pill/role badge (showing names like "Jason", "Owner", or any role label) MUST be removed from every contact row in the People You Know card.
+- **FR-028**: Removing the owner pill MUST NOT affect the visibility or layout of: avatar, contact name, email address, or activity counter row.
+- **FR-029**: The activity counter lookup for People You Know MUST use the contact's `id` as the primary key into `contactActivities` map.
+- **FR-030**: For People You Know only — if no entry is found by `id`, the lookup MUST fall back to the contact's `email` as the secondary key.
+- **FR-030b**: For ELT (`peopleYouShouldKnow`) and Suggested People (`suggestedPeopleFromOrg`) — the lookup uses `id` only (no email fallback); these sections have a different data shape (`KeyPersonnel`) and the email field may not be reliably present.
+- **FR-031**: Every contact with an entry in `contactActivities` (by ID, or by email for People You Know) MUST render the activity counter row — even when all counts are zero.
+- **FR-032**: Contacts with no entry in `contactActivities` (after all applicable lookups) MUST NOT render the activity counter row (preserves existing intentional behaviour).
+- **FR-033**: In the People You Know card, when a contact's name is `null`, `undefined`, or an empty string, the name field MUST display the text "No name".
+- **FR-034**: In the ELT card (`peopleYouShouldKnow`), when a contact's name is `null`, `undefined`, or empty, the name field MUST display "No name".
+- **FR-035**: In the Suggested People from Org card (`suggestedPeopleFromOrg`), when a contact's name is `null`, `undefined`, or empty, the name field MUST display "No name".
+- **FR-036**: The "No name" fallback text MUST be styled with a muted/grey colour (e.g., `text-muted-foreground`) to visually distinguish it from real contact names.
 
 ### Key Entities
 
@@ -131,13 +182,13 @@ As a sales representative, the existing "Events" card is renamed "Past Activity"
 
 ### Measurable Outcomes
 
-- **SC-001**: A sales rep can click an activity badge and see communication history in a single interaction, without leaving the deal page.
-- **SC-002**: All four activity types (email sent, received, DM, meetings) are accessible via badge click from both People You Know and ELT cards.
-- **SC-003**: Email sent and email received badges are visually distinct by icon shape (not just color) — confirmed by design review.
-- **SC-004**: The timeline filter activates automatically when a badge is clicked, requiring zero additional user actions.
-- **SC-005**: Clicking the filter chip X fully resets the filter in a single action.
-- **SC-006**: Empty state and "View All" render correctly for zero-item and >5-item contacts respectively.
-- **SC-007**: Badge clicks do not accidentally navigate away from the deal page in any scenario.
+> **REVISION (2026-05-01)**: SC-001, SC-002, SC-004, SC-005, SC-006 removed (drawer/filter deferred). New success criteria replace them.
+
+- **SC-003**: Email sent and email received badges are visually distinct by icon shape (not just color) — confirmed by visual review.
+- **SC-007**: Clicking any activity counter badge does not navigate away from the deal page or open any overlay.
+- **SC-008**: The owner pill/badge is absent from all People You Know contact rows after the change.
+- **SC-009**: Every contact in People You Know, ELT, and People You Should Know that has an entry in the activity map renders its counter row — no silent omissions.
+- **SC-010**: Every nameless contact in all three card sections shows "No name" in muted text — no blank name fields remain.
 
 ---
 
@@ -145,13 +196,13 @@ As a sales representative, the existing "Events" card is renamed "Past Activity"
 
 - Activity data (`contactActivities[person.id]`) is already fetched at deal page load and cached — counts are available immediately.
 - ELT card contacts also have `contactActivities` data under the same map keyed by contact ID.
-- The drawer timeline data is fetched via a **new API call at deal page load** — returns per-contact activity items alongside existing deal data, cached for the session. No re-fetch on each drawer open.
+- The drawer / timeline feature (original US-2) is fully deferred — no new API endpoint is needed for this phase.
 - The existing "Deal Activities" card in DealView is a separate component and MUST NOT be touched by this feature.
-- Source integration icons (Saleslife, HubSpot, Salesforce) on individual items are deferred to a later phase.
-- Video message activity type is out of scope for this phase (only: email sent, received, DM, meetings).
-- The drawer uses the existing Sheet component with left-side positioning — no new third-party component needed.
-- The existing "Events" card is renamed to "Past Activity" and gets a contact filter chip — no new component built, just heading rename + filter state.
-- "Future Events" section is deferred to a future phase.
+- For People You Know: `contactActivities` lookup uses ID first, email as fallback. For ELT and Suggested People sections: ID-only lookup (no email fallback — `KeyPersonnel` type does not guarantee an `email` field).
+- The owner pill in People You Know is a JSX element (span/div with a role label string) that can be removed without any API change.
+- "No name" fallback is pure UI — no API change required; the data field is simply empty/null.
+- All three sections (`peopleYouKnow`, `peopleYouShouldKnow`, `suggestedPeopleFromOrg`) receive all 4 changes: owner pill removal, display-only badges, counter lookup fix, and "No name" fallback. The ELT and Suggested People sections share the `KeyPersonnel` type.
+- Renaming "Events" → "Past Activity" and the drawer/filter feature (original US-3, US-4) are deferred to a future phase.
 
 ## Clarifications
 
@@ -160,3 +211,8 @@ As a sales representative, the existing "Events" card is renamed "Past Activity"
 - Q: For the drawer individual item list — use existing data, new API, or UI shell only? → A: Drawer shows a TIMELINE of activity items (not a shell). Existing "Deal Activities" card is separate and must not be touched.
 - Q: Where does the drawer timeline item data come from? → A: New API call at deal page load returning per-contact activity items, cached for the session (no re-fetch on each drawer open).
 - Q: Should "Past Activity" / "Future Events" be new sections or modify existing? → A: Rename existing "Events" card to "Past Activity" + add contact filter chip. "Future Events" is deferred.
+
+### Session 2026-05-01
+
+- Q: Which card sections should receive all 4 changes (owner pill, display-only badges, counter fix, "No name" fallback) — ELT only, or all three sections? → A: All three — People You Know (`peopleYouKnow`), ELT (`peopleYouShouldKnow`), and Suggested People from Org (`suggestedPeopleFromOrg`).
+- Q: Should the ID → email fallback for activity counter lookup also apply to ELT and Suggested People sections? → A: No — ELT and Suggested People use ID-only lookup; email fallback applies to People You Know only (different data shape, `KeyPersonnel` type).
