@@ -213,6 +213,7 @@ const DealView = ({
     peopleYouKnow: peopleYouKnowState,
     peopleYouShouldKnow: peopleYouShouldKnowState,
     suggestedPeopleFromOrg: suggestedPeopleFromOrgState,
+    suggestedPeopleFromOrgHasContacts,
     contactActivities: contactActivitiesState,
     isCachedVisit,
     refreshDealSection,
@@ -884,7 +885,9 @@ const DealView = ({
                 ) : (
                   <div className="flex flex-col items-center justify-center p-6 text-center">
                     <p className="text-xs font-medium text-muted-foreground">
-                      No suggested people
+                      {suggestedPeopleFromOrgHasContacts
+                        ? "All identified contacts have been engaged"
+                        : "No buying committee members identified yet"}
                     </p>
                   </div>
                 )}
