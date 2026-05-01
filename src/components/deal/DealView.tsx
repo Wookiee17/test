@@ -730,32 +730,40 @@ const DealView = ({
                                 const callLogs = stats.callLogs ?? 0;
                                 const tasks = stats.tasks ?? 0;
 
+                                const filterByType = (e: React.MouseEvent, activityType: ActivityType) => {
+                                  e.stopPropagation();
+                                  setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                                };
                                 return (
                                   <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
                                     <div
-                                      className="flex items-center gap-1 cursor-default"
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails sent"
+                                      onClick={(e) => filterByType(e, "email-sent")}
                                     >
                                       <span className="font-medium">{emailSent}</span>
                                       <Send className="w-3 h-3 text-blue-500" />
                                     </div>
                                     <div
-                                      className="flex items-center gap-1 cursor-default"
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails received"
+                                      onClick={(e) => filterByType(e, "email-received")}
                                     >
                                       <span className="font-medium">{emailReceived}</span>
                                       <Inbox className="w-3 h-3 text-amber-500" />
                                     </div>
                                     <div
-                                      className="flex items-center gap-1 cursor-default"
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="DMs sent"
+                                      onClick={(e) => filterByType(e, "dm")}
                                     >
                                       <span className="font-medium">{dmsSent}</span>
                                       <MessageSquare className="w-3 h-3 text-purple-500" />
                                     </div>
                                     <div
-                                      className="flex items-center gap-1 cursor-default"
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Meetings"
+                                      onClick={(e) => filterByType(e, "meetings")}
                                     >
                                       <span className="font-medium">{eventsScheduled}</span>
                                       <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
