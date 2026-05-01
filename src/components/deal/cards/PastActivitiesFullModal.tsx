@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Clock } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Clock, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactTimelineItem, PastActivitiesContact, PastActivitiesFilter } from "@/types";
 import { usePastActivities, MODAL_PAGE_SIZE } from "../hooks/usePastActivities";
@@ -36,7 +36,8 @@ export function PastActivitiesFullModal({
     dealId,
     contactIds,
     filter,
-    MODAL_PAGE_SIZE
+    MODAL_PAGE_SIZE,
+    open
   ) as ReturnType<typeof usePastActivities> & { isLoadingMore?: boolean };
 
   // Infinite scroll
@@ -68,18 +69,24 @@ export function PastActivitiesFullModal({
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="max-w-2xl h-[80vh] max-h-[90vh] p-0 flex flex-col overflow-hidden">
-          <DialogHeader className="px-6 pt-5 pb-3 border-b flex-shrink-0">
+        <DialogContent className="max-w-2xl h-[80vh] max-h-[90vh] p-0 flex flex-col overflow-hidden [&>button:last-child]:hidden">
+          <DialogHeader className="px-6 pt-4 pb-3 border-b flex-shrink-0">
             <div className="flex items-center justify-between gap-3">
               <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
                 <Clock className="w-4 h-4 text-teams-accent flex-shrink-0" />
                 {activeContact ? `${activeContact.name} — Activities` : "Past Activities"}
               </DialogTitle>
-              <ActivityFilterDropdown
-                contacts={contacts}
-                filter={filter}
-                onChange={setFilter}
-              />
+              <div className="flex items-center gap-1">
+                <ActivityFilterDropdown
+                  contacts={contacts}
+                  filter={filter}
+                  onChange={setFilter}
+                />
+                <DialogClose className="flex items-center justify-center h-7 w-7 rounded-md opacity-70 hover:opacity-100 hover:bg-muted transition-opacity">
+                  <X className="h-4 w-4" />
+                  <span className="sr-only">Close</span>
+                </DialogClose>
+              </div>
             </div>
           </DialogHeader>
 

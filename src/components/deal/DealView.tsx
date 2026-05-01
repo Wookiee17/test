@@ -19,10 +19,11 @@ import {
   Send,
   Inbox,
   Video,
+  CheckSquare,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
-import { Deal, ActivityDrawerSelection, PastActivitiesFilter, PastActivitiesContact } from "@/types";
+import { Deal, ActivityDrawerSelection, ActivityType, PastActivitiesFilter, PastActivitiesContact, ContactTimelineItem } from "@/types";
 import {
   Card,
   CardContent,
@@ -38,7 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
-import { ActivityModal } from "./ActivityDrawer";
+import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
@@ -307,6 +308,7 @@ const DealView = ({
   const [activityModalSelection, setActivityModalSelection] = useState<ActivityDrawerSelection | null>(null);
   const [pastActivitiesFilter, setPastActivitiesFilter] = useState<PastActivitiesFilter>({ contactIds: [], activityTypes: [] });
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
+  const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
 
   // Derive PastActivitiesContact[] from peopleYouKnow for the Past Activities card and filter
   const pastActivitiesContacts: PastActivitiesContact[] = (peopleYouKnow || [])
@@ -647,7 +649,7 @@ const DealView = ({
                         {peopleYouKnow.slice(0, 2).map((person, index) => (
                           <div
                             key={person.id || person.email || `person-${index}`}
-                            className="flex items-center p-3 border-0 hover:bg-muted/30"
+                            className="flex items-start p-3 border-0 hover:bg-muted/30"
                             style={{ cursor: person.id ? "pointer" : "default" }}
                             onClick={() => {
                               if (onContactClick && person.id) {
@@ -665,34 +667,26 @@ const DealView = ({
                             }}
                           >
                             {(() => {
-                              const displayName =
-                                person.name || person.email || "Unknown";
-                              const initials = getInitials(displayName);
-                              const colorClass = getAvatarColor(displayName);
-
-                              if (person.avatar) {
-                                return (
-                                  <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                              const fallback = person.name || person.email || "Unknown";
+                              return (
+                                <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
+                                  {!person.avatar && (
+                                    <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600, lineHeight: 1, position: "relative", zIndex: 1, userSelect: "none" }}>{getInitials(fallback)}</span>
+                                  )}
+                                  {person.avatar && person.name && (
                                     <img
                                       src={person.avatar}
-                                      alt={displayName}
-                                      className="w-full h-full object-cover"
+                                      alt={fallback}
+                                      className="absolute inset-0 w-full h-full rounded-full object-cover"
+                                      onError={(e) => { e.currentTarget.style.display = "none"; }}
                                     />
-                                  </div>
-                                );
-                              }
-
-                              return (
-                                <div
-                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
-                                >
-                                  {initials}
+                                  )}
                                 </div>
                               );
                             })()}
-                            <div className="flex-1 ml-3">
+                            <div className="flex-1 ml-3 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-xs font-medium">
+                                <p className="text-xs font-medium truncate">
                                   {person.name}
                                 </p>
                                 {person.role && (
@@ -738,14 +732,20 @@ const DealView = ({
                                 const emailReceived = stats.emailReceived ?? 0;
                                 const dmsSent = stats.dmsSent ?? 0;
                                 const eventsScheduled = stats.eventsScheduled ?? 0;
-                                const callsMade = stats.callsMade ?? 0;
+                                const callLogs = stats.callLogs ?? 0;
+                                const tasks = stats.tasks ?? 0;
 
+                                const openFiltered = (e: React.MouseEvent, activityType: ActivityType) => {
+                                  e.stopPropagation();
+                                  setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                                  setShowPastActivitiesModal(true);
+                                };
                                 return (
                                   <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails sent"
-                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-sent" }); }}
+                                      onClick={(e) => openFiltered(e, "email-sent")}
                                     >
                                       <span className="font-medium">{emailSent}</span>
                                       <Send className="w-3 h-3 text-blue-500" />
@@ -753,7 +753,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails received"
-                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "email-received" }); }}
+                                      onClick={(e) => openFiltered(e, "email-received")}
                                     >
                                       <span className="font-medium">{emailReceived}</span>
                                       <Inbox className="w-3 h-3 text-amber-500" />
@@ -761,7 +761,7 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="DMs sent"
-                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "dm" }); }}
+                                      onClick={(e) => openFiltered(e, "dm")}
                                     >
                                       <span className="font-medium">{dmsSent}</span>
                                       <MessageSquare className="w-3 h-3 text-purple-500" />
@@ -769,18 +769,10 @@ const DealView = ({
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Meetings"
-                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "meetings" }); }}
+                                      onClick={(e) => openFiltered(e, "meetings")}
                                     >
                                       <span className="font-medium">{eventsScheduled}</span>
                                       <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
-                                    </div>
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="Calls"
-                                      onClick={(e) => { e.stopPropagation(); setActivityModalSelection({ contactId: person.id!, contactName: person.name || person.email || "Contact", contactEmail: person.email, activityType: "calls" }); }}
-                                    >
-                                      <span className="font-medium">{callsMade}</span>
-                                      <Video className="w-3 h-3 text-green-500" />
                                     </div>
                                   </div>
                                 );
@@ -815,7 +807,8 @@ const DealView = ({
                 filter={pastActivitiesFilter}
                 onFilterChange={setPastActivitiesFilter}
                 onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={undefined}
+                onItemClick={setPastActivitySelectedItem}
+                enabled={!showPastActivitiesModal}
               />
             </div>
           )}
@@ -947,7 +940,7 @@ const DealView = ({
                             <img
                               src={person.profile_pic}
                               alt={person.name || "Profile"}
-                              className="w-8 h-8 rounded-full object-cover"
+                              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
                             />
                           ) : (
                             (() => {
@@ -958,14 +951,14 @@ const DealView = ({
 
                               return (
                                 <div
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${colorClass}`}
                                 >
                                   {initials}
                                 </div>
                               );
                             })()
                           )}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
                                 {person.name || "Unknown"}
@@ -1069,7 +1062,7 @@ const DealView = ({
                             <img
                               src={person.profile_pic}
                               alt={person.name || "Profile"}
-                              className="w-8 h-8 rounded-full object-cover"
+                              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
                             />
                           ) : (
                             (() => {
@@ -1080,14 +1073,14 @@ const DealView = ({
 
                               return (
                                 <div
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white ${colorClass}`}
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${colorClass}`}
                                 >
                                   {initials}
                                 </div>
                               );
                             })()
                           )}
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-medium">
                                 {person.name || "Unknown"}
@@ -1167,6 +1160,12 @@ const DealView = ({
         initialFilter={pastActivitiesFilter}
       />
 
+      <ItemDetailModal
+        item={pastActivitySelectedItem}
+        label={pastActivitySelectedItem ? (ACTIVITY_LABELS[pastActivitySelectedItem.type] ?? pastActivitySelectedItem.type) : ""}
+        onClose={() => setPastActivitySelectedItem(null)}
+      />
+
       {/* People You Know Modal */}
       <Dialog open={showPeopleYouKnowModal} onOpenChange={(open) => !open && setShowPeopleYouKnowModal(false)}>
         <DialogContent className="max-w-lg max-h-[80vh] flex flex-col p-0 overflow-hidden">
@@ -1187,9 +1186,17 @@ const DealView = ({
                 }}
               >
                 {(() => {
-                  const displayName = person.name || person.email || "Unknown";
-                  if (person.avatar) return <img src={person.avatar} alt={displayName} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />;
-                  return <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(displayName)}`}>{getInitials(displayName)}</div>;
+                  const fallback = person.name || person.email || "Unknown";
+                  return (
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
+                      {!person.avatar && (
+                        <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600, lineHeight: 1, position: "relative", zIndex: 1, userSelect: "none" }}>{getInitials(fallback)}</span>
+                      )}
+                      {person.avatar && person.name && (
+                        <img src={person.avatar} alt={fallback} className="absolute inset-0 w-full h-full rounded-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                      )}
+                    </div>
+                  );
                 })()}
                 <div className="flex-1 ml-3 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1210,7 +1217,6 @@ const DealView = ({
                         <div className="flex items-center gap-1" title="Emails received"><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3 text-amber-500" /></div>
                         <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{stats.dmsSent ?? 0}</span><MessageSquare className="w-3 h-3 text-purple-500" /></div>
                         <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.eventsScheduled ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} /></div>
-                        <div className="flex items-center gap-1" title="Calls"><span className="font-medium">{stats.callsMade ?? 0}</span><Video className="w-3 h-3 text-green-500" /></div>
                       </div>
                     );
                   })()}

@@ -18,7 +18,7 @@ const MODAL_PAGE_SIZE = 15;
 const ACTIVITY_TYPE_PARAM: Record<ActivityType, string> = {
   "email-sent":     "email",
   "email-received": "email",
-  "dm":             "dm",
+  "dm":             "Dm,VoiceNote,VideoNote",
   "meetings":       "meeting",
   "calls":          "call",
 };
@@ -45,11 +45,16 @@ interface RawTimelineItem {
   crmRedirectUrl?: string | null;
 }
 
-function rawToActivityType(source?: number, typeEnum?: number): ActivityType {
+function rawToActivityType(source?: number, typeEnum?: number, direction?: string): ActivityType {
   if (typeEnum === 1) return "dm";
+  if (typeEnum === 6) return "dm"; // VoiceNote grouped with DM
+  if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
   if (typeEnum === 2) return "calls";
   if (typeEnum === 3) return "meetings";
-  return "email-sent"; // email items — direction filter refines sent vs received
+  // Email (typeEnum=0 or unknown): derive sent vs received from direction
+  const dir = (direction || "").toLowerCase();
+  if (dir === "sent" || dir === "outbound") return "email-sent";
+  return "email-received";
 }
 
 function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
@@ -70,7 +75,7 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
 
   return {
     id: item.sourceId || item.id || `item-${idx}`,
-    type: rawToActivityType(item.source, item.type),
+    type: rawToActivityType(item.source, item.type, item.direction),
     timestamp: ts,
     subject: item.title || item.subject,
     preview: item.preview,
@@ -147,7 +152,8 @@ export function usePastActivities(
   dealId: string,
   contactIds: string[],
   filter: PastActivitiesFilter,
-  pageSize: number = DEFAULT_PAGE_SIZE
+  pageSize: number = DEFAULT_PAGE_SIZE,
+  enabled: boolean = true
 ): UsePastActivitiesResult {
   const [items, setItems] = useState<ContactTimelineItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -161,7 +167,7 @@ export function usePastActivities(
   const contactIdsKey = contactIds.join(",");
 
   useEffect(() => {
-    if (contactIds.length === 0) {
+    if (!enabled || contactIds.length === 0) {
       setItems([]);
       setHasMore(false);
       setError(null);
@@ -206,7 +212,7 @@ export function usePastActivities(
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dealId, contactIdsKey, filterKey, pageSize, retryCount]);
+  }, [dealId, contactIdsKey, filterKey, pageSize, retryCount, enabled]);
 
   const loadMore = useCallback(() => {
     if (loadingMoreRef.current || !hasMore || contactIds.length === 0) return;
