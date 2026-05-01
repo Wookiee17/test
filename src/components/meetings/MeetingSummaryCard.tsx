@@ -8,21 +8,13 @@ import {
   HelpCircle,
   ListChecks,
   Loader2,
-  Maximize2,
   MessageSquare,
   Sparkles,
   Target,
   ThumbsUp,
   Users,
 } from "lucide-react";
-import { useState } from "react";
 import type { MeetingSummaryData } from "@/types/index";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 interface MeetingSummaryCardProps {
   data: MeetingSummaryData | null;
@@ -30,45 +22,44 @@ interface MeetingSummaryCardProps {
   meetingSubject?: string;
 }
 
-function SummaryContent({
+export function MeetingSummaryCard({
   data,
   loading,
   meetingSubject,
 }: MeetingSummaryCardProps) {
   return (
-    <>
-      {loading ? (
-        <div className="flex justify-center items-center py-8">
-          <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
-          <span className="ml-3 text-sm text-muted-foreground">
-            Loading meeting summary...
-          </span>
-        </div>
-      ) : data ? (
-        <div className="space-y-4">
+    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors relative overflow-hidden">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-sm font-semibold flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-teams-icon-DEFAULT" />
+          Meeting Summary
+        </h2>
+        {loading && (
+          <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
+        )}
+      </div>
+
+      <div className="relative max-h-[480px] overflow-y-auto pr-2">
+        {loading ? (
+          <div className="flex justify-center items-center py-8">
+            <Loader2 className="w-8 h-8 animate-spin text-teams-icon-DEFAULT" />
+            <span className="ml-3 text-sm text-muted-foreground">
+              Loading meeting summary...
+            </span>
+          </div>
+        ) : data ? (
+          <div className="space-y-4">
           {/* Meeting Overview */}
-          {(data.overview_points?.length > 0 || data.overview) && (
+          {data.overview && (
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-2">
                 <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
                 <h3 className="text-sm font-medium">Meeting Overview</h3>
               </div>
               <div className="pl-6 bg-muted/50 p-3 rounded-md">
-                {data.overview_points?.length > 0 ? (
-                  <ul className="space-y-1">
-                    {data.overview_points.map((point, index) => (
-                      <li
-                        key={`overview-point-${index}`}
-                        className="text-sm text-muted-foreground flex items-start gap-2"
-                      >
-                        <span className="text-teams-icon-DEFAULT">•</span>
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted-foreground">{data.overview}</p>
-                )}
+                <p className="text-sm text-muted-foreground">
+                  {data.overview}
+                </p>
               </div>
             </div>
           )}
@@ -327,36 +318,21 @@ function SummaryContent({
 
           {/* Next Steps */}
           {data.next_steps &&
-            (data.next_steps.my_actions?.length > 0 ||
-              data.next_steps.customer_actions?.length > 0 ||
-              data.next_steps.unknown_actions?.length > 0) && (
+            Object.keys(data.next_steps).length > 0 && (
               <div className="mb-4">
                 <div className="flex items-center gap-2 mb-2">
                   <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
                   <h3 className="text-sm font-medium">Next Steps</h3>
                 </div>
-                <div className="pl-6 space-y-3">
-                  {[
-                    { label: "My Actions", items: data.next_steps.my_actions },
-                    { label: "Customer Actions", items: data.next_steps.customer_actions },
-                    { label: "Unknown Actions", items: data.next_steps.unknown_actions },
-                  ]
-                    .filter(({ items }) => items?.length > 0)
-                    .map(({ label, items }) => (
-                      <div key={label}>
-                        <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-1 ${label === "My Actions" ? "bg-blue-100 text-blue-700" : label === "Customer Actions" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>{label}</span>
-                        <div className="space-y-1">
-                          {items.map((action, index) => (
-                            <div key={`${label}-${index}`} className="text-sm">
-                              <span className="text-muted-foreground">{action.description}</span>
-                              {action.due_date && (
-                                <span className="text-muted-foreground/70 ml-1 text-xs">· Due: {action.due_date}</span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                <div className="pl-6 space-y-2">
+                  {Object.entries(data.next_steps).map(
+                    ([key, value], index) => (
+                      <div key={`next-step-${index}`} className="text-sm">
+                        <span className="font-medium">{key}:</span>{" "}
+                        <span className="text-muted-foreground">{value}</span>
                       </div>
-                    ))}
+                    )
+                  )}
                 </div>
               </div>
             )}
@@ -499,77 +475,24 @@ function SummaryContent({
               </ul>
             </div>
           )}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <h3 className="text-sm font-medium text-muted-foreground">
-            No meeting summary available
-          </h3>
-          <p className="text-xs text-muted-foreground/70 mt-1 max-w-md">
-            The meeting summary will appear here once it's been generated.
-          </p>
-        </div>
-      )}
-    </>
-  );
-}
-
-export function MeetingSummaryCard({
-  data,
-  loading,
-  meetingSubject,
-}: MeetingSummaryCardProps) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <>
-      <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-teams-icon-DEFAULT" />
-            Meeting Summary
-          </h2>
-          <div className="flex items-center gap-2">
-            {loading && (
-              <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
-            )}
-            <button
-              onClick={() => setExpanded(true)}
-              className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-              title="Expand"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <h3 className="text-sm font-medium text-muted-foreground">
+              No meeting summary available
+            </h3>
+            <p className="text-xs text-muted-foreground/70 mt-1 max-w-md">
+              The meeting summary will appear here once it's been generated.
+            </p>
+          </div>
+        )}
 
-        <div className="relative max-h-[480px] overflow-y-auto pr-2">
-          <SummaryContent data={data} loading={loading} meetingSubject={meetingSubject} />
-
-          {!loading && data && (
-            <div className="pointer-events-none sticky bottom-0 left-0 right-0 h-10 flex items-end justify-center bg-gradient-to-t from-card to-transparent">
-              <ChevronDown className="w-4 h-4 text-muted-foreground/70 mb-1" />
-            </div>
-          )}
-        </div>
+        {!loading && data && (
+          <div className="pointer-events-none sticky bottom-0 left-0 right-0 h-10 flex items-end justify-center bg-gradient-to-t from-card to-transparent">
+            <ChevronDown className="w-4 h-4 text-muted-foreground/70 mb-1" />
+          </div>
+        )}
       </div>
-
-      <Dialog open={expanded} onOpenChange={setExpanded}>
-        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="w-4 h-4 text-teams-icon-DEFAULT" />
-              Meeting Summary
-              {meetingSubject && (
-                <span className="text-muted-foreground font-normal">— {meetingSubject}</span>
-              )}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="overflow-y-auto flex-1 pr-2">
-            <SummaryContent data={data} loading={loading} meetingSubject={meetingSubject} />
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+    </div>
   );
 }

@@ -131,6 +131,7 @@ export type DealCacheSectionType =
   | "deal_details"
   | "deal_activities"
   | "deal_events"
+  | "upcoming_events"
   | "people_you_know"
   | "people_you_should_know"
   | "suggested_people_from_org"
@@ -1971,6 +1972,7 @@ const DEAL_CACHE_SECTION_TYPES: DealCacheSectionType[] = [
   "deal_details",
   "deal_activities",
   "deal_events",
+  "upcoming_events",
   "people_you_know",
   "people_you_should_know",
   "suggested_people_from_org",
@@ -2572,6 +2574,60 @@ export const getAgendaCache = async (date: string): Promise<unknown | null> => {
     });
   } catch (error) {
     console.error("Error getting agenda cache:", error);
+    return null;
+  }
+};
+
+// ===== Contact Timeline Cache (SAL-232) =====
+// Reuses deal_cache store with key prefix "contact_timeline_"
+
+const CONTACT_TIMELINE_CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+
+export const saveContactTimelineCache = async (
+  key: string,
+  items: unknown[]
+): Promise<void> => {
+  try {
+    const db = await getDB();
+    const now = Date.now();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readwrite");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.put({
+        id: key,
+        data: { dealId: key, sectionType: "contact_activities", payload: items, timestamp: now },
+        timestamp: now,
+      } as DBDealCache);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = async () => {
+        try { await enforceLRU(DEAL_CACHE_STORE, DEAL_CACHE_MAX); } catch { /* ignore */ }
+        resolve();
+      };
+    });
+  } catch (error) {
+    console.error("Error saving contact timeline cache:", error);
+  }
+};
+
+export const getContactTimelineCache = async <T = unknown>(
+  key: string
+): Promise<T[] | null> => {
+  try {
+    const db = await getDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([DEAL_CACHE_STORE], "readonly");
+      const store = transaction.objectStore(DEAL_CACHE_STORE);
+      const request = store.get(key);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const result = request.result as DBDealCache | undefined;
+        if (!result) return resolve(null);
+        if (Date.now() - result.timestamp > CONTACT_TIMELINE_CACHE_TTL) return resolve(null);
+        resolve(result.data.payload as T[]);
+      };
+    });
+  } catch (error) {
+    console.error("Error getting contact timeline cache:", error);
     return null;
   }
 };
