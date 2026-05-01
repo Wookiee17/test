@@ -776,6 +776,11 @@ const DealView = ({
                                 );
                               })()}
                             </div>
+                            {person.linkedin && (
+                              <a href={person.linkedin} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0 self-center">
+                                <Linkedin className="w-4 h-4 text-teams-link" />
+                              </a>
+                            )}
                           </div>
                         ))}
                         {peopleYouKnow.length > 2 && (
@@ -997,7 +1002,7 @@ const DealView = ({
                               href={person.linked_in}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="flex-shrink-0"
                             >
                               <Linkedin className="w-4 h-4 text-teams-link" />
                             </a>
@@ -1114,7 +1119,7 @@ const DealView = ({
                               href={person.linked_in}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="flex-shrink-0"
                             >
                               <Linkedin className="w-4 h-4 text-teams-link" />
                             </a>
