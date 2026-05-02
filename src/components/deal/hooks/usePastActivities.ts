@@ -46,6 +46,7 @@ interface RawTimelineItem {
   from?: string | { name?: string; address?: string };
   link?: string;
   crmRedirectUrl?: string | null;
+  authoredByUserId?: string | null;
 }
 
 function rawToActivityType(source?: number, typeEnum?: number, direction?: string): ActivityType {
@@ -77,9 +78,16 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
           (item.from as { name?: string; address?: string }).address
         : item.fromName;
 
+  // Derive direction from authoredByUserId if direction field is null
+  let resolvedDirection = item.direction;
+  if (!resolvedDirection && item.authoredByUserId) {
+    const currentUserId = localStorage.getItem("userId");
+    resolvedDirection = item.authoredByUserId === currentUserId ? "sent" : "received";
+  }
+
   return {
     id: item.sourceId || item.id || `item-${idx}`,
-    type: rawToActivityType(item.source, item.type, item.direction),
+    type: rawToActivityType(item.source, item.type, resolvedDirection),
     timestamp: ts,
     subject: item.title || item.subject,
     preview: item.preview,
