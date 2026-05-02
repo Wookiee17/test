@@ -700,7 +700,7 @@ const DealView = ({
                                   </Badge>
                                 )}
                                 {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                                  <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
+                                  <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 hover:bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50 pointer-events-none">
                                     {person.owner_name}
                                   </Badge>
                                 )}
@@ -1202,7 +1202,7 @@ const DealView = ({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <p className={`text-xs font-medium ${person.name?.trim() ? "" : "text-muted-foreground"}`}>{person.name?.trim() || "No name"}</p>
                     {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
+                      <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 hover:bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50 pointer-events-none">
                         {person.owner_name}
                       </Badge>
                     )}

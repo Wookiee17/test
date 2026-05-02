@@ -454,7 +454,7 @@ export default function DealList({
                   </div>
                   {isTeamManager && deal.ownerName && deal.ownerUserId !== currentUserId && (
                     <div className="mt-0.5">
-                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal">
+                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 hover:bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:hover:bg-blue-900/50 pointer-events-none">
                         {deal.ownerName}
                       </Badge>
                     </div>
