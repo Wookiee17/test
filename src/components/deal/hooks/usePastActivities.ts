@@ -5,6 +5,7 @@ import { API_BASE_URL } from "@/lib/utils";
 export interface UsePastActivitiesResult {
   items: ContactTimelineItem[];
   isLoading: boolean;
+  isLoadingMore: boolean;
   error: string | null;
   hasMore: boolean;
   loadMore: () => void;
@@ -14,13 +15,15 @@ export interface UsePastActivitiesResult {
 const DEFAULT_PAGE_SIZE = 5;
 const MODAL_PAGE_SIZE = 15;
 
-// types param values for 117FED7D: email, dm, meeting, call
+// types param values for 117FED7D
 const ACTIVITY_TYPE_PARAM: Record<ActivityType, string> = {
-  "email-sent":     "email",
-  "email-received": "email",
+  "email-sent":     "EmailSent",
+  "email-received": "EmailReceived",
   "dm":             "Dm,VoiceNote,VideoNote",
-  "meetings":       "meeting",
-  "calls":          "call",
+  "meetings":       "Meeting",
+  "calls":          "Call",
+  "tasks":          "Task",
+  "notes":          "Note",
 };
 
 function buildTypesParam(activityTypes: ActivityType[]): string | null {
@@ -51,6 +54,8 @@ function rawToActivityType(source?: number, typeEnum?: number, direction?: strin
   if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
   if (typeEnum === 2) return "calls";
   if (typeEnum === 3) return "meetings";
+  if (typeEnum === 4) return "tasks";
+  if (typeEnum === 5) return "notes";
   // Email (typeEnum=0 or unknown): derive sent vs received from direction
   const dir = (direction || "").toLowerCase();
   if (dir === "sent" || dir === "outbound") return "email-sent";
@@ -86,23 +91,10 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
   };
 }
 
-function applyDirectionFilter(
-  mapped: ContactTimelineItem[],
-  rawItems: RawTimelineItem[],
-  direction: "sent" | "received"
-): ContactTimelineItem[] {
-  return mapped.filter((_, i) => {
-    // Only apply direction filter to email items (type enum = 0)
-    if (rawItems[i]?.type !== 0) return true;
-    const dir = (rawItems[i]?.direction || "").toLowerCase();
-    if (direction === "sent") return dir === "sent" || dir === "outbound";
-    return dir === "received" || dir === "inbound" || dir === "";
-  });
-}
 
 async function fetchActivityPage(
   dealId: string,
-  contactIds: string[],
+  allContactIds: string[],
   filter: PastActivitiesFilter,
   page: number,
   pageSize: number,
@@ -110,7 +102,8 @@ async function fetchActivityPage(
 ): Promise<{ items: ContactTimelineItem[]; hasMore: boolean }> {
   const authToken = localStorage.getItem("authToken") || "";
 
-  const ids = filter.contactIds.length > 0 ? filter.contactIds : contactIds;
+  // Use filter-selected contacts if set, otherwise send all People You Know contact IDs
+  const ids = filter.contactIds.length > 0 ? filter.contactIds : allContactIds;
 
   const params = new URLSearchParams({
     dealId,
@@ -134,17 +127,7 @@ async function fetchActivityPage(
 
   const mapped = rawItems.map((item, idx) => mapRawItem(item, idx));
 
-  // Apply direction filter when exactly one of email-sent / email-received is selected
-  const hasSent = filter.activityTypes.includes("email-sent");
-  const hasReceived = filter.activityTypes.includes("email-received");
-  let filtered = mapped;
-  if (hasSent && !hasReceived) {
-    filtered = applyDirectionFilter(mapped, rawItems, "sent");
-  } else if (hasReceived && !hasSent) {
-    filtered = applyDirectionFilter(mapped, rawItems, "received");
-  }
-
-  return { items: filtered, hasMore: apiHasMore };
+  return { items: mapped, hasMore: apiHasMore };
 }
 
 export function usePastActivities(
@@ -157,6 +140,7 @@ export function usePastActivities(
   const [items, setItems] = useState<ContactTimelineItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pageRef = useRef(1);
   const loadingMoreRef = useRef(false);
@@ -218,6 +202,7 @@ export function usePastActivities(
 
     const nextPage = pageRef.current + 1;
     loadingMoreRef.current = true;
+    setIsLoadingMore(true);
 
     fetchActivityPage(dealId, contactIds, filter, nextPage, pageSize)
       .then(({ items: more, hasMore: stillMore }) => {
@@ -228,6 +213,7 @@ export function usePastActivities(
       .catch(() => { /* silently ignore load-more errors */ })
       .finally(() => {
         loadingMoreRef.current = false;
+        setIsLoadingMore(false);
       });
   }, [dealId, contactIds, filter, pageSize, hasMore]);
 
@@ -235,7 +221,7 @@ export function usePastActivities(
     setRetryCount((c) => c + 1);
   }, []);
 
-  return { items, isLoading, error, hasMore, loadMore, retry };
+  return { items, isLoading, isLoadingMore, error, hasMore, loadMore, retry };
 }
 
 export { DEFAULT_PAGE_SIZE, MODAL_PAGE_SIZE };

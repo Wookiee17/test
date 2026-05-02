@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Send, Inbox, MessageSquare, CalendarIcon, Video } from "lucide-react";
+import { Send, Inbox, MessageSquare, CalendarIcon, Video, CheckSquare, StickyNote } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -38,20 +38,25 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   "meetings": "Meetings",
   "calls": "Calls",
   "tasks": "Tasks",
+  "notes": "Notes",
 };
 
 export function ActivityIcon({ type, typeEnum, className }: { type: ActivityType; typeEnum?: number; className?: string }) {
   switch (type) {
     case "email-sent":
-      return <Send className={cn("w-3.5 h-3.5 text-blue-500", className)} />;
+      return <Send className={cn("w-3.5 h-3.5", className)} style={{ color: "#EF4444" }} />;
     case "email-received":
-      return <Inbox className={cn("w-3.5 h-3.5 text-amber-500", className)} />;
+      return <Inbox className={cn("w-3.5 h-3.5", className)} style={{ color: "#EF4444" }} />;
     case "dm":
-      return <MessageSquare className={cn("w-3.5 h-3.5 text-purple-500", className)} />;
+      return <MessageSquare className={cn("w-3.5 h-3.5", className)} style={{ color: "#444791" }} />;
     case "meetings":
-      return <CalendarIcon className={cn("w-3.5 h-3.5 text-orange-400", className)} />;
+      return <CalendarIcon className={cn("w-3.5 h-3.5", className)} style={{ color: "#8B5CF6" }} />;
     case "calls":
-      return <Video className={cn("w-3.5 h-3.5 text-green-500", className)} />;
+      return <Video className={cn("w-3.5 h-3.5", className)} style={{ color: "#EC4899" }} />;
+    case "tasks":
+      return <CheckSquare className={cn("w-3.5 h-3.5", className)} style={{ color: "#0EA5E9" }} />;
+    case "notes":
+      return <StickyNote className={cn("w-3.5 h-3.5", className)} style={{ color: "#F97316" }} />;
   }
 }
 
