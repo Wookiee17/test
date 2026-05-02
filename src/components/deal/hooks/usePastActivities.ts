@@ -49,7 +49,7 @@ interface RawTimelineItem {
   authoredByUserId?: string | null;
 }
 
-function rawToActivityType(source?: number, typeEnum?: number, direction?: string): ActivityType {
+function rawToActivityType(source?: number, typeEnum?: number, direction?: string, title?: string): ActivityType {
   if (typeEnum === 6) return "dm"; // VoiceNote grouped with DM
   if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
   if (typeEnum === 2) return "calls";
@@ -59,6 +59,13 @@ function rawToActivityType(source?: number, typeEnum?: number, direction?: strin
   // typeEnum 0, 1, or unknown = Email: derive sent vs received from direction
   const dir = (direction || "").toLowerCase();
   if (dir === "sent" || dir === "outbound") return "email-sent";
+  // Fallback: use title field to determine type
+  const t = (title || "").toLowerCase();
+  if (t === "meeting" || t === "meetings") return "meetings";
+  if (t === "task" || t === "tasks") return "tasks";
+  if (t === "note" || t === "notes") return "notes";
+  if (t === "call" || t === "calls") return "calls";
+  if (t === "dm" || t === "direct message") return "dm";
   return "email-received";
 }
 
@@ -87,7 +94,7 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
 
   return {
     id: item.sourceId || item.id || `item-${idx}`,
-    type: rawToActivityType(item.source, item.type, resolvedDirection),
+    type: rawToActivityType(item.source, item.type, resolvedDirection, item.title),
     timestamp: ts,
     subject: item.title || item.subject,
     preview: item.preview,
