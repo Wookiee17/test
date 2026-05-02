@@ -9,8 +9,10 @@ import {
   ListChecks,
   Loader2,
   Maximize2,
+  MessageCircle,
   MessageSquare,
   Sparkles,
+  Star,
   Target,
   ThumbsUp,
   Users,
@@ -119,6 +121,27 @@ function SummaryContent({
             </ul>
           </div>
 
+          {/* Demo Highlights */}
+          {data.meeting_demo_highlights?.length > 0 && (
+            <div className="mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Star className="w-4 h-4 text-teams-icon-DEFAULT" />
+                <h3 className="text-sm font-medium">Demo Highlights</h3>
+              </div>
+              <ul className="pl-6 space-y-1">
+                {data.meeting_demo_highlights.map((highlight, index) => (
+                  <li
+                    key={`demo-highlight-${index}`}
+                    className="text-sm text-muted-foreground flex items-start gap-2"
+                  >
+                    <span className="text-teams-icon-DEFAULT">•</span>
+                    <span>{highlight}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Topics Discussed */}
           <div className="mb-4">
             <div className="flex items-center gap-2 mb-2">
@@ -143,6 +166,59 @@ function SummaryContent({
               )}
             </ul>
           </div>
+
+          {/* Attendee Reactions */}
+          {(data.attendee_initial_reaction?.liked_most?.length > 0 ||
+            data.attendee_initial_reaction?.concerns?.length > 0) && (
+            <div className="mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <ThumbsUp className="w-4 h-4 text-teams-icon-DEFAULT" />
+                <h3 className="text-sm font-medium">Attendee Reactions</h3>
+              </div>
+              <div className="pl-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {data.attendee_initial_reaction?.liked_most?.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-medium text-muted-foreground mb-2">
+                      Liked Most
+                    </h4>
+                    <ul className="space-y-1">
+                      {data.attendee_initial_reaction.liked_most.map(
+                        (item, index) => (
+                          <li
+                            key={`liked-${index}`}
+                            className="text-sm text-muted-foreground flex items-start gap-2"
+                          >
+                            <span className="text-green-500">•</span>
+                            <span>{item}</span>
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+                )}
+                {data.attendee_initial_reaction?.concerns?.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-medium text-muted-foreground mb-2">
+                      Concerns
+                    </h4>
+                    <ul className="space-y-1">
+                      {data.attendee_initial_reaction.concerns.map(
+                        (item, index) => (
+                          <li
+                            key={`concern-${index}`}
+                            className="text-sm text-muted-foreground flex items-start gap-2"
+                          >
+                            <span className="text-amber-500">•</span>
+                            <span>{item}</span>
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Pain Points & Outcomes */}
           <div className="mb-4">
@@ -391,6 +467,27 @@ function SummaryContent({
               )}
             </div>
           </div>
+
+          {/* Feedback */}
+          {data.feedback?.length > 0 && (
+            <div className="mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <MessageCircle className="w-4 h-4 text-teams-icon-DEFAULT" />
+                <h3 className="text-sm font-medium">Feedback</h3>
+              </div>
+              <ul className="pl-6 space-y-1">
+                {data.feedback.map((item, index) => (
+                  <li
+                    key={`feedback-${index}`}
+                    className="text-sm text-muted-foreground flex items-start gap-2"
+                  >
+                    <span className="text-teams-icon-DEFAULT">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Small Talk */}
           {data.small_talk?.length > 0 && (
