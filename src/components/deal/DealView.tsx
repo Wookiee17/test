@@ -20,6 +20,7 @@ import {
   Inbox,
   Video,
   CheckSquare,
+  StickyNote,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
@@ -734,6 +735,7 @@ const DealView = ({
                                 const eventsScheduled = stats.eventsScheduled ?? 0;
                                 const callLogs = stats.callLogs ?? 0;
                                 const tasks = stats.tasks ?? 0;
+                                const notes = stats.notes ?? 0;
 
                                 const openFiltered = (e: React.MouseEvent, activityType: ActivityType) => {
                                   e.stopPropagation();
@@ -741,14 +743,14 @@ const DealView = ({
                                   setShowPastActivitiesModal(true);
                                 };
                                 return (
-                                  <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                                  <div className="mt-2 flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                                       title="Emails sent"
                                       onClick={(e) => openFiltered(e, "email-sent")}
                                     >
                                       <span className="font-medium">{emailSent}</span>
-                                      <Send className="w-3 h-3 text-blue-500" />
+                                      <Send className="w-3 h-3" style={{ color: "#EF4444" }} />
                                     </div>
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
@@ -756,7 +758,7 @@ const DealView = ({
                                       onClick={(e) => openFiltered(e, "email-received")}
                                     >
                                       <span className="font-medium">{emailReceived}</span>
-                                      <Inbox className="w-3 h-3 text-amber-500" />
+                                      <Inbox className="w-3 h-3" style={{ color: "#EF4444" }} />
                                     </div>
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
@@ -764,7 +766,7 @@ const DealView = ({
                                       onClick={(e) => openFiltered(e, "dm")}
                                     >
                                       <span className="font-medium">{dmsSent}</span>
-                                      <MessageSquare className="w-3 h-3 text-purple-500" />
+                                      <MessageSquare className="w-3 h-3" style={{ color: "#444791" }} />
                                     </div>
                                     <div
                                       className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
@@ -772,7 +774,23 @@ const DealView = ({
                                       onClick={(e) => openFiltered(e, "meetings")}
                                     >
                                       <span className="font-medium">{eventsScheduled}</span>
-                                      <CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} />
+                                      <CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} />
+                                    </div>
+                                    <div
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      title="Tasks"
+                                      onClick={(e) => openFiltered(e, "tasks")}
+                                    >
+                                      <span className="font-medium">{tasks}</span>
+                                      <CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} />
+                                    </div>
+                                    <div
+                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
+                                      title="Notes"
+                                      onClick={(e) => openFiltered(e, "notes")}
+                                    >
+                                      <span className="font-medium">{notes}</span>
+                                      <StickyNote className="w-3 h-3" style={{ color: "#F97316" }} />
                                     </div>
                                   </div>
                                 );
@@ -1213,10 +1231,12 @@ const DealView = ({
                     const stats = contactActivities[person.id!] || {};
                     return (
                       <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1" title="Emails sent"><span className="font-medium">{stats.emailSent ?? 0}</span><Send className="w-3 h-3 text-blue-500" /></div>
-                        <div className="flex items-center gap-1" title="Emails received"><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3 text-amber-500" /></div>
-                        <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{stats.dmsSent ?? 0}</span><MessageSquare className="w-3 h-3 text-purple-500" /></div>
-                        <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.eventsScheduled ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: COLORS.STATUS.WARNING }} /></div>
+                        <div className="flex items-center gap-1" title="Emails sent"><span className="font-medium">{stats.emailSent ?? 0}</span><Send className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
+                        <div className="flex items-center gap-1" title="Emails received"><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
+                        <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{stats.dmsSent ?? 0}</span><MessageSquare className="w-3 h-3" style={{ color: "#444791" }} /></div>
+                        <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.eventsScheduled ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} /></div>
+                        <div className="flex items-center gap-1" title="Tasks"><span className="font-medium">{stats.tasks ?? 0}</span><CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} /></div>
+                        <div className="flex items-center gap-1" title="Notes"><span className="font-medium">{stats.notes ?? 0}</span><StickyNote className="w-3 h-3" style={{ color: "#F97316" }} /></div>
                       </div>
                     );
                   })()}

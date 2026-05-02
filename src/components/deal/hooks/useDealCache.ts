@@ -85,6 +85,7 @@ type ContactActivitiesMap = Record<
     dmsSent?: number;
     callLogs?: number;
     tasks?: number;
+    notes?: number;
   }
 >;
 
@@ -986,6 +987,7 @@ export function useDealCache(
                   dmsSent: json.dmsSent ?? 0,
                   callLogs: json.callLogs ?? 0,
                   tasks: json.tasks ?? 0,
+                  notes: json.notes ?? 0,
                 };
               } catch { /* individual contact failure is non-critical */ }
             })
