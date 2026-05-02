@@ -49,14 +49,13 @@ interface RawTimelineItem {
 }
 
 function rawToActivityType(source?: number, typeEnum?: number, direction?: string): ActivityType {
-  if (typeEnum === 1) return "dm";
   if (typeEnum === 6) return "dm"; // VoiceNote grouped with DM
   if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
   if (typeEnum === 2) return "calls";
   if (typeEnum === 3) return "tasks";
   if (typeEnum === 4) return "meetings";
   if (typeEnum === 5) return "notes";
-  // Email (typeEnum=0 or unknown): derive sent vs received from direction
+  // typeEnum 0, 1, or unknown = Email: derive sent vs received from direction
   const dir = (direction || "").toLowerCase();
   if (dir === "sent" || dir === "outbound") return "email-sent";
   return "email-received";
