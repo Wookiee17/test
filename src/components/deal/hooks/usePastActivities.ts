@@ -94,6 +94,7 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
 
 async function fetchActivityPage(
   dealId: string,
+  allContactIds: string[],
   filter: PastActivitiesFilter,
   page: number,
   pageSize: number,
@@ -101,12 +102,14 @@ async function fetchActivityPage(
 ): Promise<{ items: ContactTimelineItem[]; hasMore: boolean }> {
   const authToken = localStorage.getItem("authToken") || "";
 
+  // Use filter-selected contacts if set, otherwise send all People You Know contact IDs
+  const ids = filter.contactIds.length > 0 ? filter.contactIds : allContactIds;
+
   const params = new URLSearchParams({
     dealId,
     page: String(page),
   });
-  // Only send contactIds when the user has explicitly filtered by contact
-  if (filter.contactIds.length > 0) params.set("contactIds", filter.contactIds.join(","));
+  if (ids.length > 0) params.set("contactIds", ids.join(","));
 
   const typesParam = buildTypesParam(filter.activityTypes);
   if (typesParam) params.set("types", typesParam);
@@ -167,6 +170,7 @@ export function usePastActivities(
       try {
         const { items: data, hasMore: more } = await fetchActivityPage(
           dealId,
+          contactIds,
           filter,
           1,
           pageSize,
@@ -200,7 +204,7 @@ export function usePastActivities(
     loadingMoreRef.current = true;
     setIsLoadingMore(true);
 
-    fetchActivityPage(dealId, filter, nextPage, pageSize)
+    fetchActivityPage(dealId, contactIds, filter, nextPage, pageSize)
       .then(({ items: more, hasMore: stillMore }) => {
         pageRef.current = nextPage;
         setItems((prev) => [...prev, ...more]);
