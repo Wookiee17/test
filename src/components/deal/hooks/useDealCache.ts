@@ -81,11 +81,13 @@ type ContactActivitiesMap = Record<
   {
     emailSent?: number;
     emailReceived?: number;
-    eventsScheduled?: number;
-    dmsSent?: number;
-    callLogs?: number;
-    tasks?: number;
-    notes?: number;
+    dm?: number;
+    voiceNote?: number;
+    videoNote?: number;
+    call?: number;
+    meeting?: number;
+    task?: number;
+    note?: number;
   }
 >;
 
@@ -983,11 +985,13 @@ export function useDealCache(
                 activitiesMap[contactId] = {
                   emailSent: json.emailSent ?? 0,
                   emailReceived: json.emailReceived ?? 0,
-                  eventsScheduled: json.eventsScheduled ?? 0,
-                  dmsSent: json.dmsSent ?? 0,
-                  callLogs: json.callLogs ?? 0,
-                  tasks: json.tasks ?? 0,
-                  notes: json.notes ?? 0,
+                  dm: json.dm ?? 0,
+                  voiceNote: json.voiceNote ?? 0,
+                  videoNote: json.videoNote ?? 0,
+                  call: json.call ?? 0,
+                  meeting: json.meeting ?? 0,
+                  task: json.task ?? 0,
+                  note: json.note ?? 0,
                 };
               } catch { /* individual contact failure is non-critical */ }
             })

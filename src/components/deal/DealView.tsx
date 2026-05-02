@@ -731,11 +731,10 @@ const DealView = ({
 
                                 const emailSent = stats.emailSent ?? 0;
                                 const emailReceived = stats.emailReceived ?? 0;
-                                const dmsSent = stats.dmsSent ?? 0;
-                                const eventsScheduled = stats.eventsScheduled ?? 0;
-                                const callLogs = stats.callLogs ?? 0;
-                                const tasks = stats.tasks ?? 0;
-                                const notes = stats.notes ?? 0;
+                                const dmsSent = (stats.dm ?? 0) + (stats.voiceNote ?? 0) + (stats.videoNote ?? 0);
+                                const eventsScheduled = stats.meeting ?? 0;
+                                const tasks = stats.task ?? 0;
+                                const notes = stats.note ?? 0;
 
                                 const openFiltered = (e: React.MouseEvent, activityType: ActivityType) => {
                                   e.stopPropagation();
@@ -1233,10 +1232,10 @@ const DealView = ({
                       <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1" title="Emails sent"><span className="font-medium">{stats.emailSent ?? 0}</span><Send className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
                         <div className="flex items-center gap-1" title="Emails received"><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
-                        <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{stats.dmsSent ?? 0}</span><MessageSquare className="w-3 h-3" style={{ color: "#444791" }} /></div>
-                        <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.eventsScheduled ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} /></div>
-                        <div className="flex items-center gap-1" title="Tasks"><span className="font-medium">{stats.tasks ?? 0}</span><CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} /></div>
-                        <div className="flex items-center gap-1" title="Notes"><span className="font-medium">{stats.notes ?? 0}</span><StickyNote className="w-3 h-3" style={{ color: "#F97316" }} /></div>
+                        <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{(stats.dm ?? 0) + (stats.voiceNote ?? 0) + (stats.videoNote ?? 0)}</span><MessageSquare className="w-3 h-3" style={{ color: "#444791" }} /></div>
+                        <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.meeting ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} /></div>
+                        <div className="flex items-center gap-1" title="Tasks"><span className="font-medium">{stats.task ?? 0}</span><CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} /></div>
+                        <div className="flex items-center gap-1" title="Notes"><span className="font-medium">{stats.note ?? 0}</span><StickyNote className="w-3 h-3" style={{ color: "#F97316" }} /></div>
                       </div>
                     );
                   })()}
