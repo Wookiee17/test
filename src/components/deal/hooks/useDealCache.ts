@@ -700,7 +700,7 @@ export function useDealCache(
             return [];
           }
 
-          const url = `${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(domains[0])}&x-client=saleslife`;
+          const url = `${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(domains[0])}&deal_id=${currentDealId}&x-client=saleslife`;
           const response = await fetch(url, {
             method: "GET",
             headers: { accept: "application/json", authToken: authToken },

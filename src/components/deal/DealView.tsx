@@ -1228,14 +1228,20 @@ const DealView = ({
                   {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
                   {(() => {
                     const stats = contactActivities[person.id!] || {};
+                    const openModalFiltered = (e: React.MouseEvent, activityType: ActivityType) => {
+                      e.stopPropagation();
+                      setShowPeopleYouKnowModal(false);
+                      setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                      setShowPastActivitiesModal(true);
+                    };
                     return (
                       <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1" title="Emails sent"><span className="font-medium">{stats.emailSent ?? 0}</span><Send className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
-                        <div className="flex items-center gap-1" title="Emails received"><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
-                        <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{(stats.dm ?? 0) + (stats.voiceNote ?? 0) + (stats.videoNote ?? 0)}</span><MessageSquare className="w-3 h-3" style={{ color: "#444791" }} /></div>
-                        <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.meeting ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} /></div>
-                        <div className="flex items-center gap-1" title="Tasks"><span className="font-medium">{stats.task ?? 0}</span><CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} /></div>
-                        <div className="flex items-center gap-1" title="Notes"><span className="font-medium">{stats.note ?? 0}</span><StickyNote className="w-3 h-3" style={{ color: "#F97316" }} /></div>
+                        <div className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" title="Emails sent" onClick={(e) => openModalFiltered(e, "email-sent")}><span className="font-medium">{stats.emailSent ?? 0}</span><Send className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
+                        <div className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" title="Emails received" onClick={(e) => openModalFiltered(e, "email-received")}><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
+                        <div className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" title="DMs" onClick={(e) => openModalFiltered(e, "dm")}><span className="font-medium">{(stats.dm ?? 0) + (stats.voiceNote ?? 0) + (stats.videoNote ?? 0)}</span><MessageSquare className="w-3 h-3" style={{ color: "#444791" }} /></div>
+                        <div className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" title="Meetings" onClick={(e) => openModalFiltered(e, "meetings")}><span className="font-medium">{stats.meeting ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} /></div>
+                        <div className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" title="Tasks" onClick={(e) => openModalFiltered(e, "tasks")}><span className="font-medium">{stats.task ?? 0}</span><CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} /></div>
+                        <div className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" title="Notes" onClick={(e) => openModalFiltered(e, "notes")}><span className="font-medium">{stats.note ?? 0}</span><StickyNote className="w-3 h-3" style={{ color: "#F97316" }} /></div>
                       </div>
                     );
                   })()}

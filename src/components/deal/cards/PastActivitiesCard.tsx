@@ -55,7 +55,7 @@ export function PastActivitiesCard({
           </div>
         )}
 
-        {!isLoading && (error || (contactIds.length === 0) || (contactIds.length > 0 && items.length === 0)) && (
+        {!isLoading && (error || items.length === 0) && (
           <div className="text-center py-6">
             <p className="text-xs text-muted-foreground">
               No past activities found.
@@ -74,7 +74,7 @@ export function PastActivitiesCard({
           </div>
         )}
 
-        {!isLoading && !error && items.length > 0 && contactIds.length > 0 && (
+        {!isLoading && !error && items.length > 0 && (
           <>
             <TimelineList items={items.slice(0, 5)} onItemClick={onItemClick} />
 

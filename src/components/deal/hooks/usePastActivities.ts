@@ -53,8 +53,8 @@ function rawToActivityType(source?: number, typeEnum?: number, direction?: strin
   if (typeEnum === 6) return "dm"; // VoiceNote grouped with DM
   if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
   if (typeEnum === 2) return "calls";
-  if (typeEnum === 3) return "meetings";
-  if (typeEnum === 4) return "tasks";
+  if (typeEnum === 3) return "tasks";
+  if (typeEnum === 4) return "meetings";
   if (typeEnum === 5) return "notes";
   // Email (typeEnum=0 or unknown): derive sent vs received from direction
   const dir = (direction || "").toLowerCase();
