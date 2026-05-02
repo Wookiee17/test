@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "atlassian": {
+      "command": "npx",
+      "args": ["-y", "@atlassian/mcp"],
+      "env": {
+        "ATLASSIAN_SITE_NAME": "saleslifejira",
+        "ATLASSIAN_USER_EMAIL": "subir@saleslife.ai",
+        "ATLASSIAN_API_TOKEN": "ATATT3xFfGF0x2kGXPozskvXLEvFbyyNij5RznFBRZXxwcm9LlzMytd1jSFi0yP1wFBSTPdfltopfJC39t4WDozWX7OK_NPOAc2qk1lTk9KXyFElVOGxhC7KiwntEWMT78_tlHngTG-S-Hy94wkOjtrjmOCULyFzDBGzyDJGcdTLpl0TUPzTLmM=052040E0"
+      }
+    }
+  }
+}

@@ -1504,6 +1504,7 @@ export function AskVivi() {
             </div>
             <div className="absolute top-4 right-4 z-10">
               <button
+                data-testid="files-panel-toggle"
                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
                 className={cn(
                   "p-2 rounded-md hover:bg-muted transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm",
@@ -1544,6 +1545,7 @@ export function AskVivi() {
                     </button>
                   )}
                   <button
+                    data-testid="prompt-chip"
                     type="button"
                     onClick={() => handleDealPrompt("Territory Buying Signals")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1551,6 +1553,7 @@ export function AskVivi() {
                     Territory Buying Signals
                   </button>
                   <button
+                    data-testid="prompt-chip"
                     type="button"
                     onClick={() => handleDealPrompt("Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why.")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1558,6 +1561,7 @@ export function AskVivi() {
                     Top & Focus Account Validation
                   </button>
                   <button
+                    data-testid="prompt-chip"
                     type="button"
                     onClick={() => handleDealPrompt("Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections.")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1723,6 +1727,7 @@ export function AskVivi() {
 
               <div className="flex items-center gap-1">
                 <button
+                  data-testid="files-panel-toggle"
                   onClick={() => setShowFilesSidebar(!showFilesSidebar)}
                   className={cn(
                     "p-1.5 rounded-md hover:bg-muted transition-colors",

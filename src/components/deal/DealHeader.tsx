@@ -254,6 +254,54 @@ export default function DealHeader({
             </button>
           )}
         </div>
+
+        {companyName && (
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-px h-8 bg-teams-divider" />
+            <div className="flex flex-col min-w-0">
+              {companyId && onCompanyClick ? (
+                <button
+                  type="button"
+                  onClick={() => onCompanyClick(companyId, companyName!, companyDomain ?? undefined)}
+                  className="font-semibold text-sm truncate max-w-[140px] text-left hover:underline text-teams-link"
+                >
+                  {companyName}
+                </button>
+              ) : (
+                <span className="font-semibold text-sm truncate max-w-[140px]">{companyName}</span>
+              )}
+              {companyDomain && (
+                <a
+                  href={`https://${companyDomain}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-teams-link hover:underline truncate max-w-[100px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {companyDomain}
+                </a>
+              )}
+            </div>
+            {companyId && onOrgChartClick && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={onOrgChartClick}
+                      className="flex items-center justify-center h-8 w-8 rounded-md hover:bg-teams-hover teams-transition flex-shrink-0"
+                    >
+                      <Network className="w-5 h-6 text-teams-accent" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>View Org Chart</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
