@@ -1,30 +1,40 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import SRTParser2 from "srt-parser-2";
 import {
+  AlertCircle,
+  BarChart3,
+  Building2,
   Check,
+  CheckCircle2,
   ClipboardCopy,
+  Clock3,
   ExternalLink,
   FileText,
+  HelpCircle,
+  Info,
+  Lightbulb,
+  ListChecks,
   Loader2,
   Maximize2,
+  MessageCircle,
+  MessageSquare,
+  Milestone,
   Minimize2,
   Pause,
+  PictureInPicture2,
   Play,
   RotateCcw,
   RotateCw,
   Search,
+  Star,
+  Target,
+  ThumbsUp,
   User,
+  Users,
   Video,
   Volume2,
   VolumeX,
   X,
-  PictureInPicture2,
-  Milestone,
-  Info,
-  ListChecks,
-  Lightbulb,
-  MessageSquare,
-  BarChart3,
 } from "lucide-react";
 import { cn, MEETINGS_DATA_API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -1018,15 +1028,64 @@ export function MeetingMediaCard({
         .join("\n");
     } else if (activeTab === "summary" && summaryData) {
       const parts: string[] = [];
-      if (summaryData.overview) parts.push(`Overview:\n${summaryData.overview}`);
-      if (summaryData.action_item?.length) {
-        parts.push(`Action Items:\n${summaryData.action_item.map((a) => `- ${a.task}`).join("\n")}`);
+      if (summaryData.overview_points?.length) {
+        parts.push(`Overview:\n${summaryData.overview_points.map((p) => `- ${p}`).join("\n")}`);
+      } else if (summaryData.overview) {
+        parts.push(`Overview:\n${summaryData.overview}`);
+      }
+      if (summaryData.meeting_purpose?.objective) {
+        parts.push(`Meeting Purpose (${summaryData.meeting_purpose.type || "General"}):\n${summaryData.meeting_purpose.objective}`);
       }
       if (summaryData.key_takeaways?.length) {
         parts.push(`Key Takeaways:\n${summaryData.key_takeaways.map((t) => `- ${t}`).join("\n")}`);
       }
+      if (summaryData.meeting_demo_highlights?.length) {
+        parts.push(`Demo Highlights:\n${summaryData.meeting_demo_highlights.map((h) => `- ${h}`).join("\n")}`);
+      }
       if (summaryData.topics_discussed?.length) {
         parts.push(`Topics Discussed:\n${summaryData.topics_discussed.map((t) => `- ${t}`).join("\n")}`);
+      }
+      if (summaryData.pain_points_and_outcomes?.pain_points?.length || summaryData.pain_points_and_outcomes?.desired_outcomes?.length) {
+        const pp = summaryData.pain_points_and_outcomes;
+        const sub: string[] = [];
+        if (pp?.pain_points?.length) sub.push(`Pain Points:\n${pp.pain_points.map((p) => `  - ${p}`).join("\n")}`);
+        if (pp?.desired_outcomes?.length) sub.push(`Desired Outcomes:\n${pp.desired_outcomes.map((o) => `  - ${o}`).join("\n")}`);
+        parts.push(`Pain Points & Outcomes:\n${sub.join("\n")}`);
+      }
+      if (summaryData.timeline_and_urgency?.timeline || summaryData.timeline_and_urgency?.urgency) {
+        const t = summaryData.timeline_and_urgency;
+        parts.push(`Timeline & Urgency:\n${t.timeline ? `  Timeline: ${t.timeline}` : ""}${t.urgency ? `\n  Urgency: ${t.urgency}` : ""}`);
+      }
+      if (summaryData.attendee_initial_reaction?.liked_most?.length || summaryData.attendee_initial_reaction?.concerns?.length) {
+        const ar = summaryData.attendee_initial_reaction;
+        const sub: string[] = [];
+        if (ar?.liked_most?.length) sub.push(`Liked Most:\n${ar.liked_most.map((i) => `  - ${i}`).join("\n")}`);
+        if (ar?.concerns?.length) sub.push(`Concerns:\n${ar.concerns.map((i) => `  - ${i}`).join("\n")}`);
+        parts.push(`Attendee Reactions:\n${sub.join("\n")}`);
+      }
+      if (summaryData.feedback?.length) {
+        parts.push(`Feedback:\n${summaryData.feedback.map((f) => `- ${f}`).join("\n")}`);
+      }
+      if (summaryData.sentiment_analysis?.sentiment) {
+        const sa = summaryData.sentiment_analysis;
+        parts.push(`Sentiment: ${sa.sentiment} (${sa.emotion_level}%)\n${sa.details || ""}`);
+      }
+      if (summaryData.action_item?.length) {
+        parts.push(`Action Items:\n${summaryData.action_item.map((a) => `- ${a.task}`).join("\n")}`);
+      }
+      const ns = summaryData.next_steps;
+      if (ns?.my_actions?.length || ns?.customer_actions?.length || ns?.unknown_actions?.length) {
+        const sub: string[] = [];
+        if (ns.my_actions?.length) sub.push(`My Actions:\n${ns.my_actions.map((a) => `  - ${a.description}${a.due_date ? ` (${a.due_date})` : ""}`).join("\n")}`);
+        if (ns.customer_actions?.length) sub.push(`Customer Actions:\n${ns.customer_actions.map((a) => `  - ${a.description}`).join("\n")}`);
+        if (ns.unknown_actions?.length) sub.push(`Other Actions:\n${ns.unknown_actions.map((a) => `  - ${a.description}`).join("\n")}`);
+        parts.push(`Next Steps:\n${sub.join("\n")}`);
+      }
+      if (summaryData.stakeholders?.length) {
+        parts.push(`Stakeholders:\n${summaryData.stakeholders.map((s) => `- ${s.name} (${s.role})`).join("\n")}`);
+      }
+      if (summaryData.unanswered_questions?.length) {
+        parts.push(`Unanswered Questions:\n${summaryData.unanswered_questions.map((q) => `- ${q}`).join("\n")}`);
       }
       text = parts.join("\n\n");
     }
@@ -1746,12 +1805,29 @@ function SummaryTabContent({
   summaryData: MeetingSummaryData;
   searchQuery: string;
 }) {
-  const q = searchQuery;
+  const q = searchQuery.toLowerCase();
 
   const filterList = (items: string[] | undefined) =>
     q ? (items || []).filter((item) => item.toLowerCase().includes(q)) : (items || []);
 
-  const matchesOverview = !q || (summaryData.overview || "").toLowerCase().includes(q);
+  const matchesOverview = !q ||
+    (summaryData.overview || "").toLowerCase().includes(q) ||
+    (summaryData.overview_points || []).some((p) => p.toLowerCase().includes(q));
+  const matchesPurpose = !q || (summaryData.meeting_purpose?.objective || "").toLowerCase().includes(q);
+  const matchesTimeline = !q ||
+    (summaryData.timeline_and_urgency?.timeline || "").toLowerCase().includes(q) ||
+    (summaryData.timeline_and_urgency?.urgency || "").toLowerCase().includes(q);
+  const matchesSentiment = !q || (summaryData.sentiment_analysis?.details || "").toLowerCase().includes(q);
+
+  const keyTakeaways = filterList(summaryData.key_takeaways);
+  const demoHighlights = filterList(summaryData.meeting_demo_highlights);
+  const topics = filterList(summaryData.topics_discussed);
+  const painPoints = filterList(summaryData.pain_points_and_outcomes?.pain_points);
+  const desiredOutcomes = filterList(summaryData.pain_points_and_outcomes?.desired_outcomes);
+  const likedMost = filterList(summaryData.attendee_initial_reaction?.liked_most);
+  const concerns = filterList(summaryData.attendee_initial_reaction?.concerns);
+  const feedback = filterList(summaryData.feedback);
+  const unansweredQs = filterList(summaryData.unanswered_questions);
 
   const actionItems = q
     ? (summaryData.action_item || []).filter(
@@ -1759,10 +1835,46 @@ function SummaryTabContent({
       )
     : summaryData.action_item || [];
 
-  const keyTakeaways = filterList(summaryData.key_takeaways);
-  const topics = filterList(summaryData.topics_discussed);
+  const myActions = q
+    ? (summaryData.next_steps?.my_actions || []).filter((a) => a.description.toLowerCase().includes(q))
+    : summaryData.next_steps?.my_actions || [];
+  const customerActions = q
+    ? (summaryData.next_steps?.customer_actions || []).filter((a) => a.description.toLowerCase().includes(q))
+    : summaryData.next_steps?.customer_actions || [];
+  const unknownActions = q
+    ? (summaryData.next_steps?.unknown_actions || []).filter((a) => a.description.toLowerCase().includes(q))
+    : summaryData.next_steps?.unknown_actions || [];
+  const hasNextSteps = myActions.length > 0 || customerActions.length > 0 || unknownActions.length > 0;
 
-  const hasContent = matchesOverview || actionItems.length > 0 || keyTakeaways.length > 0 || topics.length > 0;
+  const stakeholders = q
+    ? (summaryData.stakeholders || []).filter(
+        (s) => s.name.toLowerCase().includes(q) || s.role.toLowerCase().includes(q)
+      )
+    : summaryData.stakeholders || [];
+
+  const smallTalk = q
+    ? (summaryData.small_talk || []).filter(
+        (t) =>
+          (t.topic || "").toLowerCase().includes(q) ||
+          (t.question || "").toLowerCase().includes(q) ||
+          (t.answer || "").toLowerCase().includes(q)
+      )
+    : summaryData.small_talk || [];
+
+  const competitorTalks = q
+    ? (summaryData.competitor_talks || []).filter(
+        (c) =>
+          (c.competitor_name || "").toLowerCase().includes(q) ||
+          (c.summary || "").toLowerCase().includes(q)
+      )
+    : summaryData.competitor_talks || [];
+
+  const hasContent =
+    matchesOverview || matchesPurpose || keyTakeaways.length > 0 || demoHighlights.length > 0 ||
+    topics.length > 0 || painPoints.length > 0 || desiredOutcomes.length > 0 ||
+    matchesTimeline || likedMost.length > 0 || concerns.length > 0 || feedback.length > 0 ||
+    matchesSentiment || actionItems.length > 0 || hasNextSteps || stakeholders.length > 0 ||
+    unansweredQs.length > 0 || smallTalk.length > 0 || competitorTalks.length > 0;
 
   if (!hasContent && q) {
     return <p className="text-xs text-muted-foreground pt-2">No results for "{searchQuery}"</p>;
@@ -1771,38 +1883,38 @@ function SummaryTabContent({
   return (
     <div className="space-y-5 pt-1">
       {/* Overview */}
-      {summaryData.overview && matchesOverview && (
-        <SummarySection
-          icon={<BarChart3 className="w-3.5 h-3.5" />}
-          title="Overview"
-        >
-          <p className="text-xs text-muted-foreground leading-relaxed">{summaryData.overview}</p>
+      {matchesOverview && (summaryData.overview_points?.length > 0 || summaryData.overview) && (
+        <SummarySection icon={<BarChart3 className="w-3.5 h-3.5" />} title="Overview">
+          {summaryData.overview_points?.length > 0 ? (
+            <ul className="space-y-1.5">
+              {summaryData.overview_points.map((point, i) => (
+                <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                  <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted-foreground leading-relaxed">{summaryData.overview}</p>
+          )}
         </SummarySection>
       )}
 
-      {/* Action Items */}
-      {actionItems.length > 0 && (
-        <SummarySection
-          icon={<ListChecks className="w-3.5 h-3.5" />}
-          title="Action Items"
-        >
-          <ul className="space-y-1.5">
-            {actionItems.map((item, i) => (
-              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                <span>{item.task}</span>
-              </li>
-            ))}
-          </ul>
+      {/* Meeting Purpose */}
+      {matchesPurpose && summaryData.meeting_purpose?.objective && (
+        <SummarySection icon={<Target className="w-3.5 h-3.5" />} title="Meeting Purpose">
+          {summaryData.meeting_purpose.type && (
+            <span className="inline-block text-[11px] bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full mb-2">
+              {summaryData.meeting_purpose.type}
+            </span>
+          )}
+          <p className="text-xs text-muted-foreground leading-relaxed">{summaryData.meeting_purpose.objective}</p>
         </SummarySection>
       )}
 
       {/* Key Takeaways */}
       {keyTakeaways.length > 0 && (
-        <SummarySection
-          icon={<Lightbulb className="w-3.5 h-3.5" />}
-          title="Key Takeaways"
-        >
+        <SummarySection icon={<Lightbulb className="w-3.5 h-3.5" />} title="Key Takeaways">
           <ul className="space-y-1.5">
             {keyTakeaways.map((item, i) => (
               <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
@@ -1814,20 +1926,332 @@ function SummaryTabContent({
         </SummarySection>
       )}
 
+      {/* Demo Highlights */}
+      {demoHighlights.length > 0 && (
+        <SummarySection icon={<Star className="w-3.5 h-3.5" />} title="Demo Highlights">
+          <ul className="space-y-1.5">
+            {demoHighlights.map((item, i) => (
+              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </SummarySection>
+      )}
+
       {/* Topics Discussed */}
       {topics.length > 0 && (
-        <SummarySection
-          icon={<MessageSquare className="w-3.5 h-3.5" />}
-          title="Topics Discussed"
-        >
+        <SummarySection icon={<MessageSquare className="w-3.5 h-3.5" />} title="Topics Discussed">
           <div className="flex flex-wrap gap-1.5">
             {topics.map((topic, i) => (
-              <span
-                key={i}
-                className="text-[11px] bg-muted px-2 py-0.5 rounded-full text-muted-foreground"
-              >
+              <span key={i} className="text-[11px] bg-muted px-2 py-0.5 rounded-full text-muted-foreground">
                 {topic}
               </span>
+            ))}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Pain Points & Outcomes */}
+      {(painPoints.length > 0 || desiredOutcomes.length > 0) && (
+        <SummarySection icon={<AlertCircle className="w-3.5 h-3.5" />} title="Pain Points & Outcomes">
+          <div className="space-y-3">
+            {painPoints.length > 0 && (
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Pain Points</p>
+                <ul className="space-y-1.5">
+                  {painPoints.map((item, i) => (
+                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                      <span className="text-amber-500 mt-0.5 shrink-0">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {desiredOutcomes.length > 0 && (
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Desired Outcomes</p>
+                <ul className="space-y-1.5">
+                  {desiredOutcomes.map((item, i) => (
+                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                      <span className="text-green-500 mt-0.5 shrink-0">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Timeline & Urgency */}
+      {matchesTimeline && (summaryData.timeline_and_urgency?.timeline || summaryData.timeline_and_urgency?.urgency) && (
+        <SummarySection icon={<Clock3 className="w-3.5 h-3.5" />} title="Timeline & Urgency">
+          <div className="space-y-2">
+            {summaryData.timeline_and_urgency?.timeline && (
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1">Timeline</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">{summaryData.timeline_and_urgency.timeline}</p>
+              </div>
+            )}
+            {summaryData.timeline_and_urgency?.urgency && (
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1">Urgency</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">{summaryData.timeline_and_urgency.urgency}</p>
+              </div>
+            )}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Attendee Reactions */}
+      {(likedMost.length > 0 || concerns.length > 0) && (
+        <SummarySection icon={<ThumbsUp className="w-3.5 h-3.5" />} title="Attendee Reactions">
+          <div className="space-y-3">
+            {likedMost.length > 0 && (
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Liked Most</p>
+                <ul className="space-y-1.5">
+                  {likedMost.map((item, i) => (
+                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                      <span className="text-green-500 mt-0.5 shrink-0">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {concerns.length > 0 && (
+              <div>
+                <p className="text-[11px] font-medium text-muted-foreground mb-1.5">Concerns</p>
+                <ul className="space-y-1.5">
+                  {concerns.map((item, i) => (
+                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                      <span className="text-amber-500 mt-0.5 shrink-0">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Feedback */}
+      {feedback.length > 0 && (
+        <SummarySection icon={<MessageCircle className="w-3.5 h-3.5" />} title="Feedback">
+          <ul className="space-y-1.5">
+            {feedback.map((item, i) => (
+              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </SummarySection>
+      )}
+
+      {/* Sentiment Analysis */}
+      {matchesSentiment && summaryData.sentiment_analysis?.sentiment && (
+        <SummarySection icon={<BarChart3 className="w-3.5 h-3.5" />} title="Sentiment">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className={`text-[11px] px-2 py-0.5 rounded-full ${
+                summaryData.sentiment_analysis.sentiment === "positive"
+                  ? "bg-green-100 text-green-700"
+                  : summaryData.sentiment_analysis.sentiment === "negative"
+                  ? "bg-red-100 text-red-700"
+                  : "bg-amber-100 text-amber-700"
+              }`}>
+                {summaryData.sentiment_analysis.sentiment}
+              </span>
+              {summaryData.sentiment_analysis.emotion_level && (
+                <span className="text-[11px] text-muted-foreground">
+                  Emotion: {summaryData.sentiment_analysis.emotion_level}%
+                </span>
+              )}
+            </div>
+            {summaryData.sentiment_analysis.emotion_level && (
+              <div className="w-full bg-muted rounded-full h-1.5">
+                <div
+                  className={`h-1.5 rounded-full ${
+                    summaryData.sentiment_analysis.sentiment === "positive"
+                      ? "bg-green-500"
+                      : summaryData.sentiment_analysis.sentiment === "negative"
+                      ? "bg-red-500"
+                      : "bg-amber-500"
+                  }`}
+                  style={{
+                    width: `${Math.min(parseInt(summaryData.sentiment_analysis.emotion_level) || 0, 100)}%`,
+                  }}
+                />
+              </div>
+            )}
+            {summaryData.sentiment_analysis.details && (
+              <p className="text-xs text-muted-foreground leading-relaxed">{summaryData.sentiment_analysis.details}</p>
+            )}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Action Items */}
+      {actionItems.length > 0 && (
+        <SummarySection icon={<ListChecks className="w-3.5 h-3.5" />} title="Action Items">
+          <ul className="space-y-1.5">
+            {actionItems.map((item, i) => (
+              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                <span>{item.task}</span>
+              </li>
+            ))}
+          </ul>
+        </SummarySection>
+      )}
+
+      {/* Next Steps */}
+      {hasNextSteps && (
+        <SummarySection icon={<CheckCircle2 className="w-3.5 h-3.5" />} title="Next Steps">
+          <div className="space-y-3">
+            {myActions.length > 0 && (
+              <div>
+                <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mb-1.5">My Actions</span>
+                <ul className="space-y-1.5">
+                  {myActions.map((action, i) => (
+                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                      <span>
+                        {action.description}
+                        {action.due_date && (
+                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {customerActions.length > 0 && (
+              <div>
+                <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 mb-1.5">Customer Actions</span>
+                <ul className="space-y-1.5">
+                  {customerActions.map((action, i) => (
+                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                      <span>
+                        {action.description}
+                        {action.due_date && (
+                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {unknownActions.length > 0 && (
+              <div>
+                <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground mb-1.5">Other Actions</span>
+                <ul className="space-y-1.5">
+                  {unknownActions.map((action, i) => (
+                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                      <span>
+                        {action.description}
+                        {action.due_date && (
+                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Stakeholders */}
+      {stakeholders.length > 0 && (
+        <SummarySection icon={<Users className="w-3.5 h-3.5" />} title="Stakeholders">
+          <div className="space-y-2">
+            {stakeholders.map((s, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <div className="h-6 w-6 rounded-full bg-teams-icon-DEFAULT/20 flex items-center justify-center text-teams-icon-DEFAULT font-medium text-[10px] shrink-0">
+                  {s.name ? s.name.split(" ").map((n) => n[0]).join("").slice(0, 2) : "?"}
+                </div>
+                <div>
+                  <p className="text-xs font-medium leading-tight">{s.name}</p>
+                  <p className="text-[11px] text-muted-foreground">{s.role}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Unanswered Questions */}
+      {unansweredQs.length > 0 && (
+        <SummarySection icon={<HelpCircle className="w-3.5 h-3.5" />} title="Unanswered Questions">
+          <ul className="space-y-1.5">
+            {unansweredQs.map((item, i) => (
+              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                <span className="text-amber-500 mt-0.5 shrink-0">•</span>
+                <span>"{item}"</span>
+              </li>
+            ))}
+          </ul>
+        </SummarySection>
+      )}
+
+      {/* Small Talk */}
+      {smallTalk.length > 0 && (
+        <SummarySection icon={<MessageSquare className="w-3.5 h-3.5" />} title="Small Talk">
+          <div className="space-y-2">
+            {smallTalk.map((t, i) => (
+              <div key={i} className="bg-muted/50 rounded-md p-2 space-y-1">
+                {t.topic && (
+                  <div className="flex items-center gap-1">
+                    <span className="text-[10px] bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-1.5 py-0.5 rounded-full">
+                      {t.topic}
+                    </span>
+                    {t.sentiment && (
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                        t.sentiment === "positive" ? "bg-green-100 text-green-700" :
+                        t.sentiment === "negative" ? "bg-red-100 text-red-700" :
+                        "bg-amber-100 text-amber-700"
+                      }`}>
+                        {t.sentiment}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {t.question && <p className="text-xs text-muted-foreground">Q: {t.question}</p>}
+                {t.answer && t.answer !== t.question && (
+                  <p className="text-xs text-muted-foreground">A: {t.answer}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </SummarySection>
+      )}
+
+      {/* Competitor Mentions */}
+      {competitorTalks.length > 0 && (
+        <SummarySection icon={<Building2 className="w-3.5 h-3.5" />} title="Competitor Mentions">
+          <div className="space-y-2">
+            {competitorTalks.map((c, i) => (
+              <div key={i} className="bg-muted/50 rounded-md p-2">
+                {c.competitor_name && (
+                  <span className="inline-block text-[11px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full mb-1">
+                    {c.competitor_name}
+                  </span>
+                )}
+                <p className="text-xs text-muted-foreground">{c.summary}</p>
+              </div>
             ))}
           </div>
         </SummarySection>
