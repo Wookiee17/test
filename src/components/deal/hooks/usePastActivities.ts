@@ -111,13 +111,12 @@ async function fetchActivityPage(
   const authToken = localStorage.getItem("authToken") || "";
 
   const ids = filter.contactIds.length > 0 ? filter.contactIds : contactIds;
-  if (ids.length === 0) return { items: [], hasMore: false };
 
   const params = new URLSearchParams({
-    contactIds: ids.join(","),
     dealId,
     page: String(page),
   });
+  if (ids.length > 0) params.set("contactIds", ids.join(","));
 
   const typesParam = buildTypesParam(filter.activityTypes);
   if (typesParam) params.set("types", typesParam);
@@ -167,7 +166,7 @@ export function usePastActivities(
   const contactIdsKey = contactIds.join(",");
 
   useEffect(() => {
-    if (!enabled || contactIds.length === 0) {
+    if (!enabled) {
       setItems([]);
       setHasMore(false);
       setError(null);
@@ -215,7 +214,7 @@ export function usePastActivities(
   }, [dealId, contactIdsKey, filterKey, pageSize, retryCount, enabled]);
 
   const loadMore = useCallback(() => {
-    if (loadingMoreRef.current || !hasMore || contactIds.length === 0) return;
+    if (loadingMoreRef.current || !hasMore) return;
 
     const nextPage = pageRef.current + 1;
     loadingMoreRef.current = true;
