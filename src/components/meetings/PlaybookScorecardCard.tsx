@@ -64,7 +64,7 @@ function StageRow({
         ) : (
           <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0" />
         )}
-        <span className="text-xs font-medium truncate">{stage.name}</span>
+        <span className="text-xs font-medium truncate" title={stage.name}>{stage.name}</span>
       </div>
       <span className="text-[10px] text-muted-foreground whitespace-nowrap flex-shrink-0">
         {stage.answeredQuestions} / {stage.totalQuestions}
