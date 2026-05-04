@@ -24,9 +24,9 @@ interface PlaybookScorecardCardProps {
 // --- answerState label/style helpers ---
 
 function getStatusLabel(answerState: number): string {
-  if (answerState === 2) return "Good to go";
-  if (answerState === 1) return "Partially answered";
-  return "Not answered";
+  if (answerState === 2) return "Completed";
+  if (answerState === 1) return "In Progress";
+  return "Outstanding";
 }
 
 function getStatusClasses(answerState: number): string {
@@ -109,7 +109,7 @@ function QuestionRow({
   const btnBase = "px-2.5 py-1 text-[10px] leading-none font-medium rounded-full transition-colors disabled:opacity-50";
 
   return (
-    <div className="p-3 rounded-md border border-input">
+    <div className={cn("p-3 rounded-md border border-input", answerState === 0 && "border-l-4 border-l-red-400")}>
       <div className="flex items-start gap-2">
         {question.answer_found ? (
           <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
@@ -119,7 +119,8 @@ function QuestionRow({
         <span
           className={cn(
             "text-xs",
-            question.answer_found ? "line-through text-muted-foreground" : "font-medium"
+            question.answer_found ? "line-through text-muted-foreground" : "font-medium",
+            answerState === 0 && !question.answer_found && "font-semibold"
           )}
         >
           {question.question}
@@ -168,9 +169,9 @@ function QuestionRow({
           )}
           onClick={() => onStateChange(2)}
           disabled={isSavingState}
-          title="Good to go"
+          title="Completed"
         >
-          {answerState === 2 ? "Good to go" : "Good to go?"}
+          {answerState === 2 ? "Completed" : "Completed?"}
         </button>
         <button
           className={cn(
@@ -180,9 +181,9 @@ function QuestionRow({
           )}
           onClick={() => onStateChange(1)}
           disabled={isSavingState}
-          title="Partially answered"
+          title="In Progress"
         >
-          {answerState === 1 ? "Partial answered" : "Partial answered?"}
+          {answerState === 1 ? "In Progress" : "In Progress?"}
         </button>
         <button
           className={cn(
@@ -192,9 +193,9 @@ function QuestionRow({
           )}
           onClick={() => onStateChange(0)}
           disabled={isSavingState}
-          title="Not answered"
+          title="Outstanding"
         >
-          {answerState === 0 ? "Not answered" : "Not answered?"}
+          {answerState === 0 ? "Outstanding" : "Outstanding?"}
         </button>
       </div>
     </div>

@@ -16,8 +16,8 @@
 
 **Purpose**: Confirm working environment before editing
 
-- [ ] T001 Verify branch is `001-playbook-scorecard-status` (`git branch --show-current`)
-- [ ] T002 Confirm `src/components/meetings/PlaybookScorecardCard.tsx` exists and is unmodified relative to develop baseline
+- [x] T001 Verify branch is `001-playbook-scorecard-status` (`git branch --show-current`)
+- [x] T002 Confirm `src/components/meetings/PlaybookScorecardCard.tsx` exists and is unmodified relative to develop baseline
 
 ---
 
@@ -37,11 +37,11 @@
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` lines 26–30, update `getStatusLabel()`: change `return "Good to go"` → `return "Completed"`, `return "Partially answered"` → `return "In Progress"`, `return "Not answered"` → `return "Outstanding"`
-- [ ] T004 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` line 173, update state-2 chip button text: change `{answerState === 2 ? "Good to go" : "Good to go?"}` → `{answerState === 2 ? "Completed" : "Completed?"}`
-- [ ] T005 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` line 185, update state-1 chip button text: change `{answerState === 1 ? "Partial answered" : "Partial answered?"}` → `{answerState === 1 ? "In Progress" : "In Progress?"}`
-- [ ] T006 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` line 197, update state-0 chip button text: change `{answerState === 0 ? "Not answered" : "Not answered?"}` → `{answerState === 0 ? "Outstanding" : "Outstanding?"}`
-- [ ] T007 [US1] Update `title` attributes on chip buttons in `src/components/meetings/PlaybookScorecardCard.tsx` to match: `title="Completed"`, `title="In Progress"`, `title="Outstanding"`
+- [x] T003 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` lines 26–30, update `getStatusLabel()`: change `return "Good to go"` → `return "Completed"`, `return "Partially answered"` → `return "In Progress"`, `return "Not answered"` → `return "Outstanding"`
+- [x] T004 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` line 173, update state-2 chip button text: change `{answerState === 2 ? "Good to go" : "Good to go?"}` → `{answerState === 2 ? "Completed" : "Completed?"}`
+- [x] T005 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` line 185, update state-1 chip button text: change `{answerState === 1 ? "Partial answered" : "Partial answered?"}` → `{answerState === 1 ? "In Progress" : "In Progress?"}`
+- [x] T006 [US1] In `src/components/meetings/PlaybookScorecardCard.tsx` line 197, update state-0 chip button text: change `{answerState === 0 ? "Not answered" : "Not answered?"}` → `{answerState === 0 ? "Outstanding" : "Outstanding?"}`
+- [x] T007 [US1] Update `title` attributes on chip buttons in `src/components/meetings/PlaybookScorecardCard.tsx` to match: `title="Completed"`, `title="In Progress"`, `title="Outstanding"`
 
 **Checkpoint**: US1 complete — chip labels updated. Verify visually: all three status buttons show new terminology. Existing save/state-change API calls (`A3F7B9D2`) still fire correctly.
 
@@ -55,8 +55,8 @@
 
 ### Implementation for User Story 2
 
-- [ ] T008 [US2] In `src/components/meetings/PlaybookScorecardCard.tsx` line 112, replace the static container `className` string on the `QuestionRow` root div with a `cn()` call: `className={cn("p-3 rounded-md border border-input", answerState === 0 && "border-l-4 border-l-red-400")}`
-- [ ] T009 [US2] In `src/components/meetings/PlaybookScorecardCard.tsx` lines 119–126, update the question text `<span>` className to add bold emphasis for Outstanding: append `answerState === 0 && !question.answer_found && "font-semibold"` to the existing `cn()` call (or wrap in `cn()` if not already using it)
+- [x] T008 [US2] In `src/components/meetings/PlaybookScorecardCard.tsx` line 112, replace the static container `className` string on the `QuestionRow` root div with a `cn()` call: `className={cn("p-3 rounded-md border border-input", answerState === 0 && "border-l-4 border-l-red-400")}`
+- [x] T009 [US2] In `src/components/meetings/PlaybookScorecardCard.tsx` lines 119–126, update the question text `<span>` className to add bold emphasis for Outstanding: append `answerState === 0 && !question.answer_found && "font-semibold"` to the existing `cn()` call (or wrap in `cn()` if not already using it)
 
 **Checkpoint**: US2 complete — Outstanding questions show red left border and bold text. In Progress and Completed questions are visually unchanged. Layout is stable at all scroll positions.
 
@@ -70,8 +70,8 @@
 
 ### Implementation for User Story 3
 
-- [ ] T010 [US3] Read `ScorecardError` sub-component in `src/components/meetings/PlaybookScorecardCard.tsx` lines 234–245 and confirm the message text is exactly: `Playbook data unavailable. Contact your admin.` — no changes needed if text already matches
-- [ ] T011 [US3] If message text does not match exactly, update line 239–241 in `src/components/meetings/PlaybookScorecardCard.tsx` to read: `Playbook data unavailable. Contact your admin.`
+- [x] T010 [US3] Read `ScorecardError` sub-component in `src/components/meetings/PlaybookScorecardCard.tsx` lines 234–245 and confirm the message text is exactly: `Playbook data unavailable. Contact your admin.` — no changes needed if text already matches
+- [x] T011 [US3] If message text does not match exactly, update line 239–241 in `src/components/meetings/PlaybookScorecardCard.tsx` to read: `Playbook data unavailable. Contact your admin.` — already correct, no change needed
 
 **Checkpoint**: US3 complete — fallback message is exact and already implemented. No behavioral change required.
 
@@ -81,7 +81,7 @@
 
 **Purpose**: Manual validation and commit
 
-- [ ] T012 Run `npx tsc --noEmit` from repo root and confirm zero new TypeScript errors in `src/components/meetings/PlaybookScorecardCard.tsx`
+- [x] T012 Run `npx tsc --noEmit` from repo root and confirm zero new TypeScript errors in `src/components/meetings/PlaybookScorecardCard.tsx`
 - [ ] T013 Run `npm run build` and confirm clean build (no new warnings or errors)
 - [ ] T014 Manual smoke test: open a meeting with a configured playbook and verify all three statuses (Completed, In Progress, Outstanding) render correctly with correct colors, labels, and visual emphasis
 - [ ] T015 Manual smoke test: verify clicking a chip still saves state to the API (network tab should show `A3F7B9D2` POST with correct `answerState` value)
