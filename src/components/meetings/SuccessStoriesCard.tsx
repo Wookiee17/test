@@ -817,57 +817,6 @@ export function SuccessStoriesCard({
     >
       <h2 className="text-xs font-semibold mb-4">Success Stories</h2>
 
-      {/* Section 1: Keywords in the call */}
-      <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
-        <h3 className="font-medium text-teams-foreground mb-3">
-        Associated Tags
-        </h3>
-
-        <div className="flex flex-wrap gap-2">
-          {inactiveSuccessTags.length > 0 ? (
-            inactiveSuccessTags.map((tag) => {
-              // Check if this tag is already in selectedTags (active tags)
-              const isAlreadySelected = activeSuccessTags.some(
-                (t) => t.id === tag.id
-              );
-
-              return (
-                <div
-                  key={tag.id}
-                  draggable
-                  onDragStart={(e) => {
-                    console.log("Drag started with tag:", tag);
-                    e.dataTransfer.setData("text/plain", JSON.stringify(tag));
-                    e.currentTarget.classList.add("opacity-50");
-                  }}
-                  onDragEnd={(e) => {
-                    e.currentTarget.classList.remove("opacity-50");
-                  }}
-                  className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs cursor-grab ${
-                    isAlreadySelected ? "opacity-50" : ""
-                  }`}
-                  style={{
-                    backgroundColor: getTagColor(tag.tagType.name, tag.tag).bg,
-                    color: getTagColor(tag.tagType.name, tag.tag).text,
-                  }}
-                >
-                  <GripHorizontal className="w-3 h-3 mr-1" />
-                  <span>
-                    {tag.tagType.name} : {formatTagName(tag.tag)}
-                  </span>
-                </div>
-              );
-            })
-          ) : (
-            <div className="text-center w-full py-2">
-              <p className="text-xs text-teams-foreground/70">
-                No keywords detected yet
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Section 2: Search bar with active success stories */}
       <div className="bg-teams-card rounded-lg p-4 mb-4 border border-teams-divider dark:border-opacity-100 shadow-md dark:shadow-lg">
         <h3 className="font-medium text-teams-foreground mb-3">

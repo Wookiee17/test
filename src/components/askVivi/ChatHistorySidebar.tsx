@@ -146,7 +146,7 @@ export function ChatHistorySidebar({
                 ) : (
                     groupedSessions.map((group) => (
                         <div key={group.label} className="py-2">
-                            <div className="px-4 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            <div data-testid="chat-date-group" className="px-4 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                 {group.label}
                             </div>
                             {group.sessions.map((session) => (
