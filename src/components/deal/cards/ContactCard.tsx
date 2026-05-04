@@ -5,6 +5,8 @@ import {
   MessageSquare,
   Send,
   Inbox,
+  CheckSquare,
+  StickyNote,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,6 +36,8 @@ export interface NormalizedContact {
     emailReceived: number;
     dmsSent: number;
     eventsScheduled: number;
+    tasksDone: number;
+    notesDone: number;
   };
 }
 
@@ -199,7 +203,7 @@ export function ContactCard({
                 }
               >
                 <span className="font-medium">{contact.stats.emailSent}</span>
-                <Send className="w-3 h-3 text-blue-500" />
+                <Send className="w-3 h-3" style={{ color: "#EF4444" }} />
               </div>
               <div
                 className={cn(
@@ -220,7 +224,7 @@ export function ContactCard({
                 <span className="font-medium">
                   {contact.stats.emailReceived}
                 </span>
-                <Inbox className="w-3 h-3 text-amber-500" />
+                <Inbox className="w-3 h-3" style={{ color: "#EF4444" }} />
               </div>
               <div
                 className={cn(
@@ -239,7 +243,7 @@ export function ContactCard({
                 }
               >
                 <span className="font-medium">{contact.stats.dmsSent}</span>
-                <MessageSquare className="w-3 h-3 text-purple-500" />
+                <MessageSquare className="w-3 h-3" style={{ color: "#444791" }} />
               </div>
               <div
                 className={cn(
@@ -260,10 +264,45 @@ export function ContactCard({
                 <span className="font-medium">
                   {contact.stats.eventsScheduled}
                 </span>
-                <CalendarIcon
-                  className="w-3 h-3"
-                  style={{ color: COLORS.STATUS.WARNING }}
-                />
+                <CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} />
+              </div>
+              <div
+                className={cn(
+                  "flex items-center gap-1",
+                  onStatClick &&
+                    "cursor-pointer hover:opacity-80 transition-opacity"
+                )}
+                title="Tasks"
+                onClick={
+                  onStatClick
+                    ? (e) => {
+                        e.stopPropagation();
+                        onStatClick("tasks");
+                      }
+                    : undefined
+                }
+              >
+                <span className="font-medium">{contact.stats.tasksDone}</span>
+                <CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} />
+              </div>
+              <div
+                className={cn(
+                  "flex items-center gap-1",
+                  onStatClick &&
+                    "cursor-pointer hover:opacity-80 transition-opacity"
+                )}
+                title="Notes"
+                onClick={
+                  onStatClick
+                    ? (e) => {
+                        e.stopPropagation();
+                        onStatClick("notes");
+                      }
+                    : undefined
+                }
+              >
+                <span className="font-medium">{contact.stats.notesDone}</span>
+                <StickyNote className="w-3 h-3" style={{ color: "#F97316" }} />
               </div>
             </div>
           ) : null)}

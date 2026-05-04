@@ -624,6 +624,8 @@ const DealView = ({
                                   emailReceived: actStats?.emailReceived ?? 0,
                                   dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
                                   eventsScheduled: actStats?.meeting ?? 0,
+                                  tasksDone: actStats?.task ?? 0,
+                                  notesDone: actStats?.note ?? 0,
                                 }
                               : undefined,
                           };
@@ -644,7 +646,6 @@ const DealView = ({
                               }}
                               onStatClick={person.id ? (activityType) => {
                                 setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
-                                setShowPastActivitiesModal(true);
                               } : undefined}
                             />
                           );
@@ -950,6 +951,8 @@ const DealView = ({
                           emailReceived: actStats?.emailReceived ?? 0,
                           dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
                           eventsScheduled: actStats?.meeting ?? 0,
+                          tasksDone: actStats?.task ?? 0,
+                          notesDone: actStats?.note ?? 0,
                         }
                       : undefined,
                   }}
@@ -962,7 +965,6 @@ const DealView = ({
                   onStatClick={person.id ? (activityType) => {
                     setShowPeopleYouKnowModal(false);
                     setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
-                    setShowPastActivitiesModal(true);
                   } : undefined}
                 />
               );
