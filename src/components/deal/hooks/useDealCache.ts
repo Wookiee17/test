@@ -26,6 +26,8 @@ interface PeopleYouKnowPerson {
   avatar?: string;
   role?: string;
   persona?: string;
+  owner_name?: string;
+  owner_user_id?: string;
 }
 
 export interface DealActivity {
@@ -77,10 +79,12 @@ export interface KeyPersonnel {
 type ContactActivitiesMap = Record<
   string,
   {
-    email_count?: number;
-    incoming_email_count?: number;
-    dm_sent?: number;
-    event_count?: number;
+    emailSent?: number;
+    emailReceived?: number;
+    eventsScheduled?: number;
+    dmsSent?: number;
+    callLogs?: number;
+    tasks?: number;
   }
 >;
 
@@ -95,9 +99,18 @@ export interface UseDealCacheReturn {
   activities: SectionState<DealActivity[]>;
   dealEvents: SectionState<DealEvent[]>;
   dealEventsCount: number;
+  eventsHasMore: boolean;
+  isLoadingMoreEvents: boolean;
+  loadMoreEvents: () => void;
+  upcomingEvents: SectionState<DealEvent[]>;
+  upcomingEventsCount: number;
+  upcomingHasMore: boolean;
+  isLoadingMoreUpcoming: boolean;
+  loadMoreUpcomingEvents: () => void;
   peopleYouKnow: SectionState<PeopleYouKnowPerson[]>;
   peopleYouShouldKnow: SectionState<KeyPersonnel[]>;
   suggestedPeopleFromOrg: SectionState<KeyPersonnel[]>;
+  suggestedPeopleFromOrgHasContacts: boolean | null;
   contactActivities: SectionState<ContactActivitiesMap>;
   isCachedVisit: boolean;
   refreshDealSection: (
@@ -141,6 +154,18 @@ function domainsChanged(oldDomains: string[], newDomains: string[]): boolean {
   return sortedOld.some((d, i) => d !== sortedNew[i]);
 }
 
+// ===== Helper: map 117FED7D response item to DealEvent =====
+
+function mapToDealEvent(item: Record<string, unknown>): DealEvent {
+  return {
+    id: (item.sourceId || item.id) as string | undefined,
+    subject: (item.title || item.subject) as string | undefined,
+    start: item.timestamp as string | undefined,
+    description: item.preview as string | undefined,
+    link: (item.crmRedirectUrl || item.link) as string | null | undefined,
+  };
+}
+
 // ===== Hook =====
 
 export function useDealCache(
@@ -164,6 +189,12 @@ export function useDealCache(
     error: null,
   });
   const [dealEventsCount, setDealEventsCount] = useState(0);
+  const [upcomingEvents, setUpcomingEvents] = useState<SectionState<DealEvent[]>>({
+    data: null,
+    loading: true,
+    error: null,
+  });
+  const [upcomingEventsCount, setUpcomingEventsCount] = useState(0);
   const [peopleYouKnow, setPeopleYouKnow] = useState<
     SectionState<PeopleYouKnowPerson[]>
   >({ data: null, loading: true, error: null });
@@ -173,18 +204,32 @@ export function useDealCache(
   const [suggestedPeopleFromOrg, setSuggestedPeopleFromOrg] = useState<
     SectionState<KeyPersonnel[]>
   >({ data: null, loading: true, error: null });
+  const [suggestedPeopleFromOrgHasContacts, setSuggestedPeopleFromOrgHasContacts] = useState<boolean | null>(null);
   const [contactActivities, setContactActivities] = useState<
     SectionState<ContactActivitiesMap>
   >({ data: null, loading: true, error: null });
 
   const [isCachedVisit, setIsCachedVisit] = useState(false);
 
+  // Load-more state for events cards
+  const [eventsHasMore, setEventsHasMore] = useState(false);
+  const [upcomingHasMore, setUpcomingHasMore] = useState(false);
+  const [isLoadingMoreEvents, setIsLoadingMoreEvents] = useState(false);
+  const [isLoadingMoreUpcoming, setIsLoadingMoreUpcoming] = useState(false);
+
   // Refs for stale/abort tracking
   const latestDealIdRef = useRef<string | undefined>(dealId);
   const mountedRef = useRef(true);
   const completedCountRef = useRef(0);
-  const totalFetchesRef = useRef(7);
+  const totalFetchesRef = useRef(8);
   const toastShownRef = useRef(false);
+
+  // Pagination refs for events load-more
+  const eventsPageRef = useRef(1);
+  const upcomingPageRef = useRef(1);
+  const loadingMoreEventsRef = useRef(false);
+  const loadingMoreUpcomingRef = useRef(false);
+  const eventsDomainRef = useRef("");
 
   // Update latestDealIdRef when dealId changes
   useEffect(() => {
@@ -258,6 +303,13 @@ export function useDealCache(
     setActivities({ data: null, loading: true, error: null });
     setDealEvents({ data: null, loading: true, error: null });
     setDealEventsCount(0);
+    setEventsHasMore(false);
+    eventsPageRef.current = 1;
+    setUpcomingEvents({ data: null, loading: true, error: null });
+    setUpcomingEventsCount(0);
+    setUpcomingHasMore(false);
+    upcomingPageRef.current = 1;
+    eventsDomainRef.current = "";
     setPeopleYouKnow({ data: null, loading: true, error: null });
     setPeopleYouShouldKnow({ data: null, loading: true, error: null });
     setSuggestedPeopleFromOrg({ data: null, loading: true, error: null });
@@ -301,6 +353,13 @@ export function useDealCache(
         if (cached.deal_events) {
           setDealEvents({
             data: cached.deal_events as DealEvent[],
+            loading: false,
+            error: null,
+          });
+        }
+        if (cached.upcoming_events) {
+          setUpcomingEvents({
+            data: cached.upcoming_events as DealEvent[],
             loading: false,
             error: null,
           });
@@ -399,6 +458,8 @@ export function useDealCache(
                 companyDomain: detail.companyDomain ?? cachedDeal.companyDomain,
                 crmRedirectUrl: cachedDeal.crmRedirectUrl,
                 providerid: cachedDeal.providerid,
+                createdate: detail.createdate || cachedDeal.createdate,
+                closeddate: detail.closeddate || cachedDeal.closeddate,
               }
             : detail;
 
@@ -501,7 +562,7 @@ export function useDealCache(
         }
       };
 
-      // --- Fetch deal events (needs deal for domain) ---
+      // --- Fetch past meetings (needs deal for domain) ---
       const fetchDealEventsAsync = async (deal: Deal) => {
         try {
           const domains = extractDomains(deal);
@@ -511,36 +572,39 @@ export function useDealCache(
             if (!isStale(currentDealId)) {
               setDealEvents({ data: [], loading: false, error: null });
               setDealEventsCount(0);
+              setEventsHasMore(false);
             }
             trackCompletion(hadCache);
             return;
           }
 
-          const url = `${GoLang_API_BASE_URL}/9680E076?x-client=saleslife&domain=${encodeURIComponent(primaryDomain)}`;
+          eventsDomainRef.current = primaryDomain;
+          eventsPageRef.current = 1;
 
-          const response = await fetch(url, {
-            method: "GET",
-            headers: { accept: "application/json", authToken: authToken },
+          const params = new URLSearchParams({
+            dealId: currentDealId,
+            domain: primaryDomain,
+            eventTimeframe: "Past",
+            page: "1",
+            pageSize: "20",
+          });
+          const response = await fetch(`${API_BASE_URL}/117FED7D?${params}`, {
+            headers: { authToken },
             signal,
           });
 
           if (response.status === 401) { handleAuthFailure(); return; }
-
-          if (!response.ok) {
-            throw new Error(`Failed to fetch events: ${response.status}`);
-          }
+          if (!response.ok) throw new Error(`Failed to fetch events: ${response.status}`);
 
           const data = await response.json();
           if (isStale(currentDealId)) return;
 
-          const events: DealEvent[] = data?.data?.events || [];
-          const count =
-            typeof data?.data?.count === "number"
-              ? data.data.count
-              : events.length;
+          const events: DealEvent[] = (data.items || data.data || []).map(mapToDealEvent);
+          const count = typeof data.totalCount === "number" ? data.totalCount : events.length;
 
           setDealEvents({ data: events, loading: false, error: null });
           setDealEventsCount(count);
+          setEventsHasMore(!!data.hasMore);
 
           try {
             await saveDealSectionCache(currentDealId, "deal_events", events);
@@ -553,10 +617,68 @@ export function useDealCache(
             setDealEvents((prev) => ({
               data: prev.data,
               loading: false,
-              error:
-                err instanceof Error
-                  ? err.message
-                  : "Failed to load events",
+              error: err instanceof Error ? err.message : "Failed to load events",
+            }));
+          }
+          trackCompletion(hadCache);
+        }
+      };
+
+      // --- Fetch upcoming meetings ---
+      const fetchUpcomingEventsAsync = async (deal: Deal) => {
+        try {
+          const domains = extractDomains(deal);
+          const primaryDomain = domains[0];
+
+          if (!primaryDomain) {
+            if (!isStale(currentDealId)) {
+              setUpcomingEvents({ data: [], loading: false, error: null });
+              setUpcomingEventsCount(0);
+              setUpcomingHasMore(false);
+            }
+            trackCompletion(hadCache);
+            return;
+          }
+
+          upcomingPageRef.current = 1;
+
+          const params = new URLSearchParams({
+            dealId: currentDealId,
+            domain: primaryDomain,
+            eventTimeframe: "Future",
+            page: "1",
+            pageSize: "20",
+          });
+          const response = await fetch(`${API_BASE_URL}/117FED7D?${params}`, {
+            headers: { authToken },
+            signal,
+          });
+
+          if (response.status === 401) { handleAuthFailure(); return; }
+          if (!response.ok) throw new Error(`Failed to fetch upcoming events: ${response.status}`);
+
+          const data = await response.json();
+          if (isStale(currentDealId)) return;
+
+          const events: DealEvent[] = (data.items || data.data || []).map(mapToDealEvent);
+          const count = typeof data.totalCount === "number" ? data.totalCount : events.length;
+
+          setUpcomingEvents({ data: events, loading: false, error: null });
+          setUpcomingEventsCount(count);
+          setUpcomingHasMore(!!data.hasMore);
+
+          try {
+            await saveDealSectionCache(currentDealId, "upcoming_events", events);
+          } catch { /* non-critical */ }
+
+          trackCompletion(hadCache);
+        } catch (err: any) {
+          if (err?.name === "AbortError") return;
+          if (!isStale(currentDealId)) {
+            setUpcomingEvents((prev) => ({
+              data: prev.data,
+              loading: false,
+              error: err instanceof Error ? err.message : "Failed to load upcoming events",
             }));
           }
           trackCompletion(hadCache);
@@ -616,6 +738,8 @@ export function useDealCache(
               avatar: person.avatar || person.profile_pic,
               role: person.role || undefined,
               persona: person.persona || undefined,
+              owner_name: person.owner_name || undefined,
+              owner_user_id: person.owner_user_id || undefined,
             })
           );
 
@@ -767,6 +891,9 @@ export function useDealCache(
           const data = await response.json();
           if (isStale(currentDealId)) return;
 
+          const hasContacts: boolean = data?.data?.has_contacts === true || data?.has_contacts === true;
+          setSuggestedPeopleFromOrgHasContacts(hasContacts);
+
           let personnel = data?.data?.personnel;
           if (!Array.isArray(personnel)) {
             personnel = data?.personnel;
@@ -828,88 +955,51 @@ export function useDealCache(
         }
       };
 
-      // --- Fetch contact activities (needs deal + peopleYouKnow) ---
+      // --- Fetch contact activities for People You Know via E2C9D4F1 ---
       const fetchContactActivitiesAsync = async (
-        deal: Deal,
+        _deal: Deal,
         pyk: PeopleYouKnowPerson[]
       ) => {
         try {
-          const dealAny = deal as any;
-          const baseContacts: { id: string; email: string | null }[] = [
-            ...(dealAny.contacts?.map((c: any) => ({
-              id: c.contactId,
-              email: c.contactEmail || null,
-            })) || []),
-            ...(dealAny.Contacts?.map((c: any) => ({
-              id: c.ContactId,
-              email: c.ContactEmail || null,
-            })) || []),
-            ...pyk
-              .filter((p) => !!p.id)
-              .map((p) => ({ id: p.id as string, email: p.email || null })),
-          ].filter((c) => !!c.id);
+          const pykIds = pyk.filter((p) => !!p.id).map((p) => p.id as string);
 
-          const uniqueByIdMap = new Map<
-            string,
-            { id: string; email: string | null }
-          >();
-          for (const c of baseContacts) {
-            if (!uniqueByIdMap.has(c.id)) uniqueByIdMap.set(c.id, c);
-          }
-          const contactIds = Array.from(uniqueByIdMap.values()).map(
-            (c) => c.id
-          );
-
-          if (contactIds.length === 0) {
+          if (pykIds.length === 0) {
             if (!isStale(currentDealId)) {
-              setContactActivities({
-                data: {},
-                loading: false,
-                error: null,
-              });
+              setContactActivities({ data: {}, loading: false, error: null });
             }
             trackCompletion(hadCache);
             return;
           }
 
-          const url = `${GoLang_API_BASE_URL}/E15F0749?x-client=saleslife`;
-          const response = await fetch(url, {
-            method: "POST",
-            headers: {
-              accept: "application/json",
-              "Content-Type": "application/json",
-              authToken: authToken,
-            },
-            body: JSON.stringify({ contact_ids: contactIds }),
-            signal,
-          });
+          // One call per contact — API returns flat { emailSent, emailReceived, eventsScheduled, dmsSent, callLogs, tasks }
+          const activitiesMap: ContactActivitiesMap = {};
+          await Promise.all(
+            pykIds.map(async (contactId) => {
+              try {
+                const res = await fetch(
+                  `${API_BASE_URL}/E2C9D4F1?contactIds=${encodeURIComponent(contactId)}`,
+                  { headers: { authToken }, signal }
+                );
+                if (res.status === 401) { handleAuthFailure(); return; }
+                if (!res.ok) return;
+                const json = await res.json();
+                if (isStale(currentDealId)) return;
+                activitiesMap[contactId] = {
+                  emailSent: json.emailSent ?? 0,
+                  emailReceived: json.emailReceived ?? 0,
+                  eventsScheduled: json.eventsScheduled ?? 0,
+                  dmsSent: json.dmsSent ?? 0,
+                  callLogs: json.callLogs ?? 0,
+                  tasks: json.tasks ?? 0,
+                };
+              } catch { /* individual contact failure is non-critical */ }
+            })
+          );
 
-          if (response.status === 401) { handleAuthFailure(); return; }
-
-          if (!response.ok) {
-            throw new Error(
-              `Failed to fetch contact activities: ${response.status}`
-            );
-          }
-
-          const data = await response.json();
-          if (isStale(currentDealId)) return;
-
-          const activitiesMap: ContactActivitiesMap =
-            data?.data?.activities || {};
-
-          setContactActivities({
-            data: activitiesMap,
-            loading: false,
-            error: null,
-          });
+          setContactActivities({ data: activitiesMap, loading: false, error: null });
 
           try {
-            await saveDealSectionCache(
-              currentDealId,
-              "contact_activities",
-              activitiesMap
-            );
+            await saveDealSectionCache(currentDealId, "contact_activities", activitiesMap);
           } catch { /* non-critical */ }
 
           trackCompletion(hadCache);
@@ -919,10 +1009,7 @@ export function useDealCache(
             setContactActivities((prev) => ({
               data: prev.data,
               loading: false,
-              error:
-                err instanceof Error
-                  ? err.message
-                  : "Failed to load contact activities",
+              error: err instanceof Error ? err.message : "Failed to load contact activities",
             }));
           }
           trackCompletion(hadCache);
@@ -943,6 +1030,7 @@ export function useDealCache(
       // Helper to fire all 5 domain-dependent APIs for a given deal
       const fireDomainDependentFetches = (deal: Deal) => {
         fetchDealEventsAsync(deal);
+        fetchUpcomingEventsAsync(deal);
         const pykPromise = fetchPeopleYouKnowAsync(deal);
         fetchPeopleYouShouldKnowAsync(deal);
         fetchSuggestedPeopleFromOrgAsync(deal);
@@ -979,12 +1067,13 @@ export function useDealCache(
           if (!freshDeal || isStale(currentDealId)) {
             // No deal available — mark domain-dependent sections as done
             setDealEvents({ data: [], loading: false, error: null });
+            setUpcomingEvents({ data: [], loading: false, error: null });
             setPeopleYouKnow({ data: [], loading: false, error: null });
             setPeopleYouShouldKnow({ data: [], loading: false, error: null });
             setSuggestedPeopleFromOrg({ data: [], loading: false, error: null });
             setContactActivities({ data: {}, loading: false, error: null });
             // Count remaining as completed for toast tracking
-            for (let i = 0; i < 5; i++) trackCompletion(hadCache);
+            for (let i = 0; i < 6; i++) trackCompletion(hadCache);
             return;
           }
 
@@ -1012,14 +1101,79 @@ export function useDealCache(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dealId]);
 
+  const loadMoreEvents = useCallback(() => {
+    if (!dealId || loadingMoreEventsRef.current || !eventsHasMore || !eventsDomainRef.current) return;
+    const nextPage = eventsPageRef.current + 1;
+    loadingMoreEventsRef.current = true;
+    setIsLoadingMoreEvents(true);
+    const authToken = localStorage.getItem("authToken") || "";
+    const params = new URLSearchParams({
+      dealId,
+      domain: eventsDomainRef.current,
+      eventTimeframe: "Past",
+      page: String(nextPage),
+      pageSize: "20",
+    });
+    fetch(`${API_BASE_URL}/117FED7D?${params}`, { headers: { authToken } })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => {
+        eventsPageRef.current = nextPage;
+        const more: DealEvent[] = (data.items || data.data || []).map(mapToDealEvent);
+        setDealEvents((prev) => ({ ...prev, data: [...(prev.data || []), ...more] }));
+        setEventsHasMore(!!data.hasMore);
+      })
+      .catch(() => {})
+      .finally(() => {
+        loadingMoreEventsRef.current = false;
+        setIsLoadingMoreEvents(false);
+      });
+  }, [dealId, eventsHasMore]);
+
+  const loadMoreUpcomingEvents = useCallback(() => {
+    if (!dealId || loadingMoreUpcomingRef.current || !upcomingHasMore || !eventsDomainRef.current) return;
+    const nextPage = upcomingPageRef.current + 1;
+    loadingMoreUpcomingRef.current = true;
+    setIsLoadingMoreUpcoming(true);
+    const authToken = localStorage.getItem("authToken") || "";
+    const params = new URLSearchParams({
+      dealId,
+      domain: eventsDomainRef.current,
+      eventTimeframe: "Future",
+      page: String(nextPage),
+      pageSize: "20",
+    });
+    fetch(`${API_BASE_URL}/117FED7D?${params}`, { headers: { authToken } })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => {
+        upcomingPageRef.current = nextPage;
+        const more: DealEvent[] = (data.items || data.data || []).map(mapToDealEvent);
+        setUpcomingEvents((prev) => ({ ...prev, data: [...(prev.data || []), ...more] }));
+        setUpcomingHasMore(!!data.hasMore);
+      })
+      .catch(() => {})
+      .finally(() => {
+        loadingMoreUpcomingRef.current = false;
+        setIsLoadingMoreUpcoming(false);
+      });
+  }, [dealId, upcomingHasMore]);
+
   return {
     dealDetails,
     activities,
     dealEvents,
     dealEventsCount,
+    eventsHasMore,
+    isLoadingMoreEvents,
+    loadMoreEvents,
+    upcomingEvents,
+    upcomingEventsCount,
+    upcomingHasMore,
+    isLoadingMoreUpcoming,
+    loadMoreUpcomingEvents,
     peopleYouKnow,
     peopleYouShouldKnow,
     suggestedPeopleFromOrg,
+    suggestedPeopleFromOrgHasContacts,
     contactActivities,
     isCachedVisit,
     refreshDealSection,

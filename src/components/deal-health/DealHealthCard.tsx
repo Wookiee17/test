@@ -52,7 +52,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
 
   if (isLoading) {
     return (
-      <Card className="transition-colors">
+      <Card className="transition-colors relative overflow-hidden">
         <CardHeader className="p-2 pb-4">
           <h3 className="text-xs font-medium flex items-center">
             <HeartPulse className="w-4 h-4 mr-2 text-teams-accent" /> Deal Health
@@ -73,7 +73,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
     return (
       <Card
         className={cn(
-          'transition-colors',
+          'transition-colors relative overflow-hidden',
           canShowSample && sampleOn ? 'cursor-pointer hover:bg-teams-hover' : ''
         )}
         onClick={canShowSample && sampleOn ? (e) => { e.stopPropagation(); onShowSampleDealHealth!(); } : undefined}
@@ -142,7 +142,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
               </div>
 
               <div className="text-[10px] text-teams-foreground-muted leading-tight">
-                Sample data. Click to view full detail.
+                Sample data.
               </div>
             </>
           ) : (
@@ -206,7 +206,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
 
   return (
     <Card
-      className={isClickable ? 'cursor-pointer hover:bg-teams-hover transition-colors' : 'transition-colors'}
+      className={isClickable ? 'cursor-pointer hover:bg-teams-hover transition-colors relative overflow-hidden' : 'transition-colors relative overflow-hidden'}
       onClick={onDealHealthClick}
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
@@ -244,7 +244,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
             <div className="h-px bg-teams-divider" />
             <div className="space-y-1">
               {score.icpSegmentName ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold truncate max-w-full">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#444791] text-white text-[10px] font-semibold truncate max-w-full">
                   {score.icpSegmentName}
                 </span>
               ) : (
@@ -272,7 +272,7 @@ const DealHealthCard: React.FC<DealHealthCardProps> = ({ dealId, onDealHealthCli
         </div>
 
         <div className="text-[10px] text-teams-foreground-muted leading-tight">
-          Hover rings for details.{isClickable ? ' Click to open.' : ''}
+          Hover rings for details.
         </div>
       </CardContent>
     </Card>

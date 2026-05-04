@@ -121,6 +121,8 @@ import CompanyInsightsTab from "./CompanyInsightsTab";
 import { CompanyContactsCard } from "./CompanyContactsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
+import { getRoleColor } from "@/components/company/orgChartComponents/utils/roleUtils";
+import { getPersonaColor } from "@/components/company/orgChartComponents/utils/personaUtils";
 import { GoLang_Company_Url } from "@/lib/utils";
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
@@ -1436,16 +1438,24 @@ export default function CompanyTabularView({
                     {person.email}
                   </p>
                 )}
-                {person?.role && (
-                  <Badge variant="secondary" className="mt-1 text-[10px] px-1.5 py-0 font-normal">
-                    {person.role}
-                  </Badge>
-                )}
-                {person?.persona && (
-                  <Badge variant="secondary" className="mt-1 text-[10px] px-1.5 py-0 font-normal">
-                    {person.persona}
-                  </Badge>
-                )}
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {person?.role && (() => {
+                    const { bg, text } = getRoleColor(person.role);
+                    return (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ backgroundColor: bg, color: text }}>
+                        {person.role}
+                      </span>
+                    );
+                  })()}
+                  {person?.persona && (() => {
+                    const { bg, text } = getPersonaColor(person.persona);
+                    return (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ backgroundColor: bg, color: text }}>
+                        {person.persona}
+                      </span>
+                    );
+                  })()}
+                </div>
               </div>
             </div>
           </div>
