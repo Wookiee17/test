@@ -21,6 +21,7 @@ import {
   Milestone,
   Minimize2,
   Pause,
+  Pencil,
   PictureInPicture2,
   Play,
   RotateCcw,
@@ -40,6 +41,8 @@ import { cn, MEETINGS_DATA_API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL }
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import type { MeetingMediaData, MeetingSummaryData } from "@/types/index";
+import { useMeetingSummaryEdit } from "@/components/meetings/hooks/useMeetingSummaryEdit";
+import { SummaryEditForm } from "@/components/meetings/cards/SummaryEditForm";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -60,6 +63,7 @@ interface MeetingMediaCardProps {
   summaryData?: MeetingSummaryData | null;
   summaryLoading?: boolean;
   onListenClick?: () => void;
+  onSummaryUpdate?: (data: MeetingSummaryData) => void;
 }
 
 interface MeetingMediaApiResponse {
@@ -830,11 +834,21 @@ export function MeetingMediaCard({
   summaryData,
   summaryLoading,
   onListenClick,
+  onSummaryUpdate,
 }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
   const [error, setError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+
+  // Holds the most recent saved summary so the mini-card updates immediately after a save
+  const [cardSavedData, setCardSavedData] = useState<MeetingSummaryData | null>(null);
+  const effectiveSummaryData = cardSavedData ?? summaryData;
+
+  const handleSummaryUpdate = (updated: MeetingSummaryData) => {
+    setCardSavedData(updated);
+    onSummaryUpdate?.(updated);
+  };
 
   // Transcript state
   const [transcriptSegments, setTranscriptSegments] = useState<SrtSegment[]>([]);
@@ -991,7 +1005,7 @@ export function MeetingMediaCard({
     if (audioRef.current) audioRef.current.currentTime = time;
   };
 
-  const canOpenModal = hasVideo || hasAudio || !!transcriptItem?.url || !!summaryData;
+  const canOpenModal = hasVideo || hasAudio || !!transcriptItem?.url || !!effectiveSummaryData;
   const previewSegments = transcriptSegments.slice(0, 4);
 
   // Speaker stats (memoized)
@@ -1006,7 +1020,7 @@ export function MeetingMediaCard({
   const firstAttendee = attendees.find((a) => a.attendeeRole !== "organizer") || attendees[0];
 
   // Default tab
-  const defaultTab = summaryData ? "summary" : "transcript";
+  const defaultTab = effectiveSummaryData ? "summary" : "transcript";
 
   // ── Search filter ──────────────────────────────────────────────────────────
   const q = searchQuery.toLowerCase().trim();
@@ -1026,54 +1040,54 @@ export function MeetingMediaCard({
           return `[${formatTime(seg.start)}] ${name || "Speaker"}: ${displayText}`;
         })
         .join("\n");
-    } else if (activeTab === "summary" && summaryData) {
+    } else if (activeTab === "summary" && effectiveSummaryData) {
       const parts: string[] = [];
-      if (summaryData.overview_points?.length) {
-        parts.push(`Overview:\n${summaryData.overview_points.map((p) => `- ${p}`).join("\n")}`);
-      } else if (summaryData.overview) {
-        parts.push(`Overview:\n${summaryData.overview}`);
+      if (effectiveSummaryData.overview_points?.length) {
+        parts.push(`Overview:\n${effectiveSummaryData.overview_points.map((p) => `- ${p}`).join("\n")}`);
+      } else if (effectiveSummaryData.overview) {
+        parts.push(`Overview:\n${effectiveSummaryData.overview}`);
       }
-      if (summaryData.meeting_purpose?.objective) {
-        parts.push(`Meeting Purpose (${summaryData.meeting_purpose.type || "General"}):\n${summaryData.meeting_purpose.objective}`);
+      if (effectiveSummaryData.meeting_purpose?.objective) {
+        parts.push(`Meeting Purpose (${effectiveSummaryData.meeting_purpose.type || "General"}):\n${effectiveSummaryData.meeting_purpose.objective}`);
       }
-      if (summaryData.key_takeaways?.length) {
-        parts.push(`Key Takeaways:\n${summaryData.key_takeaways.map((t) => `- ${t}`).join("\n")}`);
+      if (effectiveSummaryData.key_takeaways?.length) {
+        parts.push(`Key Takeaways:\n${effectiveSummaryData.key_takeaways.map((t) => `- ${t}`).join("\n")}`);
       }
-      if (summaryData.meeting_demo_highlights?.length) {
-        parts.push(`Demo Highlights:\n${summaryData.meeting_demo_highlights.map((h) => `- ${h}`).join("\n")}`);
+      if (effectiveSummaryData.meeting_demo_highlights?.length) {
+        parts.push(`Demo Highlights:\n${effectiveSummaryData.meeting_demo_highlights.map((h) => `- ${h}`).join("\n")}`);
       }
-      if (summaryData.topics_discussed?.length) {
-        parts.push(`Topics Discussed:\n${summaryData.topics_discussed.map((t) => `- ${t}`).join("\n")}`);
+      if (effectiveSummaryData.topics_discussed?.length) {
+        parts.push(`Topics Discussed:\n${effectiveSummaryData.topics_discussed.map((t) => `- ${t}`).join("\n")}`);
       }
-      if (summaryData.pain_points_and_outcomes?.pain_points?.length || summaryData.pain_points_and_outcomes?.desired_outcomes?.length) {
-        const pp = summaryData.pain_points_and_outcomes;
+      if (effectiveSummaryData.pain_points_and_outcomes?.pain_points?.length || effectiveSummaryData.pain_points_and_outcomes?.desired_outcomes?.length) {
+        const pp = effectiveSummaryData.pain_points_and_outcomes;
         const sub: string[] = [];
         if (pp?.pain_points?.length) sub.push(`Pain Points:\n${pp.pain_points.map((p) => `  - ${p}`).join("\n")}`);
         if (pp?.desired_outcomes?.length) sub.push(`Desired Outcomes:\n${pp.desired_outcomes.map((o) => `  - ${o}`).join("\n")}`);
         parts.push(`Pain Points & Outcomes:\n${sub.join("\n")}`);
       }
-      if (summaryData.timeline_and_urgency?.timeline || summaryData.timeline_and_urgency?.urgency) {
-        const t = summaryData.timeline_and_urgency;
+      if (effectiveSummaryData.timeline_and_urgency?.timeline || effectiveSummaryData.timeline_and_urgency?.urgency) {
+        const t = effectiveSummaryData.timeline_and_urgency;
         parts.push(`Timeline & Urgency:\n${t.timeline ? `  Timeline: ${t.timeline}` : ""}${t.urgency ? `\n  Urgency: ${t.urgency}` : ""}`);
       }
-      if (summaryData.attendee_initial_reaction?.liked_most?.length || summaryData.attendee_initial_reaction?.concerns?.length) {
-        const ar = summaryData.attendee_initial_reaction;
+      if (effectiveSummaryData.attendee_initial_reaction?.liked_most?.length || effectiveSummaryData.attendee_initial_reaction?.concerns?.length) {
+        const ar = effectiveSummaryData.attendee_initial_reaction;
         const sub: string[] = [];
         if (ar?.liked_most?.length) sub.push(`Liked Most:\n${ar.liked_most.map((i) => `  - ${i}`).join("\n")}`);
         if (ar?.concerns?.length) sub.push(`Concerns:\n${ar.concerns.map((i) => `  - ${i}`).join("\n")}`);
         parts.push(`Attendee Reactions:\n${sub.join("\n")}`);
       }
-      if (summaryData.feedback?.length) {
-        parts.push(`Feedback:\n${summaryData.feedback.map((f) => `- ${f}`).join("\n")}`);
+      if (effectiveSummaryData.feedback?.length) {
+        parts.push(`Feedback:\n${effectiveSummaryData.feedback.map((f) => `- ${f}`).join("\n")}`);
       }
-      if (summaryData.sentiment_analysis?.sentiment) {
-        const sa = summaryData.sentiment_analysis;
+      if (effectiveSummaryData.sentiment_analysis?.sentiment) {
+        const sa = effectiveSummaryData.sentiment_analysis;
         parts.push(`Sentiment: ${sa.sentiment} (${sa.emotion_level}%)\n${sa.details || ""}`);
       }
-      if (summaryData.action_item?.length) {
-        parts.push(`Action Items:\n${summaryData.action_item.map((a) => `- ${a.task}`).join("\n")}`);
+      if (effectiveSummaryData.action_item?.length) {
+        parts.push(`Action Items:\n${effectiveSummaryData.action_item.map((a) => `- ${a.task}`).join("\n")}`);
       }
-      const ns = summaryData.next_steps;
+      const ns = effectiveSummaryData.next_steps;
       if (ns?.my_actions?.length || ns?.customer_actions?.length || ns?.unknown_actions?.length) {
         const sub: string[] = [];
         if (ns.my_actions?.length) sub.push(`My Actions:\n${ns.my_actions.map((a) => `  - ${a.description}${a.due_date ? ` (${a.due_date})` : ""}`).join("\n")}`);
@@ -1081,11 +1095,11 @@ export function MeetingMediaCard({
         if (ns.unknown_actions?.length) sub.push(`Other Actions:\n${ns.unknown_actions.map((a) => `  - ${a.description}`).join("\n")}`);
         parts.push(`Next Steps:\n${sub.join("\n")}`);
       }
-      if (summaryData.stakeholders?.length) {
-        parts.push(`Stakeholders:\n${summaryData.stakeholders.map((s) => `- ${s.name} (${s.role})`).join("\n")}`);
+      if (effectiveSummaryData.stakeholders?.length) {
+        parts.push(`Stakeholders:\n${effectiveSummaryData.stakeholders.map((s) => `- ${s.name} (${s.role})`).join("\n")}`);
       }
-      if (summaryData.unanswered_questions?.length) {
-        parts.push(`Unanswered Questions:\n${summaryData.unanswered_questions.map((q) => `- ${q}`).join("\n")}`);
+      if (effectiveSummaryData.unanswered_questions?.length) {
+        parts.push(`Unanswered Questions:\n${effectiveSummaryData.unanswered_questions.map((q) => `- ${q}`).join("\n")}`);
       }
       text = parts.join("\n\n");
     }
@@ -1131,30 +1145,30 @@ export function MeetingMediaCard({
             <Skeleton className="h-3 w-4/5 rounded" />
             <Skeleton className="h-3 w-3/5 rounded" />
           </div>
-        ) : summaryData ? (
+        ) : effectiveSummaryData ? (
           <div className="space-y-3">
             {/* Meeting Overview */}
-            {summaryData.overview && (
+            {effectiveSummaryData.overview && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <BarChart3 className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
                   <span className="text-xs font-semibold">Meeting Overview</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                  {summaryData.overview}
+                  {effectiveSummaryData.overview}
                 </p>
               </div>
             )}
 
             {/* Key Takeaways preview */}
-            {summaryData.key_takeaways?.length > 0 && (
+            {effectiveSummaryData.key_takeaways?.length > 0 && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Lightbulb className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
                   <span className="text-xs font-semibold">Key Takeaways</span>
                 </div>
                 <ul className="space-y-1">
-                  {summaryData.key_takeaways.slice(0, 2).map((item: string, i: number) => (
+                  {effectiveSummaryData.key_takeaways.slice(0, 2).map((item: string, i: number) => (
                     <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
                       <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
                       <span>{item}</span>
@@ -1165,14 +1179,14 @@ export function MeetingMediaCard({
             )}
 
             {/* Action Items preview */}
-            {summaryData.action_item?.length > 0 && (
+            {effectiveSummaryData.action_item?.length > 0 && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <ListChecks className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
                   <span className="text-xs font-semibold">Action Items</span>
                 </div>
                 <ul className="space-y-1">
-                  {summaryData.action_item.slice(0, 2).map((item: any, i: number) => (
+                  {effectiveSummaryData.action_item.slice(0, 2).map((item: any, i: number) => (
                     <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
                       <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
                       <span>{item.task}</span>
@@ -1202,11 +1216,12 @@ export function MeetingMediaCard({
       {modalOpen && (
         <ModalContent
           onClose={() => setModalOpen(false)}
+          meetingId={meetingId}
           meetingTitle={meetingTitle}
           meetingStartTime={meetingStartTime}
           meetingEndTime={meetingEndTime}
           attendees={attendees}
-          summaryData={summaryData}
+          summaryData={effectiveSummaryData}
           summaryLoading={summaryLoading}
           defaultTab={defaultTab}
           searchQuery={searchQuery}
@@ -1236,6 +1251,7 @@ export function MeetingMediaCard({
           currentTime={currentTime}
           q={q}
           onListenClick={onListenClick}
+          onSummaryUpdate={handleSummaryUpdate}
         />
       )}
     </>
@@ -1300,6 +1316,7 @@ function TranscriptMiniMap({
 
 function ModalContent({
   onClose,
+  meetingId,
   meetingTitle,
   meetingStartTime,
   meetingEndTime,
@@ -1334,8 +1351,28 @@ function ModalContent({
   currentTime,
   q,
   onListenClick,
+  onSummaryUpdate,
 }: any) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
+
+  // T008: Edit state for summary
+  const {
+    isEditing,
+    isSaving,
+    editData,
+    setEditData,
+    savedSummaryData,
+    handleEdit,
+    handleCancel,
+    handleSave,
+  } = useMeetingSummaryEdit({
+    meetingId,
+    summaryData: summaryData ?? null,
+    onSummaryUpdate: onSummaryUpdate ?? ((_data: MeetingSummaryData) => {}),
+  });
+
+  // Use data from the last successful save for immediate display; fall back to prop
+  const displaySummaryData = savedSummaryData ?? summaryData;
 
   // Resizable panes
   const [leftPaneWidth, setLeftPaneWidth] = useState(45);
@@ -1516,30 +1553,72 @@ function ModalContent({
                 </TabsList>
               </div>
 
-              {/* Search + Copy bar */}
-              <div className="flex items-center gap-2 px-4 py-2 shrink-0">
-                <div className="relative flex-1">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={activeTab === "summary" ? "Search summary…" : "Search transcript…"}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-muted/50 border border-input rounded-md focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
-                  />
-                </div>
-                <button
-                  onClick={() => handleCopy(activeTab)}
-                  className="p-1.5 rounded-md hover:bg-muted transition-colors shrink-0"
-                  title="Copy to clipboard"
-                >
-                  {copied ? (
-                    <Check className="w-3.5 h-3.5 text-green-500" />
-                  ) : (
-                    <ClipboardCopy className="w-3.5 h-3.5 text-muted-foreground" />
+              {/* Search + Copy bar (hidden while editing summary) */}
+              {!isEditing && (
+                <div className="flex items-center gap-2 px-4 py-2 shrink-0">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={activeTab === "summary" ? "Search summary…" : "Search transcript…"}
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-muted/50 border border-input rounded-md focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+                    />
+                  </div>
+                  <button
+                    onClick={() => handleCopy(activeTab)}
+                    className="p-1.5 rounded-md hover:bg-muted transition-colors shrink-0"
+                    title="Copy to clipboard"
+                  >
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-green-500" />
+                    ) : (
+                      <ClipboardCopy className="w-3.5 h-3.5 text-muted-foreground" />
+                    )}
+                  </button>
+                  {/* T009: Edit button — visible only on summary tab when data is loaded */}
+                  {activeTab === "summary" && displaySummaryData && !summaryLoading && (
+                    <button
+                      onClick={handleEdit}
+                      className="flex items-center gap-1 px-2 py-1 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
+                      title="Edit summary"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit
+                    </button>
                   )}
-                </button>
-              </div>
+                </div>
+              )}
+
+              {/* T010: Save/Cancel toolbar — visible only in edit mode */}
+              {isEditing && (
+                <div className="flex items-center justify-between gap-2 px-4 py-2 shrink-0 border-b border-input">
+                  <span className="text-xs text-muted-foreground font-medium">Editing summary</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleCancel}
+                      className="px-3 py-1 rounded-md text-xs text-muted-foreground hover:bg-muted transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleSave}
+                      disabled={isSaving}
+                      className="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs bg-teams-icon-DEFAULT text-white hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isSaving ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          Saving…
+                        </>
+                      ) : (
+                        "Save"
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Summary tab */}
               <TabsContent value="summary" className="data-[state=active]:flex flex-col flex-1 min-h-0 mt-0">
@@ -1552,8 +1631,15 @@ function ModalContent({
                       <Skeleton className="h-4 w-2/3 rounded mt-4" />
                       <Skeleton className="h-3 w-full rounded" />
                     </div>
-                  ) : summaryData ? (
-                    <SummaryTabContent summaryData={summaryData} searchQuery={q} />
+                  ) : isEditing && editData ? (
+                    /* T011: Edit mode — render SummaryEditForm */
+                    <SummaryEditForm
+                      editData={editData}
+                      isSaving={isSaving}
+                      onChange={(updated) => setEditData(updated)}
+                    />
+                  ) : displaySummaryData ? (
+                    <SummaryTabContent summaryData={displaySummaryData} searchQuery={q} />
                   ) : (
                     <p className="text-xs text-muted-foreground pt-2">No summary available</p>
                   )}
@@ -1885,7 +1971,10 @@ function SummaryTabContent({
       {/* Overview */}
       {matchesOverview && (summaryData.overview_points?.length > 0 || summaryData.overview) && (
         <SummarySection icon={<BarChart3 className="w-3.5 h-3.5" />} title="Overview">
-          {summaryData.overview_points?.length > 0 ? (
+          {summaryData.overview && (
+            <p className="text-xs text-muted-foreground leading-relaxed mb-2">{summaryData.overview}</p>
+          )}
+          {summaryData.overview_points?.length > 0 && (
             <ul className="space-y-1.5">
               {summaryData.overview_points.map((point, i) => (
                 <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
@@ -1894,8 +1983,6 @@ function SummaryTabContent({
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="text-xs text-muted-foreground leading-relaxed">{summaryData.overview}</p>
           )}
         </SummarySection>
       )}

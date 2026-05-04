@@ -459,6 +459,8 @@ export function MeetingDetail({
     pastPlaybooks: pastPlaybooksState,
     isCachedVisit,
     refreshMeetingSection,
+    refreshSummary,
+    setSummaryData,
   } = useMeetingCache(meetingId, selectedMeeting);
 
   // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
@@ -2326,6 +2328,7 @@ export function MeetingDetail({
                     summaryData={meetingSummaryData}
                     summaryLoading={summaryLoading}
                     onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
+                    onSummaryUpdate={setSummaryData}
                   />
                 </div>
                 {/* Past Meetings Card */}
