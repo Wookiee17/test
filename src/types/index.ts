@@ -1692,6 +1692,7 @@ export interface ContactTimelineItem {
   fromName?: string;
   source?: number;   // Source enum: 0=Provider, 1=CRM, 2=DM, 3=Event
   typeEnum?: number; // Type enum: 0=Email, 1=Dm, 2=Call, 3=Meeting, 4=Task, 5=Note, 6=VoiceNote, 7=VideoNote
+  providerId?: string;
 }
 
 /** Filter state for the Past Activities section */
