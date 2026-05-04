@@ -55,10 +55,11 @@ import {
   MeetingAttendeeModel,
   PlaybookResponseModel,
   RecordingStatusUpdatePayload,
+  Personnel,
 } from "@/types/index";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import ChatHeader from "../ChatHeader";
-import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
 import { useCompanyLogo } from "./hooks/useCompanyLogo";
@@ -78,6 +79,7 @@ import { SimilarLostDealsCard } from "./SimilarLostDealsCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
+import PeopleYouKnowCard from "@/components/cards/PeopleYouKnowCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import { PlaybookScorecardCard } from "./PlaybookScorecardCard";
 import { SimilarWonDealsCard } from "./SimilarWonDealsCard";
@@ -669,6 +671,11 @@ export function MeetingDetail({
   const [isSyncingToCRM, setIsSyncingToCRM] = useState(false);
   const [newlyCreatedDealId, setNewlyCreatedDealId] = useState<string | null>(null);
 
+  // State for My Contacts / People You Know cards
+  const [meetingPeopleData, setMeetingPeopleData] = useState<Personnel[] | null>(null);
+  const [isMeetingPeopleLoading, setIsMeetingPeopleLoading] = useState(false);
+  const [meetingPeopleError, setMeetingPeopleError] = useState<string | null>(null);
+
   // Function to fetch past meeting summary
   const fetchPastMeetingSummary = useCallback(async (meetingId: string) => {
     // Reset previous summary data and set loading state
@@ -1140,6 +1147,33 @@ export function MeetingDetail({
   }, [playbookAnswersDirty, navigationContext]);
 
   // Meeting summary is now fetched by useMeetingCache hook
+
+  // Fetch My Contacts / People You Know data for the meeting's company domain
+  useEffect(() => {
+    const domain = companies[0]?.domain;
+    if (!domain) return;
+
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setIsMeetingPeopleLoading(true);
+    setMeetingPeopleError(null);
+
+    fetch(`${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(domain)}&x-client=saleslife`, {
+      headers: { authToken },
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        const contacts: Personnel[] = json?.data?.contacts ?? json?.contacts ?? [];
+        setMeetingPeopleData(contacts);
+      })
+      .catch(() => {
+        setMeetingPeopleError("Could not load contacts");
+      })
+      .finally(() => {
+        setIsMeetingPeopleLoading(false);
+      });
+  }, [companies[0]?.domain]);
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
@@ -1736,6 +1770,12 @@ export function MeetingDetail({
   };
 
   // Handle navigation to company page when a company card is clicked
+  const handleMeetingPersonClick = (person: Personnel) => {
+    if (person.id) {
+      navigate(`/c/${person.id}`);
+    }
+  };
+
   const handleCompanyClick = (company: CompanyModel) => {
     // Track company click
     trackEvent("meeting_company_clicked", {
@@ -2292,6 +2332,30 @@ export function MeetingDetail({
                 {companies[0]?.domain && (
                   <div className="break-inside-avoid mb-4 w-full min-w-0">
                     <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  </div>
+                )}
+                {/* My Contacts Card */}
+                {companies[0]?.domain && (
+                  <div className="break-inside-avoid mb-4 w-full min-w-0">
+                    <PeopleYouKnowCard
+                      title="My Contacts"
+                      data={(meetingPeopleData ?? []).filter((c) => c.is_contact)}
+                      isLoading={isMeetingPeopleLoading}
+                      error={meetingPeopleError}
+                      onPersonClick={handleMeetingPersonClick}
+                    />
+                  </div>
+                )}
+                {/* People You Know Card */}
+                {companies[0]?.domain && (
+                  <div className="break-inside-avoid mb-4 w-full min-w-0">
+                    <PeopleYouKnowCard
+                      title="People You Know"
+                      data={(meetingPeopleData ?? []).filter((c) => !c.is_contact)}
+                      isLoading={isMeetingPeopleLoading}
+                      error={meetingPeopleError}
+                      onPersonClick={handleMeetingPersonClick}
+                    />
                   </div>
                 )}
                 {/* Attendees Card */}

@@ -1147,6 +1147,30 @@ export default function CompanyTabularView({
       ),
 
       companyCards &&
+      companyCards.some((card) => card.name === "People you know") && (
+        <PeopleYouKnowCard
+          key="my-contacts"
+          title="My Contacts"
+          data={(peopleYouKnowData?.contacts ?? []).filter((c) => c.is_contact)}
+          isLoading={isNewCompanyLoading && !companyApiResponsePeopleYouKnow}
+          error={companyApiErrors?.peopleYouKnow ? "Could not load contacts" : null}
+          onPersonClick={(person) => handlePersonClick(person.id, person.name, person.email, person.linked_in)}
+        />
+      ),
+
+      companyCards &&
+      companyCards.some((card) => card.name === "People you know") && (
+        <PeopleYouKnowCard
+          key="people-you-know-corp"
+          title="People You Know"
+          data={(peopleYouKnowData?.contacts ?? []).filter((c) => !c.is_contact)}
+          isLoading={isNewCompanyLoading && !companyApiResponsePeopleYouKnow}
+          error={companyApiErrors?.peopleYouKnow ? "Could not load contacts" : null}
+          onPersonClick={(person) => handlePersonClick(person.id, person.name, person.email, person.linked_in)}
+        />
+      ),
+
+      companyCards &&
       companyCards.some((card) => card.name === "Company Wide Priorities") &&
       setDData &&
       setDData.corporate_info && (
@@ -1402,16 +1426,23 @@ export default function CompanyTabularView({
                 <h3 className="text-xs font-medium text-teams-foreground break-words">
                   {person?.name}
                 </h3>
-                <p className="text-xs text-muted-foreground truncate">
-                  {person?.title}
-                </p>
-                {person?.role && (
+                {person?.title && (
                   <p className="text-xs text-muted-foreground truncate">
-                    {person.role}
+                    {person.title}
                   </p>
                 )}
+                {person?.email && (
+                  <p className="text-xs text-muted-foreground truncate">
+                    {person.email}
+                  </p>
+                )}
+                {person?.role && (
+                  <Badge variant="secondary" className="mt-1 text-[10px] px-1.5 py-0 font-normal">
+                    {person.role}
+                  </Badge>
+                )}
                 {person?.persona && (
-                  <Badge variant="secondary" className="mt-1 text-xs">
+                  <Badge variant="secondary" className="mt-1 text-[10px] px-1.5 py-0 font-normal">
                     {person.persona}
                   </Badge>
                 )}
