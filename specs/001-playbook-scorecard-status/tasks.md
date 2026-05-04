@@ -86,7 +86,7 @@
 - [ ] T014 Manual smoke test: open a meeting with a configured playbook and verify all three statuses (Completed, In Progress, Outstanding) render correctly with correct colors, labels, and visual emphasis
 - [ ] T015 Manual smoke test: verify clicking a chip still saves state to the API (network tab should show `A3F7B9D2` POST with correct `answerState` value)
 - [ ] T016 [P] Manual smoke test: simulate load failure and confirm fallback message renders correctly with no layout break
-- [ ] T017 Commit changes: `git add src/components/meetings/PlaybookScorecardCard.tsx && git commit -m "[subir] playbook scorecard: rename status labels and add outstanding visual emphasis"`
+- [x] T017 Commit changes: `git add src/components/meetings/PlaybookScorecardCard.tsx && git commit -m "[subir] playbook scorecard: rename status labels and add outstanding visual emphasis"`
 
 ---
 
