@@ -47,6 +47,7 @@ interface RawTimelineItem {
   link?: string;
   crmRedirectUrl?: string | null;
   authoredByUserId?: string | null;
+  providerId?: string | null;
 }
 
 function rawToActivityType(source?: number, typeEnum?: number, direction?: string, title?: string): ActivityType {
@@ -102,6 +103,7 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
     fromName,
     source: item.source,
     typeEnum: item.type,
+    providerId: item.providerId || undefined,
   };
 }
 
