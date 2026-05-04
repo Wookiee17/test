@@ -30,7 +30,7 @@ Use Spec Kit's structured commands to build the project foundation **before writ
 | Order | Command | Purpose |
 |-------|---------|---------|
 | 1 | `/specify` | Create or update `spec.md` from a natural-language feature description |
-| 2 | `/clarify` | Ask up to 5 targeted clarification questions; encode answers back into the spec |
+| 2 | `/clarify` | Ask up to 10 targeted clarification questions; encode answers back into the spec |
 | 3 | `/plan` | Generate `plan.md` design artifacts from the spec |
 | 4 | `/tasks` | Generate dependency-ordered `tasks.md` from the plan |
 | 5 | `/analyze` | Cross-artifact consistency check across `spec.md`, `plan.md`, and `tasks.md` |
