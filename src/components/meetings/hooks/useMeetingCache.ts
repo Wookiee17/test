@@ -190,6 +190,8 @@ export interface UseMeetingCacheReturn {
     sectionType: MeetingCacheSectionType,
     data: unknown
   ) => Promise<void>;
+  refreshSummary: () => Promise<void>;
+  setSummaryData: (data: MeetingSummaryData) => void;
 }
 
 // ===== Helpers =====
@@ -368,6 +370,56 @@ export function useMeetingCache(
         await saveMeetingSectionCache(meetingId, sectionType, data);
       } catch {
         // Cache write failure is non-critical
+      }
+    },
+    [meetingId]
+  );
+
+  // Re-fetches meeting summary from API endpoint 41CD5091 and updates state + cache.
+  // Call this after an external save (e.g. PUT B2F94A3C) to reflect updated data.
+  const refreshSummary = useCallback(async () => {
+    if (!meetingId) return;
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) return;
+    setMeetingSummary((prev) => ({ ...prev, loading: true }));
+    try {
+      const response = await fetch(
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      if (!response.ok) throw new Error(`${response.status}`);
+      const summaryData: MeetingSummaryResponse = await response.json();
+      if (summaryData.success && summaryData.data) {
+        const processedData = processMeetingSummary(summaryData.data);
+        const meaningful = hasMeaningfulMeetingSummary(processedData) ? processedData : null;
+        setMeetingSummary({ data: meaningful, loading: false, error: null });
+        if (meaningful) {
+          try {
+            await saveMeetingSectionCache(meetingId, "meeting_summary", meaningful);
+          } catch { /* non-critical */ }
+        }
+      } else {
+        setMeetingSummary({ data: null, loading: false, error: null });
+      }
+    } catch {
+      setMeetingSummary((prev) => ({ ...prev, loading: false }));
+    }
+  }, [meetingId]);
+
+  // Directly updates meetingSummary state from provided data (e.g. PUT response body).
+  // Also writes to cache so the next visit loads the fresh data.
+  const setSummaryData = useCallback(
+    (data: MeetingSummaryData) => {
+      setMeetingSummary({ data, loading: false, error: null });
+      if (meetingId) {
+        saveMeetingSectionCache(meetingId, "meeting_summary", data).catch(() => {});
       }
     },
     [meetingId]
@@ -893,5 +945,7 @@ export function useMeetingCache(
     pastPlaybooks,
     isCachedVisit,
     refreshMeetingSection,
+    refreshSummary,
+    setSummaryData,
   };
 }
