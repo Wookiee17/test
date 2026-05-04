@@ -38,7 +38,7 @@ export function PastActivitiesFullModal({
     filter,
     MODAL_PAGE_SIZE,
     open
-  ) as ReturnType<typeof usePastActivities> & { isLoadingMore?: boolean };
+  );
 
   // Infinite scroll
   useEffect(() => {

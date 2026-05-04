@@ -14,8 +14,6 @@ import {
   BarChart2,
   Globe,
   Network,
-  Video,
-  CheckSquare,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
@@ -624,8 +622,8 @@ const DealView = ({
                               ? {
                                   emailSent: actStats?.emailSent ?? 0,
                                   emailReceived: actStats?.emailReceived ?? 0,
-                                  dmsSent: actStats?.dmsSent ?? 0,
-                                  eventsScheduled: actStats?.eventsScheduled ?? 0,
+                                  dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
+                                  eventsScheduled: actStats?.meeting ?? 0,
                                 }
                               : undefined,
                           };
@@ -646,6 +644,7 @@ const DealView = ({
                               }}
                               onStatClick={person.id ? (activityType) => {
                                 setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                                setShowPastActivitiesModal(true);
                               } : undefined}
                             />
                           );
@@ -949,8 +948,8 @@ const DealView = ({
                       ? {
                           emailSent: actStats?.emailSent ?? 0,
                           emailReceived: actStats?.emailReceived ?? 0,
-                          dmsSent: actStats?.dmsSent ?? 0,
-                          eventsScheduled: actStats?.eventsScheduled ?? 0,
+                          dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
+                          eventsScheduled: actStats?.meeting ?? 0,
                         }
                       : undefined,
                   }}
@@ -960,6 +959,11 @@ const DealView = ({
                     if (onContactClick && person.id) onContactClick(person.id, person.name || person.email || "Contact", person.email, person.linkedin);
                     if (person.id) { setActivityModalSelection(null); setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] }); }
                   }}
+                  onStatClick={person.id ? (activityType) => {
+                    setShowPeopleYouKnowModal(false);
+                    setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                    setShowPastActivitiesModal(true);
+                  } : undefined}
                 />
               );
             })}
