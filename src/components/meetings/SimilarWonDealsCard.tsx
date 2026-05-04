@@ -192,16 +192,16 @@ export function SimilarWonDealsCard({ domain }: SimilarWonDealsCardProps) {
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Award className="w-4 h-4 text-emerald-600" />
+          <Award className="w-4 h-4 text-teams-icon-DEFAULT" />
           Similar Won Deals
           {!loading && deals.length > 0 && (
-            <span className="text-[10px] font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-medium bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full">
               {deals.length}
             </span>
           )}
         </h2>
         {loading && (
-          <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+          <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
         )}
       </div>
 
