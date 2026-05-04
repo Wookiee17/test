@@ -12,15 +12,8 @@ import {
   CheckCircle,
   XCircle,
   BarChart2,
-  Linkedin,
   Globe,
-  MessageSquare,
   Network,
-  Send,
-  Inbox,
-  Video,
-  CheckSquare,
-  StickyNote,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
@@ -33,7 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
@@ -49,48 +41,10 @@ import DealNarrative from "@/components/deal-health/DealNarrative";
 import { useDiDealData } from "@/components/deal-health/hooks/useDiDealData";
 import { useFeatureCards } from "@/hooks/useFeatureCards";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
-import { getRoleColor } from "@/components/company/orgChartComponents/utils/roleUtils";
-import { getPersonaColor } from "@/components/company/orgChartComponents/utils/personaUtils";
+import { ContactCard, NormalizedContact } from "./cards/ContactCard";
 
 
 
-// Helper function to get initials from a name or email
-const getInitials = (name: string): string => {
-  if (!name) return "?";
-
-  if (name.includes("@")) {
-    name = name.split("@")[0];
-  }
-
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) {
-    return parts[0].charAt(0).toUpperCase();
-  }
-
-  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
-};
-
-// Helper function to generate a consistent avatar color based on name
-const getAvatarColor = (name: string): string => {
-  const colors = [
-    "bg-blue-500",
-    "bg-green-500",
-    "bg-yellow-500",
-    "bg-red-500",
-    "bg-purple-500",
-    "bg-pink-500",
-    "bg-indigo-500",
-    "bg-teal-500",
-  ];
-
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  const index = Math.abs(hash) % colors.length;
-  return colors[index];
-};
 
 // Card interfaces for the API response
 interface CardFeature {
@@ -257,6 +211,7 @@ const DealView = ({
     peopleYouKnow: peopleYouKnowState,
     peopleYouShouldKnow: peopleYouShouldKnowState,
     suggestedPeopleFromOrg: suggestedPeopleFromOrgState,
+    suggestedPeopleFromOrgHasContacts,
     contactActivities: contactActivitiesState,
     isCachedVisit,
     refreshDealSection,
@@ -310,6 +265,10 @@ const DealView = ({
   const [pastActivitiesFilter, setPastActivitiesFilter] = useState<PastActivitiesFilter>({ contactIds: [], activityTypes: [] });
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
   const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
+
+  useEffect(() => {
+    setPastActivitiesFilter({ contactIds: [], activityTypes: [] });
+  }, [dealId]);
 
   // Derive PastActivitiesContact[] from peopleYouKnow for the Past Activities card and filter
   const pastActivitiesContacts: PastActivitiesContact[] = (peopleYouKnow || [])
@@ -647,156 +606,49 @@ const DealView = ({
                   ) :
                     peopleYouKnow.length > 0 ? (
                       <div className="space-y-3">
-                        {peopleYouKnow.slice(0, 2).map((person, index) => (
-                          <div
-                            key={person.id || person.email || `person-${index}`}
-                            className="flex items-start p-3 border-0 hover:bg-muted/30"
-                            style={{ cursor: person.id ? "pointer" : "default" }}
-                            onClick={() => {
-                              if (onContactClick && person.id) {
-                                onContactClick(
-                                  person.id,
-                                  person.name || person.email || "Contact",
-                                  person.email,
-                                  person.linkedin
-                                );
-                              }
-                              if (person.id) {
-                                setActivityModalSelection(null);
-                                setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] });
-                              }
-                            }}
-                          >
-                            {(() => {
-                              const fallback = person.name || person.email || "Unknown";
-                              return (
-                                <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
-                                  {!person.avatar && (
-                                    <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600, lineHeight: 1, position: "relative", zIndex: 1, userSelect: "none" }}>{getInitials(fallback)}</span>
-                                  )}
-                                  {person.avatar && person.name && (
-                                    <img
-                                      src={person.avatar}
-                                      alt={fallback}
-                                      className="absolute inset-0 w-full h-full rounded-full object-cover"
-                                      onError={(e) => { e.currentTarget.style.display = "none"; }}
-                                    />
-                                  )}
-                                </div>
-                              );
-                            })()}
-                            <div className="flex-1 ml-3 min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="text-xs font-medium truncate">
-                                  {person.name}
-                                </p>
-                                {person.role && (
-                                  <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
-                                    {person.role}
-                                  </Badge>
-                                )}
-                                {person.persona && (
-                                  <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
-                                    {person.persona}
-                                  </Badge>
-                                )}
-                                {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                                  <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
-                                    {person.owner_name}
-                                  </Badge>
-                                )}
-                              </div>
-                              {(person.designation || person.title) && (
-                                <p className="text-xs text-muted-foreground truncate">
-                                  {person.designation || person.title}
-                                </p>
-                              )}
-                              {person.email && (
-                                <p className="text-xs text-muted-foreground truncate">
-                                  {person.email}
-                                </p>
-                              )}
-
-                              {/* Conversation Stats */}
-                              {(() => {
-                                if (!person.id) {
-                                  return null;
+                        {peopleYouKnow.slice(0, 2).map((person, index) => {
+                          const actStats = person.id ? contactActivities[person.id] : undefined;
+                          const normalizedContact: NormalizedContact = {
+                            id: person.id,
+                            name: person.name,
+                            email: person.email,
+                            title: person.title,
+                            designation: person.designation,
+                            avatar: person.avatar,
+                            linkedin: person.linkedin,
+                            role: person.role,
+                            persona: person.persona,
+                            stats: person.id
+                              ? {
+                                  emailSent: actStats?.emailSent ?? 0,
+                                  emailReceived: actStats?.emailReceived ?? 0,
+                                  dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
+                                  eventsScheduled: actStats?.meeting ?? 0,
                                 }
-
-                                if (isContactActivitiesLoading) {
-                                  return <div className="mt-2 flex gap-4"><Skeleton className="h-3 w-32" /></div>;
+                              : undefined,
+                          };
+                          return (
+                            <ContactCard
+                              key={person.id || person.email || `person-${index}`}
+                              contact={normalizedContact}
+                              variant="pyk"
+                              statsLoading={isContactActivitiesLoading}
+                              onClick={() => {
+                                if (onContactClick && person.id) {
+                                  onContactClick(person.id, person.name || person.email || "Contact", person.email, person.linkedin);
                                 }
-
-                                const stats = contactActivities[person.id] || {};
-
-                                const emailSent = stats.emailSent ?? 0;
-                                const emailReceived = stats.emailReceived ?? 0;
-                                const dmsSent = (stats.dm ?? 0) + (stats.voiceNote ?? 0) + (stats.videoNote ?? 0);
-                                const eventsScheduled = stats.meeting ?? 0;
-                                const tasks = stats.task ?? 0;
-                                const notes = stats.note ?? 0;
-
-                                const openFiltered = (e: React.MouseEvent, activityType: ActivityType) => {
-                                  e.stopPropagation();
-                                  setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
-                                  setShowPastActivitiesModal(true);
-                                };
-                                return (
-                                  <div className="mt-2 flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="Emails sent"
-                                      onClick={(e) => openFiltered(e, "email-sent")}
-                                    >
-                                      <span className="font-medium">{emailSent}</span>
-                                      <Send className="w-3 h-3" style={{ color: "#EF4444" }} />
-                                    </div>
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="Emails received"
-                                      onClick={(e) => openFiltered(e, "email-received")}
-                                    >
-                                      <span className="font-medium">{emailReceived}</span>
-                                      <Inbox className="w-3 h-3" style={{ color: "#EF4444" }} />
-                                    </div>
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="DMs sent"
-                                      onClick={(e) => openFiltered(e, "dm")}
-                                    >
-                                      <span className="font-medium">{dmsSent}</span>
-                                      <MessageSquare className="w-3 h-3" style={{ color: "#444791" }} />
-                                    </div>
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="Meetings"
-                                      onClick={(e) => openFiltered(e, "meetings")}
-                                    >
-                                      <span className="font-medium">{eventsScheduled}</span>
-                                      <CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} />
-                                    </div>
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="Tasks"
-                                      onClick={(e) => openFiltered(e, "tasks")}
-                                    >
-                                      <span className="font-medium">{tasks}</span>
-                                      <CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} />
-                                    </div>
-                                    <div
-                                      className="flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                                      title="Notes"
-                                      onClick={(e) => openFiltered(e, "notes")}
-                                    >
-                                      <span className="font-medium">{notes}</span>
-                                      <StickyNote className="w-3 h-3" style={{ color: "#F97316" }} />
-                                    </div>
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                          </div>
-                        ))}
+                                if (person.id) {
+                                  setActivityModalSelection(null);
+                                  setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] });
+                                }
+                              }}
+                              onStatClick={person.id ? (activityType) => {
+                                setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                                setShowPastActivitiesModal(true);
+                              } : undefined}
+                            />
+                          );
+                        })}
                         {peopleYouKnow.length > 2 && (
                           <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowPeopleYouKnowModal(true)}>
                             View {peopleYouKnow.length - 2} more
@@ -944,85 +796,24 @@ const DealView = ({
                   </div>
                 ) : peopleYouShouldKnow.length > 0 ? (
                   <div className="space-y-3">
-                    {peopleYouShouldKnow
-                      // Only show people with both email and LinkedIn
-                      .slice(0, 2)
-                      .map((person, index) => (
-                        <div
-                          key={person.id || index}
-                          className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors cursor-pointer"
-                          onClick={() => handlePersonClick(person)}
-                        >
-                          {person.profile_pic ? (
-                            <img
-                              src={person.profile_pic}
-                              alt={person.name || "Profile"}
-                              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
-                            />
-                          ) : (
-                            (() => {
-                              const displayName =
-                                person.name || person.email || "Unknown";
-                              const initials = getInitials(displayName);
-                              const colorClass = getAvatarColor(displayName);
-
-                              return (
-                                <div
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${colorClass}`}
-                                >
-                                  {initials}
-                                </div>
-                              );
-                            })()
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
-                              </p>
-                              {person.role &&
-                                person.role.toLowerCase() !== "none" && (
-                                  <Badge
-                                    className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}
-                                  >
-                                    {person.role}
-                                  </Badge>
-                                )}
-                              {person.persona &&
-                                person.persona.toLowerCase() !== "none" && (
-                                  <Badge
-                                    className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}
-                                  >
-                                    {person.persona}
-                                  </Badge>
-                                )}
-                              {(person.isAlumni === true || person.isAlumni === "Yes" || person.isAlumni === "yes") && (
-                                <span className="text-[10px]" style={{ color: COLORS.STATUS.WARNING }}>
-                                  Alumni
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {person.title || "No title"}
-                            </p>
-                            {person.email && (
-                              <p className="text-xs text-teams-link mt-1">
-                                {person.email}
-                              </p>
-                            )}
-                          </div>
-                          {person.linked_in && (
-                            <a
-                              href={person.linked_in}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                              <Linkedin className="w-4 h-4 text-teams-link" />
-                            </a>
-                          )}
-                        </div>
-                      ))}
+                    {peopleYouShouldKnow.slice(0, 2).map((person, index) => (
+                      <ContactCard
+                        key={person.id || index}
+                        contact={{
+                          id: person.id,
+                          name: person.name,
+                          email: person.email,
+                          title: person.title,
+                          profile_pic: person.profile_pic,
+                          linked_in: person.linked_in,
+                          role: person.role,
+                          persona: person.persona,
+                          isAlumni: person.isAlumni,
+                        }}
+                        variant="elt"
+                        onClick={() => handlePersonClick(person)}
+                      />
+                    ))}
                     {peopleYouShouldKnow.length > 2 && (
                       <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowEltModal(true)}>
                         View {peopleYouShouldKnow.length - 2} more
@@ -1067,79 +858,23 @@ const DealView = ({
                   </div>
                 ) : suggestedPeopleFromOrg.length > 0 ? (
                   <div className="space-y-3">
-                    {suggestedPeopleFromOrg
-                      .slice(0, 2)
-                      .map((person, index) => (
-                        <div
-                          key={person.id || index}
-                          className="flex items-start space-x-3 group hover:bg-muted/50 p-1 rounded-md transition-colors cursor-pointer"
-                          onClick={() => handlePersonClick(person)}
-                        >
-                          {person.profile_pic ? (
-                            <img
-                              src={person.profile_pic}
-                              alt={person.name || "Profile"}
-                              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
-                            />
-                          ) : (
-                            (() => {
-                              const displayName =
-                                person.name || person.email || "Unknown";
-                              const initials = getInitials(displayName);
-                              const colorClass = getAvatarColor(displayName);
-
-                              return (
-                                <div
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${colorClass}`}
-                                >
-                                  {initials}
-                                </div>
-                              );
-                            })()
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="text-xs font-medium">
-                                {person.name || "Unknown"}
-                              </p>
-                              {person.role &&
-                                person.role.toLowerCase() !== "none" && (
-                                  <Badge
-                                    className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}
-                                  >
-                                    {person.role}
-                                  </Badge>
-                                )}
-                              {person.persona &&
-                                person.persona.toLowerCase() !== "none" && (
-                                  <Badge
-                                    className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}
-                                  >
-                                    {person.persona}
-                                  </Badge>
-                                )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {person.title || "No title"}
-                            </p>
-                            {person.email && (
-                              <p className="text-xs text-teams-link mt-1">
-                                {person.email}
-                              </p>
-                            )}
-                          </div>
-                          {person.linked_in && (
-                            <a
-                              href={person.linked_in}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                              <Linkedin className="w-4 h-4 text-teams-link" />
-                            </a>
-                          )}
-                        </div>
-                      ))}
+                    {suggestedPeopleFromOrg.slice(0, 2).map((person, index) => (
+                      <ContactCard
+                        key={person.id || index}
+                        contact={{
+                          id: person.id,
+                          name: person.name,
+                          email: person.email,
+                          title: person.title,
+                          profile_pic: person.profile_pic,
+                          linked_in: person.linked_in,
+                          role: person.role,
+                          persona: person.persona,
+                        }}
+                        variant="pysk"
+                        onClick={() => handlePersonClick(person)}
+                      />
+                    ))}
                     {suggestedPeopleFromOrg.length > 2 && (
                       <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowSuggestedPeopleModal(true)}>
                         View {suggestedPeopleFromOrg.length - 2} more
@@ -1149,7 +884,9 @@ const DealView = ({
                 ) : (
                   <div className="flex flex-col items-center justify-center p-6 text-center">
                     <p className="text-xs font-medium text-muted-foreground">
-                      No suggested people
+                      {suggestedPeopleFromOrgHasContacts
+                        ? "All identified contacts have been engaged"
+                        : "No buying committee members identified yet"}
                     </p>
                   </div>
                 )}
@@ -1192,61 +929,44 @@ const DealView = ({
             </DialogTitle>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-4 py-2">
-            {peopleYouKnow.map((person, index) => (
-              <div
-                key={person.id || person.email || `pyk-modal-${index}`}
-                className="flex items-center p-3 border-0 hover:bg-muted/30 cursor-pointer"
-                onClick={() => {
-                  setShowPeopleYouKnowModal(false);
-                  if (onContactClick && person.id) onContactClick(person.id, person.name || person.email || "Contact", person.email, person.linkedin);
-                  if (person.id) { setActivityModalSelection(null); setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] }); }
-                }}
-              >
-                {(() => {
-                  const fallback = person.name || person.email || "Unknown";
-                  return (
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 relative ${getAvatarColor(fallback)}`}>
-                      {!person.avatar && (
-                        <span style={{ color: "#fff", fontSize: "12px", fontWeight: 600, lineHeight: 1, position: "relative", zIndex: 1, userSelect: "none" }}>{getInitials(fallback)}</span>
-                      )}
-                      {person.avatar && person.name && (
-                        <img src={person.avatar} alt={fallback} className="absolute inset-0 w-full h-full rounded-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-                      )}
-                    </div>
-                  );
-                })()}
-                <div className="flex-1 ml-3 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
-                    {person.owner_name && person.owner_user_id !== localStorage.getItem("userId") && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/50">
-                        {person.owner_name}
-                      </Badge>
-                    )}
-                  </div>
-                  {(person.designation || person.title) && <p className="text-xs text-muted-foreground truncate">{person.designation || person.title}</p>}
-                  {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
-                  {(() => {
-                    const stats = contactActivities[person.id!] || {};
-                    return (
-                      <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1" title="Emails sent"><span className="font-medium">{stats.emailSent ?? 0}</span><Send className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
-                        <div className="flex items-center gap-1" title="Emails received"><span className="font-medium">{stats.emailReceived ?? 0}</span><Inbox className="w-3 h-3" style={{ color: "#EF4444" }} /></div>
-                        <div className="flex items-center gap-1" title="DMs"><span className="font-medium">{(stats.dm ?? 0) + (stats.voiceNote ?? 0) + (stats.videoNote ?? 0)}</span><MessageSquare className="w-3 h-3" style={{ color: "#444791" }} /></div>
-                        <div className="flex items-center gap-1" title="Meetings"><span className="font-medium">{stats.meeting ?? 0}</span><CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} /></div>
-                        <div className="flex items-center gap-1" title="Tasks"><span className="font-medium">{stats.task ?? 0}</span><CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} /></div>
-                        <div className="flex items-center gap-1" title="Notes"><span className="font-medium">{stats.note ?? 0}</span><StickyNote className="w-3 h-3" style={{ color: "#F97316" }} /></div>
-                      </div>
-                    );
-                  })()}
-                </div>
-                {person.linkedin && (
-                  <a href={person.linkedin} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
-                )}
-              </div>
-            ))}
+            {peopleYouKnow.map((person, index) => {
+              const actStats = person.id ? contactActivities[person.id] : undefined;
+              return (
+                <ContactCard
+                  key={person.id || person.email || `pyk-modal-${index}`}
+                  contact={{
+                    id: person.id,
+                    name: person.name,
+                    email: person.email,
+                    title: person.title,
+                    designation: person.designation,
+                    avatar: person.avatar,
+                    linkedin: person.linkedin,
+                    role: person.role,
+                    persona: person.persona,
+                    stats: person.id
+                      ? {
+                          emailSent: actStats?.emailSent ?? 0,
+                          emailReceived: actStats?.emailReceived ?? 0,
+                          dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
+                          eventsScheduled: actStats?.meeting ?? 0,
+                        }
+                      : undefined,
+                  }}
+                  variant="pyk"
+                  onClick={() => {
+                    setShowPeopleYouKnowModal(false);
+                    if (onContactClick && person.id) onContactClick(person.id, person.name || person.email || "Contact", person.email, person.linkedin);
+                    if (person.id) { setActivityModalSelection(null); setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] }); }
+                  }}
+                  onStatClick={person.id ? (activityType) => {
+                    setShowPeopleYouKnowModal(false);
+                    setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                    setShowPastActivitiesModal(true);
+                  } : undefined}
+                />
+              );
+            })}
           </div>
         </DialogContent>
       </Dialog>
@@ -1261,29 +981,22 @@ const DealView = ({
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-4 py-2">
             {peopleYouShouldKnow.map((person, index) => (
-              <div
+              <ContactCard
                 key={person.id || index}
-                className="flex items-center p-3 border-0 hover:bg-muted/30 cursor-pointer"
+                contact={{
+                  id: person.id,
+                  name: person.name,
+                  email: person.email,
+                  title: person.title,
+                  profile_pic: person.profile_pic,
+                  linked_in: person.linked_in,
+                  role: person.role,
+                  persona: person.persona,
+                  isAlumni: person.isAlumni,
+                }}
+                variant="elt"
                 onClick={() => { setShowEltModal(false); handlePersonClick(person); }}
-              >
-                {person.profile_pic ? (
-                  <img src={person.profile_pic} alt={person.name || "Profile"} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
-                ) : (
-                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name || person.email || "Unknown")}`}>
-                    {getInitials(person.name || person.email || "Unknown")}
-                  </div>
-                )}
-                <div className="flex-1 ml-3 min-w-0">
-                  <p className="text-xs font-medium">{person.name}</p>
-                  {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
-                  {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
-                </div>
-                {person.linked_in && (
-                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
-                )}
-              </div>
+              />
             ))}
           </div>
         </DialogContent>
@@ -1299,41 +1012,21 @@ const DealView = ({
           </DialogHeader>
           <div className="flex-1 overflow-y-auto px-4 py-2">
             {suggestedPeopleFromOrg.map((person, index) => (
-              <div
+              <ContactCard
                 key={person.id || index}
-                className="flex items-center p-3 border-0 hover:bg-muted/30 cursor-pointer"
+                contact={{
+                  id: person.id,
+                  name: person.name,
+                  email: person.email,
+                  title: person.title,
+                  profile_pic: person.profile_pic,
+                  linked_in: person.linked_in,
+                  role: person.role,
+                  persona: person.persona,
+                }}
+                variant="pysk"
                 onClick={() => { setShowSuggestedPeopleModal(false); handlePersonClick(person); }}
-              >
-                {person.profile_pic ? (
-                  <img src={person.profile_pic} alt={person.name || "Profile"} className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
-                ) : (
-                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium text-white flex-shrink-0 ${getAvatarColor(person.name || person.email || "Unknown")}`}>
-                    {getInitials(person.name || person.email || "Unknown")}
-                  </div>
-                )}
-                <div className="flex-1 ml-3 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-xs font-medium">{person.name}</p>
-                    {person.role && person.role.toLowerCase() !== "none" && (
-                      <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getRoleColor(person.role as any)}`}>
-                        {person.role}
-                      </Badge>
-                    )}
-                    {person.persona && person.persona.toLowerCase() !== "none" && (
-                      <Badge className={`text-[10px] px-1.5 py-0 font-normal ${getPersonaColor(person.persona as any)}`}>
-                        {person.persona}
-                      </Badge>
-                    )}
-                  </div>
-                  {person.title && <p className="text-xs text-muted-foreground truncate">{person.title}</p>}
-                  {person.email && <p className="text-xs text-muted-foreground truncate">{person.email}</p>}
-                </div>
-                {person.linked_in && (
-                  <a href={person.linked_in} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
-                    <Linkedin className="w-4 h-4 text-teams-link" />
-                  </a>
-                )}
-              </div>
+              />
             ))}
           </div>
         </DialogContent>

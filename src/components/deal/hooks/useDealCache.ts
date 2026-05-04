@@ -113,6 +113,7 @@ export interface UseDealCacheReturn {
   peopleYouKnow: SectionState<PeopleYouKnowPerson[]>;
   peopleYouShouldKnow: SectionState<KeyPersonnel[]>;
   suggestedPeopleFromOrg: SectionState<KeyPersonnel[]>;
+  suggestedPeopleFromOrgHasContacts: boolean | null;
   contactActivities: SectionState<ContactActivitiesMap>;
   isCachedVisit: boolean;
   refreshDealSection: (
@@ -206,6 +207,7 @@ export function useDealCache(
   const [suggestedPeopleFromOrg, setSuggestedPeopleFromOrg] = useState<
     SectionState<KeyPersonnel[]>
   >({ data: null, loading: true, error: null });
+  const [suggestedPeopleFromOrgHasContacts, setSuggestedPeopleFromOrgHasContacts] = useState<boolean | null>(null);
   const [contactActivities, setContactActivities] = useState<
     SectionState<ContactActivitiesMap>
   >({ data: null, loading: true, error: null });
@@ -700,7 +702,7 @@ export function useDealCache(
             return [];
           }
 
-          const url = `${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(domains[0])}&x-client=saleslife`;
+          const url = `${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(domains[0])}&deal_id=${currentDealId}&x-client=saleslife`;
           const response = await fetch(url, {
             method: "GET",
             headers: { accept: "application/json", authToken: authToken },
@@ -891,6 +893,9 @@ export function useDealCache(
 
           const data = await response.json();
           if (isStale(currentDealId)) return;
+
+          const hasContacts: boolean = data?.data?.has_contacts === true || data?.has_contacts === true;
+          setSuggestedPeopleFromOrgHasContacts(hasContacts);
 
           let personnel = data?.data?.personnel;
           if (!Array.isArray(personnel)) {
@@ -1174,6 +1179,7 @@ export function useDealCache(
     peopleYouKnow,
     peopleYouShouldKnow,
     suggestedPeopleFromOrg,
+    suggestedPeopleFromOrgHasContacts,
     contactActivities,
     isCachedVisit,
     refreshDealSection,

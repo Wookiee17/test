@@ -46,19 +46,26 @@ interface RawTimelineItem {
   from?: string | { name?: string; address?: string };
   link?: string;
   crmRedirectUrl?: string | null;
+  authoredByUserId?: string | null;
 }
 
-function rawToActivityType(source?: number, typeEnum?: number, direction?: string): ActivityType {
-  if (typeEnum === 1) return "dm";
+function rawToActivityType(source?: number, typeEnum?: number, direction?: string, title?: string): ActivityType {
   if (typeEnum === 6) return "dm"; // VoiceNote grouped with DM
   if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
   if (typeEnum === 2) return "calls";
-  if (typeEnum === 3) return "meetings";
-  if (typeEnum === 4) return "tasks";
+  if (typeEnum === 3) return "tasks";
+  if (typeEnum === 4) return "meetings";
   if (typeEnum === 5) return "notes";
-  // Email (typeEnum=0 or unknown): derive sent vs received from direction
+  // typeEnum 0, 1, or unknown = Email: derive sent vs received from direction
   const dir = (direction || "").toLowerCase();
   if (dir === "sent" || dir === "outbound") return "email-sent";
+  // Fallback: use title field to determine type
+  const t = (title || "").toLowerCase();
+  if (t === "meeting" || t === "meetings") return "meetings";
+  if (t === "task" || t === "tasks") return "tasks";
+  if (t === "note" || t === "notes") return "notes";
+  if (t === "call" || t === "calls") return "calls";
+  if (t === "dm" || t === "direct message") return "dm";
   return "email-received";
 }
 
@@ -78,9 +85,16 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
           (item.from as { name?: string; address?: string }).address
         : item.fromName;
 
+  // Derive direction from authoredByUserId if direction field is null
+  let resolvedDirection = item.direction;
+  if (!resolvedDirection && item.authoredByUserId) {
+    const currentUserId = localStorage.getItem("userId");
+    resolvedDirection = item.authoredByUserId === currentUserId ? "sent" : "received";
+  }
+
   return {
     id: item.sourceId || item.id || `item-${idx}`,
-    type: rawToActivityType(item.source, item.type, item.direction),
+    type: rawToActivityType(item.source, item.type, resolvedDirection, item.title),
     timestamp: ts,
     subject: item.title || item.subject,
     preview: item.preview,
