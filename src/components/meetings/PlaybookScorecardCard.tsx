@@ -24,9 +24,9 @@ interface PlaybookScorecardCardProps {
 // --- answerState label/style helpers ---
 
 function getStatusLabel(answerState: number): string {
-  if (answerState === 2) return "Completed";
-  if (answerState === 1) return "In Progress";
-  return "Outstanding";
+  if (answerState === 2) return "Good to go";
+  if (answerState === 1) return "Partially answered";
+  return "Not answered";
 }
 
 function getStatusClasses(answerState: number): string {
@@ -169,9 +169,9 @@ function QuestionRow({
           )}
           onClick={() => onStateChange(2)}
           disabled={isSavingState}
-          title="Completed"
+          title="Good to go"
         >
-          {answerState === 2 ? "Completed" : "Completed?"}
+          {answerState === 2 ? "Good to go" : "Good to go?"}
         </button>
         <button
           className={cn(
@@ -181,9 +181,9 @@ function QuestionRow({
           )}
           onClick={() => onStateChange(1)}
           disabled={isSavingState}
-          title="In Progress"
+          title="Partial answered"
         >
-          {answerState === 1 ? "In Progress" : "In Progress?"}
+          {answerState === 1 ? "Partial answered" : "Partial answered?"}
         </button>
         <button
           className={cn(
@@ -193,9 +193,9 @@ function QuestionRow({
           )}
           onClick={() => onStateChange(0)}
           disabled={isSavingState}
-          title="Outstanding"
+          title="Not answered"
         >
-          {answerState === 0 ? "Outstanding" : "Outstanding?"}
+          {answerState === 0 ? "Not answered" : "Not answered?"}
         </button>
       </div>
     </div>
@@ -426,6 +426,19 @@ export function PlaybookScorecardCard({
     scorecardData.stages.find((s) => s.id === selectedStageId) ??
     scorecardData.stages[0];
 
+  // Tally Completed / In Progress / Outstanding across all stages
+  let completedCount = 0, inProgressCount = 0, outstandingCount = 0;
+  for (const stage of scorecardData.stages) {
+    for (const heading of stage.headings ?? []) {
+      for (const q of heading.questions ?? []) {
+        const state = answerStates[q.question_id] ?? q.answer_state ?? 0;
+        if (state === 2) completedCount++;
+        else if (state === 1) inProgressCount++;
+        else outstandingCount++;
+      }
+    }
+  }
+
   return (
     <div className="bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors">
       {/* Header */}
@@ -434,6 +447,27 @@ export function PlaybookScorecardCard({
           <Book className="w-4 h-4 text-teams-icon-DEFAULT" />
           Playbook Answers
         </h2>
+      </div>
+
+      {/* Status summary bar */}
+      <div className="flex items-center gap-4 px-4 py-2 border-b border-input bg-muted/30">
+        <span className="flex items-center gap-1.5 text-[11px]">
+          <CheckCircle2 className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
+          <span className="font-semibold text-green-700">{completedCount}</span>
+          <span className="text-muted-foreground">Completed</span>
+        </span>
+        <span className="text-muted-foreground/40 text-xs">|</span>
+        <span className="flex items-center gap-1.5 text-[11px]">
+          <span className="w-3 h-3 rounded-full border-2 border-amber-400 flex-shrink-0" />
+          <span className="font-semibold text-amber-700">{inProgressCount}</span>
+          <span className="text-muted-foreground">In Progress</span>
+        </span>
+        <span className="text-muted-foreground/40 text-xs">|</span>
+        <span className="flex items-center gap-1.5 text-[11px]">
+          <AlertCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
+          <span className="font-semibold text-red-700">{outstandingCount}</span>
+          <span className="text-muted-foreground">Outstanding</span>
+        </span>
       </div>
 
       {/* Two-pane body */}
