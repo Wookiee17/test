@@ -3038,7 +3038,7 @@ export function MeetingDetail({
                     </div>
                   )}
                 {/* Join Meeting Card */}
-                {meetingJoinUrl && !isPastMeeting && (
+                {/* {meetingJoinUrl && !isPastMeeting && (
                   <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <div className="flex items-center gap-3 mb-4">
                       <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
@@ -3052,7 +3052,6 @@ export function MeetingDetail({
                       </div>
                     </div>
                     <div className="space-y-2">
-                      {/* Primary: Join Meeting and Start Listening */}
                       <button
                         onClick={() => handleJoinMeetingAndListen()}
                         disabled={isRecording}
@@ -3063,7 +3062,6 @@ export function MeetingDetail({
                           {isRecording ? "Listening..." : "Join Meeting and Start Listening"}
                         </span>
                       </button>
-                      {/* Secondary: Join Meeting only */}
                       <button
                         onClick={handleJoinMeetingOnly}
                         className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-muted border border-input text-foreground hover:bg-muted/80 transition-colors"
@@ -3073,7 +3071,7 @@ export function MeetingDetail({
                       </button>
                     </div>
                   </div>
-                )}
+                )} */}
 
                 {/* Playbook Card */}
                 {meetingCards && !isPastMeeting &&
