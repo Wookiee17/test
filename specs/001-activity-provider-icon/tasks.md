@@ -76,8 +76,8 @@
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [x] T012 Run `npx tsc --noEmit` — no new errors from feature changes (pre-existing TS6305/TS6306 unrelated)
-- [ ] T013 [P] Manual smoke test: verify badge appears on hover for Event activities (`source=3`, has `providerId`) and does not appear for CRM activities (`source=1`, no `providerId`)
-- [ ] T014 Commit all changes: `[subir] deal past activities provider icon on hover`
+- [x] T013 [P] Playwright smoke test added at `tests/e2e/specs/deal-activity-provider-icon.spec.ts` covering US1/US2/US3
+- [x] T014 Commit all changes: `[subir] deal past activities provider icon on hover`
 
 ---
 
