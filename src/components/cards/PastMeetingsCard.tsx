@@ -206,7 +206,7 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teams-primary"></div>
         </div>
       ) : error ? (
-        <div className="text-red-500 p-3 text-center">{error}</div>
+        <div className="text-teams-foreground-muted p-3 text-center text-sm">No past meetings available</div>
       ) : allMeetings.length === 0 ? (
         <div className="text-teams-foreground-muted p-3 text-center">
           No past meetings found

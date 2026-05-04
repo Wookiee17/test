@@ -74,13 +74,17 @@ export default function PeopleYouKnowCard({
                   <div className="relative w-10 h-10 flex-shrink-0">
                     <img
                       src={person.profile_pic || DEFAULT_AVATAR}
-                      alt={person.name}
+                      alt={person.name || "No name"}
                       className="rounded-full object-cover w-full h-full bg-teams-hover"
                     />
                   </div>
                   <div className="ml-3 min-w-0 flex-1">
                     <h3 className="text-xs font-medium text-teams-foreground break-words">
-                      {person?.name}
+                      {person?.name?.trim() ? (
+                        person.name
+                      ) : (
+                        <span className="text-gray-400 font-normal">No name</span>
+                      )}
                     </h3>
                     {person?.title && (
                       <p className="text-xs text-muted-foreground truncate">

@@ -2410,17 +2410,13 @@ export function MeetingDetail({
                   )} */}
 
                 {/* Playbook Scorecard Card */}
-                {meetingCards &&
-                  meetingCards.some((card) => card.name === "Playbook Answers") &&
-                  selectedPlaybook && (
-                  <div className="break-inside-avoid mb-4 w-full min-w-0">
-                    <PlaybookScorecardCard
-                      companyId={companies[0]?.id}
-                      dealId={selectedDealId}
-                      meetingId={selectedMeeting?.id || meetingId}
-                    />
-                  </div>
-                )}
+                <div className="break-inside-avoid mb-4 w-full min-w-0">
+                  <PlaybookScorecardCard
+                    companyId={companies[0]?.id}
+                    dealId={selectedDealId}
+                    meetingId={selectedMeeting?.id || meetingId}
+                  />
+                </div>
 
                 {/* Past Meetings Card */}
                 {meetingCards &&

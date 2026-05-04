@@ -417,10 +417,23 @@ export function PlaybookScorecardCard({
     }
   };
 
-  if (!companyId) return null;
+  if (!companyId || (!loading && (!scorecardData || scorecardData.stages.length === 0))) {
+    return (
+      <div className="bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors">
+        <div className="flex items-center px-4 py-3 border-b border-input">
+          <h2 className="text-sm font-semibold flex items-center gap-2">
+            <Book className="w-4 h-4 text-teams-icon-DEFAULT" />
+            Playbook Answers
+          </h2>
+        </div>
+        <div className="flex items-center justify-center py-8 text-muted-foreground text-xs">
+          Playbook data unavailable. Contact your admin.
+        </div>
+      </div>
+    );
+  }
   if (loading) return <ScorecardSkeleton />;
   if (error) return <ScorecardError />;
-  if (!scorecardData || scorecardData.stages.length === 0) return null;
 
   const selectedStage =
     scorecardData.stages.find((s) => s.id === selectedStageId) ??

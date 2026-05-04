@@ -45,14 +45,20 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
       {pic ? (
         <img
           src={pic}
-          alt={record.name}
+          alt={record.name || "No name"}
           className="w-7 h-7 rounded-full object-cover flex-shrink-0"
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
         />
       ) : (
         fallbackIcon
       )}
-      <span className="text-sm font-medium truncate text-foreground">{record.name}</span>
+      <span className="text-sm font-medium truncate text-foreground">
+        {record.name?.trim() ? (
+          record.name
+        ) : (
+          <span className="text-gray-400 font-normal">No name</span>
+        )}
+      </span>
     </div>
   );
 }
