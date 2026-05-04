@@ -70,7 +70,7 @@ function formatDate(dateStr: string | null | undefined): string {
 
 export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostDealsCardProps) {
   const [deals, setDeals] = useState<SimilarLostDeal[]>([]);
-  const [matchedBy, setMatchedBy] = useState<SimilarLostDealsMatchedBy | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,10 +92,11 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json: SimilarLostDealsResponse = await res.json();
-      const industryDeals = (json.byIndustry ?? []).map((d) => ({ ...d, matchType: "industry" as const }));
-      const sizeDeals = (json.bySize ?? []).map((d) => ({ ...d, matchType: "size" as const }));
+      const isLost = (d: SimilarLostDeal) => d.stage?.toLowerCase().includes("lost");
+      const industryDeals = (json.byIndustry ?? []).filter(isLost).map((d) => ({ ...d, matchType: "industry" as const }));
+      const sizeDeals = (json.bySize ?? []).filter(isLost).map((d) => ({ ...d, matchType: "size" as const }));
       setDeals([...industryDeals, ...sizeDeals]);
-      setMatchedBy(json.matchedBy ?? null);
+
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load similar lost deals");
     } finally {
@@ -113,38 +114,20 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
   return (
     <div className={cn("border border-teams-divider rounded-lg overflow-hidden bg-card", className)}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-teams-divider bg-amber-50 dark:bg-amber-950/20 flex items-center justify-between gap-2">
+      <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 shrink-0">
-          <TrendingDown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span className="text-sm font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+          <TrendingDown className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />
+          <h2 className="text-xs font-semibold whitespace-nowrap">
             Similar Lost Deals
-          </span>
+          </h2>
           {!loading && deals.length > 0 && (
-            <span className="text-xs text-amber-600 dark:text-amber-400">({deals.length})</span>
+            <span className="text-xs text-muted-foreground">({deals.length})</span>
           )}
         </div>
-        {matchedBy && (() => {
-          const label = [
-            matchedBy.industry,
-            matchedBy.industryCompaniesMatched
-              ? `${matchedBy.industryCompaniesMatched} co. matched`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          return (
-            <span
-              className="text-xs text-teams-foreground-muted text-right truncate min-w-0"
-              title={label}
-            >
-              {label}
-            </span>
-          );
-        })()}
       </div>
 
       {/* Body */}
-      <div className="px-4 py-3">
+      <div className="px-4 pb-4">
         {loading ? (
           <LoadingSkeleton />
         ) : error ? (
