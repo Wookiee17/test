@@ -41,7 +41,7 @@ interface SimilarLostDealsResponse {
 }
 
 interface SimilarLostDealsCardProps {
-  dealId: string;
+  dealId?: string;
   domain?: string | null;
   className?: string;
 }
@@ -68,9 +68,8 @@ function formatDate(dateStr: string | null | undefined): string {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostDealsCardProps) {
+export function SimilarLostDealsCard({ domain, className }: SimilarLostDealsCardProps) {
   const [deals, setDeals] = useState<SimilarLostDeal[]>([]);
-  const [matchedBy, setMatchedBy] = useState<SimilarLostDealsMatchedBy | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,7 +94,6 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
       const industryDeals = (json.byIndustry ?? []).map((d) => ({ ...d, matchType: "industry" as const }));
       const sizeDeals = (json.bySize ?? []).map((d) => ({ ...d, matchType: "size" as const }));
       setDeals([...industryDeals, ...sizeDeals]);
-      setMatchedBy(json.matchedBy ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load similar lost deals");
     } finally {
@@ -113,34 +111,16 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
   return (
     <div className={cn("border border-teams-divider rounded-lg overflow-hidden bg-card", className)}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-teams-divider bg-amber-50 dark:bg-amber-950/20 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 shrink-0">
-          <TrendingDown className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span className="text-sm font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-            Similar Lost Deals
-          </span>
-          {!loading && deals.length > 0 && (
-            <span className="text-xs text-amber-600 dark:text-amber-400">({deals.length})</span>
-          )}
+      <div className="px-4 py-3 border-b border-teams-divider flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <TrendingDown className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />
+          <span className="text-sm font-semibold">Similar Lost Deals</span>
         </div>
-        {matchedBy && (() => {
-          const label = [
-            matchedBy.industry,
-            matchedBy.industryCompaniesMatched
-              ? `${matchedBy.industryCompaniesMatched} co. matched`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          return (
-            <span
-              className="text-xs text-teams-foreground-muted text-right truncate min-w-0"
-              title={label}
-            >
-              {label}
-            </span>
-          );
-        })()}
+        {!loading && deals.length > 0 && (
+          <span className="text-[10px] font-medium bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full">
+            {deals.length}
+          </span>
+        )}
       </div>
 
       {/* Body */}
