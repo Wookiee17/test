@@ -2334,30 +2334,8 @@ export function MeetingDetail({
                     <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
                   </div>
                 )}
-                {/* My Contacts Card */}
-                {companies[0]?.domain && (
-                  <div className="break-inside-avoid mb-4 w-full min-w-0">
-                    <PeopleYouKnowCard
-                      title="My Contacts"
-                      data={(meetingPeopleData ?? []).filter((c) => c.is_contact)}
-                      isLoading={isMeetingPeopleLoading}
-                      error={meetingPeopleError}
-                      onPersonClick={handleMeetingPersonClick}
-                    />
-                  </div>
-                )}
-                {/* People You Know Card */}
-                {companies[0]?.domain && (
-                  <div className="break-inside-avoid mb-4 w-full min-w-0">
-                    <PeopleYouKnowCard
-                      title="People You Know"
-                      data={(meetingPeopleData ?? []).filter((c) => !c.is_contact)}
-                      isLoading={isMeetingPeopleLoading}
-                      error={meetingPeopleError}
-                      onPersonClick={handleMeetingPersonClick}
-                    />
-                  </div>
-                )}
+                {/* My Contacts Card - removed */}
+                {/* People You Know Card - removed */}
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (
