@@ -260,7 +260,7 @@ export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanel
           ))}
         </div>
       ) : !meetings || meetings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-3 text-muted-foreground">
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground">
           <span className="opacity-40"><CalendarPlus2 className="w-4 h-4 text-[#6264A7]" /></span>
           <p className="text-xs">No meetings today</p>
         </div>
