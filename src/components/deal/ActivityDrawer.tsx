@@ -86,7 +86,7 @@ export function TimelineList({ items, onItemClick }: TimelineListProps) {
             <div className="relative w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
               <ActivityIcon type={item.type} typeEnum={item.typeEnum} />
               {!!item.providerId && (
-                <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity overflow-hidden">
+                <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
                   <img
                     src={`https://wcst01.blob.core.windows.net/provider/${item.providerId}.png`}
                     alt="provider"
