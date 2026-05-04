@@ -453,19 +453,19 @@ export function PlaybookScorecardCard({
       <div className="flex items-center gap-4 px-4 py-2 border-b border-input bg-muted/30">
         <span className="flex items-center gap-1.5 text-[11px]">
           <CheckCircle2 className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
-          <span className="font-semibold text-green-700">{completedCount}</span>
+          <span className="font-semibold text-teams-selected">{completedCount}</span>
           <span className="text-muted-foreground">Completed</span>
         </span>
         <span className="text-muted-foreground/40 text-xs">|</span>
         <span className="flex items-center gap-1.5 text-[11px]">
           <span className="w-3 h-3 rounded-full border-2 border-amber-400 flex-shrink-0" />
-          <span className="font-semibold text-amber-700">{inProgressCount}</span>
+          <span className="font-semibold text-teams-selected">{inProgressCount}</span>
           <span className="text-muted-foreground">In Progress</span>
         </span>
         <span className="text-muted-foreground/40 text-xs">|</span>
         <span className="flex items-center gap-1.5 text-[11px]">
           <AlertCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
-          <span className="font-semibold text-red-700">{outstandingCount}</span>
+          <span className="font-semibold text-teams-selected">{outstandingCount}</span>
           <span className="text-muted-foreground">Outstanding</span>
         </span>
       </div>
