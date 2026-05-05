@@ -665,19 +665,17 @@ const DealView = ({
               </Card>
 
           {/* Past Activities */}
-          {dealCards.some((card) => card.name === "Deal Activities") && (
-            <div className="deal-activity-card w-full">
-              <PastActivitiesCard
-                dealId={dealId}
-                contacts={pastActivitiesContacts}
-                filter={pastActivitiesFilter}
-                onFilterChange={setPastActivitiesFilter}
-                onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={setPastActivitySelectedItem}
-                enabled={!showPastActivitiesModal}
-              />
-            </div>
-          )}
+          <div className="deal-activity-card w-full">
+            <PastActivitiesCard
+              dealId={dealId}
+              contacts={pastActivitiesContacts}
+              filter={pastActivitiesFilter}
+              onFilterChange={setPastActivitiesFilter}
+              onShowMore={() => setShowPastActivitiesModal(true)}
+              onItemClick={setPastActivitySelectedItem}
+              enabled={!showPastActivitiesModal}
+            />
+          </div>
 
           </div>{/* end col 2 */}
 
