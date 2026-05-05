@@ -56,39 +56,16 @@ function ContactRow({
         {initial}
       </div>
 
-      {/* Name + designation */}
+      {/* Name + designation + email + stats */}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">{contact.name}</p>
         {contact.designation && (
           <p className="text-xs text-muted-foreground truncate">{contact.designation}</p>
         )}
+        {contact.email && (
+          <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
+        )}
       </div>
-
-      {/* Email */}
-      {contact.email && (
-        <a
-          href={`mailto:${contact.email}`}
-          className="text-xs text-muted-foreground hover:text-foreground truncate max-w-[160px] hidden md:block transition-colors"
-          title={contact.email}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {contact.email}
-        </a>
-      )}
-
-      {/* LinkedIn */}
-      {contact.linkedin && (
-        <a
-          href={contact.linkedin}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex-shrink-0 text-muted-foreground hover:text-blue-600 transition-colors"
-          title="View on LinkedIn"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Linkedin className="w-4 h-4" />
-        </a>
-      )}
     </div>
   );
 }

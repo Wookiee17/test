@@ -30,7 +30,7 @@ Use Spec Kit's structured commands to build the project foundation **before writ
 | Order | Command | Purpose |
 |-------|---------|---------|
 | 1 | `/specify` | Create or update `spec.md` from a natural-language feature description |
-| 2 | `/clarify` | Ask up to 5 targeted clarification questions; encode answers back into the spec |
+| 2 | `/clarify` | Ask up to 10 targeted clarification questions; encode answers back into the spec |
 | 3 | `/plan` | Generate `plan.md` design artifacts from the spec |
 | 4 | `/tasks` | Generate dependency-ordered `tasks.md` from the plan |
 | 5 | `/analyze` | Cross-artifact consistency check across `spec.md`, `plan.md`, and `tasks.md` |
@@ -223,6 +223,8 @@ PR merges follow: `Merged in {branch-name} (pull request #{number})`
 - N/A (no data changes) (001-update-api-urls)
 - TypeScript 5 (strict: false), React 18 + React Router v6, Tailwind CSS 3, shadcn/ui (Accordion, Badge, Skeleton), Lucide React (Target icon), native `fetch` (001-icp-three-pane)
 - N/A — no local persistence; state held in `useState` inside Dashboard.tsx ICP section (001-icp-three-pane)
+- TypeScript 5 (strict: false), React 18 + `@microsoft/signalr` is NOT used — project uses raw `WebSocket` with manual SignalR JSON protocol; `shadcn/ui` toast for notifications (001-recording-stop-signal)
+- `localStorage` only — `recording_${meetingId}` and `callId` keys (001-recording-stop-signal)
 
 ## Recent Changes
 - 001-deal-indexdb-cache: Added TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system

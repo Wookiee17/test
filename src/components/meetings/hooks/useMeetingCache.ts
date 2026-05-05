@@ -80,8 +80,15 @@ interface AttendeeInitialReaction {
   concerns: string[];
 }
 
+interface NextStepAction {
+  description: string;
+  due_date: string | null;
+}
+
 interface NextSteps {
-  [key: string]: string;
+  my_actions: NextStepAction[];
+  customer_actions: NextStepAction[];
+  unknown_actions: NextStepAction[];
 }
 
 interface Stakeholder {
@@ -183,6 +190,8 @@ export interface UseMeetingCacheReturn {
     sectionType: MeetingCacheSectionType,
     data: unknown
   ) => Promise<void>;
+  refreshSummary: () => Promise<void>;
+  setSummaryData: (data: MeetingSummaryData) => void;
 }
 
 // ===== Helpers =====
@@ -192,8 +201,6 @@ const hasMeaningfulMeetingSummary = (data: MeetingSummaryData | null): boolean =
 
   const hasNonEmptyString = (v: unknown) => typeof v === "string" && v.trim().length > 0;
   const hasNonEmptyArray = (v: unknown) => Array.isArray(v) && v.length > 0;
-  const hasNonEmptyObject = (v: unknown) =>
-    v && typeof v === "object" && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0;
 
   return (
     hasNonEmptyString(data.overview) ||
@@ -209,7 +216,9 @@ const hasMeaningfulMeetingSummary = (data: MeetingSummaryData | null): boolean =
     hasNonEmptyArray(data.attendee_initial_reaction?.liked_most) ||
     hasNonEmptyArray(data.attendee_initial_reaction?.concerns) ||
     hasNonEmptyArray(data.feedback) ||
-    hasNonEmptyObject(data.next_steps) ||
+    hasNonEmptyArray(data.next_steps?.my_actions) ||
+    hasNonEmptyArray(data.next_steps?.customer_actions) ||
+    hasNonEmptyArray(data.next_steps?.unknown_actions) ||
     hasNonEmptyArray(data.stakeholders) ||
     hasNonEmptyArray(data.action_item) ||
     hasNonEmptyArray(data.small_talk) ||
@@ -238,7 +247,7 @@ function processMeetingSummary(summaryData: MeetingSummaryData): MeetingSummaryD
       concerns: [],
     },
     feedback: summaryData.feedback || [],
-    next_steps: summaryData.next_steps || {},
+    next_steps: summaryData.next_steps || { my_actions: [], customer_actions: [], unknown_actions: [] },
     stakeholders: summaryData.stakeholders || [],
     action_item: summaryData.action_item || [],
     small_talk: summaryData.small_talk || [],
@@ -366,6 +375,56 @@ export function useMeetingCache(
     [meetingId]
   );
 
+  // Re-fetches meeting summary from API endpoint 41CD5091 and updates state + cache.
+  // Call this after an external save (e.g. PUT B2F94A3C) to reflect updated data.
+  const refreshSummary = useCallback(async () => {
+    if (!meetingId) return;
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) return;
+    setMeetingSummary((prev) => ({ ...prev, loading: true }));
+    try {
+      const response = await fetch(
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      if (!response.ok) throw new Error(`${response.status}`);
+      const summaryData: MeetingSummaryResponse = await response.json();
+      if (summaryData.success && summaryData.data) {
+        const processedData = processMeetingSummary(summaryData.data);
+        const meaningful = hasMeaningfulMeetingSummary(processedData) ? processedData : null;
+        setMeetingSummary({ data: meaningful, loading: false, error: null });
+        if (meaningful) {
+          try {
+            await saveMeetingSectionCache(meetingId, "meeting_summary", meaningful);
+          } catch { /* non-critical */ }
+        }
+      } else {
+        setMeetingSummary({ data: null, loading: false, error: null });
+      }
+    } catch {
+      setMeetingSummary((prev) => ({ ...prev, loading: false }));
+    }
+  }, [meetingId]);
+
+  // Directly updates meetingSummary state from provided data (e.g. PUT response body).
+  // Also writes to cache so the next visit loads the fresh data.
+  const setSummaryData = useCallback(
+    (data: MeetingSummaryData) => {
+      setMeetingSummary({ data, loading: false, error: null });
+      if (meetingId) {
+        saveMeetingSectionCache(meetingId, "meeting_summary", data).catch(() => {});
+      }
+    },
+    [meetingId]
+  );
+
   // ===== Main effect: cache read + background fetch =====
   useEffect(() => {
     if (!meetingId) return;
@@ -378,12 +437,12 @@ export function useMeetingCache(
     completedCountRef.current = 0;
     toastShownRef.current = false;
 
-    // Reset sections to loading (preserve data for selectedMeeting)
-    setMeetingDetails((prev) => ({
-      data: selectedMeeting || prev.data,
+    // Reset sections to loading — clear stale data so skeleton shows when switching meetings
+    setMeetingDetails({
+      data: selectedMeeting || null,
       loading: !selectedMeeting,
       error: null,
-    }));
+    });
     setMeetingSummary({ data: null, loading: true, error: null });
     setMeetingDeals({ data: null, loading: true, error: null });
     setSelectedDealId(null);
@@ -886,5 +945,7 @@ export function useMeetingCache(
     pastPlaybooks,
     isCachedVisit,
     refreshMeetingSection,
+    refreshSummary,
+    setSummaryData,
   };
 }

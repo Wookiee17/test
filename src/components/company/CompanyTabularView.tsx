@@ -58,6 +58,7 @@ import CorporateInfoCard from "../cards/CorporateInfoCard";
 import InvestorInfoCard from "../cards/InvestorInfoCard";
 // Don't import KeyPersonnelCard, as we're implementing a custom version inline
 import { Building2, Users2, MoreHorizontal, User, Calendar, Network, ChevronDown, ChevronRight, X, Minimize, Maximize, Linkedin } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OrgChart } from "./orgChartComponents/OrgChart";
@@ -94,6 +95,8 @@ interface Personnel {
   email?: string;
   linked_in?: string;
   is_contact?: boolean;
+  role?: string;
+  persona?: string;
 }
 
 import {
@@ -118,6 +121,8 @@ import CompanyInsightsTab from "./CompanyInsightsTab";
 import { CompanyContactsCard } from "./CompanyContactsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
+import { getRoleColor } from "@/components/company/orgChartComponents/utils/roleUtils";
+import { getPersonaColor } from "@/components/company/orgChartComponents/utils/personaUtils";
 import { GoLang_Company_Url } from "@/lib/utils";
 type Interval = "5m" | "15m" | "30m" | "1h" | "1d" | "1wk" | "1mo" | "3mo";
 
@@ -1144,6 +1149,30 @@ export default function CompanyTabularView({
       ),
 
       companyCards &&
+      companyCards.some((card) => card.name === "People you know") && (
+        <PeopleYouKnowCard
+          key="my-contacts"
+          title="My Contacts"
+          data={(peopleYouKnowData?.contacts ?? []).filter((c) => c.is_contact)}
+          isLoading={isNewCompanyLoading && !companyApiResponsePeopleYouKnow}
+          error={companyApiErrors?.peopleYouKnow ? "Could not load contacts" : null}
+          onPersonClick={(person) => handlePersonClick(person.id, person.name, person.email, person.linked_in)}
+        />
+      ),
+
+      companyCards &&
+      companyCards.some((card) => card.name === "People you know") && (
+        <PeopleYouKnowCard
+          key="people-you-know-corp"
+          title="People You Know"
+          data={(peopleYouKnowData?.contacts ?? []).filter((c) => !c.is_contact)}
+          isLoading={isNewCompanyLoading && !companyApiResponsePeopleYouKnow}
+          error={companyApiErrors?.peopleYouKnow ? "Could not load contacts" : null}
+          onPersonClick={(person) => handlePersonClick(person.id, person.name, person.email, person.linked_in)}
+        />
+      ),
+
+      companyCards &&
       companyCards.some((card) => card.name === "Company Wide Priorities") &&
       setDData &&
       setDData.corporate_info && (
@@ -1399,9 +1428,34 @@ export default function CompanyTabularView({
                 <h3 className="text-xs font-medium text-teams-foreground break-words">
                   {person?.name}
                 </h3>
-                <p className="text-xs text-muted-foreground truncate">
-                  {person?.title}
-                </p>
+                {person?.title && (
+                  <p className="text-xs text-muted-foreground truncate">
+                    {person.title}
+                  </p>
+                )}
+                {person?.email && (
+                  <p className="text-xs text-muted-foreground truncate">
+                    {person.email}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {person?.role && (() => {
+                    const { bg, text } = getRoleColor(person.role);
+                    return (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ backgroundColor: bg, color: text }}>
+                        {person.role}
+                      </span>
+                    );
+                  })()}
+                  {person?.persona && (() => {
+                    const { bg, text } = getPersonaColor(person.persona);
+                    return (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ backgroundColor: bg, color: text }}>
+                        {person.persona}
+                      </span>
+                    );
+                  })()}
+                </div>
               </div>
             </div>
           </div>

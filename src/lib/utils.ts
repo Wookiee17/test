@@ -179,9 +179,14 @@ export const API_ENDPOINTS = {
   DI_INSIGHT_DETAIL: "BC050CD4",
   DI_CRM_ACTIVITIES: "1015AE70",
   DI_NARRATIVE: "K1L2M3N4",
+  DI_NARRATIVE_REFRESH: "BC5669FF",
   DI_BUSINESS_CASE: "I9J0K1L2",
   DI_BUSINESS_CASE_GENERATE: "J0K1L2M3",
   DI_INTERACTION_MAP: "9B77A261",
+
+  // Similar Won Deals (SAL-126) — GET /api/di/deals/{meetingId}?domain={domain}&limit=10
+  SIMILAR_WON_DEALS: "di/deals",
+  DI_SIMILAR_LOST_DEALS: "4E04F717",
 } as const;
 
 export function getAppVersionParam(): string {
