@@ -108,9 +108,6 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
     fetchDeals();
   }, [fetchDeals]);
 
-  // Hide card when no data to show
-  if (!loading && (error || !domain || deals.length === 0)) return null;
-
   return (
     <div className={cn("border border-teams-divider rounded-lg overflow-hidden bg-card", className)}>
       {/* Header */}
@@ -132,8 +129,6 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
       <div className="px-4 pb-4">
         {loading ? (
           <LoadingSkeleton />
-        ) : error ? (
-          <ErrorState message={error} onRetry={fetchDeals} />
         ) : deals.length === 0 ? (
           <EmptyState />
         ) : (
@@ -208,10 +203,10 @@ function DealRow({ deal }: { deal: SimilarLostDeal }) {
   );
 }
 
-function EmptyState() {
+function EmptyState({ message = "No similar lost deals found." }: { message?: string }) {
   return (
     <div className="py-6 text-center text-sm text-teams-foreground-muted">
-      No similar lost deals found.
+      {message}
     </div>
   );
 }
