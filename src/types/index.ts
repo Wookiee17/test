@@ -1647,6 +1647,7 @@ export interface MeetingMediaData {
 export interface SimilarWonDeal {
   name?: string | null;
   amount?: number | null;
+  stage?: string | null;
   industry?: string | null;
   close_date?: string | null;
   won_date?: string | null;
@@ -1662,12 +1663,13 @@ export interface SimilarWonDeal {
 export interface SimilarWonDealsMatchedBy {
   industry?: string | null;
   employeeCount?: number | null;
-  companiesMatched?: number | null;
+  industryCompaniesMatched?: number | null;
+  sizeCompaniesMatched?: number | null;
 }
 
 export interface SimilarWonDealsResponse {
-  deals: SimilarWonDeal[];
-  total: number;
+  byIndustry: SimilarWonDeal[];
+  bySize: SimilarWonDeal[];
   matchedBy?: SimilarWonDealsMatchedBy | null;
 }
 

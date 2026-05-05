@@ -1858,7 +1858,9 @@ export function MeetingDetail({
   const meeting = selectedMeeting || meetingData;
 
   // Determine if this is a past meeting (hide Join Meeting + Playbook cards)
-  const isPastMeeting = meeting?.starttime
+  const isPastMeeting = meeting?.endtime
+    ? new Date(meeting.endtime) < new Date()
+    : meeting?.starttime
     ? new Date(meeting.starttime) < new Date()
     : false;
 
