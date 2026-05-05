@@ -3667,7 +3667,7 @@ export function MeetingDetail({
                           </div>
                           <div>
                             <p className="text-xs font-medium">
-                              {attendee.name || attendee.email.split("@")[0]}
+                              {attendee.name?.trim() ? attendee.name : "no name"}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {attendee.email}
