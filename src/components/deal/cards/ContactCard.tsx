@@ -139,7 +139,7 @@ export function ContactCard({
             {contact.name?.trim() ? (
               contact.name
             ) : (
-              <span className="text-gray-400 font-normal">No name</span>
+              "no name"
             )}
           </p>
           {showRole && (
