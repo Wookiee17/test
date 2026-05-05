@@ -129,10 +129,6 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
       <div className="px-4 pb-4">
         {loading ? (
           <LoadingSkeleton />
-        ) : error ? (
-          <ErrorState message={error} onRetry={fetchDeals} />
-        ) : !domain ? (
-          <EmptyState message="No company domain available to find similar deals." />
         ) : deals.length === 0 ? (
           <EmptyState />
         ) : (
