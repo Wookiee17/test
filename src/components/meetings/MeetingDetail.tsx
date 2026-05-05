@@ -2377,7 +2377,7 @@ export function MeetingDetail({
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1">
                                   <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
-                                    {attendee.attendeeName}
+                                    {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
                                   </p>
                                   {isOrganizer && (
                                     <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
