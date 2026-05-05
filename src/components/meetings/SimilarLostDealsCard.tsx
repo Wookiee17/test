@@ -120,10 +120,12 @@ export function SimilarLostDealsCard({ dealId, domain, className }: SimilarLostD
           <h2 className="text-xs font-semibold whitespace-nowrap">
             Similar Lost Deals
           </h2>
-          {!loading && deals.length > 0 && (
-            <span className="text-xs text-muted-foreground">({deals.length})</span>
-          )}
         </div>
+        {!loading && deals.length > 0 && (
+          <span className="text-xs font-medium bg-muted text-muted-foreground rounded-full px-2 py-0.5 min-w-[1.25rem] text-center">
+            {deals.length}
+          </span>
+        )}
       </div>
 
       {/* Body */}
