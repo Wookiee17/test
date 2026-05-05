@@ -139,6 +139,15 @@ function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; di
   const speakerMatch = text.match(/^\[Speaker\]\s*/i);
   if (speakerMatch) return { role: "speaker", name: "Speaker", displayText: text.slice(speakerMatch[0].length) };
 
+  const repMatch = text.match(/^Rep:\s*/i);
+  if (repMatch) return { role: "speaker", name: "Participant 1", displayText: text.slice(repMatch[0].length) };
+
+  const participantMatch = text.match(/^Participant\s+(\d+):\s*/i);
+  if (participantMatch) {
+    const n = parseInt(participantMatch[1], 10);
+    return { role: "speaker", name: `Participant ${n + 1}`, displayText: text.slice(participantMatch[0].length) };
+  }
+
   return { role: "speaker", name: "", displayText: text };
 }
 
@@ -1658,7 +1667,9 @@ function ModalContent({
                   transcriptSegments.map((seg: SrtSegment, i: number) => {
                     const realIdx = allTranscriptSegments.indexOf(seg);
                     const isActive = realIdx === activeIndex;
-                    const { role, displayText } = parseSpeaker(seg.text);
+                    const { role, name: parsedName, displayText } = parseSpeaker(seg.text);
+                    const speakerLabel = role === "you" ? "You" : (parsedName || firstAttendee?.attendeeName || "Speaker");
+                    const avatarSrc = role === "you" ? currentUserProfilePic : (parsedName ? null : firstAttendee?.profileImage);
                     return (
                       <button
                         key={seg.index}
@@ -1672,8 +1683,8 @@ function ModalContent({
                         )}
                       >
                         <ProfileAvatar
-                          src={role === "you" ? currentUserProfilePic : firstAttendee?.profileImage}
-                          name={role === "you" ? "You" : (firstAttendee?.attendeeName || "Speaker")}
+                          src={avatarSrc}
+                          name={speakerLabel}
                           role={role}
                           colorIndex={0}
                         />
@@ -1683,7 +1694,7 @@ function ModalContent({
                               "text-[11px] font-semibold",
                               role === "you" ? "text-teams-icon-DEFAULT" : "text-violet-400"
                             )}>
-                              {role === "you" ? "You" : (firstAttendee?.attendeeName || "Speaker")}
+                              {speakerLabel}
                             </span>
                             <span className="text-[10px] text-muted-foreground font-mono">
                               {formatTime(seg.start)}
