@@ -60,7 +60,9 @@ function ContactRow({
       {/* Name + designation + email + stats */}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">
-          {contact.name?.trim() || contact.email?.split('@')[0] || 'No name'}
+          {contact.name?.trim() || contact.email?.split('@')[0] || (
+            <span className="text-gray-400 font-normal">No name</span>
+          )}
         </p>
         {contact.designation && (
           <p className="text-xs text-muted-foreground truncate">{contact.designation}</p>

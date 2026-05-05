@@ -56,7 +56,7 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
         {record.name?.trim() ? (
           record.name
         ) : (
-          <span>No name</span>
+          <span className="text-gray-400 font-normal">No name</span>
         )}
       </span>
     </div>
