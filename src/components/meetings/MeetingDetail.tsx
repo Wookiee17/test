@@ -2179,13 +2179,14 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4 min-w-0">
           <div className="w-full min-w-0">
-            <div className="[column-width:320px] gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+              <div>
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Detail"
                   ) && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <h1 className="text-xs font-semibold mb-2">
@@ -2319,8 +2320,88 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
+                {/* Attendees Card */}
+                {meetingCards &&
+                  meetingCards.some((card) => card.name === "Attendees") && (() => {
+                    const renderAttendeeRow = (attendee: typeof meeting.attendees[number], inDialog: boolean) => {
+                      const initials = getInitials(attendee.attendeeName);
+                      const avatarColor = getAvatarColor(attendee.attendeeName);
+                      const isOrganizer = attendee.attendeeRole.toLowerCase() === "organizer";
+                      return (
+                        <div
+                          key={inDialog ? `dlg-${attendee.attendeeId}` : attendee.attendeeId}
+                          className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
+                          onClick={() => handleAttendeeClick(attendee)}
+                        >
+                          <div className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}>
+                            {initials}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1">
+                              <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+                                {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
+                              </p>
+                              {isOrganizer && (
+                                <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
+                                  Organizer
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+                              <Mail className="w-3 h-3" />
+                              <span className="truncate">{attendee.attendeeEmail}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    };
+                    return (
+                      <div className="mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                        <div className="flex items-center justify-between mb-4">
+                          <h2 className="text-xs font-semibold">Attendees</h2>
+                          <div className="flex items-center gap-2">
+                            <Users className="w-4 h-4 text-muted-foreground" />
+                            <span className="text-xs text-muted-foreground">
+                              {meeting.attendees.length} people
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          {meeting.attendees.slice(0, 2).map((attendee) => renderAttendeeRow(attendee, false))}
+                        </div>
+                        {meeting.attendees.length > 2 && (
+                          <div className="mt-3 flex justify-center">
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-xs text-muted-foreground hover:text-foreground"
+                                >
+                                  View {meeting.attendees.length - 2} more
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+                                <DialogHeader className="shrink-0">
+                                  <DialogTitle>Attendees</DialogTitle>
+                                </DialogHeader>
+                                <div className="flex-1 min-h-0 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent">
+                                  <div className="flex flex-col gap-2">
+                                    {meeting.attendees.map((attendee) => renderAttendeeRow(attendee, true))}
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </div>
+                        )}
+                        <CardActions cardName="Attendees" />
+                      </div>
+                    );
+                  })()}
+              </div>
+              <div>
                 {/* Meeting Media Card */}
-                <div className="break-inside-avoid mb-4 w-full min-w-0">
+                <div className="mb-4 w-full min-w-0">
                   <MeetingMediaCard
                     meetingId={selectedMeeting?.id || meetingId}
                     meetingTitle={meeting?.subject}
@@ -2333,72 +2414,7 @@ export function MeetingDetail({
                     onSummaryUpdate={setSummaryData}
                   />
                 </div>
-                {/* Past Meetings Card */}
-                {companies[0]?.domain && (
-                  <div className="break-inside-avoid mb-4 w-full min-w-0">
-                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
-                  </div>
-                )}
                 {/* My Contacts Card - removed */}
-                {/* People You Know Card - removed */}
-                {/* Attendees Card */}
-                {meetingCards &&
-                  meetingCards.some((card) => card.name === "Attendees") && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">Attendees</h2>
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground">
-                            {meeting.attendees.length} people
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        {meeting.attendees.map((attendee) => {
-                          const initials = getInitials(attendee.attendeeName);
-                          const avatarColor = getAvatarColor(
-                            attendee.attendeeName
-                          );
-                          const isOrganizer =
-                            attendee.attendeeRole.toLowerCase() === "organizer";
-
-                          return (
-                            <div
-                              key={attendee.attendeeId}
-                              className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
-                              onClick={() => handleAttendeeClick(attendee)}
-                            >
-                              <div
-                                className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}
-                              >
-                                {initials}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1">
-                                  <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
-                                    {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
-                                  </p>
-                                  {isOrganizer && (
-                                    <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
-                                      Organizer
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                                  <Mail className="w-3 h-3" />
-                                  <span className="truncate">
-                                    {attendee.attendeeEmail}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <CardActions cardName="Attendees" />
-                    </div>
-                  )}
                 {/* Playbook Answers Card — replaced by PlaybookScorecardCard */}
                 {/* {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&
@@ -2413,15 +2429,6 @@ export function MeetingDetail({
                       />
                     </div>
                   )} */}
-
-                {/* Playbook Scorecard Card */}
-                <div className="break-inside-avoid mb-4 w-full min-w-0">
-                  <PlaybookScorecardCard
-                    companyId={companies[0]?.id}
-                    dealId={selectedDealId}
-                    meetingId={selectedMeeting?.id || meetingId}
-                  />
-                </div>
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
@@ -2998,7 +3005,7 @@ export function MeetingDetail({
                     (card) => card.name === "Associated Companies"
                   ) &&
                   companies.length > 0 && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">
                           Associated Companies
@@ -3016,6 +3023,15 @@ export function MeetingDetail({
                       <CardActions cardName="Companies" />
                     </div>
                   )}
+              </div>
+              <div>
+                {/* Similar Lost Deals Card */}
+                <div className="mb-4 w-full min-w-0">
+                  <SimilarLostDealsCard
+                    dealId={selectedDealId ?? ""}
+                    domain={companies[0]?.domain}
+                  />
+                </div>
                 {/* Join Meeting Card */}
                 {/* {meetingJoinUrl && !isPastMeeting && (
                   <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
@@ -3367,12 +3383,6 @@ export function MeetingDetail({
                       <SuccessStoriesCard companies={companies} />
                     </div>
                   )}
-                <div className="break-inside-avoid mb-4 w-full min-w-0">
-                  <SimilarLostDealsCard
-                    dealId={selectedDealId ?? ""}
-                    domain={companies[0]?.domain}
-                  />
-                </div>
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <div className="break-inside-avoid mb-4 w-full min-w-0">
@@ -3381,9 +3391,18 @@ export function MeetingDetail({
                   )}
 
                 {/* Similar Won Deals — SAL-126 (always show) */}
-                <SimilarWonDealsCard
-                  domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
-                />
+                <div className="mb-4 w-full min-w-0">
+                  <SimilarWonDealsCard
+                    domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
+                  />
+                </div>
+
+                {/* Past Meetings Card */}
+                {companies[0]?.domain && (
+                  <div className="mb-4 w-full min-w-0">
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  </div>
+                )}
 
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
@@ -3560,6 +3579,18 @@ export function MeetingDetail({
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
                 </div> */}
+              </div>
+            </div>
+
+            {/* Playbook Scorecard — spans 2 of 3 columns */}
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 w-full min-w-0">
+                <PlaybookScorecardCard
+                  companyId={companies[0]?.id}
+                  dealId={selectedDealId}
+                  meetingId={selectedMeeting?.id || meetingId}
+                />
+              </div>
             </div>
           </div>
         </div>

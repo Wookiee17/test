@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "../ui/CardActions";
 import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface EventAttendee {
   id: string;
@@ -66,8 +68,12 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMorePages, setHasMorePages] = useState(false);
   const [totalEvents, setTotalEvents] = useState(0);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const loaderRef = useRef<HTMLDivElement>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  // Ref callbacks because the dialog content is portal-rendered — refs are null
+  // on the first render after dialogOpen flips to true, so we use state to
+  // guarantee the observer effect re-runs once the elements actually mount.
+  const [scrollContainerEl, setScrollContainerEl] = useState<HTMLDivElement | null>(null);
+  const [loaderEl, setLoaderEl] = useState<HTMLDivElement | null>(null);
   const initializedForDomain = useRef<string | null>(null);
 
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
@@ -136,11 +142,9 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
     }
   }, [isLoadingMore, hasMorePages, domain, currentPage]);
 
-  // IntersectionObserver — fires when loader sentinel enters the scroll container
+  // IntersectionObserver — fires when loader sentinel enters the scroll container.
   useEffect(() => {
-    const loader = loaderRef.current;
-    const container = scrollContainerRef.current;
-    if (!loader || !container) return;
+    if (!dialogOpen || !scrollContainerEl || !loaderEl) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -148,12 +152,12 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
           loadMore();
         }
       },
-      { root: container, threshold: 0.1 }
+      { root: scrollContainerEl, threshold: 0.1 }
     );
 
-    observer.observe(loader);
+    observer.observe(loaderEl);
     return () => observer.disconnect();
-  }, [loadMore]);
+  }, [loadMore, dialogOpen, scrollContainerEl, loaderEl]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -173,7 +177,8 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
     });
   };
 
-  const handleMeetingClick = (meeting: Meeting) => {
+  const handleMeetingClick = (meeting: Meeting, fromDialog = false) => {
+    if (fromDialog) setDialogOpen(false);
     if (onMeetingClick) {
       onMeetingClick({
         id: meeting.id,
@@ -186,6 +191,36 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
       navigate(`/m/${meeting.eventid}`, { state: { appendTab: true } });
     }
   };
+
+  const renderMeetingItem = (meeting: Meeting, fromDialog = false) => (
+    <div
+      key={fromDialog ? `dialog-${meeting.id}` : meeting.id}
+      className={itemClassName ?? "p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"}
+      onClick={() => handleMeetingClick(meeting, fromDialog)}
+    >
+      <h3 className="font-medium text-teams-foreground line-clamp-1">
+        {meeting.subject}
+      </h3>
+      <div className="flex items-center mt-2 text-xs text-teams-foreground-muted">
+        <Calendar className="w-3 h-3 mr-1" />
+        <span>{formatDate(meeting.start)}</span>
+        <span className="mx-2">-</span>
+        <Clock className="w-3 h-3 mr-1" />
+        <span>{formatTime(meeting.start)}</span>
+      </div>
+      {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
+        <div className="mt-1 text-xs text-teams-foreground-muted flex items-center">
+          <Users className="w-3 h-3 mr-1" />
+          <span>{meeting.eventAttendees.length} attendees</span>
+        </div>
+      )}
+      {meeting.location && (
+        <div className="mt-1 text-xs text-teams-foreground-muted">
+          <span className="line-clamp-1">📍 {meeting.location}</span>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className={className ?? "bg-teams rounded-lg shadow-md p-4 border border-teams-divider"}>
@@ -212,47 +247,54 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
           No past meetings found
         </div>
       ) : (
-        <div
-          ref={scrollContainerRef}
-          className="space-y-3 max-h-[420px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent"
-        >
-          {allMeetings.map((meeting) => (
-            <div
-              key={meeting.id}
-              className={itemClassName ?? "p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"}
-              onClick={() => handleMeetingClick(meeting)}
-            >
-              <h3 className="font-medium text-teams-foreground line-clamp-1">
-                {meeting.subject}
-              </h3>
-              <div className="flex items-center mt-2 text-xs text-teams-foreground-muted">
-                <Calendar className="w-3 h-3 mr-1" />
-                <span>{formatDate(meeting.start)}</span>
-                <span className="mx-2">-</span>
-                <Clock className="w-3 h-3 mr-1" />
-                <span>{formatTime(meeting.start)}</span>
-              </div>
-              {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
-                <div className="mt-1 text-xs text-teams-foreground-muted flex items-center">
-                  <Users className="w-3 h-3 mr-1" />
-                  <span>{meeting.eventAttendees.length} attendees</span>
-                </div>
-              )}
-              {meeting.location && (
-                <div className="mt-1 text-xs text-teams-foreground-muted">
-                  <span className="line-clamp-1">📍 {meeting.location}</span>
-                </div>
-              )}
-            </div>
-          ))}
-
-          {/* Sentinel for IntersectionObserver */}
-          <div ref={loaderRef} className="py-1 flex justify-center">
-            {isLoadingMore && (
-              <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
-            )}
+        <>
+          <div className="space-y-3">
+            {allMeetings.slice(0, 2).map((meeting) => renderMeetingItem(meeting, false))}
           </div>
-        </div>
+
+          {(totalEvents > 2 || allMeetings.length > 2) && (
+            <div className="mt-3 flex justify-center">
+              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    View {(totalEvents || allMeetings.length) - 2} more
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+                  <DialogHeader className="shrink-0">
+                    <DialogTitle>Past Meetings</DialogTitle>
+                  </DialogHeader>
+                  <div
+                    ref={setScrollContainerEl}
+                    className="flex-1 min-h-0 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent"
+                  >
+                    <div className="space-y-3">
+                      {allMeetings.map((meeting) => renderMeetingItem(meeting, true))}
+                    </div>
+                    <div ref={setLoaderEl} className="py-2 flex justify-center">
+                      {isLoadingMore ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
+                      ) : hasMorePages ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => loadMore()}
+                          className="text-teams-icon-DEFAULT hover:text-teams-icon-hover"
+                        >
+                          Load more
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+          )}
+        </>
       )}
 
       <CardActions cardName="Past Meetings" />
