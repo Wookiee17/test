@@ -142,10 +142,9 @@ function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; di
   const repMatch = text.match(/^Rep:\s*/i);
   if (repMatch) return { role: "speaker", name: "Participant 1", displayText: text.slice(repMatch[0].length) };
 
-  const participantMatch = text.match(/^Participant\s+(\d+):\s*/i);
+  const participantMatch = text.match(/^Participant\s+\d+:\s*/i);
   if (participantMatch) {
-    const n = parseInt(participantMatch[1], 10);
-    return { role: "speaker", name: `Participant ${n + 1}`, displayText: text.slice(participantMatch[0].length) };
+    return { role: "speaker", name: "Participant 2", displayText: text.slice(participantMatch[0].length) };
   }
 
   return { role: "speaker", name: "", displayText: text };
