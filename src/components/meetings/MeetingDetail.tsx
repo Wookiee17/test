@@ -2180,12 +2180,13 @@ export function MeetingDetail({
         <div className="flex-1 overflow-y-auto p-4 min-w-0">
           <div className="w-full min-w-0">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+              <div>
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Detail"
                   ) && (
-                    <div className="[order:-8] break-inside-avoid w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <h1 className="text-xs font-semibold mb-2">
@@ -2319,28 +2320,6 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
-                {/* Meeting Media Card */}
-                <div className="[order:-7] break-inside-avoid w-full min-w-0">
-                  <MeetingMediaCard
-                    meetingId={selectedMeeting?.id || meetingId}
-                    meetingTitle={meeting?.subject}
-                    meetingStartTime={meeting?.starttime}
-                    meetingEndTime={meeting?.endtime}
-                    attendees={enrichedAttendees}
-                    summaryData={meetingSummaryData}
-                    summaryLoading={summaryLoading}
-                    onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
-                    onSummaryUpdate={setSummaryData}
-                  />
-                </div>
-                {/* Past Meetings Card */}
-                {companies[0]?.domain && (
-                  <div className="[order:-5] break-inside-avoid w-full min-w-0">
-                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
-                  </div>
-                )}
-                {/* My Contacts Card - removed */}
-                {/* People You Know Card - removed */}
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (() => {
@@ -2377,7 +2356,7 @@ export function MeetingDetail({
                       );
                     };
                     return (
-                      <div className="[order:-6] break-inside-avoid w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <div className="mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                         <div className="flex items-center justify-between mb-4">
                           <h2 className="text-xs font-semibold">Attendees</h2>
                           <div className="flex items-center gap-2">
@@ -2419,6 +2398,23 @@ export function MeetingDetail({
                       </div>
                     );
                   })()}
+              </div>
+              <div>
+                {/* Meeting Media Card */}
+                <div className="mb-4 w-full min-w-0">
+                  <MeetingMediaCard
+                    meetingId={selectedMeeting?.id || meetingId}
+                    meetingTitle={meeting?.subject}
+                    meetingStartTime={meeting?.starttime}
+                    meetingEndTime={meeting?.endtime}
+                    attendees={enrichedAttendees}
+                    summaryData={meetingSummaryData}
+                    summaryLoading={summaryLoading}
+                    onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
+                    onSummaryUpdate={setSummaryData}
+                  />
+                </div>
+                {/* My Contacts Card - removed */}
                 {/* Playbook Answers Card — replaced by PlaybookScorecardCard */}
                 {/* {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&
@@ -2433,15 +2429,6 @@ export function MeetingDetail({
                       />
                     </div>
                   )} */}
-
-                {/* Playbook Scorecard Card */}
-                <div className="[order:-2] lg:col-span-2 break-inside-avoid w-full min-w-0">
-                  <PlaybookScorecardCard
-                    companyId={companies[0]?.id}
-                    dealId={selectedDealId}
-                    meetingId={selectedMeeting?.id || meetingId}
-                  />
-                </div>
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
@@ -3018,7 +3005,7 @@ export function MeetingDetail({
                     (card) => card.name === "Associated Companies"
                   ) &&
                   companies.length > 0 && (
-                    <div className="[order:-4] break-inside-avoid w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">
                           Associated Companies
@@ -3036,6 +3023,15 @@ export function MeetingDetail({
                       <CardActions cardName="Companies" />
                     </div>
                   )}
+              </div>
+              <div>
+                {/* Similar Lost Deals Card */}
+                <div className="mb-4 w-full min-w-0">
+                  <SimilarLostDealsCard
+                    dealId={selectedDealId ?? ""}
+                    domain={companies[0]?.domain}
+                  />
+                </div>
                 {/* Join Meeting Card */}
                 {/* {meetingJoinUrl && !isPastMeeting && (
                   <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
@@ -3387,12 +3383,6 @@ export function MeetingDetail({
                       <SuccessStoriesCard companies={companies} />
                     </div>
                   )}
-                <div className="[order:-1] break-inside-avoid w-full min-w-0">
-                  <SimilarLostDealsCard
-                    dealId={selectedDealId ?? ""}
-                    domain={companies[0]?.domain}
-                  />
-                </div>
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <div className="break-inside-avoid mb-4 w-full min-w-0">
@@ -3401,11 +3391,18 @@ export function MeetingDetail({
                   )}
 
                 {/* Similar Won Deals — SAL-126 (always show) */}
-                <div className="[order:-3] break-inside-avoid w-full min-w-0">
+                <div className="mb-4 w-full min-w-0">
                   <SimilarWonDealsCard
                     domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
                   />
                 </div>
+
+                {/* Past Meetings Card */}
+                {companies[0]?.domain && (
+                  <div className="mb-4 w-full min-w-0">
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  </div>
+                )}
 
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
@@ -3582,6 +3579,16 @@ export function MeetingDetail({
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
                 </div> */}
+              </div>
+
+              {/* Playbook Scorecard — spans 2 of 3 columns */}
+              <div className="lg:col-span-2 w-full min-w-0">
+                <PlaybookScorecardCard
+                  companyId={companies[0]?.id}
+                  dealId={selectedDealId}
+                  meetingId={selectedMeeting?.id || meetingId}
+                />
+              </div>
             </div>
           </div>
         </div>
