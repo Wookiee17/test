@@ -183,7 +183,7 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
         location: meeting.location || undefined,
       });
     } else {
-      navigate(`/m/${meeting.eventid}`, { state: { appendTab: true } });
+      navigate(`/m/${meeting.id}`, { state: { appendTab: true } });
     }
   };
 
