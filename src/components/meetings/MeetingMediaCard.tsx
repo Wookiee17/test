@@ -140,11 +140,11 @@ function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; di
   if (speakerMatch) return { role: "speaker", name: "Speaker", displayText: text.slice(speakerMatch[0].length) };
 
   const repMatch = text.match(/^Rep:\s*/i);
-  if (repMatch) return { role: "speaker", name: "Participant 1", displayText: text.slice(repMatch[0].length) };
+  if (repMatch) return { role: "speaker", name: "Rep", displayText: text.slice(repMatch[0].length) };
 
-  const participantMatch = text.match(/^Participant\s+\d+:\s*/i);
+  const participantMatch = text.match(/^Participant\s+(\d+):\s*/i);
   if (participantMatch) {
-    return { role: "speaker", name: "Participant 2", displayText: text.slice(participantMatch[0].length) };
+    return { role: "speaker", name: `Participant ${participantMatch[1]}`, displayText: text.slice(participantMatch[0].length) };
   }
 
   return { role: "speaker", name: "", displayText: text };
