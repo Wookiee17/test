@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Calendar, Clock, Users, Loader2, MoreHorizontal } from "lucide-react";
+import { Calendar, Clock, Users, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "../ui/CardActions";
@@ -253,16 +253,15 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
           </div>
 
           {(totalEvents > 2 || allMeetings.length > 2) && (
-            <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex justify-center">
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogTrigger asChild>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-teams-icon-DEFAULT hover:text-teams-icon-hover"
+                    className="text-xs text-muted-foreground hover:text-foreground"
                   >
-                    <MoreHorizontal className="w-4 h-4 mr-1" />
-                    See more ({totalEvents || allMeetings.length})
+                    View {(totalEvents || allMeetings.length) - 2} more
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">

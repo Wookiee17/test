@@ -2391,16 +2391,15 @@ export function MeetingDetail({
                           {meeting.attendees.slice(0, 2).map((attendee) => renderAttendeeRow(attendee, false))}
                         </div>
                         {meeting.attendees.length > 2 && (
-                          <div className="mt-3 flex justify-end">
+                          <div className="mt-3 flex justify-center">
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="text-teams-icon-DEFAULT hover:text-teams-icon-hover"
+                                  className="text-xs text-muted-foreground hover:text-foreground"
                                 >
-                                  <MoreHorizontal className="w-4 h-4 mr-1" />
-                                  See more ({meeting.attendees.length})
+                                  View {meeting.attendees.length - 2} more
                                 </Button>
                               </DialogTrigger>
                               <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
