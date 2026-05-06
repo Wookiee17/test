@@ -2179,7 +2179,7 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4 min-w-0">
           <div className="w-full min-w-0">
-            <div className="[column-width:320px] gap-4">
+            <div className="[column-width:320px] [column-count:3] gap-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
