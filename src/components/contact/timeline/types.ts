@@ -14,6 +14,7 @@ export interface InteractionPayload {
   activityText?: string;
   activityType?: string;
   sourceLabel?: string;
+  providerId?: string;
   raw: Record<string, unknown>;
 }
 
@@ -47,6 +48,8 @@ export type RawEmail = {
   providerid?: string;
   ProviderId?: string;
   provider?: { id?: string };
+  direction?: string;
+  Direction?: string;
   replies?: RawEmail[];
 } & Record<string, unknown>;
 
@@ -59,6 +62,7 @@ export interface EmailPayload {
   hasAttachments: boolean;
   replyCount: number;
   direction: 'sent' | 'received';
+  providerId?: string;
   raw: RawEmail;
 }
 
@@ -81,6 +85,7 @@ export interface RawMeeting {
   end: string;
   location?: string;
   onlinemeetinglink?: string;
+  providerid?: string | null;
   eventAttendees: EventAttendee[];
 }
 
@@ -92,6 +97,7 @@ export interface MeetingPayload {
   location?: string;
   isOnline: boolean;
   attendeeCount: number;
+  providerId?: string;
   raw: RawMeeting;
 }
 
