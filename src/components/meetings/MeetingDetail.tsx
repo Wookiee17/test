@@ -2343,62 +2343,83 @@ export function MeetingDetail({
                 {/* People You Know Card - removed */}
                 {/* Attendees Card */}
                 {meetingCards &&
-                  meetingCards.some((card) => card.name === "Attendees") && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">Attendees</h2>
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground">
-                            {meeting.attendees.length} people
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        {meeting.attendees.map((attendee) => {
-                          const initials = getInitials(attendee.attendeeName);
-                          const avatarColor = getAvatarColor(
-                            attendee.attendeeName
-                          );
-                          const isOrganizer =
-                            attendee.attendeeRole.toLowerCase() === "organizer";
-
-                          return (
-                            <div
-                              key={attendee.attendeeId}
-                              className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
-                              onClick={() => handleAttendeeClick(attendee)}
-                            >
-                              <div
-                                className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}
-                              >
-                                {initials}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1">
-                                  <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
-                                    {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
-                                  </p>
-                                  {isOrganizer && (
-                                    <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
-                                      Organizer
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                                  <Mail className="w-3 h-3" />
-                                  <span className="truncate">
-                                    {attendee.attendeeEmail}
-                                  </span>
-                                </div>
-                              </div>
+                  meetingCards.some((card) => card.name === "Attendees") && (() => {
+                    const renderAttendeeRow = (attendee: typeof meeting.attendees[number], inDialog: boolean) => {
+                      const initials = getInitials(attendee.attendeeName);
+                      const avatarColor = getAvatarColor(attendee.attendeeName);
+                      const isOrganizer = attendee.attendeeRole.toLowerCase() === "organizer";
+                      return (
+                        <div
+                          key={inDialog ? `dlg-${attendee.attendeeId}` : attendee.attendeeId}
+                          className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
+                          onClick={() => handleAttendeeClick(attendee)}
+                        >
+                          <div className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}>
+                            {initials}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1">
+                              <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+                                {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
+                              </p>
+                              {isOrganizer && (
+                                <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
+                                  Organizer
+                                </span>
+                              )}
                             </div>
-                          );
-                        })}
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+                              <Mail className="w-3 h-3" />
+                              <span className="truncate">{attendee.attendeeEmail}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    };
+                    return (
+                      <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                        <div className="flex items-center justify-between mb-4">
+                          <h2 className="text-xs font-semibold">Attendees</h2>
+                          <div className="flex items-center gap-2">
+                            <Users className="w-4 h-4 text-muted-foreground" />
+                            <span className="text-xs text-muted-foreground">
+                              {meeting.attendees.length} people
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          {meeting.attendees.slice(0, 2).map((attendee) => renderAttendeeRow(attendee, false))}
+                        </div>
+                        {meeting.attendees.length > 2 && (
+                          <div className="mt-3 flex justify-end">
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-teams-icon-DEFAULT hover:text-teams-icon-hover"
+                                >
+                                  <MoreHorizontal className="w-4 h-4 mr-1" />
+                                  See more ({meeting.attendees.length})
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+                                <DialogHeader className="shrink-0">
+                                  <DialogTitle>Attendees</DialogTitle>
+                                </DialogHeader>
+                                <div className="flex-1 min-h-0 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent">
+                                  <div className="flex flex-col gap-2">
+                                    {meeting.attendees.map((attendee) => renderAttendeeRow(attendee, true))}
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </div>
+                        )}
+                        <CardActions cardName="Attendees" />
                       </div>
-                      <CardActions cardName="Attendees" />
-                    </div>
-                  )}
+                    );
+                  })()}
                 {/* Playbook Answers Card — replaced by PlaybookScorecardCard */}
                 {/* {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&

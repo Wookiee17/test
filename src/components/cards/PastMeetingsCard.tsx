@@ -69,8 +69,11 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
   const [hasMorePages, setHasMorePages] = useState(false);
   const [totalEvents, setTotalEvents] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const loaderRef = useRef<HTMLDivElement>(null);
+  // Ref callbacks because the dialog content is portal-rendered — refs are null
+  // on the first render after dialogOpen flips to true, so we use state to
+  // guarantee the observer effect re-runs once the elements actually mount.
+  const [scrollContainerEl, setScrollContainerEl] = useState<HTMLDivElement | null>(null);
+  const [loaderEl, setLoaderEl] = useState<HTMLDivElement | null>(null);
   const initializedForDomain = useRef<string | null>(null);
 
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
@@ -140,12 +143,8 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
   }, [isLoadingMore, hasMorePages, domain, currentPage]);
 
   // IntersectionObserver — fires when loader sentinel enters the scroll container.
-  // Re-attaches when the dialog opens because the scroll container is portal-rendered.
   useEffect(() => {
-    if (!dialogOpen) return;
-    const loader = loaderRef.current;
-    const container = scrollContainerRef.current;
-    if (!loader || !container) return;
+    if (!dialogOpen || !scrollContainerEl || !loaderEl) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -153,12 +152,12 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
           loadMore();
         }
       },
-      { root: container, threshold: 0.1 }
+      { root: scrollContainerEl, threshold: 0.1 }
     );
 
-    observer.observe(loader);
+    observer.observe(loaderEl);
     return () => observer.disconnect();
-  }, [loadMore, dialogOpen]);
+  }, [loadMore, dialogOpen, scrollContainerEl, loaderEl]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -266,21 +265,30 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
                     See more ({totalEvents || allMeetings.length})
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl">
-                  <DialogHeader>
+                <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+                  <DialogHeader className="shrink-0">
                     <DialogTitle>Past Meetings</DialogTitle>
                   </DialogHeader>
                   <div
-                    ref={scrollContainerRef}
-                    className="max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent"
+                    ref={setScrollContainerEl}
+                    className="flex-1 min-h-0 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent"
                   >
                     <div className="space-y-3">
                       {allMeetings.map((meeting) => renderMeetingItem(meeting, true))}
                     </div>
-                    <div ref={loaderRef} className="py-2 flex justify-center">
-                      {isLoadingMore && (
+                    <div ref={setLoaderEl} className="py-2 flex justify-center">
+                      {isLoadingMore ? (
                         <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
-                      )}
+                      ) : hasMorePages ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => loadMore()}
+                          className="text-teams-icon-DEFAULT hover:text-teams-icon-hover"
+                        >
+                          Load more
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                 </DialogContent>
