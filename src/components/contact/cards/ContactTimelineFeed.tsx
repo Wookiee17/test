@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, AlertCircle, PlusCircle } from "lucide-react";
+import { Activity, PlusCircle } from "lucide-react";
 import LogActivityDialog from "./LogActivityDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -136,7 +136,6 @@ export default function ContactTimelineFeed({
     }
   }
 
-  const hasAnyError = errors.interaction || errors.emails || errors.meetings;
   const isEmpty = !isLoading && pastItems.length === 0 && upcomingItems.length === 0;
 
   return (
@@ -171,34 +170,9 @@ export default function ContactTimelineFeed({
           )}
 
           {/* Empty state */}
-          {isEmpty && !hasAnyError && (
+          {isEmpty && (
             <div className="flex flex-col items-center justify-center h-32 text-center px-4">
-              <Activity className="w-8 h-8 text-muted-foreground/40 mb-2" />
-              <p className="text-sm text-muted-foreground">No activity recorded yet</p>
-            </div>
-          )}
-
-          {/* Partial error notices */}
-          {(errors.emails || errors.meetings || errors.interaction) && (
-            <div className="px-3 py-1.5">
-              {errors.emails && (
-                <div className="flex items-center gap-1.5 text-[11px] text-amber-600 mb-1">
-                  <AlertCircle className="w-3 h-3" />
-                  Emails unavailable
-                </div>
-              )}
-              {errors.meetings && (
-                <div className="flex items-center gap-1.5 text-[11px] text-amber-600 mb-1">
-                  <AlertCircle className="w-3 h-3" />
-                  Meetings unavailable
-                </div>
-              )}
-              {errors.interaction && (
-                <div className="flex items-center gap-1.5 text-[11px] text-amber-600">
-                  <AlertCircle className="w-3 h-3" />
-                  Interaction history unavailable
-                </div>
-              )}
+              <p className="text-sm text-muted-foreground">No timeline activities found</p>
             </div>
           )}
 

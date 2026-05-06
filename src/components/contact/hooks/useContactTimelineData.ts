@@ -211,6 +211,7 @@ export function useContactTimelineData(
         `${API_BASE_URL}/ADF2E767?emailId=${encodeURIComponent(contactEmail!)}&page=1&pageSize=10`,
         { headers: { authToken: localStorage.getItem("authToken") || "" }, signal }
       );
+      if (res.status === 404) return { meetings: [], hasMore: false };
       if (!res.ok) throw new Error(`Meetings API error: ${res.status}`);
       const json = await res.json();
       const meetings: RawMeeting[] = json.events || json.data || [];
