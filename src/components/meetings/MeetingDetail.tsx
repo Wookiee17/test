@@ -3580,8 +3580,10 @@ export function MeetingDetail({
                   />
                 </div> */}
               </div>
+            </div>
 
-              {/* Playbook Scorecard — spans 2 of 3 columns */}
+            {/* Playbook Scorecard — spans 2 of 3 columns */}
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="lg:col-span-2 w-full min-w-0">
                 <PlaybookScorecardCard
                   companyId={companies[0]?.id}
