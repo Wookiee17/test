@@ -11,6 +11,9 @@ import { useToast } from '@/hooks/use-toast';
 import type { AgendaMeeting, AgendaResponse } from './types';
 import type { PlaybookModel, PlaybookResponseModel } from '@/types';
 
+// T002: ButtonState enum for the three meeting card button states
+type ButtonState = 'idle' | 'joining' | 'listening';
+
 function formatTime(iso: string): string {
   try {
     return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -19,19 +22,23 @@ function formatTime(iso: string): string {
   }
 }
 
+// T003: Removed joiningMeetingId and onJoin — state is now managed per-card
 interface MeetingCardProps {
   meeting: AgendaMeeting;
   playbooks: PlaybookModel[];
-  joiningMeetingId: string | null;
-  onJoin: (meetingId: string) => void;
 }
 
-function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCardProps) {
+function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [showPicker, setShowPicker] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
-  const isJoining = joiningMeetingId === meeting.id;
+
+  // T005 [US1]: Initialize from localStorage — synchronous lazy init prevents flash on refresh (FR-005, US3)
+  const [buttonState, setButtonState] = useState<ButtonState>(() =>
+    localStorage.getItem(`recording_${meeting.id}`) === 'true' ? 'listening' : 'idle'
+  );
+
   const joinable = isWithin15MinWindow(meeting.start, meeting.end);
   const joinTooltip = joinable ? undefined : getJoinAvailableTooltip(meeting.start);
 
@@ -54,17 +61,16 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
     window.open(url, 'meeting_join', `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
   };
 
+  // T007 [US1]: setButtonState replaces onJoin; transitions joining → listening on success, idle on API failure
   const launchMeeting = useCallback(async (selectedPlaybook: PlaybookModel | null) => {
-    onJoin(meeting.id);
+    setButtonState('joining');
 
     const meetingUrl = extractMeetingUrl(meeting.description || '', meeting.onlinemeetinglink || undefined);
 
-    // Open meeting link in popup window if available
     if (meetingUrl) {
       openMeetingWindow(meetingUrl);
     }
 
-    // Build and fire the Mac recorder deep link
     const envCode = config.app.isProd ? 'P' : config.app.isStaging ? 'S' : 'D';
     const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem('email')}&token=${localStorage.getItem('authToken')}&env=${envCode}`;
     try {
@@ -76,11 +82,9 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
       console.error('Error opening recorder app:', e);
     }
 
-    // Persist recording state
     localStorage.setItem(`recording_${meeting.id}`, 'true');
     localStorage.setItem('callId', meeting.id);
 
-    // Track analytics
     trackEvent({
       page: 'homepage',
       element: 'join_button',
@@ -91,7 +95,6 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
       playbook_id: selectedPlaybook?.id || '',
     });
 
-    // Call backend recording API if we have a playbook
     if (selectedPlaybook) {
       localStorage.setItem(`playbook_${meeting.id}`, selectedPlaybook.id);
       try {
@@ -110,16 +113,27 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
         if (data.callId && data.callId !== '00000000-0000-0000-0000-000000000000') {
           localStorage.setItem('callId', data.callId);
         }
+        setButtonState('listening');
       } catch (error) {
         console.error('Error starting recording:', error);
-        localStorage.setItem(`recording_${meeting.id}`, 'false');
+        // T012 [US3]: removeItem (not setItem false) so refresh shows idle
+        localStorage.removeItem(`recording_${meeting.id}`);
+        setButtonState('idle');
+        toast({
+          title: 'Recording failed to start',
+          description: 'Could not connect to the recording service. Please try again.',
+          variant: 'destructive',
+        });
       }
+    } else {
+      setButtonState('listening');
     }
-  }, [meeting, onJoin]);
+  }, [meeting, toast]);
 
+  // T006 [US1]: Guard uses buttonState instead of isJoining
   const handleJoinClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isJoining || !joinable) return;
+    if (buttonState !== 'idle' || !joinable) return;
 
     if (playbooks.length === 0) {
       toast({
@@ -136,9 +150,32 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
       return;
     }
 
-    // Multiple playbooks — show picker
     setShowPicker(true);
-  }, [isJoining, joinable, playbooks, launchMeeting, toast]);
+  }, [buttonState, joinable, playbooks, launchMeeting, toast]);
+
+  // T009 [US2]: Stop deep link + clear localStorage + reset state (FR-003, FR-006)
+  const handleStopClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = 'saleslifeaiapp://stop';
+    window.open(url, '_blank');
+    const link = document.createElement('a');
+    link.href = url;
+    link.click();
+    // T012 [US3]: removeItem ensures subsequent refreshes show idle
+    localStorage.removeItem(`recording_${meeting.id}`);
+    if (localStorage.getItem('callId') === meeting.id) {
+      localStorage.removeItem('callId');
+    }
+    setButtonState('idle');
+    // T013: Analytics tracking for stop action
+    trackEvent({
+      page: 'homepage',
+      element: 'stop_button',
+      pageAction: 'homepage_meeting_stop',
+      meetingId: meeting.id,
+      meetingName: meeting.subject,
+    });
+  }, [meeting]);
 
   const handlePickerSelect = useCallback((e: React.MouseEvent, playbook: PlaybookModel) => {
     e.stopPropagation();
@@ -163,24 +200,27 @@ function MeetingCard({ meeting, playbooks, joiningMeetingId, onJoin }: MeetingCa
         </div>
       </div>
 
+      {/* T008 [US1], T010 [US2]: Three-state button — idle/joining/listening */}
       <span
-        title={joinTooltip}
+        title={buttonState === 'idle' ? joinTooltip : undefined}
         className="flex-shrink-0 ml-2"
       >
         <button
-          onClick={handleJoinClick}
-          disabled={isJoining || !joinable}
+          onClick={buttonState === 'listening' ? handleStopClick : handleJoinClick}
+          disabled={buttonState === 'joining' || (buttonState === 'idle' && !joinable)}
           className={cn(
             'flex items-center gap-1 px-3 py-1 rounded-md text-xs font-medium transition-colors',
-            isJoining
+            buttonState === 'joining'
               ? 'bg-red-600 text-white opacity-80 cursor-not-allowed'
+              : buttonState === 'listening'
+              ? 'bg-red-600 text-white hover:opacity-90'
               : !joinable
               ? 'bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-60'
               : 'bg-teams-icon-hover text-white hover:opacity-90'
           )}
         >
           <Mic className="w-3 h-3" />
-          {isJoining ? 'Joining...' : 'Join'}
+          {buttonState === 'joining' ? 'Joining...' : buttonState === 'listening' ? 'Stop Listening' : 'Join'}
         </button>
       </span>
 
@@ -217,6 +257,7 @@ interface MeetingsPanelProps {
   agendaLoading?: boolean;
 }
 
+// T004: Removed joiningMeetingId state and onJoin callback — state moved into MeetingCard
 export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanelProps) {
   const query = useAgendaQuery(date);
   const data = agendaData !== undefined ? agendaData : query.data;
@@ -224,7 +265,6 @@ export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanel
   const meetings = data?.meetings?.filter((m) => !isPastMeeting(m.end));
 
   const [playbooks, setPlaybooks] = useState<PlaybookModel[]>([]);
-  const [joiningMeetingId, setJoiningMeetingId] = useState<string | null>(null);
 
   // Fetch playbooks once on mount
   useEffect(() => {
@@ -271,8 +311,6 @@ export function MeetingsPanel({ date, agendaData, agendaLoading }: MeetingsPanel
               key={meeting.id}
               meeting={meeting}
               playbooks={playbooks}
-              joiningMeetingId={joiningMeetingId}
-              onJoin={setJoiningMeetingId}
             />
           ))}
         </div>
