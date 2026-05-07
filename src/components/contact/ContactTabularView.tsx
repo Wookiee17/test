@@ -2448,7 +2448,8 @@ export default function ContactTabularView({
               variant: "destructive",
             });
           }}
-          isAddingToOrg={isAddingToOrg || isOrgChartStatusLoading}
+          isAddingToOrg={isAddingToOrg}
+          isCheckingOrgChart={isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
@@ -2519,7 +2520,8 @@ export default function ContactTabularView({
               variant: "destructive",
             });
           }}
-          isAddingToOrg={isAddingToOrg || isOrgChartStatusLoading}
+          isAddingToOrg={isAddingToOrg}
+          isCheckingOrgChart={isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
@@ -2703,7 +2705,8 @@ export default function ContactTabularView({
               variant: "destructive",
             });
           }}
-          isAddingToOrg={isAddingToOrg || isOrgChartStatusLoading}
+          isAddingToOrg={isAddingToOrg}
+          isCheckingOrgChart={isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}

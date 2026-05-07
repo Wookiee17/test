@@ -68,6 +68,7 @@ interface ContactHeaderProps {
   isAddToOrgChartDisabled?: boolean;
   onAddToOrgChartDisabledClick?: () => void;
   isAddingToOrg?: boolean;
+  isCheckingOrgChart?: boolean;
   isInMyOrgChart?: boolean;
   crmRedirectUrl?: string;
   providerId?: string;
@@ -92,6 +93,7 @@ export default function ContactHeader({
   isAddToOrgChartDisabled = false,
   onAddToOrgChartDisabledClick,
   isAddingToOrg = false,
+  isCheckingOrgChart = false,
   isInMyOrgChart = false,
   crmRedirectUrl,
   providerId,
@@ -148,14 +150,14 @@ export default function ContactHeader({
             >
               <button
                 onClick={(e) => {
-                  if (isAddingToOrg || isAddToOrgChartDisabled) {
+                  if (isAddingToOrg || isCheckingOrgChart || isAddToOrgChartDisabled) {
                     e.preventDefault();
                     e.stopPropagation();
                     return;
                   }
                   onAddToOrgChart();
                 }}
-                disabled={isAddingToOrg || isAddToOrgChartDisabled}
+                disabled={isAddingToOrg || isCheckingOrgChart || isAddToOrgChartDisabled}
                 className="flex items-center gap-1 h-8 px-2 rounded-md hover:bg-teams-hover teams-transition text-xs text-teams-icon-hover disabled:opacity-50"
               >
                 {isAddingToOrg ? (
