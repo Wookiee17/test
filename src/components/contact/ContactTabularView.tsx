@@ -372,6 +372,7 @@ export default function ContactTabularView({
   const lastFetchedOrgChartContactRef = useRef<{ id: string; domain: string } | null>(null);
 
   const [isAddToOrgChartDisabled, setIsAddToOrgChartDisabled] = useState(false);
+  const [isFetchingCompanyInfo, setIsFetchingCompanyInfo] = useState(false);
   const [fetchedCompanyInfo, setFetchedCompanyInfo] = useState<{
     companyId: string;
     companyName: string;
@@ -381,9 +382,11 @@ export default function ContactTabularView({
   // Fetch company information from the new API endpoint
   useEffect(() => {
     let active = true;
+    setIsFetchingCompanyInfo(true);
     const currentDomain = extractCompanyDomain();
 
     const fetchCompanyInfo = async () => {
+      try {
       if (!selectedContactId) {
         setIsAddToOrgChartDisabled(true);
         return;
@@ -494,6 +497,9 @@ export default function ContactTabularView({
         console.error('Error fetching company info:', error);
         setFetchedCompanyInfo(null);
         setIsAddToOrgChartDisabled(true);
+      }
+      } finally {
+        if (active) setIsFetchingCompanyInfo(false);
       }
     };
 
@@ -2449,7 +2455,7 @@ export default function ContactTabularView({
             });
           }}
           isAddingToOrg={isAddingToOrg}
-          isCheckingOrgChart={isOrgChartStatusLoading}
+          isCheckingOrgChart={isFetchingCompanyInfo || isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
@@ -2521,7 +2527,7 @@ export default function ContactTabularView({
             });
           }}
           isAddingToOrg={isAddingToOrg}
-          isCheckingOrgChart={isOrgChartStatusLoading}
+          isCheckingOrgChart={isFetchingCompanyInfo || isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
@@ -2706,7 +2712,7 @@ export default function ContactTabularView({
             });
           }}
           isAddingToOrg={isAddingToOrg}
-          isCheckingOrgChart={isOrgChartStatusLoading}
+          isCheckingOrgChart={isFetchingCompanyInfo || isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
