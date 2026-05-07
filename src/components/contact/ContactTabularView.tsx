@@ -357,6 +357,15 @@ export default function ContactTabularView({
   const extractCompanyDomain = useCallback((): string => {
     const currentWork = (contactData?.data?.current_work as unknown as CurrentWorkWithCompany | null) || null;
     if (companyDomain) return companyDomain;
+    // If email is present in the listing, use its domain first (before work experience)
+    const contactEmail = email || contactData?.data?.email || '';
+    if (contactEmail.includes('@')) {
+      const emailDomain = contactEmail.split('@')[1] || '';
+      const genericDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+      if (emailDomain && !genericDomains.includes(emailDomain.toLowerCase())) {
+        return emailDomain;
+      }
+    }
     if (currentWork?.domain) return currentWork.domain;
     if (currentWork?.company?.domain) return currentWork.company.domain;
     // Prefer current work_list entries (to is blank) with a domain, then any entry with a domain
@@ -365,13 +374,14 @@ export default function ContactTabularView({
     if (currentJobDomain) return currentJobDomain;
     const workListDomain = workList?.find((w) => w.domain?.trim())?.domain?.trim();
     return workListDomain || "";
-  }, [companyDomain, contactData?.data?.current_work, contactData?.data?.work_list]);
+  }, [companyDomain, email, contactData?.data?.email, contactData?.data?.current_work, contactData?.data?.work_list]);
 
   // Use a ref to store the last successfully used contact ID and domain to prevent multiple calls
   // for the same contact before data is fully loaded
   const lastFetchedOrgChartContactRef = useRef<{ id: string; domain: string } | null>(null);
 
   const [isAddToOrgChartDisabled, setIsAddToOrgChartDisabled] = useState(false);
+  const [isFetchingCompanyInfo, setIsFetchingCompanyInfo] = useState(false);
   const [fetchedCompanyInfo, setFetchedCompanyInfo] = useState<{
     companyId: string;
     companyName: string;
@@ -381,9 +391,11 @@ export default function ContactTabularView({
   // Fetch company information from the new API endpoint
   useEffect(() => {
     let active = true;
+    setIsFetchingCompanyInfo(true);
     const currentDomain = extractCompanyDomain();
 
     const fetchCompanyInfo = async () => {
+      try {
       if (!selectedContactId) {
         setIsAddToOrgChartDisabled(true);
         return;
@@ -495,6 +507,9 @@ export default function ContactTabularView({
         setFetchedCompanyInfo(null);
         setIsAddToOrgChartDisabled(true);
       }
+      } finally {
+        if (active) setIsFetchingCompanyInfo(false);
+      }
     };
 
     fetchCompanyInfo();
@@ -544,6 +559,7 @@ export default function ContactTabularView({
   // Add to My Org Chart state
   const [isAddingToOrg, setIsAddingToOrg] = useState(false);
   const [isInMyOrgChart, setIsInMyOrgChart] = useState(false);
+  const [isOrgChartStatusLoading, setIsOrgChartStatusLoading] = useState(false);
 
   // Industry interface to match API response
   interface Industry {
@@ -1110,10 +1126,13 @@ export default function ContactTabularView({
   useEffect(() => {
     // Reset state when contact changes
     setIsInMyOrgChart(false);
+    setIsOrgChartStatusLoading(false);
 
     const checkOrgChartStatus = async () => {
       // Only proceed if we have selectedContactId and company info
       if (!selectedContactId || !fetchedCompanyInfo?.companyDomain) return;
+
+      setIsOrgChartStatusLoading(true);
 
       // Use domain from the new API endpoint
       const cleanedDomain = fetchedCompanyInfo.companyDomain
@@ -1156,6 +1175,8 @@ export default function ContactTabularView({
         }
       } catch (error) {
         console.error("Error checking org chart status:", error);
+      } finally {
+        setIsOrgChartStatusLoading(false);
       }
     };
 
@@ -2443,6 +2464,7 @@ export default function ContactTabularView({
             });
           }}
           isAddingToOrg={isAddingToOrg}
+          isCheckingOrgChart={isFetchingCompanyInfo || isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
@@ -2514,6 +2536,7 @@ export default function ContactTabularView({
             });
           }}
           isAddingToOrg={isAddingToOrg}
+          isCheckingOrgChart={isFetchingCompanyInfo || isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}
@@ -2698,6 +2721,7 @@ export default function ContactTabularView({
             });
           }}
           isAddingToOrg={isAddingToOrg}
+          isCheckingOrgChart={isFetchingCompanyInfo || isOrgChartStatusLoading}
           isInMyOrgChart={isInMyOrgChart}
           crmRedirectUrl={crmRedirectUrl}
           providerId={providerId}

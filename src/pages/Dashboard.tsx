@@ -420,6 +420,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedSecondaryItem("details");
       fetchTeams();
       fetchUsers();
+    } else if (selectedMenu === "deals" || selectedMenu === "companies" || selectedMenu === "contacts") {
+      fetchTeamMembers();
     } else if (selectedMenu === "customers") {
       // Ensure fetchCustomers exists, otherwise use what CustomerList uses which might be passed as prop or fetched internally
       // Based on CustomerList outline, it takes 'customers' prop. So we need to fetch them.
@@ -2294,9 +2296,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setSearchParams(params, { replace: true });
   };
 
-  const handleCustomerClick = (customer: GetCustomerModel) => {
-    setSelectedCustomer(customer);
+  const handleCustomerClick = async (customer: GetCustomerModel) => {
     setSelectedSecondaryItem("details");
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/B7E24A91/${customer.id}`, {
+        headers: { authToken: token || "" },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSelectedCustomer(data);
+      } else {
+        setSelectedCustomer(customer);
+      }
+    } catch (error) {
+      console.error("Error fetching customer details:", error);
+      setSelectedCustomer(customer);
+    }
   };
 
   const handleUserClick = (user: User) => {
@@ -5359,7 +5375,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setIsCustomersLoading(true);
     try {
       const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/839058B0`, {
+      const response = await fetch(`${API_BASE_URL}/A3C1F8D2`, {
         headers: { authToken: token || "" },
       });
       if (!response.ok) {
@@ -7039,6 +7055,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Clear selected items and search values when changing menu items
   useEffect(() => {
+    // Clear meeting selection when navigating away from meetings routes
+    if (!location.pathname.toLowerCase().startsWith("/m")) {
+      setSelectedManageMeeting(null);
+    }
+
     // Clear meeting details when navigating to meetings page
     if (selectedMenu === "meetings") {
       const pathLower = location.pathname.toLowerCase();

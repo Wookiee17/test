@@ -45,6 +45,8 @@ import {
   ExternalLink,
   Video,
   Plus,
+  Copy,
+  Check,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -52,9 +54,12 @@ import {
   PlaybookModel,
   MeetingAttendeeModel,
   PlaybookResponseModel,
+  RecordingStatusUpdatePayload,
+  Personnel,
 } from "@/types/index";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import ChatHeader from "../ChatHeader";
-import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
 import { useCompanyLogo } from "./hooks/useCompanyLogo";
@@ -70,12 +75,20 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
+import { SimilarLostDealsCard } from "./SimilarLostDealsCard";
 import { SoundBitesCard } from "./SoundBitesCard";
-import { MeetingSummaryCard } from "./MeetingSummaryCard";
+import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
+import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
+import PeopleYouKnowCard from "@/components/cards/PeopleYouKnowCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
+import { PlaybookScorecardCard } from "./PlaybookScorecardCard";
+import { SimilarWonDealsCard } from "./SimilarWonDealsCard";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
+import { extractMeetingUrl, getMeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
+import type { MeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
+import { isWithin15MinWindow, getJoinAvailableTooltip } from "@/components/askVivi/home/agendaUtils";
 
 interface PlaybookOption {
   id: string;
@@ -237,70 +250,21 @@ const makeLinksClickable = (text: string): JSX.Element[] => {
   });
 };
 
-// Helper to extract a meeting join URL from the description or onlineMeetingLink
-const extractMeetingUrl = (
-  description: string,
-  onlineMeetingLink?: string
-): string | null => {
-  // Prefer the explicit onlineMeetingLink if available
-  if (onlineMeetingLink) return onlineMeetingLink;
-
-  if (!description) return null;
-
-  // Decode HTML entities first
-  const txt = document.createElement("textarea");
-  txt.innerHTML = description;
-  const decoded = txt.value;
-
-  // Also strip HTML tags for plain-text matching
-  const plain = decoded.replace(/<[^>]*>/g, " ");
-
-  // Patterns for common meeting providers (order matters – first match wins)
-  const meetingPatterns = [
-    /https?:\/\/teams\.microsoft\.com\/[^\s"'<>]+/i,
-    /https?:\/\/[^\s"'<>]*\.zoom\.us\/[^\s"'<>]+/i,
-    /https?:\/\/meet\.google\.com\/[^\s"'<>]+/i,
-    /https?:\/\/[^\s"'<>]*webex[^\s"'<>]+/i,
-    /https?:\/\/[^\s"'<>]*gotomeeting[^\s"'<>]+/i,
-    /https?:\/\/[^\s"'<>]*chime\.aws\/[^\s"'<>]+/i,
-  ];
-
-  for (const pattern of meetingPatterns) {
-    const match = plain.match(pattern);
-    if (match) return match[0];
-  }
-
-  return null;
-};
-
-// Identify meeting provider info from a URL for icon & label
-interface MeetingProviderInfo {
-  name: string;
-  providerId: string | null; // provider ID for the blob icon URL
-  color: string;
-}
-
-const getMeetingProviderInfo = (url: string): MeetingProviderInfo => {
-  const lower = url.toLowerCase();
-  if (lower.includes("teams.microsoft.com")) {
-    return { name: "Microsoft Teams", providerId: null, color: "bg-indigo-500" };
-  }
-  if (lower.includes("zoom.us")) {
-    return { name: "Zoom", providerId: null, color: "bg-blue-500" };
-  }
-  if (lower.includes("meet.google.com")) {
-    return { name: "Google Meet", providerId: null, color: "bg-green-500" };
-  }
-  if (lower.includes("webex")) {
-    return { name: "Webex", providerId: null, color: "bg-teal-500" };
-  }
-  if (lower.includes("gotomeeting")) {
-    return { name: "GoTo Meeting", providerId: null, color: "bg-orange-500" };
-  }
-  if (lower.includes("chime.aws")) {
-    return { name: "Amazon Chime", providerId: null, color: "bg-yellow-500" };
-  }
-  return { name: "Online Meeting", providerId: null, color: "bg-gray-500" };
+// Strip meeting join links from description HTML so they can be replaced with a button
+const stripMeetingJoinLinks = (html: string): string => {
+  // Remove <a> tags whose href contains meeting provider domains
+  let result = html.replace(
+    /<a\b[^>]*href=["'][^"']*(?:teams\.microsoft\.com|zoom\.us|meet\.google\.com|webex|gotomeeting|chime\.aws)[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,
+    ""
+  );
+  // Remove bare meeting URLs not wrapped in an anchor
+  result = result.replace(
+    /https?:\/\/(?:teams\.microsoft\.com|[^\s]*?zoom\.us|meet\.google\.com|[^\s]*?webex[^\s]*|[^\s]*?gotomeeting[^\s]*|[^\s]*?chime\.aws)[^\s<>"]*/gi,
+    ""
+  );
+  // Clean up "Join:" label lines left behind
+  result = result.replace(/Join:\s*(<br\s*\/?>)*/gi, "");
+  return result;
 };
 
 // Function to generate a consistent color based on name
@@ -378,10 +342,22 @@ const PastMeetingCard = ({
 
   // Get formatted date and time
   const { formattedDate, formattedTime } = formatMeetingDate(meeting.start);
+  const formattedEndTime = meeting.end
+    ? (() => {
+        try {
+          const d = new Date(meeting.end);
+          return isNaN(d.getTime())
+            ? ""
+            : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        } catch {
+          return "";
+        }
+      })()
+    : "";
 
   return (
     <div
-      className="p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
+      className="p-3 rounded-lg bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -391,7 +367,7 @@ const PastMeetingCard = ({
 
       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
         <Clock className="w-3 h-3" />
-        <span>{formattedTime}</span>
+        <span>{formattedTime}{formattedEndTime ? ` – ${formattedEndTime}` : ""}</span>
       </div>
 
       <div className="flex items-center gap-1">
@@ -483,6 +459,8 @@ export function MeetingDetail({
     pastPlaybooks: pastPlaybooksState,
     isCachedVisit,
     refreshMeetingSection,
+    refreshSummary,
+    setSummaryData,
   } = useMeetingCache(meetingId, selectedMeeting);
 
   // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
@@ -496,6 +474,30 @@ export function MeetingDetail({
   const pastMeetings = useMemo(() => pastMeetingsState.data || [], [pastMeetingsState.data]);
   const pastPlaybooks = useMemo(() => pastPlaybooksState.data || [], [pastPlaybooksState.data]);
   const pastPlaybooksLoading = pastPlaybooksState.loading && !pastPlaybooksState.data;
+
+  // Enrich meeting attendees with profile images from pastMeetings eventAttendees
+  const enrichedAttendees = useMemo<MeetingAttendee[]>(() => {
+    const meeting = selectedMeeting || meetingData;
+    if (!meeting?.attendees) return [];
+
+    // Build email → profileimage map from all pastMeetings eventAttendees
+    const profileMap = new Map<string, string>();
+    for (const pm of pastMeetings) {
+      for (const ea of pm.eventAttendees || []) {
+        if (ea.profileimage && ea.email) {
+          profileMap.set(ea.email.toLowerCase(), ea.profileimage);
+        }
+      }
+    }
+
+    return meeting.attendees.map((att) => ({
+      attendeeId: att.attendeeId,
+      attendeeName: att.attendeeName,
+      attendeeEmail: att.attendeeEmail,
+      attendeeRole: att.attendeeRole,
+      profileImage: profileMap.get(att.attendeeEmail?.toLowerCase()) || null,
+    }));
+  }, [selectedMeeting, meetingData, pastMeetings]);
 
   const [playbookAnswersDirty, setPlaybookAnswersDirty] = useState(false);
   const [showPlaybookAnswerErrors, setShowPlaybookAnswerErrors] = useState(false);
@@ -520,6 +522,28 @@ export function MeetingDetail({
   const [isRecording, setIsRecording] = useState(false);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
+
+  const handleRecordingStatusUpdate = useCallback((payload: RecordingStatusUpdatePayload) => {
+    if (payload.changeType !== 'stopped') return;
+
+    const activeCallId = localStorage.getItem('callId');
+    if (!activeCallId || payload.callId !== activeCallId) return;
+    if (!isRecording) return;
+
+    const id = selectedMeeting?.id || meetingId;
+    setIsRecording(false);
+    if (id) {
+      localStorage.setItem(`recording_${id}`, 'false');
+    }
+    localStorage.removeItem('callId');
+
+    toast({
+      title: 'Recording stopped',
+      description: 'Recording was stopped automatically.',
+    });
+  }, [isRecording, selectedMeeting, meetingId]);
+
+  useWebSocket({ onRecordingStatusUpdate: handleRecordingStatusUpdate });
 
   // Derive CRM redirect URL and provider icon from the first associated deal that has one
   const meetingCrmDeal = useMemo(() => {
@@ -636,6 +660,7 @@ export function MeetingDetail({
     useState(false);
   // State for deal creation modal
   const [showDealModal, setShowDealModal] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [dealFormData, setDealFormData] = useState({
     name: "",
     amount: "",
@@ -647,6 +672,11 @@ export function MeetingDetail({
   const [isCreatingDeal, setIsCreatingDeal] = useState(false);
   const [isSyncingToCRM, setIsSyncingToCRM] = useState(false);
   const [newlyCreatedDealId, setNewlyCreatedDealId] = useState<string | null>(null);
+
+  // State for My Contacts / People You Know cards
+  const [meetingPeopleData, setMeetingPeopleData] = useState<Personnel[] | null>(null);
+  const [isMeetingPeopleLoading, setIsMeetingPeopleLoading] = useState(false);
+  const [meetingPeopleError, setMeetingPeopleError] = useState<string | null>(null);
 
   // Function to fetch past meeting summary
   const fetchPastMeetingSummary = useCallback(async (meetingId: string) => {
@@ -715,7 +745,7 @@ export function MeetingDetail({
           attendee_initial_reaction: summaryData.data
             .attendee_initial_reaction || { liked_most: [], concerns: [] },
           feedback: summaryData.data.feedback || [],
-          next_steps: summaryData.data.next_steps || {},
+          next_steps: summaryData.data.next_steps || { my_actions: [], customer_actions: [], unknown_actions: [] },
           stakeholders: summaryData.data.stakeholders || [],
           action_item: summaryData.data.action_item || [],
           small_talk: summaryData.data.small_talk || [],
@@ -1119,6 +1149,33 @@ export function MeetingDetail({
   }, [playbookAnswersDirty, navigationContext]);
 
   // Meeting summary is now fetched by useMeetingCache hook
+
+  // Fetch My Contacts / People You Know data for the meeting's company domain
+  useEffect(() => {
+    const domain = companies[0]?.domain;
+    if (!domain) return;
+
+    const authToken = localStorage.getItem("authToken") || "";
+    if (!authToken) return;
+
+    setIsMeetingPeopleLoading(true);
+    setMeetingPeopleError(null);
+
+    fetch(`${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(domain)}&x-client=saleslife`, {
+      headers: { authToken },
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        const contacts: Personnel[] = json?.data?.contacts ?? json?.contacts ?? [];
+        setMeetingPeopleData(contacts);
+      })
+      .catch(() => {
+        setMeetingPeopleError("Could not load contacts");
+      })
+      .finally(() => {
+        setIsMeetingPeopleLoading(false);
+      });
+  }, [companies[0]?.domain]);
 
   // Load the selected playbook from localStorage when playbooks are available
   useEffect(() => {
@@ -1715,6 +1772,12 @@ export function MeetingDetail({
   };
 
   // Handle navigation to company page when a company card is clicked
+  const handleMeetingPersonClick = (person: Personnel) => {
+    if (person.id) {
+      navigate(`/c/${person.id}`);
+    }
+  };
+
   const handleCompanyClick = (company: CompanyModel) => {
     // Track company click
     trackEvent("meeting_company_clicked", {
@@ -1795,7 +1858,9 @@ export function MeetingDetail({
   const meeting = selectedMeeting || meetingData;
 
   // Determine if this is a past meeting (hide Join Meeting + Playbook cards)
-  const isPastMeeting = meeting?.starttime
+  const isPastMeeting = meeting?.endtime
+    ? new Date(meeting.endtime) < new Date()
+    : meeting?.starttime
     ? new Date(meeting.starttime) < new Date()
     : false;
 
@@ -1805,6 +1870,10 @@ export function MeetingDetail({
     meeting?.onlineMeetingLink
   );
   const meetingProviderInfo = meetingJoinUrl ? getMeetingProviderInfo(meetingJoinUrl) : null;
+
+  // SAL-102: only enable join buttons within 15 min of meeting start through meeting end
+  const joinable = isWithin15MinWindow(meeting?.starttime, meeting?.endtime);
+  const joinTooltip = joinable ? undefined : getJoinAvailableTooltip(meeting?.starttime);
 
   // "Join Meeting and Start Listening" – opens meeting URL, triggers deep link + backend APIs
   const handleJoinMeetingAndListen = async (playbookOverride?: PlaybookModel) => {
@@ -1825,9 +1894,12 @@ export function MeetingDetail({
       return;
     }
 
-    // Open the meeting URL in a new tab
+    // Open the meeting URL in a popup window
     if (meetingJoinUrl) {
-      window.open(meetingJoinUrl, "_blank");
+      const w = 900, h = 700;
+      const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+      const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+      window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     }
 
     // Select the playbook if not already selected
@@ -1932,7 +2004,10 @@ export function MeetingDetail({
         has_meeting_url: true,
         timestamp: new Date().toISOString(),
       });
-      window.open(meetingJoinUrl, "_blank");
+      const w = 900, h = 700;
+      const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+      const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+      window.open(meetingJoinUrl, "meeting_join", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     }
   };
 
@@ -1954,7 +2029,7 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               <div className="lg:col-span-2 space-y-4">
                 <div className="bg-card rounded-lg p-6 border border-input">
                   <div className="flex items-start justify-between mb-4">
@@ -1971,6 +2046,10 @@ export function MeetingDetail({
                         </div>
                       </div>
                     </div>
+                  </div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-7 w-20 rounded-md" />
+                    <Skeleton className="h-7 w-16 rounded-md" />
                   </div>
                   <div className="space-y-2 mb-4">
                     <Skeleton className="h-3 w-full" />
@@ -2098,16 +2177,15 @@ export function MeetingDetail({
             ) : undefined
           }
         />
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <div className="lg:col-span-2 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 min-w-0">
+          <div className="w-full min-w-0">
+            <div className="[column-width:320px] gap-4">
                 {/* Meeting Info Card */}
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Detail"
                   ) && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-start justify-between mb-4">
                         <div>
                           <h1 className="text-xs font-semibold mb-2">
@@ -2139,16 +2217,79 @@ export function MeetingDetail({
                                     hour12: true,
                                   }
                                 )}
+                                {meeting.endtime
+                                  ? ` – ${new Date(meeting.endtime).toLocaleTimeString("en-US", {
+                                      hour: "numeric",
+                                      minute: "2-digit",
+                                      hour12: true,
+                                    })}`
+                                  : ""}
                               </span>
                             </div>
                           </div>
                         </div>
                       </div>
-                      {/* Always render meeting description as HTML with decoded content */}
+                      {/* Join button row — Listen (primary) + Join (secondary) */}
+                      {!isPastMeeting && (
+                        <div className="flex items-center gap-2 mb-3">
+                          {meetingJoinUrl ? (
+                            <>
+                              <button
+                                onClick={() => handleJoinMeetingAndListen()}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
+                              >
+                                <Mic className="w-3.5 h-3.5" />
+                                Join and Listen
+                              </button>
+                              <button
+                                onClick={handleJoinMeetingOnly}
+                                disabled={!joinable}
+                                title={joinTooltip}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-input text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                Join
+                              </button>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(meetingJoinUrl);
+                                  setCopiedUrl(true);
+                                  setTimeout(() => setCopiedUrl(false), 2000);
+                                }}
+                                className={`p-1.5 rounded-md hover:bg-muted transition-colors ${copiedUrl ? "text-green-500" : "text-muted-foreground"}`}
+                                title={copiedUrl ? "Copied!" : "Copy meeting link"}
+                              >
+                                {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => handleJoinMeetingAndListen()}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
+                            >
+                              <Mic className="w-3.5 h-3.5" />
+                              Listen
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {/* Always render meeting description as HTML with decoded content, stripping the raw join link */}
                       <div
                         className="text-xs text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
                         dangerouslySetInnerHTML={{
-                          __html: decodeHtml(meeting.description),
+                          __html: meetingJoinUrl
+                            ? stripMeetingJoinLinks(decodeHtml(meeting.description))
+                            : decodeHtml(meeting.description),
+                        }}
+                        onClick={(e) => {
+                          const target = (e.target as HTMLElement).closest("a");
+                          if (target?.href) {
+                            e.preventDefault();
+                            const w = 900, h = 700;
+                            const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+                            const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+                            window.open(target.href, "meeting_link", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+                          }
                         }}
                       />
                       <div className="space-y-2">
@@ -2178,37 +2319,32 @@ export function MeetingDetail({
                       <CardActions cardName="Agenda" />
                     </div>
                   )}
-
-                {/* Companies Card - New section */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Associated Companies"
-                  ) &&
-                  companies.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">
-                          Associated Companies
-                        </h2>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {companies.map((company, index) => (
-                          <CompanyCard
-                            key={`company-${index}-${company.name}`}
-                            company={company}
-                            onClick={() => handleCompanyClick(company)}
-                          />
-                        ))}
-                      </div>
-
-                      <CardActions cardName="Companies" />
-                    </div>
-                  )}
-
+                {/* Meeting Media Card */}
+                <div className="break-inside-avoid mb-4 w-full min-w-0">
+                  <MeetingMediaCard
+                    meetingId={selectedMeeting?.id || meetingId}
+                    meetingTitle={meeting?.subject}
+                    meetingStartTime={meeting?.starttime}
+                    meetingEndTime={meeting?.endtime}
+                    attendees={enrichedAttendees}
+                    summaryData={meetingSummaryData}
+                    summaryLoading={summaryLoading}
+                    onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
+                    onSummaryUpdate={setSummaryData}
+                  />
+                </div>
+                {/* Past Meetings Card */}
+                {companies[0]?.domain && (
+                  <div className="break-inside-avoid mb-4 w-full min-w-0">
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  </div>
+                )}
+                {/* My Contacts Card - removed */}
+                {/* People You Know Card - removed */}
                 {/* Attendees Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Attendees") && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <h2 className="text-xs font-semibold">Attendees</h2>
                         <div className="flex items-center gap-2">
@@ -2218,7 +2354,7 @@ export function MeetingDetail({
                           </span>
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="flex flex-col gap-2">
                         {meeting.attendees.map((attendee) => {
                           const initials = getInitials(attendee.attendeeName);
                           const avatarColor = getAvatarColor(
@@ -2241,7 +2377,7 @@ export function MeetingDetail({
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1">
                                   <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
-                                    {attendee.attendeeName}
+                                    {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
                                   </p>
                                   {isOrganizer && (
                                     <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
@@ -2263,36 +2399,35 @@ export function MeetingDetail({
                       <CardActions cardName="Attendees" />
                     </div>
                   )}
-
-                {/* Meeting Summary Card */}
-                {meetingCards &&
-                  meetingCards.some((card) => card.name === "Meeting Summary") &&
-                  meetingSummaryData && (
-                    <MeetingSummaryCard
-                      data={meetingSummaryData}
-                      loading={summaryLoading}
-                      meetingSubject={selectedMeeting?.subject || meetingData?.subject}
-                    />
-                  )}
-
-                {/* Playbook Answers Card */}
-                {meetingCards &&
+                {/* Playbook Answers Card — replaced by PlaybookScorecardCard */}
+                {/* {meetingCards &&
                   meetingCards.some((card) => card.name === "Playbook Answers") &&
                   selectedPlaybook && (
-                    <PlaybookAnswersCard
-                      selectedPlaybook={selectedPlaybook}
-                      meetingId={selectedMeeting?.id || meetingId}
-                      loading={isPlaybooksLoading || localPlaybooksLoading}
-                      onDirtyChange={setPlaybookAnswersDirty}
-                      showErrors={showPlaybookAnswerErrors}
-                    />
-                  )}
+                    <div className="break-inside-avoid mb-4 w-full min-w-0">
+                      <PlaybookAnswersCard
+                        selectedPlaybook={selectedPlaybook}
+                        meetingId={selectedMeeting?.id || meetingId}
+                        loading={isPlaybooksLoading || localPlaybooksLoading}
+                        onDirtyChange={setPlaybookAnswersDirty}
+                        showErrors={showPlaybookAnswerErrors}
+                      />
+                    </div>
+                  )} */}
+
+                {/* Playbook Scorecard Card */}
+                <div className="break-inside-avoid mb-4 w-full min-w-0">
+                  <PlaybookScorecardCard
+                    companyId={companies[0]?.id}
+                    dealId={selectedDealId}
+                    meetingId={selectedMeeting?.id || meetingId}
+                  />
+                </div>
 
                 {/* Past Meetings Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
                   pastMeetings.length > 0 && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2798,8 +2933,9 @@ export function MeetingDetail({
                       )}
 
                       {meetingSummaryData.next_steps &&
-                        Object.keys(meetingSummaryData.next_steps).length >
-                          0 && (
+                        (meetingSummaryData.next_steps.my_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.customer_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.unknown_actions?.length > 0) && (
                           <div className="mb-4">
                             <div className="flex items-center gap-2 mb-2">
                               <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
@@ -2807,29 +2943,38 @@ export function MeetingDetail({
                                 Next Steps
                               </h3>
                             </div>
-                            <div className="pl-6">
-                              <ul className="space-y-2">
-                                {Object.entries(
-                                  meetingSummaryData.next_steps
-                                ).map(([key, value], index) => (
-                                  <li
-                                    key={`next-step-${index}`}
-                                    className="flex items-start gap-2"
-                                  >
-                                    <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
-                                    <div>
-                                      <p className="text-xs text-muted-foreground">
-                                        {value}
-                                      </p>
-                                      {key && key !== "undefined" && (
-                                        <span className="text-xs text-muted-foreground/70">
-                                          {key}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </li>
+                            <div className="pl-6 space-y-3">
+                              {[
+                                { label: "My Actions", items: meetingSummaryData.next_steps.my_actions },
+                                { label: "Customer Actions", items: meetingSummaryData.next_steps.customer_actions },
+                                { label: "Unknown Actions", items: meetingSummaryData.next_steps.unknown_actions },
+                              ]
+                                .filter(({ items }) => items?.length > 0)
+                                .map(({ label, items }) => (
+                                  <div key={label}>
+                                    <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-1 ${label === "My Actions" ? "bg-blue-100 text-blue-700" : label === "Customer Actions" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>{label}</span>
+                                    <ul className="space-y-1">
+                                      {items.map((action, index) => (
+                                        <li
+                                          key={`${label}-${index}`}
+                                          className="flex items-start gap-2"
+                                        >
+                                          <CheckSquare className="w-4 h-4 text-teams-icon-DEFAULT mt-0.5 flex-shrink-0" />
+                                          <div>
+                                            <p className="text-xs text-muted-foreground">
+                                              {action.description}
+                                            </p>
+                                            {action.due_date && (
+                                              <span className="text-xs text-muted-foreground/70">
+                                                Due: {action.due_date}
+                                              </span>
+                                            )}
+                                          </div>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
                                 ))}
-                              </ul>
                             </div>
                           </div>
                         )}
@@ -2846,12 +2991,34 @@ export function MeetingDetail({
                     </div>
                   )}
                 </div> */}
-              </div>
 
-              <div className="space-y-4">
+                {/* Associated Companies Card */}
+                {meetingCards &&
+                  meetingCards.some(
+                    (card) => card.name === "Associated Companies"
+                  ) &&
+                  companies.length > 0 && (
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-xs font-semibold">
+                          Associated Companies
+                        </h2>
+                      </div>
+                      <div className="space-y-3">
+                        {companies.map((company, index) => (
+                          <CompanyCard
+                            key={`company-${index}-${company.name}`}
+                            company={company}
+                            onClick={() => handleCompanyClick(company)}
+                          />
+                        ))}
+                      </div>
+                      <CardActions cardName="Companies" />
+                    </div>
+                  )}
                 {/* Join Meeting Card */}
-                {meetingJoinUrl && !isPastMeeting && (
-                  <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                {/* {meetingJoinUrl && !isPastMeeting && (
+                  <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <div className="flex items-center gap-3 mb-4">
                       <div className={`w-10 h-10 rounded-lg ${meetingProviderInfo?.color || "bg-gray-500"} flex items-center justify-center overflow-hidden shrink-0`}>
                         <Video className="w-5 h-5 text-white" />
@@ -2864,7 +3031,6 @@ export function MeetingDetail({
                       </div>
                     </div>
                     <div className="space-y-2">
-                      {/* Primary: Join Meeting and Start Listening */}
                       <button
                         onClick={() => handleJoinMeetingAndListen()}
                         disabled={isRecording}
@@ -2875,7 +3041,6 @@ export function MeetingDetail({
                           {isRecording ? "Listening..." : "Join Meeting and Start Listening"}
                         </span>
                       </button>
-                      {/* Secondary: Join Meeting only */}
                       <button
                         onClick={handleJoinMeetingOnly}
                         className="w-full flex items-center justify-center gap-2 p-3 rounded-lg bg-muted border border-input text-foreground hover:bg-muted/80 transition-colors"
@@ -2885,99 +3050,71 @@ export function MeetingDetail({
                       </button>
                     </div>
                   </div>
-                )}
+                )} */}
 
                 {/* Playbook Card */}
                 {meetingCards && !isPastMeeting &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Playbook"
                   ) && (
-                    <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <h2 className="text-xs font-semibold mb-4">
                         Playbook
                       </h2>
                       <div className="relative">
                         <button
                           onClick={() =>
-                            setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
+                            effectivePlaybooks.length > 1 && setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
                           }
-                          className="w-full flex items-center justify-between gap-2 p-3 rounded-lg bg-muted border border-input transition-colors"
+                          disabled={effectivePlaybooks.length <= 1}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted border border-input transition-colors disabled:cursor-default disabled:opacity-80"
                         >
-                          <span className="text-xs text-muted-foreground">
-                            {selectedPlaybook
-                              ? selectedPlaybook.name
-                              : "Select a playbook"}
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            {selectedPlaybook ? selectedPlaybook.name : "Select a playbook"}
+                            {selectedPlaybook && effectivePlaybooks.length === 1 && (
+                              <span className="text-muted-foreground/60">(default)</span>
+                            )}
                           </span>
                           {isPlaybooksLoading || localPlaybooksLoading ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : isPlaybookDropdownOpen ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
+                            <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
+                          ) : effectivePlaybooks.length > 1 ? (
+                            isPlaybookDropdownOpen ? (
+                              <ChevronUp className="w-4 h-4 flex-shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 flex-shrink-0" />
+                            )
+                          ) : null}
                         </button>
-                        {isPlaybookDropdownOpen && (
-                          <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
+                        {isPlaybookDropdownOpen && effectivePlaybooks.length > 1 && (
+                          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
                             {isPlaybooksLoading || localPlaybooksLoading ? (
-                              <div className="p-4 flex justify-center items-center">
-                                <Loader2 className="w-5 h-5 animate-spin text-teams-icon-DEFAULT" />
-                                <span className="ml-2 text-sm">
+                              <div className="p-3 flex justify-center items-center">
+                                <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
+                                <span className="ml-2 text-xs">
                                   Loading playbooks...
                                 </span>
                               </div>
                             ) : effectivePlaybooks.length === 0 ? (
-                              <div className="p-4 text-center text-sm text-muted-foreground">
+                              <div className="p-3 text-center text-xs text-muted-foreground">
                                 No playbooks available
                               </div>
                             ) : (
-                              <div className="relative">
-                                <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-card to-transparent z-10 pointer-events-none" />
-                                <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent z-10 pointer-events-none" />
-                                <div
-                                  id="playbook-dropdown"
-                                  className="max-h-80 overflow-y-auto py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
-                                  onScroll={(e) => {
-                                    const target = e.target as HTMLElement;
-                                    const scrollTop = target.scrollTop;
-                                    const scrollHeight = target.scrollHeight - target.clientHeight;
-                                    const scrollIndicatorTop = document.getElementById('scroll-indicator-top');
-                                    const scrollIndicatorBottom = document.getElementById('scroll-indicator-bottom');
-
-                                    if (scrollIndicatorTop) {
-                                      scrollIndicatorTop.style.opacity = scrollTop > 10 ? '1' : '0';
-                                    }
-                                    if (scrollIndicatorBottom) {
-                                      scrollIndicatorBottom.style.opacity = scrollTop < scrollHeight - 10 ? '1' : '0';
-                                    }
-                                  }}
-                                >
-                                  {effectivePlaybooks.map((playbook) => (
-                                    <button
-                                      key={playbook.id}
-                                      className="w-full text-left p-3 hover:bg-muted transition-colors"
-                                      onClick={() => {
-                                        handlePlaybookSelect(playbook);
-                                        setIsPlaybookDropdownOpen(false);
-                                      }}
-                                    >
-                                      <p className="font-medium mb-1">
-                                        {playbook.name}
-                                      </p>
-                                    </button>
-                                  ))}
-                                </div>
-                                <div
-                                  id="scroll-indicator-top"
-                                  className="absolute top-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
-                                >
-                                  <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                                </div>
-                                <div
-                                  id="scroll-indicator-bottom"
-                                  className="absolute bottom-0 left-0 right-0 flex justify-center py-1 opacity-0 transition-opacity duration-200"
-                                >
-                                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                </div>
+                              <div
+                                id="playbook-dropdown"
+                                className="max-h-48 overflow-y-auto py-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
+                              >
+                                {effectivePlaybooks.map((playbook) => (
+                                  <button
+                                    key={playbook.id}
+                                    className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors"
+                                    onClick={() => {
+                                      handlePlaybookSelect(playbook);
+                                      setIsPlaybookDropdownOpen(false);
+                                    }}
+                                  >
+                                    {playbook.name}
+                                  </button>
+                                ))}
                               </div>
                             )}
                           </div>
@@ -3225,11 +3362,28 @@ export function MeetingDetail({
                 {meetingCards &&
                   meetingCards.some(
                     (card) => card.name === "Success Stories"
-                  ) && <SuccessStoriesCard companies={companies} />}
+                  ) && (
+                    <div className="break-inside-avoid mb-4 w-full min-w-0">
+                      <SuccessStoriesCard companies={companies} />
+                    </div>
+                  )}
+                <div className="break-inside-avoid mb-4 w-full min-w-0">
+                  <SimilarLostDealsCard
+                    dealId={selectedDealId ?? ""}
+                    domain={companies[0]?.domain}
+                  />
+                </div>
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
-                    <SoundBitesCard companies={companies} />
+                    <div className="break-inside-avoid mb-4 w-full min-w-0">
+                      <SoundBitesCard companies={companies} />
+                    </div>
                   )}
+
+                {/* Similar Won Deals — SAL-126 (always show) */}
+                <SimilarWonDealsCard
+                  domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
+                />
 
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
@@ -3406,7 +3560,6 @@ export function MeetingDetail({
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
                 </div> */}
-              </div>
             </div>
           </div>
         </div>
@@ -3876,23 +4029,32 @@ export function MeetingDetail({
                         <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
                         <h3 className="text-xs font-medium">Next Steps</h3>
                       </div>
-                      <div className="pl-6 space-y-2">
+                      <div className="pl-6 space-y-3">
                         {meetingSummaryData.next_steps &&
-                        Object.keys(meetingSummaryData.next_steps).length >
-                          0 ? (
-                          Object.entries(meetingSummaryData.next_steps).map(
-                            ([key, value], index) => (
-                              <div
-                                key={`next-step-${index}`}
-                                className="text-xs"
-                              >
-                                <span className="font-medium">{key}:</span>{" "}
-                                <span className="text-muted-foreground">
-                                  {value}
-                                </span>
+                        (meetingSummaryData.next_steps.my_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.customer_actions?.length > 0 ||
+                          meetingSummaryData.next_steps.unknown_actions?.length > 0) ? (
+                          [
+                            { label: "My Actions", items: meetingSummaryData.next_steps.my_actions },
+                            { label: "Customer Actions", items: meetingSummaryData.next_steps.customer_actions },
+                            { label: "Unknown Actions", items: meetingSummaryData.next_steps.unknown_actions },
+                          ]
+                            .filter(({ items }) => items?.length > 0)
+                            .map(({ label, items }) => (
+                              <div key={label}>
+                                <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full mb-1 ${label === "My Actions" ? "bg-blue-100 text-blue-700" : label === "Customer Actions" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>{label}</span>
+                                <div className="space-y-1">
+                                  {items.map((action, index) => (
+                                    <div key={`${label}-${index}`} className="text-xs">
+                                      <span className="text-muted-foreground">{action.description}</span>
+                                      {action.due_date && (
+                                        <span className="text-muted-foreground/70 ml-1">· Due: {action.due_date}</span>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
-                            )
-                          )
+                            ))
                         ) : (
                           <div className="text-xs text-muted-foreground">
                             No next steps available
@@ -4109,6 +4271,17 @@ export function MeetingDetail({
                   )}
                 </div>
               </div>
+
+              {/* Similar Lost Deals Card */}
+              <SimilarLostDealsCard
+                dealId={selectedDealId ?? ""}
+                domain={companies[0]?.domain}
+              />
+
+              {/* Past Meetings Card */}
+              {companies[0]?.domain && (
+                <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+              )}
 
               {/* Sound Bites Card */}
               {/* <div className="bg-teams-DEFAULT rounded-lg p-6 border border-teams-divider shadow-sm">

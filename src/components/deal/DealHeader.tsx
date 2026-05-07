@@ -172,15 +172,14 @@ export default function DealHeader({
                   )
                 )}
                 {companyDomain && (
-                  <a
-                    href={`https://${companyDomain}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    onClick={() => { const url = companyDomain.startsWith('http') ? companyDomain : `https://${companyDomain}`; window.open(url, 'company_window', 'noopener,noreferrer,width=1024,height=768'); }}
                     className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-accent transition-colors whitespace-nowrap"
+                    title="Open company website"
                   >
                     <Globe className="w-3 h-3" />
                     {companyDomain}
-                  </a>
+                  </button>
                 )}
               </div>
             )}
@@ -255,6 +254,7 @@ export default function DealHeader({
             </button>
           )}
         </div>
+
       </div>
     </div>
   );

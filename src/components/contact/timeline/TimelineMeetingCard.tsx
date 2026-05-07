@@ -39,6 +39,16 @@ export default function TimelineMeetingCard({ meeting, onOpen }: TimelineMeeting
       <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
         style={{ boxShadow: "0 0 0 1.5px rgb(168 85 247 / 0.4)" }}>
         <Calendar className="w-3.5 h-3.5 text-purple-500" />
+        {!!meeting.providerId && (
+          <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
+            <img
+              src={`https://wcst01.blob.core.windows.net/provider/${meeting.providerId}.png`}
+              alt="provider"
+              className="w-3 h-3 object-contain"
+              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Content */}
