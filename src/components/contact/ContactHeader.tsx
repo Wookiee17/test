@@ -160,7 +160,7 @@ export default function ContactHeader({
                 disabled={isAddingToOrg || isCheckingOrgChart || isAddToOrgChartDisabled}
                 className="flex items-center gap-1 h-8 px-2 rounded-md hover:bg-teams-hover teams-transition text-xs text-teams-icon-hover disabled:opacity-50"
               >
-                {isAddingToOrg ? (
+                {(isAddingToOrg || isCheckingOrgChart) ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Users className="w-4 h-4" />
