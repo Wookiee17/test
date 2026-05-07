@@ -36,7 +36,7 @@ const UserFilterSelect: React.FC<UserFilterSelectProps> = ({
     const token = localStorage.getItem("authToken") || "";
     fetch(`${API_BASE_URL}/345C8531`, { headers: { authToken: token } })
       .then((res) => { if (res.ok) return res.json(); })
-      .then((data) => { if (Array.isArray(data)) setUsers(data.filter((u: User) => u.isActive)); })
+      .then((data) => { if (Array.isArray(data)) setUsers(data.filter((u: User) => u.isActive && u.canAccess)); })
       .catch(() => { /* silent failure */ })
       .finally(() => setLoading(false));
   }, [open]);

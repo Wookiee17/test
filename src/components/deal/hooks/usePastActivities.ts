@@ -53,20 +53,26 @@ interface RawTimelineItem {
 function rawToActivityType(source?: number, typeEnum?: number, direction?: string, title?: string): ActivityType {
   if (typeEnum === 6) return "dm"; // VoiceNote grouped with DM
   if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
-  if (typeEnum === 2) return "calls";
+  if (typeEnum === 1) return "dm"; // Dm
+  if (typeEnum === 2) {
+    // Some DM items arrive with typeEnum=2; use title to distinguish
+    const t = (title || "").toLowerCase();
+    if (t.startsWith("dm") || t.startsWith("direct message")) return "dm";
+    return "calls";
+  }
   if (typeEnum === 3) return "tasks";
   if (typeEnum === 4) return "meetings";
   if (typeEnum === 5) return "notes";
-  // typeEnum 0, 1, or unknown = Email: derive sent vs received from direction
-  const dir = (direction || "").toLowerCase();
-  if (dir === "sent" || dir === "outbound") return "email-sent";
   // Fallback: use title field to determine type
   const t = (title || "").toLowerCase();
+  if (t.startsWith("dm") || t === "direct message") return "dm";
   if (t === "meeting" || t === "meetings") return "meetings";
   if (t === "task" || t === "tasks") return "tasks";
   if (t === "note" || t === "notes") return "notes";
   if (t === "call" || t === "calls") return "calls";
-  if (t === "dm" || t === "direct message") return "dm";
+  // typeEnum 0 or unknown = Email: derive sent vs received from direction
+  const dir = (direction || "").toLowerCase();
+  if (dir === "sent" || dir === "outbound") return "email-sent";
   return "email-received";
 }
 
