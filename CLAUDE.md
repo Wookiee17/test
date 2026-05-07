@@ -1,4 +1,4 @@
-# SalesLife v2.1 — Unified Session Rules
+﻿# SalesLife v2.1 — Unified Session Rules
 
 > **This is the single source of truth for every Claude Code session.** It merges project rules, team roles, and the Spec Kit workflow into one file. Follow it exactly.
 
@@ -225,6 +225,8 @@ PR merges follow: `Merged in {branch-name} (pull request #{number})`
 - N/A — no local persistence; state held in `useState` inside Dashboard.tsx ICP section (001-icp-three-pane)
 - TypeScript 5 (strict: false), React 18 + `@microsoft/signalr` is NOT used — project uses raw `WebSocket` with manual SignalR JSON protocol; `shadcn/ui` toast for notifications (001-recording-stop-signal)
 - `localStorage` only — `recording_${meetingId}` and `callId` keys (001-recording-stop-signal)
+- TypeScript 5 (strict: false) + React 18, Tailwind CSS 3, shadcn/ui, Lucide React (5166-join-stop-listening)
+- localStorage (`recording_{meetingId}`, `callId`) (5166-join-stop-listening)
 
 ## Recent Changes
 - 001-deal-indexdb-cache: Added TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system

@@ -274,8 +274,8 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
             : tab
         );
       });
-      // Always ensure the contact tab is active
-      setActiveTabId(contactTabId);
+      // Only activate contact tab if nothing else is already active (e.g. a company tab opened from Work Experience)
+      setActiveTabId(prev => (prev === null || prev === contactTabId) ? contactTabId : prev);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDeal, selectedCompany, selectedContact, companyData]);
