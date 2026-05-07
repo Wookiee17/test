@@ -577,10 +577,7 @@ const DealView = ({
 
 
           {/* People You Know */}
-          {dealCards.some(
-            (card) => card.name && card.name.toLowerCase() === "people you know"
-          ) && (
-              <Card className="relative">
+          <Card className="relative">
                 {peopleYouKnow.length > 0 && (
                   <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
                     {peopleYouKnow.length}
@@ -666,7 +663,6 @@ const DealView = ({
                     )}
                 </CardContent>
               </Card>
-            )}
 
           {/* Past Activities */}
           {dealCards.some((card) => card.name === "Deal Activities") && (
@@ -771,8 +767,7 @@ const DealView = ({
           </Card>
 
           {/* ELT */}
-          {dealCards.some((card) => card.name === "ELT" || card.name === "People You Should Know") && (
-            <Card className="relative">
+          <Card className="relative">
               {peopleYouShouldKnow.length > 0 && (
                 <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
                   {peopleYouShouldKnow.length}
@@ -830,11 +825,9 @@ const DealView = ({
                 )}
               </CardContent>
             </Card>
-          )}
 
           {/* People You Should Know - Suggested from Org */}
-          {dealCards.some((card) => card.name === "People You Should Know") && (
-            <Card className="relative">
+          <Card className="relative">
               {suggestedPeopleFromOrg.length > 0 && (
                 <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
                   {suggestedPeopleFromOrg.length}
@@ -893,7 +886,6 @@ const DealView = ({
                 )}
               </CardContent>
             </Card>
-          )}
 
           </div>{/* end col 3 */}
 

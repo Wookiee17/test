@@ -1,251 +1,178 @@
-import { useEffect, useState } from "react";
-import {
-  Award,
-  DollarSign,
-  ExternalLink,
-  Loader2,
-  Swords,
-  TrendingUp,
-  User,
-  Users,
-} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Award } from "lucide-react";
 import type { SimilarWonDeal, SimilarWonDealsResponse } from "@/types/index";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 interface SimilarWonDealsCardProps {
   domain: string | null;
+  className?: string;
 }
 
 function formatCurrency(amount: number | null | undefined): string {
-  if (amount == null) return "—";
+  if (amount == null) return "";
   if (amount >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)}M`;
-  if (amount >= 1_000) return `$${(amount / 1_000).toFixed(0)}K`;
-  return `$${amount.toLocaleString()}`;
+  if (amount >= 1_000) return `$${(amount / 1_000).toFixed(0)}k`;
+  return `$${amount}`;
 }
 
 function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return "—";
+  if (!dateStr) return "";
   try {
-    return new Date(dateStr).toLocaleDateString("en-US", {
-      month: "short",
-      year: "numeric",
-    });
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   } catch {
     return dateStr;
   }
 }
 
-function DealRow({ deal, index }: { deal: SimilarWonDeal; index: number }) {
+function DealRow({ deal }: { deal: SimilarWonDeal }) {
   const wonDate = deal.won_date || deal.close_date;
-  const seller = deal.owner || (deal.sellers && deal.sellers[0]) || null;
-  const crmUrl = deal.crm_url || deal.crmRedirectUrl;
 
   return (
-    <div
-      className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 space-y-2"
-      key={index}
-    >
-      {/* Header row: name + CRM link */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span className="text-xs font-semibold text-foreground truncate">
-            {deal.name || "Unnamed Deal"}
-          </span>
+    <div className="py-3 first:pt-0 last:pb-0">
+      <div className="flex items-start justify-between gap-2 mb-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Award className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+          <span className="text-sm font-medium text-teams-foreground truncate">{deal.name || "Unnamed Deal"}</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {wonDate && (
-            <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium bg-emerald-100 dark:bg-emerald-900/40 px-1.5 py-0.5 rounded">
-              Won {formatDate(wonDate)}
+          {deal.amount != null && (
+            <span className="text-sm font-semibold text-teams-foreground">
+              {formatCurrency(deal.amount)}
             </span>
-          )}
-          {crmUrl && (
-            <a
-              href={crmUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-emerald-600 hover:text-emerald-800 transition-colors"
-              title="Open in CRM"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
           )}
         </div>
       </div>
 
-      {/* Details row */}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pl-5">
-        {/* Amount */}
-        {deal.amount != null && (
-          <div className="flex items-center gap-1.5">
-            <DollarSign className="w-3 h-3 text-muted-foreground shrink-0" />
-            <span className="text-xs text-muted-foreground">
-              {formatCurrency(deal.amount)}
-            </span>
-          </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-teams-foreground-muted pl-5">
+        {wonDate && (
+          <span>
+            <span className="font-medium text-teams-foreground">Won:</span>{" "}
+            {formatDate(wonDate)}
+          </span>
         )}
-
-        {/* Seller */}
-        {seller && (
-          <div className="flex items-center gap-1.5">
-            <User className="w-3 h-3 text-muted-foreground shrink-0" />
-            <span className="text-xs text-muted-foreground truncate">{seller}</span>
-          </div>
-        )}
-
-        {/* Customer Team */}
-        {deal.contacts && deal.contacts.length > 0 && (
-          <div className="flex items-start gap-1.5 col-span-2">
-            <Users className="w-3 h-3 text-muted-foreground shrink-0 mt-0.5" />
-            <span className="text-xs text-muted-foreground">
-              {deal.contacts
-                .map((c) => [c.name, c.title].filter(Boolean).join(", "))
-                .join(" · ")}
-            </span>
-          </div>
-        )}
-
-        {/* Winning Reason */}
         {deal.closed_won_reason && (
-          <div className="flex items-start gap-1.5 col-span-2">
-            <TrendingUp className="w-3 h-3 text-emerald-600 shrink-0 mt-0.5" />
-            <span className="text-xs text-muted-foreground">
-              {deal.closed_won_reason}
-            </span>
-          </div>
+          <span className="max-w-[240px] truncate" title={deal.closed_won_reason}>
+            <span className="font-medium text-teams-foreground">Reason:</span>{" "}
+            {deal.closed_won_reason}
+          </span>
         )}
-
-        {/* Competitor */}
         {deal.competitor && (
-          <div className="flex items-center gap-1.5 col-span-2">
-            <Swords className="w-3 h-3 text-muted-foreground shrink-0" />
-            <span className="text-xs text-muted-foreground">
-              Beat {deal.competitor}
-            </span>
-          </div>
+          <span>
+            <span className="font-medium text-teams-foreground">Beat:</span>{" "}
+            {deal.competitor}
+          </span>
+        )}
+        {deal.industry && (
+          <span>
+            <span className="font-medium text-teams-foreground">Industry:</span>{" "}
+            {deal.industry}
+          </span>
         )}
       </div>
     </div>
   );
 }
 
-export function SimilarWonDealsCard({ domain }: SimilarWonDealsCardProps) {
+function EmptyState({ message = "No similar won deals found." }: { message?: string }) {
+  return (
+    <div className="py-6 text-center text-sm text-teams-foreground-muted">
+      {message}
+    </div>
+  );
+}
+
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="py-4 text-center space-y-2">
+      <p className="text-sm text-destructive">{message}</p>
+      <button onClick={onRetry} className="text-xs text-teams-accent hover:underline">
+        Try again
+      </button>
+    </div>
+  );
+}
+
+function LoadingSkeleton() {
+  return (
+    <div className="space-y-3 animate-pulse">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="py-2">
+          <div className="flex justify-between mb-2">
+            <div className="h-3.5 bg-teams-bg-secondary rounded w-2/3" />
+            <div className="h-3.5 bg-teams-bg-secondary rounded w-16" />
+          </div>
+          <div className="flex gap-3">
+            <div className="h-3 bg-teams-bg-secondary rounded w-24" />
+            <div className="h-3 bg-teams-bg-secondary rounded w-32" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SimilarWonDealsCard({ domain, className }: SimilarWonDealsCardProps) {
+  const [deals, setDeals] = useState<SimilarWonDeal[]>([]);
   const [loading, setLoading] = useState(false);
-  const [response, setResponse] = useState<SimilarWonDealsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!domain) {
-      setResponse(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    let cancelled = false;
+  const fetchDeals = useCallback(async () => {
+    if (!domain) return;
     setLoading(true);
     setError(null);
-
-    const authToken = localStorage.getItem("authToken") || "";
-    const orgId = localStorage.getItem("orgId") || "";
-    const params = new URLSearchParams({ domain, limit: "10" });
-
-    fetch(
-      `${API_BASE_URL}/api/${API_ENDPOINTS.SIMILAR_WON_DEALS}/${orgId}?${params.toString()}`,
-      {
-        headers: {
-          authToken,
-          Accept: "application/json",
-        },
-      }
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error(`${res.status}`);
-        return res.json() as Promise<SimilarWonDealsResponse>;
-      })
-      .then((data) => {
-        if (!cancelled) {
-          setResponse(data);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err.message || "Failed to load similar deals");
-          setLoading(false);
-        }
+    try {
+      const params = new URLSearchParams({ limit: "10" });
+      params.set("domain", domain);
+      const url = `${API_BASE_URL}/api/di/deals/${API_ENDPOINTS.DI_SIMILAR_WON_DEALS}?${params.toString()}`;
+      const res = await fetch(url, {
+        method: "GET",
+        headers: { authToken: localStorage.getItem("authToken") || "" },
       });
-
-    return () => {
-      cancelled = true;
-    };
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json: SimilarWonDealsResponse = await res.json();
+      const allDeals = [...(json.byIndustry ?? []), ...(json.bySize ?? [])];
+      setDeals(allDeals);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load similar won deals");
+    } finally {
+      setLoading(false);
+    }
   }, [domain]);
 
-  const deals = response?.deals ?? [];
-  const matchedBy = response?.matchedBy;
-
-  // Hide card when no data to show
-  if (!loading && (error || !domain || deals.length === 0)) return null;
+  useEffect(() => {
+    fetchDeals();
+  }, [fetchDeals]);
 
   return (
-    <div className="bg-card rounded-lg p-4 border border-input">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Award className="w-4 h-4 text-teams-icon-DEFAULT" />
-          Similar Won Deals
-          {!loading && deals.length > 0 && (
-            <span className="text-[10px] font-medium bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full">
-              {deals.length}
-            </span>
-          )}
-        </h2>
-        {loading && (
-          <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
+    <div className={cn("border border-teams-divider rounded-lg overflow-hidden bg-card", className)}>
+      <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <Award className="w-4 h-4 text-teams-icon-DEFAULT shrink-0" />
+          <h2 className="text-xs font-semibold whitespace-nowrap">Similar Won Deals</h2>
+        </div>
+        {!loading && deals.length > 0 && (
+          <span className="text-xs font-medium bg-muted text-muted-foreground rounded-full px-2 py-0.5 min-w-[1.25rem] text-center">
+            {deals.length}
+          </span>
         )}
       </div>
 
-      {/* Matched-by context */}
-      {matchedBy && (deals.length > 0) && (
-        <p className="text-[10px] text-muted-foreground mb-3">
-          Matched by{" "}
-          {[matchedBy.industry, matchedBy.employeeCount ? `~${matchedBy.employeeCount} employees` : null]
-            .filter(Boolean)
-            .join(" · ")}
-          {matchedBy.companiesMatched != null &&
-            ` across ${matchedBy.companiesMatched} companies`}
-        </p>
-      )}
-
-      {/* Body */}
-      {loading ? (
-        <div className="space-y-2">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-16 rounded-lg bg-muted animate-pulse"
-            />
-          ))}
-        </div>
-      ) : error ? (
-        <p className="text-xs text-muted-foreground text-center py-4">
-          Unable to load similar deals
-        </p>
-      ) : !domain ? (
-        <p className="text-xs text-muted-foreground text-center py-4">
-          No company domain available
-        </p>
-      ) : deals.length === 0 ? (
-        <p className="text-xs text-muted-foreground text-center py-4">
-          No similar won deals found.
-        </p>
-      ) : (
-        <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
-          {deals.map((deal, i) => (
-            <DealRow key={i} deal={deal} index={i} />
-          ))}
-        </div>
-      )}
+      <div className="px-4 pb-4">
+        {loading ? (
+          <LoadingSkeleton />
+        ) : deals.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <div className="divide-y divide-teams-divider">
+            {deals.map((deal, idx) => (
+              <DealRow key={idx} deal={deal} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

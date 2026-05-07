@@ -139,6 +139,14 @@ function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; di
   const speakerMatch = text.match(/^\[Speaker\]\s*/i);
   if (speakerMatch) return { role: "speaker", name: "Speaker", displayText: text.slice(speakerMatch[0].length) };
 
+  const repMatch = text.match(/^Rep:\s*/i);
+  if (repMatch) return { role: "speaker", name: "Participant 1", displayText: text.slice(repMatch[0].length) };
+
+  const participantMatch = text.match(/^Participant\s+\d+:\s*/i);
+  if (participantMatch) {
+    return { role: "speaker", name: "Participant 2", displayText: text.slice(participantMatch[0].length) };
+  }
+
   return { role: "speaker", name: "", displayText: text };
 }
 
@@ -164,24 +172,27 @@ interface SpeakerStats {
 
 function computeSpeakerStats(segs: SrtSegment[], totalDuration: number): SpeakerStats[] {
   const map: Record<string, SpeakerStats> = {};
+  const order: string[] = [];
 
   for (const seg of segs) {
     const { role, name } = parseSpeaker(seg.text);
-    const key = role;
+    const displayName = role === "you" ? "You" : (name || "Speaker");
+    const key = `${role}::${displayName}`;
     if (!map[key]) {
-      map[key] = { role, name: role === "you" ? "You" : (name || "Speaker"), totalSeconds: 0, percentage: 0, segments: [] };
+      map[key] = { role, name: displayName, totalSeconds: 0, percentage: 0, segments: [] };
+      order.push(key);
     }
     map[key].totalSeconds += seg.end - seg.start;
     map[key].segments.push({ start: seg.start, end: seg.end });
   }
 
-  const totalTalk = Object.values(map).reduce((s, v) => s + v.totalSeconds, 0);
-  for (const v of Object.values(map)) {
-    v.percentage = totalTalk > 0 ? Math.round((v.totalSeconds / totalTalk) * 100) : 0;
+  const totalTalk = order.reduce((s, k) => s + map[k].totalSeconds, 0);
+  for (const k of order) {
+    map[k].percentage = totalTalk > 0 ? Math.round((map[k].totalSeconds / totalTalk) * 100) : 0;
   }
 
-  // "You" first
-  return Object.values(map).sort((a, b) => (a.role === "you" ? -1 : 1));
+  // "You" first, otherwise preserve first-seen order
+  return order.map((k) => map[k]).sort((a, b) => (a.role === "you" ? -1 : b.role === "you" ? 1 : 0));
 }
 
 // ── Sub-Components ───────────────────────────────────────────────────────────
@@ -1658,7 +1669,9 @@ function ModalContent({
                   transcriptSegments.map((seg: SrtSegment, i: number) => {
                     const realIdx = allTranscriptSegments.indexOf(seg);
                     const isActive = realIdx === activeIndex;
-                    const { role, displayText } = parseSpeaker(seg.text);
+                    const { role, name: parsedName, displayText } = parseSpeaker(seg.text);
+                    const speakerLabel = role === "you" ? "You" : (parsedName || firstAttendee?.attendeeName || "Speaker");
+                    const avatarSrc = role === "you" ? currentUserProfilePic : (parsedName ? null : firstAttendee?.profileImage);
                     return (
                       <button
                         key={seg.index}
@@ -1672,8 +1685,8 @@ function ModalContent({
                         )}
                       >
                         <ProfileAvatar
-                          src={role === "you" ? currentUserProfilePic : firstAttendee?.profileImage}
-                          name={role === "you" ? "You" : (firstAttendee?.attendeeName || "Speaker")}
+                          src={avatarSrc}
+                          name={speakerLabel}
                           role={role}
                           colorIndex={0}
                         />
@@ -1683,7 +1696,7 @@ function ModalContent({
                               "text-[11px] font-semibold",
                               role === "you" ? "text-teams-icon-DEFAULT" : "text-violet-400"
                             )}>
-                              {role === "you" ? "You" : (firstAttendee?.attendeeName || "Speaker")}
+                              {speakerLabel}
                             </span>
                             <span className="text-[10px] text-muted-foreground font-mono">
                               {formatTime(seg.start)}
@@ -1818,9 +1831,10 @@ function ModalContent({
 
             {/* Speaker Participation Bars */}
             {speakerStats.length > 0 && (() => {
-              const activeSpeakerRole = speakerStats.find((s: SpeakerStats) =>
+              const activeSpeakerKey = speakerStats.find((s: SpeakerStats) =>
                 s.segments.some((seg) => currentTime >= seg.start && currentTime < seg.end)
-              )?.role ?? null;
+              );
+              const activeKey = activeSpeakerKey ? `${activeSpeakerKey.role}::${activeSpeakerKey.name}` : null;
 
               const playFromSpeaker = (stats: SpeakerStats) => {
                 // Find next segment after currentTime, or fall back to first
@@ -1836,16 +1850,22 @@ function ModalContent({
                 <div className="flex flex-col gap-4 px-4 pt-2 pb-4 border-t border-input">
                   <span className="text-xs font-medium text-muted-foreground">Speaker participation</span>
                   {speakerStats.map((stats: SpeakerStats, i: number) => {
-                    const isSpeaking = stats.role === activeSpeakerRole;
+                    const key = `${stats.role}::${stats.name}`;
+                    const isSpeaking = key === activeKey;
+                    const isParsedParticipant = stats.role !== "you" && stats.name !== "Speaker";
+                    const avatarSrc = stats.role === "you"
+                      ? currentUserProfilePic
+                      : (isParsedParticipant ? null : firstAttendee?.profileImage);
+                    const displayName = stats.name;
                     return (
-                      <div key={stats.role} className={cn("space-y-1.5 transition-opacity", !activeSpeakerRole || isSpeaking ? "opacity-100" : "opacity-50")}>
+                      <div key={key} className={cn("space-y-1.5 transition-opacity", !activeKey || isSpeaking ? "opacity-100" : "opacity-50")}>
                         <div className="flex items-center gap-2">
                           <div className="relative">
                             <ProfileAvatar
-                              src={stats.role === "you" ? currentUserProfilePic : firstAttendee?.profileImage}
-                              name={stats.role === "you" ? "You" : (firstAttendee?.attendeeName || "Speaker")}
+                              src={avatarSrc}
+                              name={displayName}
                               role={stats.role}
-                              colorIndex={i}
+                              colorIndex={0}
                               size="md"
                             />
                             {isSpeaking && (
@@ -1854,7 +1874,7 @@ function ModalContent({
                           </div>
                           <div className="flex-1 min-w-0">
                             <span className={cn("text-xs font-medium", isSpeaking && "text-foreground")}>
-                              {stats.role === "you" ? "You" : (firstAttendee?.attendeeName || "Speaker")}
+                              {displayName}
                             </span>
                             <span className="text-[10px] text-muted-foreground ml-2">
                               {stats.percentage}% · {formatDuration(stats.totalSeconds)}
@@ -1863,12 +1883,12 @@ function ModalContent({
                           <button
                             onClick={() => playFromSpeaker(stats)}
                             className="p-1.5 rounded-md hover:bg-muted transition-colors shrink-0"
-                            title={`Jump to ${stats.role === "you" ? "your" : (firstAttendee?.attendeeName || "speaker's")} next line`}
+                            title={`Jump to ${stats.role === "you" ? "your" : `${displayName}'s`} next line`}
                           >
                             <Play className="w-3.5 h-3.5 text-teams-icon-DEFAULT fill-teams-icon-DEFAULT" />
                           </button>
                         </div>
-                        <SpeakerTimeline stats={stats} totalDuration={effectiveDuration} colorIndex={i} currentTime={currentTime} />
+                        <SpeakerTimeline stats={stats} totalDuration={effectiveDuration} colorIndex={0} currentTime={currentTime} />
                       </div>
                     );
                   })}

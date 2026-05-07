@@ -31,6 +31,16 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
       <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
         style={{ boxShadow: "0 0 0 1.5px #10B98160" }}>
         <Mail className="w-3.5 h-3.5" style={{ color: "#10B981" }} />
+        {!!email.providerId && (
+          <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
+            <img
+              src={`https://wcst01.blob.core.windows.net/provider/${email.providerId}.png`}
+              alt="provider"
+              className="w-3 h-3 object-contain"
+              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Content */}

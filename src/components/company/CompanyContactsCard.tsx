@@ -35,8 +35,9 @@ function ContactRow({
   contact: ContactResponse;
   onClick?: () => void;
 }) {
-  const initial = contact.name?.charAt(0)?.toUpperCase() || '?';
-  const avatarColor = getAvatarColor(contact.name || '');
+  const displayName = contact.name?.trim() || contact.email?.split('@')[0] || '';
+  const initial = displayName.charAt(0)?.toUpperCase() || '?';
+  const avatarColor = getAvatarColor(displayName);
 
   return (
     <div
@@ -58,7 +59,11 @@ function ContactRow({
 
       {/* Name + designation + email + stats */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground truncate">{contact.name}</p>
+        <p className="text-sm font-medium text-foreground truncate">
+          {contact.name?.trim() || contact.email?.split('@')[0] || (
+            "no name"
+          )}
+        </p>
         {contact.designation && (
           <p className="text-xs text-muted-foreground truncate">{contact.designation}</p>
         )}

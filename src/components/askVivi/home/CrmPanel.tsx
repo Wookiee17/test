@@ -45,7 +45,7 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
       {pic ? (
         <img
           src={pic}
-          alt={record.name || "No name"}
+          alt={record.name || "no name"}
           className="w-7 h-7 rounded-full object-cover flex-shrink-0"
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
         />
@@ -56,7 +56,7 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
         {record.name?.trim() ? (
           record.name
         ) : (
-          <span className="text-gray-400 font-normal">No name</span>
+          "no name"
         )}
       </span>
     </div>
