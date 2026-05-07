@@ -1134,7 +1134,7 @@ export function MeetingMediaCard({
   return (
     <>
       {/* ── Card ──────────────────────────────────────────────────────────── */}
-      <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+      <div className="bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
         <div className="flex items-center gap-2 mb-4">
           <Video className="w-4 h-4 text-teams-icon-DEFAULT" />
           <h2 className="text-sm font-semibold flex-1">Meeting Summary & Transcript</h2>
@@ -1217,9 +1217,15 @@ export function MeetingMediaCard({
             )}
           </div>
         ) : error ? (
-          <p className="text-xs text-muted-foreground">Summary data unavailable</p>
+          <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
+            <FileText className="w-6 h-6 opacity-40" />
+            <p className="text-xs italic">Summary data unavailable</p>
+          </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No summary available</p>
+          <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
+            <FileText className="w-6 h-6 opacity-40" />
+            <p className="text-xs italic">No notes yet — add meeting notes above</p>
+          </div>
         )}
       </div>
 

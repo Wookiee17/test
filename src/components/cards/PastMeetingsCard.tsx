@@ -208,8 +208,9 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
       ) : error ? (
         <div className="text-teams-foreground-muted p-3 text-center text-sm">No past meetings available</div>
       ) : allMeetings.length === 0 ? (
-        <div className="text-teams-foreground-muted p-3 text-center">
-          No past meetings found
+        <div className="flex flex-col items-center py-6 gap-2 text-teams-foreground-muted">
+          <Calendar className="w-6 h-6 opacity-40" />
+          <p className="text-xs italic">No past meetings found</p>
         </div>
       ) : (
         <div
