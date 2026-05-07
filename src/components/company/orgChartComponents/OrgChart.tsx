@@ -2304,7 +2304,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 const t = await resp.text();
                 console.error('My Org add POST failed:', t);
                 const errorMsg = resp.status === 409 ? 'Person already exists in My Org Chart' : 'Failed to add person to My Org Chart';
-                toast({ title: 'Error', description: errorMsg, variant: 'destructive' });
+                toast({ title: errorMsg });
               } else {
                 toast({ title: 'Added', description: 'Person added to My Org Chart' });
                 // Track custom org chart creation via modal add in My view
