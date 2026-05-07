@@ -357,6 +357,15 @@ export default function ContactTabularView({
   const extractCompanyDomain = useCallback((): string => {
     const currentWork = (contactData?.data?.current_work as unknown as CurrentWorkWithCompany | null) || null;
     if (companyDomain) return companyDomain;
+    // If email is present in the listing, use its domain first (before work experience)
+    const contactEmail = email || contactData?.data?.email || '';
+    if (contactEmail.includes('@')) {
+      const emailDomain = contactEmail.split('@')[1] || '';
+      const genericDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+      if (emailDomain && !genericDomains.includes(emailDomain.toLowerCase())) {
+        return emailDomain;
+      }
+    }
     if (currentWork?.domain) return currentWork.domain;
     if (currentWork?.company?.domain) return currentWork.company.domain;
     // Prefer current work_list entries (to is blank) with a domain, then any entry with a domain
@@ -365,7 +374,7 @@ export default function ContactTabularView({
     if (currentJobDomain) return currentJobDomain;
     const workListDomain = workList?.find((w) => w.domain?.trim())?.domain?.trim();
     return workListDomain || "";
-  }, [companyDomain, contactData?.data?.current_work, contactData?.data?.work_list]);
+  }, [companyDomain, email, contactData?.data?.email, contactData?.data?.current_work, contactData?.data?.work_list]);
 
   // Use a ref to store the last successfully used contact ID and domain to prevent multiple calls
   // for the same contact before data is fully loaded
