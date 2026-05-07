@@ -220,7 +220,7 @@ function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
           )}
         >
           <Mic className="w-3 h-3" />
-          {buttonState === 'joining' ? 'Joining...' : buttonState === 'listening' ? 'Stop Listening' : 'Join'}
+          {buttonState === 'joining' ? 'Joining...' : buttonState === 'listening' ? 'Stop' : 'Join'}
         </button>
       </span>
 
