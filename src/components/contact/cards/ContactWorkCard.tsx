@@ -141,13 +141,21 @@ export default function ContactWorkCard({ data, onCompanyClick }: ContactWorkCar
       );
 
       if (!response.ok) {
-        throw new Error('Failed to fetch company domain');
+        toast({
+          title: "No domain found",
+          description: "No domain found for selected company",
+        });
+        return;
       }
 
       const result = await response.json();
       const domain = result?.data?.domain || result?.domain;
       if (!domain) {
-        throw new Error('Domain not found in response');
+        toast({
+          title: "No domain found",
+          description: "No domain found for selected company",
+        });
+        return;
       }
 
       setCompanyData(prev => ({
@@ -159,9 +167,8 @@ export default function ContactWorkCard({ data, onCompanyClick }: ContactWorkCar
     } catch (error) {
       console.error('Error fetching company domain:', error);
       toast({
-        title: "Error",
-        description: "Failed to fetch company domain. Please try again.",
-        variant: "destructive",
+        title: "No domain found",
+        description: "No domain found for selected company",
       });
     } finally {
       setLoadingWorkId(null);
