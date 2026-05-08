@@ -182,6 +182,7 @@ export interface UseMeetingCacheReturn {
   meetingSummary: SectionState<MeetingSummaryData>;
   meetingDeals: SectionState<MeetingDealInfo[]>;
   selectedDealId: string | null;
+  setSelectedDealId: (id: string | null) => void;
   companies: SectionState<CompanyModel[]>;
   pastMeetings: SectionState<PastMeetingEvent[]>;
   pastPlaybooks: SectionState<PastPlaybook[]>;
@@ -940,6 +941,7 @@ export function useMeetingCache(
     meetingSummary,
     meetingDeals,
     selectedDealId,
+    setSelectedDealId,
     companies: companiesState,
     pastMeetings,
     pastPlaybooks,
