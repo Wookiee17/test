@@ -760,11 +760,7 @@ export function useMeetingCache(
           setMeetingDeals({ data: deals, loading: false, error: null });
 
           if (hasDeal && deals.length > 0) {
-            if (hasMultipleDeals) {
-              setSelectedDealId(null);
-            } else {
-              setSelectedDealId(deals[0].id);
-            }
+            setSelectedDealId(deals[0].id);
           } else {
             setSelectedDealId(null);
           }
