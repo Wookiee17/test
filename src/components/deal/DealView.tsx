@@ -620,6 +620,7 @@ const DealView = ({
                                   emailSent: actStats?.emailSent ?? 0,
                                   emailReceived: actStats?.emailReceived ?? 0,
                                   dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
+                                  callsDone: actStats?.call ?? 0,
                                   eventsScheduled: actStats?.meeting ?? 0,
                                   tasksDone: actStats?.task ?? 0,
                                   notesDone: actStats?.note ?? 0,
