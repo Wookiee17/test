@@ -8229,12 +8229,20 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           setSelectedContactPhone(newContact.phone);
           setSelectedMenu("contacts");
 
+          // Update URL to reflect the new contact so the enrichment URL uses its ID
+          navigate(`/c/${newContact.id}`);
+
           // Fetch and load the contact data
           fetchContactData(newContact);
         } else {
           console.log(
-            `Dashboard - Newly added contact not found in search results`
+            `Dashboard - Newly added contact not found in search results, navigating directly`
           );
+          // Navigate directly so the URL-based loader can resolve the contact by ID
+          if (contactId) {
+            setSelectedMenu("contacts");
+            navigate(`/c/${contactId}`);
+          }
         }
       })
       .catch((error) => {

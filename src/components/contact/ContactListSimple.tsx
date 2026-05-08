@@ -686,11 +686,9 @@ export default function ContactListSimple({
       };
 
       if (onAddContact) {
-        onAddContact({
-          ...newContact,
-          createdDate: createdContact.createdDate,
-          modifiedDate: createdContact.modifiedDate,
-        });
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id: _id, ...contactWithoutId } = createdContact;
+        onAddContact(contactWithoutId);
       }
 
       // Track successful contact creation
