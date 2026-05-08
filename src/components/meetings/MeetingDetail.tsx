@@ -59,7 +59,7 @@ import {
 } from "@/types/index";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import ChatHeader from "../ChatHeader";
-import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL, GoLang_API_BASE_URL, CORE_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
 import { useCompanyLogo } from "./hooks/useCompanyLogo";
@@ -695,6 +695,16 @@ export function MeetingDetail({
   const [agendaInput, setAgendaInput] = useState("");
   const [showAgendaInput, setShowAgendaInput] = useState(false);
   const agendaInputWrapperRef = useRef<HTMLDivElement>(null);
+  type HighlightItem = { id: string; description: string; timestamp?: string };
+  type HighlightsData = {
+    decisions_made?: HighlightItem[];
+    customer_requirements?: HighlightItem[];
+    pricing_discussed?: HighlightItem[];
+    risks_and_objections?: HighlightItem[];
+    other_key_signals?: HighlightItem[];
+  };
+  const [apiHighlights, setApiHighlights] = useState<HighlightsData | null>(null);
+  const [apiAgendaLoading, setApiAgendaLoading] = useState(false);
 
   // Close the inline agenda input when the user clicks outside it
   useEffect(() => {
@@ -708,6 +718,7 @@ export function MeetingDetail({
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [showAgendaInput]);
+
   const [dealFormData, setDealFormData] = useState({
     name: "",
     amount: "",
@@ -1911,6 +1922,41 @@ export function MeetingDetail({
     ? new Date(meeting.starttime) < new Date()
     : false;
 
+  // Fetch meeting highlights (Agenda data) for past meetings only.
+  // GET {CORE}/A3F72B01?callID={meetingId}
+  // Response: { success, status_code, message, data: { decisions_made, customer_requirements, pricing_discussed, risks_and_objections, other_key_signals } }
+  useEffect(() => {
+    if (!isPastMeeting || !meetingId) {
+      setApiHighlights(null);
+      return;
+    }
+    const token = localStorage.getItem("authToken") || "";
+    if (!token) return;
+    const controller = new AbortController();
+    setApiAgendaLoading(true);
+    fetch(`${CORE_API_BASE_URL}/A3F72B01?callID=${meetingId}`, {
+      method: "GET",
+      headers: { accept: "application/json", authToken: token },
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        const d = (res && res.data) || {};
+        setApiHighlights({
+          decisions_made: Array.isArray(d.decisions_made) ? d.decisions_made : [],
+          customer_requirements: Array.isArray(d.customer_requirements) ? d.customer_requirements : [],
+          pricing_discussed: Array.isArray(d.pricing_discussed) ? d.pricing_discussed : [],
+          risks_and_objections: Array.isArray(d.risks_and_objections) ? d.risks_and_objections : [],
+          other_key_signals: Array.isArray(d.other_key_signals) ? d.other_key_signals : [],
+        });
+      })
+      .catch(() => {
+        setApiHighlights({});
+      })
+      .finally(() => setApiAgendaLoading(false));
+    return () => controller.abort();
+  }, [isPastMeeting, meetingId]);
+
   // Derive the meeting join URL from description / onlineMeetingLink
   const meetingJoinUrl = extractMeetingUrl(
     meeting?.description || "",
@@ -2245,27 +2291,19 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4 min-w-0">
           <div className="w-full min-w-0">
-            {meeting?.subject && (
-              <h1 className="text-lg font-semibold text-foreground mb-4 break-words">
-                Meeting Preparation: <span className="font-bold">{meeting.subject}</span>
-              </h1>
-            )}
             {/* Full-width hero header card (outside the masonry) */}
             {meetingCards &&
               meetingCards.some((card) => card.name === "Meeting Detail") && (
                 <div className="mb-4 w-full bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                  <div className="flex items-start justify-between gap-4 flex-wrap">
+                  <div className="flex items-center justify-between gap-4 flex-wrap">
                         {/* Left: title + status badge + compact metadata */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-2 flex-wrap">
-                            <Badge className={cn("text-[10px] px-1.5 py-0 gap-1", statusBadgeClass[meetingStatus])}>
-                              {meetingStatus === "live" && (
-                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                              )}
-                              {statusLabel[meetingStatus]}
-                            </Badge>
-                          </div>
-                          <div className="text-base font-semibold text-foreground leading-snug break-words">
+                          {meeting?.subject && (
+                            <h1 className="text-lg font-semibold text-foreground mb-2 break-words">
+                              Meeting Preparation: <span className="font-bold">{meeting.subject}</span>
+                            </h1>
+                          )}
+                          <div className="text-base font-semibold text-foreground leading-snug break-words flex flex-wrap items-center gap-x-2 gap-y-1">
                             {(() => {
                               const start = new Date(meeting.starttime);
                               const end = meeting.endtime ? new Date(meeting.endtime) : null;
@@ -2292,19 +2330,25 @@ export function MeetingDetail({
                               const tzClean = tzLong.replace(/\s*(Daylight|Standard)\s+/, " ");
                               return (
                                 <>
-                                  {dateStr}
+                                  <span>{dateStr}</span>
                                   {endTime && (
                                     <>
-                                      <span className="mx-2 text-muted-foreground font-normal">|</span>
-                                      {startTime} - {endTime}
+                                      <span className="text-muted-foreground font-normal">|</span>
+                                      <span>{startTime} - {endTime}</span>
                                     </>
                                   )}
                                   {tzClean && (
-                                    <span className="text-muted-foreground font-normal"> ({tzClean})</span>
+                                    <span className="text-muted-foreground font-normal">({tzClean})</span>
                                   )}
                                 </>
                               );
                             })()}
+                            <Badge className={cn("text-[10px] px-1.5 py-0 gap-1 ml-1", statusBadgeClass[meetingStatus])}>
+                              {meetingStatus === "live" && (
+                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                              )}
+                              {statusLabel[meetingStatus]}
+                            </Badge>
                           </div>
                           {/* Inline Teams meeting row (lives inside the left column so it aligns with the date row) */}
                           {(() => {
@@ -2428,7 +2472,7 @@ export function MeetingDetail({
                           <p className="text-xs italic">No agenda items found</p>
                         </div>
                       )}
-                      {showAgendaInput ? (
+                      {isPastMeeting ? null : showAgendaInput ? (
                         <div ref={agendaInputWrapperRef} className="mt-3 flex gap-2">
                           <input
                             type="text"
@@ -2683,6 +2727,8 @@ export function MeetingDetail({
                       summaryLoading={summaryLoading}
                       onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
                       onSummaryUpdate={setSummaryData}
+                      highlights={apiHighlights}
+                      highlightsLoading={apiAgendaLoading}
                     />
                   </div>
                 )}
@@ -2697,6 +2743,30 @@ export function MeetingDetail({
               </div>
               {/* Right column — all remaining cards stack vertically */}
               <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
+                {/* Associated Companies Card — moved above Past Meetings */}
+                {meetingCards &&
+                  meetingCards.some(
+                    (card) => card.name === "Associated Companies"
+                  ) &&
+                  companies.length > 0 && (
+                    <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <div className="flex items-center justify-between mb-3">
+                        <h2 className="text-xs font-semibold">
+                          Associated Companies
+                        </h2>
+                      </div>
+                      <div className="space-y-3">
+                        {companies.map((company, index) => (
+                          <CompanyCard
+                            key={`company-${index}-${company.name}`}
+                            company={company}
+                            onClick={() => handleCompanyClick(company)}
+                          />
+                        ))}
+                      </div>
+                      <CardActions cardName="Companies" />
+                    </div>
+                  )}
                 {/* Past Meetings Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
@@ -3269,30 +3339,6 @@ export function MeetingDetail({
                   )}
                 </div> */}
 
-                {/* Associated Companies Card */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Associated Companies"
-                  ) &&
-                  companies.length > 0 && (
-                    <div className="break-inside-avoid w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">
-                          Associated Companies
-                        </h2>
-                      </div>
-                      <div className="space-y-3">
-                        {companies.map((company, index) => (
-                          <CompanyCard
-                            key={`company-${index}-${company.name}`}
-                            company={company}
-                            onClick={() => handleCompanyClick(company)}
-                          />
-                        ))}
-                      </div>
-                      <CardActions cardName="Companies" />
-                    </div>
-                  )}
                 {/* Similar Lost Deals */}
                 <div className="w-full min-w-0">
                   <SimilarLostDealsCard
