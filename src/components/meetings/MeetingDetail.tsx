@@ -454,6 +454,7 @@ export function MeetingDetail({
     meetingSummary: meetingSummaryState,
     meetingDeals: meetingDealsState,
     selectedDealId,
+    setSelectedDealId,
     companies: companiesState,
     pastMeetings: pastMeetingsState,
     pastPlaybooks: pastPlaybooksState,
@@ -504,6 +505,7 @@ export function MeetingDetail({
   const navigationContext = useContext(UNSAFE_NavigationContext);
 
   const [isPlaybookDropdownOpen, setIsPlaybookDropdownOpen] = useState(false);
+  const [isDealDropdownOpen, setIsDealDropdownOpen] = useState(false);
   const [selectedPlaybook, setSelectedPlaybook] =
     useState<PlaybookModel | null>(null);
 
@@ -3120,34 +3122,52 @@ export function MeetingDetail({
                           </div>
                         )}
                       </div>
-                      {/* Deal / CRM sync based on company-level flags */}
+                      {/* Deal selector / Create Deal */}
                       {companies.length > 0 && (
                         <div className="mt-4 space-y-2">
-                          {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
-                            <div className="flex items-center gap-2 text-xs text-green-600">
-                              <CheckCircle2 className="w-4 h-4" />
-                              <span className="font-medium">Synced to CRM</span>
-                            </div>
-                          ) : companies.some(c => c.hasDeal === true && !c.isDealSyncedToCrm) ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="w-full flex items-center justify-center gap-2 text-xs"
-                              onClick={handleSyncToCRM}
-                              disabled={isSyncingToCRM}
-                            >
-                              {isSyncingToCRM ? (
-                                <>
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  Syncing...
-                                </>
-                              ) : (
-                                <>
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                  Sync to CRM
-                                </>
+                          {meetingDealsLoading ? (
+                            <div className="h-8 bg-muted rounded animate-pulse" />
+                          ) : meetingDeals.length > 0 ? (
+                            <div className="relative">
+                              <button
+                                onClick={() =>
+                                  meetingDeals.length > 1 && setIsDealDropdownOpen(!isDealDropdownOpen)
+                                }
+                                disabled={meetingDeals.length <= 1}
+                                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted border border-input transition-colors disabled:cursor-default disabled:opacity-80"
+                              >
+                                <span className="text-xs text-muted-foreground truncate">
+                                  {meetingDeals.find(d => d.id === selectedDealId)?.name
+                                    ?? meetingDeals[0]?.name
+                                    ?? "Select a deal"}
+                                </span>
+                                {meetingDeals.length > 1 ? (
+                                  isDealDropdownOpen ? (
+                                    <ChevronUp className="w-4 h-4 flex-shrink-0" />
+                                  ) : (
+                                    <ChevronDown className="w-4 h-4 flex-shrink-0" />
+                                  )
+                                ) : null}
+                              </button>
+                              {isDealDropdownOpen && meetingDeals.length > 1 && (
+                                <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
+                                  <div className="max-h-48 overflow-y-auto py-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
+                                    {meetingDeals.map((deal) => (
+                                      <button
+                                        key={deal.id}
+                                        className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors"
+                                        onClick={() => {
+                                          setSelectedDealId(deal.id);
+                                          setIsDealDropdownOpen(false);
+                                        }}
+                                      >
+                                        {deal.name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
                               )}
-                            </Button>
+                            </div>
                           ) : (
                             <Button
                               variant="outline"
