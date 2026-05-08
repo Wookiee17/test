@@ -187,7 +187,7 @@ export function ContactCard({
               <Skeleton className="h-3 w-32" />
             </div>
           ) : contact.stats ? (
-            <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
               <div
                 className={cn(
                   "flex items-center gap-1",
