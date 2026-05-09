@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo, useContext, useRef } from "react";
+﻿import { useState, useEffect, useCallback, useMemo, useContext, useRef, Fragment } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
   useMeetingCache,
@@ -47,6 +47,7 @@ import {
   Plus,
   Copy,
   Check,
+  Globe,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -277,6 +278,128 @@ const extractTeamsMeetingMetadata = (
   if (helpMatch?.[1]) out.needHelpUrl = helpMatch[1];
 
   return out;
+};
+
+// Collapsible HTML block — used by the meeting description fallback. When
+// `defaultHidden` is true, the content is hidden entirely until the user clicks
+// "Show more"; the toggle is always visible if there is any HTML content.
+const CollapsibleHtmlBlock = ({
+  html,
+  onLinkClick,
+  defaultHidden = false,
+}: {
+  html: string;
+  onLinkClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  defaultHidden?: boolean;
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  // Use the same DOM-based extraction we use for rendering, so the visibility check
+  // matches what the user would actually see if they expanded. This is critical for
+  // truncated/broken HTML (e.g. unclosed <span>): the regex sees tag bytes as text and
+  // would falsely show a toggle, but textContent gives an empty string.
+  const domTextLength = (() => {
+    if (typeof document === "undefined" || !html) return 0;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    return (tmp.textContent || "")
+      .replace(/_{3,}/g, "")
+      .replace(/[-=*]{3,}/g, "")
+      .replace(/[|·•—]+/g, "")
+      .replace(/https?:\/\/\S+/gi, "")
+      .replace(/\s+/g, "")
+      .trim().length;
+  })();
+  if (domTextLength < 3) return null;
+  // Legacy regex-based stripping kept for backwards-compat — unused for the gating decision.
+  const visibleText = (html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/ |&nbsp;/gi, " ")
+    .replace(/_{3,}/g, " ")
+    .replace(/[-=*]{3,}/g, " ")
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/[|·•—]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const hasContent = visibleText.length >= 3;
+
+  if (!hasContent) return null;
+
+  if (!defaultHidden) {
+    return (
+      <div
+        className="text-xs text-muted-foreground mt-3 meeting-description overflow-hidden break-words"
+        dangerouslySetInnerHTML={{ __html: html }}
+        onClick={onLinkClick}
+      />
+    );
+  }
+
+  // Build a plain-text view using the browser's HTML parser so we get actual rendered
+  // text content (not literal tag strings that show up when descriptions contain escaped HTML).
+  const plainText = (() => {
+    if (typeof document === "undefined" || !html) return "";
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    tmp.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+    tmp.querySelectorAll("div, p, li, tr, h1, h2, h3, h4, h5, h6").forEach((el) => {
+      el.append("\n");
+    });
+    const text = (tmp.textContent || "").replace(/ /g, " ");
+    return text
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n[ \t]+/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  })();
+
+  return (
+    <div className="mt-3">
+      {expanded && (
+        <div className="text-xs text-muted-foreground whitespace-pre-line break-words mb-1">
+          {plainText}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="inline-flex items-center gap-1 text-[11px] text-teams-icon-DEFAULT hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+      >
+        {expanded ? (
+          <>
+            <ChevronUp className="w-3 h-3" />
+            Show less
+          </>
+        ) : (
+          <>
+            <ChevronDown className="w-3 h-3" />
+            Show more
+          </>
+        )}
+      </button>
+    </div>
+  );
+};
+
+// Strip a sender-signature preamble (name / title / company / phone) that often
+// sits at the top of an invite description before the Teams/Zoom/etc. block.
+// Only strips when the content after the first <hr> or underscore-divider clearly
+// belongs to a meeting block — otherwise leaves the description untouched.
+const stripSignaturePreamble = (html: string): string => {
+  const dividerRegex = /<hr\b[^>]*>|_{5,}/i;
+  const match = html.match(dividerRegex);
+  let result = html;
+  if (match && match.index !== undefined) {
+    const after = html.slice(match.index + match[0].length);
+    if (/Microsoft\s*Teams|Meeting\s*ID|Passcode|Zoom\s*Meeting|Google\s*Meet|Webex|Join\s*on\s*your/i.test(after)) {
+      result = after;
+    }
+  }
+  // Also strip leading "Microsoft Teams meeting" / "Microsoft Teams Need help?…" header line(s)
+  result = result.replace(
+    /^\s*(?:<[^>]+>\s*)*Microsoft\s+Teams(?:\s+meeting)?(?:\s+Need\s+help\??)?\s*(?:<\/[^>]+>\s*)*(?:<br\s*\/?>\s*)*/i,
+    ""
+  );
+  return result;
 };
 
 // Strip meeting join links from description HTML so they can be replaced with a button
@@ -2129,8 +2252,9 @@ export function MeetingDetail({
     }`
   );
 
-  // Show loading state
+  // Show loading state — mirrors the live layout (page heading → full-width hero → 3 flex columns)
   if (loading) {
+    const card = "w-full min-w-0 bg-card rounded-lg p-4 border border-input";
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
@@ -2139,93 +2263,140 @@ export function MeetingDetail({
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
         />
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-              <div className="lg:col-span-2 space-y-4">
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-full">
-                      <Skeleton className="h-6 w-3/4 mb-3" />
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2">
-                          <Skeleton className="h-4 w-4 rounded" />
-                          <Skeleton className="h-4 w-28" />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Skeleton className="h-4 w-4 rounded" />
-                          <Skeleton className="h-4 w-24" />
-                        </div>
-                      </div>
-                    </div>
+        <div className="flex-1 overflow-y-auto p-4 min-w-0">
+          <div className="w-full min-w-0">
+            {/* Page heading: "Meeting Preparation: <subject>" */}
+            <Skeleton className="h-6 w-72 mb-4 rounded" />
+
+            {/* Full-width hero card */}
+            <div className={`${card} mb-4`}>
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Skeleton className="h-5 w-80 rounded" />
+                    <Skeleton className="h-4 w-16 rounded-full" />
                   </div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <Skeleton className="h-7 w-20 rounded-md" />
-                    <Skeleton className="h-7 w-16 rounded-md" />
-                  </div>
-                  <div className="space-y-2 mb-4">
-                    <Skeleton className="h-3 w-full" />
-                    <Skeleton className="h-3 w-5/6" />
-                    <Skeleton className="h-3 w-4/6" />
-                  </div>
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-24" />
-                    <div className="space-y-2">
-                      <Skeleton className="h-3 w-full" />
-                      <Skeleton className="h-3 w-11/12" />
-                      <Skeleton className="h-3 w-10/12" />
-                    </div>
+                  <Skeleton className="h-9 w-full max-w-xl rounded-md" />
+                </div>
+                <div className="flex flex-col gap-1.5 flex-shrink-0 min-w-[130px]">
+                  <Skeleton className="h-8 w-full rounded-md" />
+                  <div className="flex gap-1.5">
+                    <Skeleton className="h-7 flex-1 rounded-md" />
+                    <Skeleton className="h-7 flex-1 rounded-md" />
                   </div>
                 </div>
+                <Skeleton className="h-7 w-7 rounded-md flex-shrink-0" />
+              </div>
+            </div>
 
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="flex items-center justify-between mb-4">
-                    <Skeleton className="h-4 w-24" />
-                    <div className="flex items-center gap-2">
-                      <Skeleton className="h-4 w-4 rounded" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
+            {/* 3 flex columns: narrow | wide | narrow */}
+            <div className="flex flex-col lg:flex-row gap-4 items-start w-full min-w-0">
+              {/* Left column — Agenda + Attendees */}
+              <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
+                {/* Agenda skeleton */}
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-16" />
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                      <div
-                        key={`attendee-skel-${i}`}
-                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input"
-                      >
+                  <div className="space-y-2">
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-4/5" />
+                    <Skeleton className="h-3 w-3/5" />
+                  </div>
+                </div>
+                {/* Attendees skeleton */}
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-3 w-12 ml-auto" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                      <div key={`att-skel-${i}`} className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input">
                         <Skeleton className="w-10 h-10 rounded-full" />
                         <div className="flex-1 space-y-2">
-                          <Skeleton className="h-4 w-2/3" />
-                          <Skeleton className="h-3 w-5/6" />
+                          <Skeleton className="h-3 w-2/3" />
+                          <Skeleton className="h-2.5 w-5/6" />
                         </div>
                       </div>
                     ))}
                   </div>
+                  <Skeleton className="h-6 w-24 mt-3 rounded-md" />
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="mb-4">
-                    <Skeleton className="h-4 w-20" />
-                  </div>
-                  <Skeleton className="h-10 w-full rounded-lg" />
-                  <div className="mt-4 space-y-2">
-                    <Skeleton className="h-3 w-12" />
-                    <Skeleton className="h-9 w-full rounded-lg" />
-                  </div>
-                </div>
-
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="flex items-center justify-between mb-4">
-                    <Skeleton className="h-4 w-28" />
+              {/* Middle column — Meeting Prep / Summary + Playbook Answers */}
+              <div className="lg:flex-1 lg:min-w-0 w-full flex flex-col gap-4">
+                {/* Meeting Preparation / Summary skeleton */}
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
                     <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-32" />
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-1/2 rounded" />
                     <Skeleton className="h-3 w-full" />
                     <Skeleton className="h-3 w-11/12" />
                     <Skeleton className="h-3 w-10/12" />
-                    <Skeleton className="h-3 w-9/12" />
+                    <Skeleton className="h-3 w-8/12" />
                   </div>
+                </div>
+                {/* Playbook Answers skeleton */}
+                <div className={card}>
+                  <div className="flex items-center justify-between mb-3">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={`pb-stage-${i}`} className="h-7 w-full rounded-md" />
+                      ))}
+                    </div>
+                    <div className="space-y-3">
+                      <Skeleton className="h-4 w-1/3" />
+                      <div className="space-y-2 p-3 rounded-md border border-input">
+                        <Skeleton className="h-3 w-3/4" />
+                        <Skeleton className="h-8 w-full rounded-md" />
+                      </div>
+                      <div className="space-y-2 p-3 rounded-md border border-input">
+                        <Skeleton className="h-3 w-2/3" />
+                        <Skeleton className="h-8 w-full rounded-md" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right column — Deals, Past Meetings, Similar deals */}
+              <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
+                <div className={card}>
+                  <Skeleton className="h-3 w-12 mb-3" />
+                  <Skeleton className="h-8 w-full rounded-md" />
+                </div>
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <div className="space-y-3">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                      <div key={`pm-skel-${i}`} className="space-y-2 p-3 rounded-md border border-input">
+                        <Skeleton className="h-3 w-3/4" />
+                        <Skeleton className="h-2.5 w-1/2" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className={card}>
+                  <Skeleton className="h-3 w-32 mb-3" />
+                  <Skeleton className="h-3 w-full" />
+                </div>
+                <div className={card}>
+                  <Skeleton className="h-3 w-32 mb-3" />
+                  <Skeleton className="h-3 w-full" />
                 </div>
               </div>
             </div>
@@ -2273,6 +2444,42 @@ export function MeetingDetail({
           onToggleDetails={onToggleDetails}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
+          subtitle={
+            companies && companies.length > 0 ? (
+              <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
+                {companies.slice(0, 3).map((company, idx) => (
+                  <Fragment key={`${company.id || company.name}-${idx}`}>
+                    {idx > 0 && <span className="opacity-40">·</span>}
+                    <button
+                      type="button"
+                      onClick={() => handleCompanyClick(company)}
+                      className="hover:text-teams-icon-DEFAULT hover:underline whitespace-nowrap"
+                    >
+                      {company.name}
+                    </button>
+                    {company.domain && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const url = company.domain!.startsWith("http") ? company.domain! : `https://${company.domain}`;
+                          window.open(url, "company_window", "noopener,noreferrer,width=1024,height=768");
+                        }}
+                        className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-icon-DEFAULT transition-colors whitespace-nowrap"
+                        title={`Open ${company.domain}`}
+                      >
+                        <Globe className="w-3 h-3" />
+                        {company.domain}
+                      </button>
+                    )}
+                  </Fragment>
+                ))}
+                {companies.length > 3 && (
+                  <span className="text-muted-foreground/70">+{companies.length - 3} more</span>
+                )}
+              </div>
+            ) : undefined
+          }
           rightContent={
             meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId ? (
               <button
@@ -2379,12 +2586,13 @@ export function MeetingDetail({
                               );
                             }
                             return (
-                              <div
-                                className="text-xs text-muted-foreground mt-3 meeting-description overflow-hidden break-words"
-                                dangerouslySetInnerHTML={{
-                                  __html: meetingJoinUrl ? stripMeetingJoinLinks(decoded) : decoded,
-                                }}
-                                onClick={(e) => {
+                              <CollapsibleHtmlBlock
+                                defaultHidden
+                                html={(() => {
+                                  const trimmed = stripSignaturePreamble(decoded);
+                                  return meetingJoinUrl ? stripMeetingJoinLinks(trimmed) : trimmed;
+                                })()}
+                                onLinkClick={(e) => {
                                   const target = (e.target as HTMLElement).closest("a");
                                   if (target?.href) {
                                     e.preventDefault();
@@ -2604,8 +2812,8 @@ export function MeetingDetail({
                       </div>
                     );
                   })()}
-                {/* Playbook Card — below Attendees */}
-                {meetingCards && !isPastMeeting &&
+                {/* Playbook Card — below Attendees (commented out — deal functionality moved to standalone Deals card above Similar Lost Deals) */}
+                {false && meetingCards && !isPastMeeting &&
                   meetingCards.some((card) => card.name === "Meeting Playbook") && (
                     <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                       <h2 className="text-xs font-semibold mb-3">Playbook</h2>
@@ -2743,30 +2951,6 @@ export function MeetingDetail({
               </div>
               {/* Right column — all remaining cards stack vertically */}
               <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
-                {/* Associated Companies Card — moved above Past Meetings */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Associated Companies"
-                  ) &&
-                  companies.length > 0 && (
-                    <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-3">
-                        <h2 className="text-xs font-semibold">
-                          Associated Companies
-                        </h2>
-                      </div>
-                      <div className="space-y-3">
-                        {companies.map((company, index) => (
-                          <CompanyCard
-                            key={`company-${index}-${company.name}`}
-                            company={company}
-                            onClick={() => handleCompanyClick(company)}
-                          />
-                        ))}
-                      </div>
-                      <CardActions cardName="Companies" />
-                    </div>
-                  )}
                 {/* Past Meetings Card */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
@@ -3338,6 +3522,51 @@ export function MeetingDetail({
                     </div>
                   )}
                 </div> */}
+
+                {/* Deals Card — Create / Sync deal actions (extracted from old Playbook card) */}
+                {companies.length > 0 && (
+                  <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <h2 className="text-xs font-semibold mb-3">Deals</h2>
+                    <div className="space-y-2">
+                      {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
+                        <div className="flex items-center gap-2 text-xs text-green-600">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span className="font-medium">Synced to CRM</span>
+                        </div>
+                      ) : companies.some(c => c.hasDeal === true && !c.isDealSyncedToCrm) ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full flex items-center justify-center gap-2 text-xs"
+                          onClick={handleSyncToCRM}
+                          disabled={isSyncingToCRM}
+                        >
+                          {isSyncingToCRM ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              Syncing...
+                            </>
+                          ) : (
+                            <>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              Sync to CRM
+                            </>
+                          )}
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full flex items-center justify-center gap-2 text-xs"
+                          onClick={handleOpenDealModal}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Create Deal
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Similar Lost Deals */}
                 <div className="w-full min-w-0">

@@ -13,6 +13,7 @@ interface PastActivitiesFullModalProps {
   dealId: string;
   contacts: PastActivitiesContact[];
   initialFilter: PastActivitiesFilter;
+  onMeetingClick?: (meeting: { id: string; subject?: string }) => void;
 }
 
 export function PastActivitiesFullModal({
@@ -21,6 +22,7 @@ export function PastActivitiesFullModal({
   dealId,
   contacts,
   initialFilter,
+  onMeetingClick,
 }: PastActivitiesFullModalProps) {
   const [filter, setFilter] = useState<PastActivitiesFilter>(initialFilter);
   const [selectedItem, setSelectedItem] = useState<ContactTimelineItem | null>(null);
@@ -107,7 +109,17 @@ export function PastActivitiesFullModal({
 
             {!isLoading && items.length > 0 && (
               <>
-                <TimelineList items={items} onItemClick={setSelectedItem} />
+                <TimelineList
+                  items={items}
+                  onItemClick={(item) => {
+                    if (item.type === "meetings") {
+                      onClose();
+                      onMeetingClick?.({ id: item.id, subject: item.subject });
+                    } else {
+                      setSelectedItem(item);
+                    }
+                  }}
+                />
                 <div ref={sentinelRef} className="py-1" />
                 {isLoadingMore && (
                   <div className="space-y-2 pt-2">
