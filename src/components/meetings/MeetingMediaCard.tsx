@@ -54,6 +54,20 @@ export interface MeetingAttendee {
   profileImage?: string | null;
 }
 
+export interface HighlightItem {
+  id: string;
+  description: string;
+  timestamp?: string;
+}
+
+export interface HighlightsData {
+  decisions_made?: HighlightItem[];
+  customer_requirements?: HighlightItem[];
+  pricing_discussed?: HighlightItem[];
+  risks_and_objections?: HighlightItem[];
+  other_key_signals?: HighlightItem[];
+}
+
 interface MeetingMediaCardProps {
   meetingId: string | undefined;
   meetingTitle?: string;
@@ -64,6 +78,8 @@ interface MeetingMediaCardProps {
   summaryLoading?: boolean;
   onListenClick?: () => void;
   onSummaryUpdate?: (data: MeetingSummaryData) => void;
+  highlights?: HighlightsData | null;
+  highlightsLoading?: boolean;
 }
 
 interface MeetingMediaApiResponse {
@@ -121,6 +137,15 @@ const SPEAKER_COLORS = [
   "bg-pink-500",
   "bg-cyan-500",
   "bg-yellow-500",
+];
+
+const SPEAKER_LABEL_COLORS = [
+  "text-violet-400",
+  "text-emerald-400",
+  "text-orange-400",
+  "text-pink-400",
+  "text-cyan-400",
+  "text-yellow-400",
 ];
 
 const SPEAKER_BAR_COLORS = [
@@ -846,6 +871,8 @@ export function MeetingMediaCard({
   summaryLoading,
   onListenClick,
   onSummaryUpdate,
+  highlights,
+  highlightsLoading,
 }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
@@ -1134,7 +1161,7 @@ export function MeetingMediaCard({
   return (
     <>
       {/* ── Card ──────────────────────────────────────────────────────────── */}
-      <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+      <div className="bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
         <div className="flex items-center gap-2 mb-4">
           <Video className="w-4 h-4 text-teams-icon-DEFAULT" />
           <h2 className="text-sm font-semibold flex-1">Meeting Summary & Transcript</h2>
@@ -1217,9 +1244,15 @@ export function MeetingMediaCard({
             )}
           </div>
         ) : error ? (
-          <p className="text-xs text-muted-foreground">Summary data unavailable</p>
+          <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
+            <FileText className="w-6 h-6 opacity-40" />
+            <p className="text-xs italic">Summary data unavailable</p>
+          </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No summary available</p>
+          <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
+            <FileText className="w-6 h-6 opacity-40" />
+            <p className="text-xs italic">No notes yet — add meeting notes above</p>
+          </div>
         )}
       </div>
 
@@ -1263,6 +1296,8 @@ export function MeetingMediaCard({
           q={q}
           onListenClick={onListenClick}
           onSummaryUpdate={handleSummaryUpdate}
+          highlights={highlights}
+          highlightsLoading={highlightsLoading}
         />
       )}
     </>
@@ -1363,6 +1398,8 @@ function ModalContent({
   q,
   onListenClick,
   onSummaryUpdate,
+  highlights,
+  highlightsLoading,
 }: any) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
 
@@ -1558,6 +1595,9 @@ function ModalContent({
                   <TabsTrigger value="summary" className="flex-1 text-xs">
                     Summary
                   </TabsTrigger>
+                  <TabsTrigger value="highlights" className="flex-1 text-xs">
+                    Highlights
+                  </TabsTrigger>
                   <TabsTrigger value="transcript" className="flex-1 text-xs">
                     Transcript
                   </TabsTrigger>
@@ -1657,6 +1697,85 @@ function ModalContent({
                 </div>
               </TabsContent>
 
+              {/* Highlights tab — categorized AI-extracted call highlights with clickable timestamps */}
+              <TabsContent value="highlights" className="data-[state=active]:flex flex-col flex-1 min-h-0 mt-0">
+                <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
+                  {(() => {
+                    const sections: { key: keyof HighlightsData; label: string }[] = [
+                      { key: "decisions_made", label: "Decisions Made" },
+                      { key: "customer_requirements", label: "Customer Requirements" },
+                      { key: "pricing_discussed", label: "Pricing Discussed" },
+                      { key: "risks_and_objections", label: "Risks & Objections" },
+                      { key: "other_key_signals", label: "Other Key Signals" },
+                    ];
+                    const hasAny =
+                      !!highlights &&
+                      sections.some((s) => (highlights[s.key]?.length ?? 0) > 0);
+                    const parseTs = (ts?: string): number => {
+                      if (!ts) return 0;
+                      const [hms, msPart] = ts.split(",");
+                      const parts = hms.split(":").map((p: string) => Number(p) || 0);
+                      let total = 0;
+                      if (parts.length === 3) total = parts[0] * 3600 + parts[1] * 60 + parts[2];
+                      else if (parts.length === 2) total = parts[0] * 60 + parts[1];
+                      else total = parts[0];
+                      return total + (Number(msPart) || 0) / 1000;
+                    };
+                    if (highlightsLoading) {
+                      return (
+                        <div className="space-y-3 pt-2">
+                          <Skeleton className="h-4 w-1/3 rounded" />
+                          <Skeleton className="h-3 w-full rounded" />
+                          <Skeleton className="h-3 w-5/6 rounded" />
+                          <Skeleton className="h-4 w-1/3 rounded mt-4" />
+                          <Skeleton className="h-3 w-full rounded" />
+                        </div>
+                      );
+                    }
+                    if (!hasAny) {
+                      return (
+                        <p className="text-xs text-muted-foreground pt-2">No highlights available</p>
+                      );
+                    }
+                    return (
+                      <div className="space-y-4 pt-2">
+                        {sections.map(({ key, label }) => {
+                          const items: HighlightItem[] = highlights[key] ?? [];
+                          if (items.length === 0) return null;
+                          return (
+                            <div key={key}>
+                              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-foreground mb-2">{label}</h3>
+                              <ul className="space-y-1.5">
+                                {items.map((it) => {
+                                  const tsClean = it.timestamp ? it.timestamp.split(",")[0] : null;
+                                  return (
+                                    <li key={it.id} className="text-xs text-muted-foreground leading-relaxed flex gap-2 items-start">
+                                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                                      {tsClean && (
+                                        <button
+                                          onClick={() => seekTo && seekTo(parseTs(it.timestamp))}
+                                          className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums bg-muted hover:bg-muted/70 text-teams-icon-DEFAULT transition-colors"
+                                          title="Jump to this point in the recording"
+                                        >
+                                          {tsClean}
+                                        </button>
+                                      )}
+                                      <div className="min-w-0 flex-1">
+                                        <span className="break-words">{it.description}</span>
+                                      </div>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </TabsContent>
+
               {/* Transcript tab */}
               <TabsContent value="transcript" className="data-[state=active]:flex flex-1 min-h-0 mt-0">
               <div className="flex-1 overflow-y-auto">
@@ -1672,6 +1791,8 @@ function ModalContent({
                     const { role, name: parsedName, displayText } = parseSpeaker(seg.text);
                     const speakerLabel = role === "you" ? "You" : (parsedName || firstAttendee?.attendeeName || "Speaker");
                     const avatarSrc = role === "you" ? currentUserProfilePic : (parsedName ? null : firstAttendee?.profileImage);
+                    const numMatch = parsedName?.match(/\d+$/);
+                    const speakerColorIndex = numMatch ? parseInt(numMatch[0]) - 1 : 0;
                     return (
                       <button
                         key={seg.index}
@@ -1688,13 +1809,13 @@ function ModalContent({
                           src={avatarSrc}
                           name={speakerLabel}
                           role={role}
-                          colorIndex={0}
+                          colorIndex={speakerColorIndex}
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
                             <span className={cn(
                               "text-[11px] font-semibold",
-                              role === "you" ? "text-teams-icon-DEFAULT" : "text-violet-400"
+                              role === "you" ? "text-teams-icon-DEFAULT" : SPEAKER_LABEL_COLORS[speakerColorIndex % SPEAKER_LABEL_COLORS.length]
                             )}>
                               {speakerLabel}
                             </span>
@@ -1865,7 +1986,7 @@ function ModalContent({
                               src={avatarSrc}
                               name={displayName}
                               role={stats.role}
-                              colorIndex={0}
+                              colorIndex={i}
                               size="md"
                             />
                             {isSpeaking && (
@@ -1888,7 +2009,7 @@ function ModalContent({
                             <Play className="w-3.5 h-3.5 text-teams-icon-DEFAULT fill-teams-icon-DEFAULT" />
                           </button>
                         </div>
-                        <SpeakerTimeline stats={stats} totalDuration={effectiveDuration} colorIndex={0} currentTime={currentTime} />
+                        <SpeakerTimeline stats={stats} totalDuration={effectiveDuration} colorIndex={i} currentTime={currentTime} />
                       </div>
                     );
                   })}
@@ -1926,6 +2047,13 @@ function SummaryTabContent({
   const matchesSentiment = !q || (summaryData.sentiment_analysis?.details || "").toLowerCase().includes(q);
 
   const keyTakeaways = filterList(summaryData.key_takeaways);
+  const keyTakeawayDiscussions = q
+    ? (summaryData.key_takeaway_discussion || []).filter(
+        (it) =>
+          (it.takeaway || "").toLowerCase().includes(q) ||
+          (it.discussion || "").toLowerCase().includes(q)
+      )
+    : summaryData.key_takeaway_discussion || [];
   const demoHighlights = filterList(summaryData.meeting_demo_highlights);
   const topics = filterList(summaryData.topics_discussed);
   const painPoints = filterList(summaryData.pain_points_and_outcomes?.pain_points);
@@ -1976,7 +2104,8 @@ function SummaryTabContent({
     : summaryData.competitor_talks || [];
 
   const hasContent =
-    matchesOverview || matchesPurpose || keyTakeaways.length > 0 || demoHighlights.length > 0 ||
+    matchesOverview || matchesPurpose || keyTakeaways.length > 0 ||
+    keyTakeawayDiscussions.length > 0 || demoHighlights.length > 0 ||
     topics.length > 0 || painPoints.length > 0 || desiredOutcomes.length > 0 ||
     matchesTimeline || likedMost.length > 0 || concerns.length > 0 || feedback.length > 0 ||
     matchesSentiment || actionItems.length > 0 || hasNextSteps || stakeholders.length > 0 ||
@@ -2030,6 +2159,24 @@ function SummaryTabContent({
               </li>
             ))}
           </ul>
+        </SummarySection>
+      )}
+
+      {/* Key Takeaway Discussions — paired takeaway + discussion */}
+      {keyTakeawayDiscussions.length > 0 && (
+        <SummarySection icon={<MessageSquare className="w-3.5 h-3.5" />} title="Key Takeaway Discussions">
+          <div className="space-y-3">
+            {keyTakeawayDiscussions.map((item, i) => (
+              <div key={i} className="rounded-md border border-input/60 bg-muted/30 px-3 py-2">
+                <p className="text-xs font-medium text-foreground leading-snug mb-1">
+                  {item.takeaway}
+                </p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {item.discussion}
+                </p>
+              </div>
+            ))}
+          </div>
         </SummarySection>
       )}
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Send, Inbox, MessageSquare, CalendarIcon, Video, CheckSquare, StickyNote } from "lucide-react";
+import { Send, Inbox, MessageSquare, CalendarIcon, PhoneCall, CheckSquare, StickyNote } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -52,7 +52,7 @@ export function ActivityIcon({ type, typeEnum, className }: { type: ActivityType
     case "meetings":
       return <CalendarIcon className={cn("w-3.5 h-3.5", className)} style={{ color: "#8B5CF6" }} />;
     case "calls":
-      return <Video className={cn("w-3.5 h-3.5", className)} style={{ color: "#EC4899" }} />;
+      return <PhoneCall className={cn("w-3.5 h-3.5", className)} style={{ color: "#EC4899" }} />;
     case "tasks":
       return <CheckSquare className={cn("w-3.5 h-3.5", className)} style={{ color: "#0EA5E9" }} />;
     case "notes":

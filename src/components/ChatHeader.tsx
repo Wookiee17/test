@@ -60,6 +60,7 @@ const ToggleButton = ({ isCollapsed }: { isCollapsed?: boolean }) => {
 interface ChatHeaderProps {
   chatName: string | null;
   participants?: string[];
+  subtitle?: React.ReactNode;
   onToggleDetails?: () => void;
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
@@ -77,7 +78,7 @@ const getInitials = (name: string | null): string => {
     .slice(0, 2);
 };
 
-const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed, rightContent, icon }: ChatHeaderProps) => {
+const ChatHeader = ({ chatName, participants, subtitle, onToggleDetails, onToggleMeetingList, isMeetingListCollapsed, rightContent, icon }: ChatHeaderProps) => {
   const initials = getInitials(chatName);
 
   return (
@@ -102,11 +103,14 @@ const ChatHeader = ({ chatName, participants, onToggleDetails, onToggleMeetingLi
             <span className="text-xs font-medium text-white">{initials}</span>
           </div>
         )}
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold">{chatName}</h2>
+            <h2 className="font-semibold truncate">{chatName}</h2>
           </div>
-          {participants && (
+          {subtitle && (
+            <div className="mt-0.5">{subtitle}</div>
+          )}
+          {!subtitle && participants && (
             <div className="text-xs text-muted-foreground">
               {participants.join(', ')}
             </div>

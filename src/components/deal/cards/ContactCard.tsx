@@ -7,6 +7,7 @@ import {
   Inbox,
   CheckSquare,
   StickyNote,
+  PhoneCall,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,6 +36,7 @@ export interface NormalizedContact {
     emailSent: number;
     emailReceived: number;
     dmsSent: number;
+    callsDone: number;
     eventsScheduled: number;
     tasksDone: number;
     notesDone: number;
@@ -244,6 +246,25 @@ export function ContactCard({
               >
                 <span className="font-medium">{contact.stats.dmsSent}</span>
                 <MessageSquare className="w-3 h-3" style={{ color: "#444791" }} />
+              </div>
+              <div
+                className={cn(
+                  "flex items-center gap-1",
+                  onStatClick &&
+                    "cursor-pointer hover:opacity-80 transition-opacity"
+                )}
+                title="Calls"
+                onClick={
+                  onStatClick
+                    ? (e) => {
+                        e.stopPropagation();
+                        onStatClick("calls");
+                      }
+                    : undefined
+                }
+              >
+                <span className="font-medium">{contact.stats.callsDone}</span>
+                <PhoneCall className="w-3 h-3" style={{ color: "#EC4899" }} />
               </div>
               <div
                 className={cn(
