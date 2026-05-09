@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Calendar, Clock, Users, Loader2 } from "lucide-react";
+import { Calendar, Clock, Users, Loader2, MoreHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/lib/utils";
 import CardActions from "../ui/CardActions";
 import { useContactCardData } from "@/components/contact/hooks/useContactCardData";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface EventAttendee {
   id: string;
@@ -208,54 +210,105 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
       ) : error ? (
         <div className="text-teams-foreground-muted p-3 text-center text-sm">No past meetings available</div>
       ) : allMeetings.length === 0 ? (
-        <div className="text-teams-foreground-muted p-3 text-center">
-          No past meetings found
+        <div className="flex flex-col items-center py-6 gap-2 text-teams-foreground-muted">
+          <Calendar className="w-6 h-6 opacity-40" />
+          <p className="text-xs italic">No past meetings found</p>
         </div>
       ) : (
-        <div
-          ref={scrollContainerRef}
-          className="space-y-3 max-h-[420px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent"
-        >
-          {allMeetings.map((meeting) => (
-            <div
-              key={meeting.id}
-              className={itemClassName ?? "p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"}
-              onClick={() => handleMeetingClick(meeting)}
-            >
-              <h3 className="font-medium text-teams-foreground line-clamp-1">
-                {meeting.subject}
-              </h3>
-              <div className="flex items-center mt-2 text-xs text-teams-foreground-muted">
-                <Calendar className="w-3 h-3 mr-1" />
-                <span>{formatDate(meeting.start)}</span>
-                <span className="mx-2">-</span>
-                <Clock className="w-3 h-3 mr-1" />
-                <span>{formatTime(meeting.start)}</span>
+        <>
+          <div className="space-y-3">
+            {allMeetings.slice(0, 2).map((meeting) => (
+              <div
+                key={meeting.id}
+                className={itemClassName ?? "p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"}
+                onClick={() => handleMeetingClick(meeting)}
+              >
+                <h3 className="font-medium text-teams-foreground line-clamp-1">
+                  {meeting.subject}
+                </h3>
+                <div className="flex items-center mt-2 text-xs text-teams-foreground-muted">
+                  <Calendar className="w-3 h-3 mr-1" />
+                  <span>{formatDate(meeting.start)}</span>
+                  <span className="mx-2">-</span>
+                  <Clock className="w-3 h-3 mr-1" />
+                  <span>{formatTime(meeting.start)}</span>
+                </div>
+                {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
+                  <div className="mt-1 text-xs text-teams-foreground-muted flex items-center">
+                    <Users className="w-3 h-3 mr-1" />
+                    <span>{meeting.eventAttendees.length} attendees</span>
+                  </div>
+                )}
+                {meeting.location && (
+                  <div className="mt-1 text-xs text-teams-foreground-muted">
+                    <span className="line-clamp-1">📍 {meeting.location}</span>
+                  </div>
+                )}
               </div>
-              {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
-                <div className="mt-1 text-xs text-teams-foreground-muted flex items-center">
-                  <Users className="w-3 h-3 mr-1" />
-                  <span>{meeting.eventAttendees.length} attendees</span>
-                </div>
-              )}
-              {meeting.location && (
-                <div className="mt-1 text-xs text-teams-foreground-muted">
-                  <span className="line-clamp-1">📍 {meeting.location}</span>
-                </div>
-              )}
-            </div>
-          ))}
-
-          {/* Sentinel for IntersectionObserver */}
-          <div ref={loaderRef} className="py-1 flex justify-center">
-            {isLoadingMore && (
-              <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
-            )}
+            ))}
           </div>
-        </div>
-      )}
 
-      <CardActions cardName="Past Meetings" />
+          {totalEvents > 2 && (
+            <div className="mt-3 flex justify-between items-center">
+              <CardActions cardName="Past Meetings" />
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="ghost" size="sm" className="text-teams-icon-DEFAULT hover:text-teams-icon-hover h-7 text-xs">
+                    <MoreHorizontal className="w-4 h-4 mr-1" />
+                    Show more ({totalEvents})
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Past Meetings</DialogTitle>
+                  </DialogHeader>
+                  <div
+                    ref={scrollContainerRef}
+                    className="max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-divider scrollbar-track-transparent"
+                  >
+                    <div className="space-y-3">
+                      {allMeetings.map((meeting) => (
+                        <div
+                          key={meeting.id}
+                          className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
+                          onClick={() => handleMeetingClick(meeting)}
+                        >
+                          <h3 className="font-medium text-teams-foreground line-clamp-1">
+                            {meeting.subject}
+                          </h3>
+                          <div className="flex items-center mt-2 text-xs text-teams-foreground-muted">
+                            <Calendar className="w-3 h-3 mr-1" />
+                            <span>{formatDate(meeting.start)}</span>
+                            <span className="mx-2">-</span>
+                            <Clock className="w-3 h-3 mr-1" />
+                            <span>{formatTime(meeting.start)}</span>
+                          </div>
+                          {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
+                            <div className="mt-1 text-xs text-teams-foreground-muted flex items-center">
+                              <Users className="w-3 h-3 mr-1" />
+                              <span>{meeting.eventAttendees.length} attendees</span>
+                            </div>
+                          )}
+                          {meeting.location && (
+                            <div className="mt-1 text-xs text-teams-foreground-muted">
+                              <span className="line-clamp-1">📍 {meeting.location}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      <div ref={loaderRef} className="py-1 flex justify-center">
+                        {isLoadingMore && (
+                          <Loader2 className="w-4 h-4 animate-spin text-teams-foreground-muted" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

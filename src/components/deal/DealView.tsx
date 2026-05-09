@@ -674,7 +674,17 @@ const DealView = ({
                 filter={pastActivitiesFilter}
                 onFilterChange={setPastActivitiesFilter}
                 onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={setPastActivitySelectedItem}
+                onItemClick={(item) => {
+                  if (item.type === "meetings") {
+                    if (onMeetingClick) {
+                      onMeetingClick({ id: item.id, subject: item.subject });
+                    } else {
+                      navigate(`/m/${item.id}`);
+                    }
+                  } else {
+                    setPastActivitySelectedItem(item);
+                  }
+                }}
                 enabled={!showPastActivitiesModal}
               />
             </div>
@@ -906,6 +916,7 @@ const DealView = ({
         dealId={dealId}
         contacts={pastActivitiesContacts}
         initialFilter={pastActivitiesFilter}
+        onMeetingClick={onMeetingClick}
       />
 
       <ItemDetailModal
