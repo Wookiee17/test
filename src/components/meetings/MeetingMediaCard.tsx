@@ -1619,7 +1619,13 @@ function ModalContent({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={activeTab === "summary" ? "Search summary…" : "Search transcript…"}
+                      placeholder={
+                        activeTab === "summary"
+                          ? "Search summary…"
+                          : activeTab === "highlights"
+                            ? "Search highlights…"
+                            : "Search transcript…"
+                      }
                       className="w-full pl-8 pr-3 py-1.5 text-xs bg-muted/50 border border-input rounded-md focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
                     />
                   </div>
@@ -1634,8 +1640,8 @@ function ModalContent({
                       <ClipboardCopy className="w-3.5 h-3.5 text-muted-foreground" />
                     )}
                   </button>
-                  {/* T009: Edit button — visible only on summary tab when data is loaded */}
-                  {activeTab === "summary" && displaySummaryData && !summaryLoading && (
+                  {/* T009: Edit button — hidden via {false &&} guard, kept in source for re-enable */}
+                  {false && activeTab === "summary" && displaySummaryData && !summaryLoading && (
                     <button
                       onClick={handleEdit}
                       className="flex items-center gap-1 px-2 py-1 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
