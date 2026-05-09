@@ -573,6 +573,7 @@ export function useMeetingCache(
           if (isStale(currentMeetingId)) return null;
 
           if (data && data.eventData) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const eventData = data.eventData as Record<string, any>;
 
             const formatDateString = (dateStr: string | undefined | null) => {
@@ -597,6 +598,7 @@ export function useMeetingCache(
               description: (eventData.description as string | null) || "",
               starttime: formatDateString(eventData.start || eventData.starttime),
               endtime: formatDateString(eventData.end || eventData.endtime),
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               attendees: rawAttendees.map((a: any) => {
                 const rawName = a.name || a.email?.split("@")[0] || "";
                 const titleCaseName = rawName
@@ -659,8 +661,8 @@ export function useMeetingCache(
             trackCompletion(hadCache);
             return dummyMeeting;
           }
-        } catch (err: any) {
-          if (err?.name === "AbortError") return null;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return null;
           if (!isStale(currentMeetingId)) {
             setMeetingDetails((prev) => ({
               data: prev.data,
@@ -711,8 +713,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setMeetingSummary((prev) => ({
               data: prev.data,
@@ -786,8 +788,8 @@ export function useMeetingCache(
           } catch { /* non-critical */ }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setMeetingDeals((prev) => ({
               data: prev.data,
@@ -829,8 +831,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setPastMeetings((prev) => ({
               data: prev.data,
@@ -872,8 +874,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setPastPlaybooks((prev) => ({
               data: prev.data,
