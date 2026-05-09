@@ -2719,8 +2719,8 @@ export function MeetingDetail({
             <div className="flex flex-col lg:flex-row gap-3 items-start w-full min-w-0">
               {/* Left column — Agenda + Attendees */}
               <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
-                {/* Agenda Card (standalone) */}
-                {meetingCards?.some((card) => card.name === "Meeting Detail") && (() => {
+                {/* Agenda Card (standalone) — commented out, kept in source as reference */}
+                {false && meetingCards?.some((card) => card.name === "Meeting Detail") && (() => {
                   const allAgendaItems = [...agendaItems, ...extraAgendaItems];
                   return (
                     <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
