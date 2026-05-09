@@ -75,7 +75,16 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SimilarLostDealsCard } from "./SimilarLostDealsCard";
@@ -625,6 +634,22 @@ export function MeetingDetail({
   const summaryLoading = meetingSummaryState.loading && !meetingSummaryState.data;
   const meetingDeals = useMemo(() => meetingDealsState.data || [], [meetingDealsState.data]);
   const meetingDealsLoading = meetingDealsState.loading && !meetingDealsState.data;
+
+  // Counter that bumps whenever the user confirms (or cancels) a deal association.
+  // Used as a dep of the `associatedDealId` memo so it re-reads localStorage, and
+  // as a `key` on the dropdown so a cancelled pick doesn't stay highlighted.
+  const [dealAssocVersion, setDealAssocVersion] = useState(0);
+
+  // Whether this meeting has a confirmed deal association in localStorage.
+  // Returns the stored deal id only if it still exists in the candidate list.
+  const associatedDealId = useMemo(() => {
+    if (!meetingId || typeof window === "undefined") return null;
+    const stored = localStorage.getItem(`meetingDealAssociation_${meetingId}`);
+    if (!stored) return null;
+    return meetingDeals.some((d) => d.id === stored) ? stored : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meetingId, meetingDeals, dealAssocVersion]);
+  const isDealAssociated = !!associatedDealId;
   const pastMeetings = useMemo(() => pastMeetingsState.data || [], [pastMeetingsState.data]);
   const pastPlaybooks = useMemo(() => pastPlaybooksState.data || [], [pastPlaybooksState.data]);
   const pastPlaybooksLoading = pastPlaybooksState.loading && !pastPlaybooksState.data;
@@ -817,6 +842,14 @@ export function MeetingDetail({
   const [showDealModal, setShowDealModal] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [prepModalOpen, setPrepModalOpen] = useState(false);
+
+  // Deal-association (multi-deal meetings): user must pick which deal scopes the prep summary.
+  // Persisted to localStorage so the choice survives reloads. "Cannot be undone" — once
+  // confirmed for a meeting, the dropdown is replaced by a read-only label.
+  // (`dealAssocVersion` is declared above the `associatedDealId` memo.)
+  const [dealConfirmOpen, setDealConfirmOpen] = useState(false);
+  const [pendingDealId, setPendingDealId] = useState<string | null>(null);
+  const [dealAssocSaving, setDealAssocSaving] = useState(false);
 
   // Meeting Preparation summary (AI-generated). Source: GET {CORE}/B2E4C812?deal_id={dealId}
   // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
@@ -3799,6 +3832,45 @@ export function MeetingDetail({
                 {companies.length > 0 && (
                   <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <h2 className="text-xs font-semibold mb-3">Deals</h2>
+
+                    {/* Multi-deal meeting: user must pick which deal scopes prep/insights.
+                        Hidden once associated — selection is one-way ("can't be undone"). */}
+                    {meetingDeals.length > 1 && !isDealAssociated && (
+                      <div className="mb-3">
+                        <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block">
+                          Select deal for this meeting
+                        </label>
+                        <Select
+                          key={`deal-select-${dealAssocVersion}`}
+                          onValueChange={(value) => {
+                            setPendingDealId(value);
+                            setDealConfirmOpen(true);
+                          }}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Choose a deal..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {meetingDeals.map((d) => (
+                              <SelectItem key={d.id} value={d.id} className="text-xs">
+                                {d.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    {/* Read-only label after user has confirmed an association */}
+                    {isDealAssociated && (
+                      <div className="mb-3 text-[11px] text-muted-foreground">
+                        Linked:{" "}
+                        <span className="font-medium text-foreground">
+                          {meetingDeals.find((d) => d.id === associatedDealId)?.name}
+                        </span>
+                      </div>
+                    )}
+
                     <div className="space-y-2">
                       {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
                         <div className="flex items-center gap-2 text-xs text-green-600">
@@ -3825,7 +3897,7 @@ export function MeetingDetail({
                             </>
                           )}
                         </Button>
-                      ) : (
+                      ) : meetingDeals.length === 0 ? (
                         <Button
                           variant="outline"
                           size="sm"
@@ -3835,7 +3907,7 @@ export function MeetingDetail({
                           <Plus className="w-3.5 h-3.5" />
                           Create Deal
                         </Button>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 )}
@@ -5177,6 +5249,107 @@ export function MeetingDetail({
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Deal Association Confirmation — irreversible link between meeting and chosen deal */}
+      <Dialog
+        open={dealConfirmOpen}
+        onOpenChange={(open) => {
+          if (dealAssocSaving) return; // don't allow dismiss mid-flight
+          setDealConfirmOpen(open);
+          if (!open) {
+            setPendingDealId(null);
+            // Force the dropdown to remount so a cancelled pick doesn't stay highlighted.
+            setDealAssocVersion((v) => v + 1);
+          }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Associate deal with meeting?</DialogTitle>
+            <DialogDescription className="text-xs">
+              Once you associate{" "}
+              <span className="font-medium text-foreground">
+                {meetingDeals.find((d) => d.id === pendingDealId)?.name ?? "this deal"}
+              </span>{" "}
+              with this meeting, it cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={dealAssocSaving}
+              onClick={() => {
+                setDealConfirmOpen(false);
+                setPendingDealId(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={dealAssocSaving || !pendingDealId || !meetingId}
+              className="bg-teams-selected text-white hover:bg-teams-selected/90"
+              onClick={async () => {
+                if (!pendingDealId || !meetingId) return;
+                const authToken = localStorage.getItem("authToken") || "";
+                if (!authToken) {
+                  toast({
+                    title: "Auth error",
+                    description: "Auth token not found - please login again.",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                try {
+                  setDealAssocSaving(true);
+                  const response = await fetch(`${API_BASE_URL}/B7E3A2D9`, {
+                    method: "POST",
+                    headers: {
+                      authToken,
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      meetingId,
+                      dealId: pendingDealId,
+                    }),
+                  });
+                  if (!response.ok) {
+                    throw new Error(`Failed to associate deal: ${response.status}`);
+                  }
+                  localStorage.setItem(
+                    `meetingDealAssociation_${meetingId}`,
+                    pendingDealId
+                  );
+                  // Re-fires the B2E4C812 prep-summary fetch (skeleton handled by prepLoading).
+                  setSelectedDealId(pendingDealId);
+                  setDealAssocVersion((v) => v + 1);
+                  setDealConfirmOpen(false);
+                  setPendingDealId(null);
+                } catch (err) {
+                  console.error("Deal association failed:", err);
+                  toast({
+                    title: "Could not associate deal",
+                    description: "Please try again.",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setDealAssocSaving(false);
+                }
+              }}
+            >
+              {dealAssocSaving ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                  Saving...
+                </>
+              ) : (
+                "Confirm"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Deal Creation Modal */}
       <Dialog open={showDealModal} onOpenChange={setShowDealModal}>
