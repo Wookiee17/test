@@ -380,5 +380,3 @@ const DealHealthV2Tab: React.FC<{ deal?: any, diData?: any }> = ({ deal, diData 
 };
 
 export default DealHealthV2Tab;
-
-export default DealHealthV2Tab;

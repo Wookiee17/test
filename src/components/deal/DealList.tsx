@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown, Filter, Check } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
@@ -459,6 +459,16 @@ export default function DealList({
                       </Badge>
                     </div>
                   )}
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <div className={cn(
+                    "px-1.5 py-0.5 rounded text-[10px] font-bold border",
+                    (index % 3 === 0) ? "bg-green-500/10 text-green-500 border-green-500/20" : 
+                    (index % 3 === 1) ? "bg-amber-500/10 text-amber-500 border-amber-500/20" : 
+                    "bg-red-500/10 text-red-500 border-red-500/20"
+                  )}>
+                    {Math.floor(45 + (index * 7) % 45)}%
+                  </div>
                 </div>
               </div>
             )}

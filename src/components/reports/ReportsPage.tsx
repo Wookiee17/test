@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { type DateRange, type DateRangePreset } from "@/lib/reportsApi";
 import { API_BASE_URL } from "@/lib/utils";
 import { MessageSquare, BookCheck, Group, Handshake } from "lucide-react";
@@ -14,6 +14,7 @@ import ProspectingStatusPerAccountCard from "@/components/reports/cards/Prospect
 import MeetingsBetweenOrgAndContactsCard from "@/components/reports/cards/MeetingsBetweenOrgAndContactsCard";
 import VoiceNotesPerUserCard from "@/components/reports/cards/VoiceNotesPerUserCard";
 import VideoNotesPerUserCard from "@/components/reports/cards/VideoNotesPerUserCard";
+import PipelineIntelligenceCard from "@/components/reports/cards/PipelineIntelligenceCard";
 
 const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "daily", label: "Daily" },
@@ -341,6 +342,9 @@ const ReportsPage: React.FC = () => {
                   baseIds.push("ProspectingStatusPerAccount");
                 }
                 const filteredIds = baseIds.filter((id) => getTabsForCard(id).includes(activeTab));
+                if (activeTab === "Deals") {
+                  filteredIds.unshift("PipelineIntelligence");
+                }
                 if (filteredIds.length === 0) {
                   return (
                     <div className="col-span-full rounded-xl border border-dashed border-teams-border/60 bg-teams-surface/40 p-6 text-center text-xs text-teams-muted">
@@ -369,6 +373,8 @@ const ReportsPage: React.FC = () => {
                     <VoiceNotesPerUserCard key={id} dateRange={dateRange} userId={userIdParam} />
                   ) : id === "TotalVideoNotes" ? (
                     <VideoNotesPerUserCard key={id} dateRange={dateRange} userId={userIdParam} />
+                  ) : id === "PipelineIntelligence" ? (
+                    <PipelineIntelligenceCard key={id} />
                   ) : (
                     <div key={id} className="rounded-lg border border-teams-border bg-teams-surface p-4">
                       <div className="text-xs font-semibold">{id}</div>

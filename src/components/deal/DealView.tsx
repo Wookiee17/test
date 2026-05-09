@@ -53,6 +53,7 @@ import PerformanceDebriefTab from "./coaching-v2/PerformanceDebriefTab";
 import ActionItemsTab from "./action-items/ActionItemsTab";
 import AmitDealInfoTab from "./AmitDealInfoTab";
 import DealHealthV2Tab from "./DealHealthV2Tab";
+import WinProbabilityTab from "./WinProbabilityTab";
 import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
@@ -288,6 +289,8 @@ const DealView = ({
   const [pastActivitiesFilter, setPastActivitiesFilter] = useState<PastActivitiesFilter>({ contactIds: [], activityTypes: [] });
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
   const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
+  const [showNudge, setShowNudge] = useState(true); // Default to true for demo purposes
+  const [nudgeDismissed, setNudgeDismissed] = useState(false);
 
   useEffect(() => {
     setPastActivitiesFilter({ contactIds: [], activityTypes: [] });
@@ -579,11 +582,29 @@ const DealView = ({
             <TabsTrigger value="overview" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Overview</TabsTrigger>
             <TabsTrigger value="amit-info" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Amit's Deal Info</TabsTrigger>
             <TabsTrigger value="deal-health-v2" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Amit's Deal Health v2</TabsTrigger>
+            <TabsTrigger value="win-probability" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Win Probability</TabsTrigger>
             <TabsTrigger value="coaching" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Live Simulation</TabsTrigger>
             <TabsTrigger value="coaching-debrief" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Performance Debrief</TabsTrigger>
             <TabsTrigger value="action-items" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Action Items</TabsTrigger>
           </TabsList>
         </div>
+
+        {showNudge && !nudgeDismissed && (
+          <div className="mx-4 mt-4 p-3 bg-teams-accent/10 border border-teams-accent/30 rounded-xl flex items-center justify-between animate-in slide-in-from-top duration-500">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-teams-accent flex items-center justify-center">
+                <Zap className="w-4 h-4 text-white fill-white" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-teams-accent">Your win score updated after Q2 Strategy Alignment on May 9, 2026.</p>
+                <p className="text-[10px] text-muted-foreground">Score moved from 52% to 61% — competitor mention detected, executive attended. <a href="#" className="text-teams-link hover:underline ml-1">View battle card</a></p>
+              </div>
+            </div>
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-teams-accent/20" onClick={() => setNudgeDismissed(true)}>
+              <XCircle className="w-4 h-4 text-teams-accent" />
+            </Button>
+          </div>
+        )}
 
         <TabsContent value="overview" className="flex-1 overflow-auto p-4 mt-0 border-none">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
@@ -951,6 +972,15 @@ const DealView = ({
         </TabsContent>
         <TabsContent value="deal-health-v2" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
           <DealHealthV2Tab deal={deal} diData={diData} />
+        </TabsContent>
+        <TabsContent value="win-probability" className="flex-1 overflow-hidden p-0 mt-0 border-none h-full">
+          <WinProbabilityTab 
+            deal={deal} 
+            diData={diData} 
+            activities={activities} 
+            people={peopleYouKnow} 
+            upcomingEvents={upcomingEvents} 
+          />
         </TabsContent>
       </Tabs>
       <ActivityModal
