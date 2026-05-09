@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
 import {
@@ -14,6 +14,21 @@ import {
   BarChart2,
   Globe,
   Network,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Shield,
+  AlertTriangle,
+  Activity,
+  Target,
+  Users,
+  Mail,
+  Phone,
+  Video,
+  Ghost,
+  Zap,
+  ArrowUpRight,
+  ArrowDownRight,
 } from "lucide-react";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { useDealCache, KeyPersonnel as KeyPersonnelHook } from "./hooks/useDealCache";
@@ -30,8 +45,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import DealHeader from "./DealHeader";
+import DealCoachingTab from "./DealCoachingTab";
+import PerformanceDebriefTab from "./coaching-v2/PerformanceDebriefTab";
+import ActionItemsTab from "./action-items/ActionItemsTab";
+import AmitDealInfoTab from "./AmitDealInfoTab";
+import DealHealthV2Tab from "./DealHealthV2Tab";
 import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
@@ -231,7 +252,7 @@ const DealView = ({
   const dealEventsError = dealEventsState.error;
 
   // Always fetch DI deal data (0942556A) on page load
-  useDiDealData(dealId);
+  const { data: diData, isLoading: isDiLoading } = useDiDealData(dealId);
 
   const upcomingEvents = upcomingEventsState.data || [];
   const isUpcomingEventsLoading = upcomingEventsState.loading && !upcomingEventsState.data;
@@ -249,6 +270,8 @@ const DealView = ({
   const isContactActivitiesLoading = contactActivitiesState.loading && !contactActivitiesState.data;
 
   // Card configuration state
+  const [activeTab, setActiveTab] = useState("overview");
+  const [simulationConfig, setSimulationConfig] = useState<any>(null);
   const [dealCards, setDealCards] = useState<DealCard[]>([]);
 
   // UI-only state
@@ -536,362 +559,400 @@ const DealView = ({
   return (
     <div className="flex flex-col h-full">
       <div className="flex flex-1 overflow-hidden min-h-0">
-      <div className="flex flex-col flex-1 min-w-0">
-      <DealHeader
-        title={deal.name}
-        amount={deal.amount}
-        stage={deal.stage}
-        crmRedirectUrl={deal.crmRedirectUrl}
-        providerId={deal.providerid}
-        companyName={orgChartCompanyName}
-        companyDomain={orgChartCompanyDomain}
-        companyId={orgChartCompanyId}
-        onOrgChartClick={handleOrgChartClick}
-        onCompanyClick={onCompanyClick}
-        createDate={deal.createdate || (deal as any).createDate || (deal as any).createddate || (deal as any).CreatedDate || null}
-        closeDate={deal.closeddate || (deal as any).closedDate || (deal as any).closeDate || (deal as any).CloseDate || (deal as any).closedate || null}
-      />
-      <div className="p-4 overflow-auto flex-1">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <DealHeader
+          title={deal.name}
+          amount={deal.amount}
+          stage={deal.stage}
+          crmRedirectUrl={deal.crmRedirectUrl}
+          providerId={deal.providerid}
+          companyName={orgChartCompanyName}
+          companyDomain={orgChartCompanyDomain}
+          companyId={orgChartCompanyId}
+          onOrgChartClick={handleOrgChartClick}
+          onCompanyClick={onCompanyClick}
+          createDate={deal.createdate || (deal as any).createDate || (deal as any).createddate || (deal as any).CreatedDate || null}
+          closeDate={deal.closeddate || (deal as any).closedDate || (deal as any).closeDate || (deal as any).CloseDate || (deal as any).closedate || null}
+        />
+        <div className="border-b px-4 bg-background">
+          <TabsList className="h-10 bg-transparent p-0 gap-6 overflow-x-auto">
+            <TabsTrigger value="overview" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Overview</TabsTrigger>
+            <TabsTrigger value="amit-info" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Amit's Deal Info</TabsTrigger>
+            <TabsTrigger value="deal-health-v2" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Amit's Deal Health v2</TabsTrigger>
+            <TabsTrigger value="coaching" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Live Simulation</TabsTrigger>
+            <TabsTrigger value="coaching-debrief" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Performance Debrief</TabsTrigger>
+            <TabsTrigger value="action-items" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Action Items</TabsTrigger>
+          </TabsList>
+        </div>
 
-          {/* ── Column 1: Deal Health + Meeting Summary ── */}
-          <div className="flex flex-col gap-4">
+        <TabsContent value="overview" className="flex-1 overflow-auto p-4 mt-0 border-none">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
 
-          <DealHealthCardComponent
-            dealId={dealId}
-          />
+            {/* ── Column 1: Deal Health + Meeting Summary ── */}
+            <div className="flex flex-col gap-4">
 
-          <DealIntelligencePanel
-            dealId={dealId}
-            isOpen={isDealIntelligenceOpen}
-            onClose={() => setIsDealIntelligenceOpen(false)}
-          />
+            <DealHealthCardComponent
+              dealId={dealId}
+            />
 
-          {/* Deal Summary */}
-          <DealNarrative dealId={dealId} />
+            <DealIntelligencePanel
+              dealId={dealId}
+              isOpen={isDealIntelligenceOpen}
+              onClose={() => setIsDealIntelligenceOpen(false)}
+            />
 
-          </div>{/* end col 1 */}
+            {/* Deal Summary */}
+            <DealNarrative dealId={dealId} />
 
-          {/* ── Column 2: People You Know + Past Activities ── */}
-          <div className="flex flex-col gap-4">
+            </div>{/* end col 1 */}
+
+            {/* ── Column 2: People You Know + Past Activities ── */}
+            <div className="flex flex-col gap-4">
 
 
-          {/* People You Know */}
-          <Card className="relative">
-                {peopleYouKnow.length > 0 && (
+            {/* People You Know */}
+            <Card className="relative">
+                  {peopleYouKnow.length > 0 && (
+                    <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                      {peopleYouKnow.length}
+                    </span>
+                  )}
+                  <CardHeader className="p-2 pb-4">
+                    <h3 className="text-sm font-medium flex items-center">
+                      <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Know
+                    </h3>
+                  </CardHeader>
+                  <CardContent>
+                    {isPeopleYouKnowLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                      </div>
+                    ) : peopleError ? (
+                      <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                        <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                        Unable to load people you know. Please try again later.
+                      </div>
+                    ) :
+                      peopleYouKnow.length > 0 ? (
+                        <div className="space-y-3">
+                          {peopleYouKnow.slice(0, 2).map((person, index) => {
+                            const actStats = person.id ? contactActivities[person.id] : undefined;
+                            const normalizedContact: NormalizedContact = {
+                              id: person.id,
+                              name: person.name,
+                              email: person.email,
+                              title: person.title,
+                              designation: person.designation,
+                              avatar: person.avatar,
+                              linkedin: person.linkedin,
+                              role: person.role,
+                              persona: person.persona,
+                              stats: person.id
+                                ? {
+                                    emailSent: actStats?.emailSent ?? 0,
+                                    emailReceived: actStats?.emailReceived ?? 0,
+                                    dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
+                                    eventsScheduled: actStats?.meeting ?? 0,
+                                    tasksDone: actStats?.task ?? 0,
+                                    notesDone: actStats?.note ?? 0,
+                                  }
+                                : undefined,
+                            };
+                            return (
+                              <ContactCard
+                                key={person.id || person.email || `person-${index}`}
+                                contact={normalizedContact}
+                                variant="pyk"
+                                statsLoading={isContactActivitiesLoading}
+                                onClick={() => {
+                                  if (onContactClick && person.id) {
+                                    onContactClick(person.id, person.name || person.email || "Contact", person.email, person.linkedin);
+                                  }
+                                  if (person.id) {
+                                    setActivityModalSelection(null);
+                                    setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] });
+                                  }
+                                }}
+                                onStatClick={person.id ? (activityType) => {
+                                  setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
+                                } : undefined}
+                              />
+                            );
+                          })}
+                          {peopleYouKnow.length > 2 && (
+                            <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowPeopleYouKnowModal(true)}>
+                              View {peopleYouKnow.length - 2} more
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-center py-4">
+                          <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
+                          <p className="text-xs text-muted-foreground">
+                            No contacts associated with this deal
+                          </p>
+                        </div>
+                      )}
+                  </CardContent>
+                </Card>
+
+            {/* Past Activities */}
+            {dealCards.some((card) => card.name === "Deal Activities") && (
+              <div className="deal-activity-card w-full">
+                <PastActivitiesCard
+                  dealId={dealId}
+                  contacts={pastActivitiesContacts}
+                  filter={pastActivitiesFilter}
+                  onFilterChange={setPastActivitiesFilter}
+                  onShowMore={() => setShowPastActivitiesModal(true)}
+                  onItemClick={setPastActivitySelectedItem}
+                  enabled={!showPastActivitiesModal}
+                />
+              </div>
+            )}
+
+            </div>{/* end col 2 */}
+
+            {/* ── Column 3: Future Events + ELT + People You Should Know ── */}
+            <div className="flex flex-col gap-4">
+
+            {/* Future Events */}
+            <Card className="relative">
+              {!isUpcomingEventsLoading && !upcomingEventsError && upcomingEventsCount > 0 && (
+                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                  {upcomingEventsCount}
+                </span>
+              )}
+              <CardHeader className="p-2 pb-4">
+                <h3 className="text-14px font-medium flex items-center">
+                  <CalendarIcon className="w-4 h-4 mr-2 text-green-500" />
+                  Future Events
+                </h3>
+              </CardHeader>
+              <CardContent>
+                {isUpcomingEventsLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                  </div>
+                ) : upcomingEvents.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center p-6 text-center">
+                    <p className="text-xs font-medium text-muted-foreground">No meetings scheduled.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Schedule your next step.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-0">
+                    {upcomingEvents.slice(0, visibleUpcomingCount).map((event, index) => {
+                      const rawDate = event.start || event.timestamp;
+                      let dateLabel = "";
+                      let timeLabel = "";
+                      if (rawDate) {
+                        const d = new Date(String(rawDate));
+                        if (!isNaN(d.getTime())) {
+                          dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                          timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                        }
+                      }
+                      const handleUpcomingClick = () => {
+                        const meetingId = event.id;
+                        if (meetingId && onMeetingClick) {
+                          onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description });
+                          return;
+                        }
+                        if (meetingId) { navigate(`/m/${meetingId}`); return; }
+                        const url = event.link as string | undefined;
+                        if (url && typeof window !== "undefined") {
+                          try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ }
+                        }
+                      };
+                      const visibleCount = Math.min(visibleUpcomingCount, upcomingEvents.length);
+                      return (
+                        <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={handleUpcomingClick}>
+                          <div className="flex flex-col items-center">
+                            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
+                              <CalendarIcon className="w-3.5 h-3.5 text-green-500" />
+                            </div>
+                            {index < visibleCount - 1 && <div className="w-px flex-1 bg-border mt-1 mb-1" />}
+                          </div>
+                          <div className="pb-4 flex-1 min-w-0">
+                            {dateLabel && (
+                              <p className="text-[11px] text-muted-foreground">
+                                {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
+                              </p>
+                            )}
+                            <p className="text-xs font-medium mt-0.5 line-clamp-1 group-hover:text-teams-accent transition-colors">
+                              {event.subject || "Event"}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {upcomingEvents.length > 2 && (
+                      <button className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1" onClick={() => setShowFutureEventsModal(true)}>
+                        Show more
+                      </button>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* ELT */}
+            <Card className="relative">
+                {peopleYouShouldKnow.length > 0 && (
                   <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                    {peopleYouKnow.length}
+                    {peopleYouShouldKnow.length}
                   </span>
                 )}
                 <CardHeader className="p-2 pb-4">
-                  <h3 className="text-sm font-medium flex items-center">
-                    <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Know
+                  <h3 className="text-14px font-medium flex items-center">
+                    <User className="w-4 h-4 mr-2 text-teams-accent" /> ELT
                   </h3>
                 </CardHeader>
                 <CardContent>
-                  {isPeopleYouKnowLoading ? (
+                  {isPeopleYouShouldKnowLoading ? (
                     <div className="space-y-2">
                       <Skeleton className="h-12 w-full" />
                       <Skeleton className="h-12 w-full" />
                       <Skeleton className="h-12 w-full" />
                     </div>
-                  ) : peopleError ? (
+                  ) : peopleYouShouldKnowError ? (
                     <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
                       <XCircle className="w-4 h-4 mr-2 text-destructive" />
-                      Unable to load people you know. Please try again later.
+                      Unable to load people data. Please try again later.
                     </div>
-                  ) :
-                    peopleYouKnow.length > 0 ? (
-                      <div className="space-y-3">
-                        {peopleYouKnow.slice(0, 2).map((person, index) => {
-                          const actStats = person.id ? contactActivities[person.id] : undefined;
-                          const normalizedContact: NormalizedContact = {
+                  ) : peopleYouShouldKnow.length > 0 ? (
+                    <div className="space-y-3">
+                      {peopleYouShouldKnow.slice(0, 2).map((person, index) => (
+                        <ContactCard
+                          key={person.id || index}
+                          contact={{
                             id: person.id,
                             name: person.name,
                             email: person.email,
                             title: person.title,
-                            designation: person.designation,
-                            avatar: person.avatar,
-                            linkedin: person.linkedin,
+                            profile_pic: person.profile_pic,
+                            linked_in: person.linked_in,
                             role: person.role,
                             persona: person.persona,
-                            stats: person.id
-                              ? {
-                                  emailSent: actStats?.emailSent ?? 0,
-                                  emailReceived: actStats?.emailReceived ?? 0,
-                                  dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
-                                  eventsScheduled: actStats?.meeting ?? 0,
-                                  tasksDone: actStats?.task ?? 0,
-                                  notesDone: actStats?.note ?? 0,
-                                }
-                              : undefined,
-                          };
-                          return (
-                            <ContactCard
-                              key={person.id || person.email || `person-${index}`}
-                              contact={normalizedContact}
-                              variant="pyk"
-                              statsLoading={isContactActivitiesLoading}
-                              onClick={() => {
-                                if (onContactClick && person.id) {
-                                  onContactClick(person.id, person.name || person.email || "Contact", person.email, person.linkedin);
-                                }
-                                if (person.id) {
-                                  setActivityModalSelection(null);
-                                  setPastActivitiesFilter({ contactIds: [person.id], activityTypes: [] });
-                                }
-                              }}
-                              onStatClick={person.id ? (activityType) => {
-                                setPastActivitiesFilter({ contactIds: [person.id!], activityTypes: [activityType] });
-                              } : undefined}
-                            />
-                          );
-                        })}
-                        {peopleYouKnow.length > 2 && (
-                          <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowPeopleYouKnowModal(true)}>
-                            View {peopleYouKnow.length - 2} more
-                          </Button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="text-center py-4">
-                        <User className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
-                        <p className="text-xs text-muted-foreground">
-                          No contacts associated with this deal
-                        </p>
-                      </div>
-                    )}
+                            isAlumni: person.isAlumni,
+                          }}
+                          variant="elt"
+                          onClick={() => handlePersonClick(person)}
+                        />
+                      ))}
+                      {peopleYouShouldKnow.length > 2 && (
+                        <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowEltModal(true)}>
+                          View {peopleYouShouldKnow.length - 2} more
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-6 text-center">
+                      {/* <User className="w-10 h-10 text-muted-foreground/50 mb-2" /> */}
+                      <p className="text-xs font-medium text-muted-foreground mb-1">No people to show</p>
+                      <p className="text-xs text-muted-foreground/70">We couldn't find any people for this deal</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
-          {/* Past Activities */}
-          {dealCards.some((card) => card.name === "Deal Activities") && (
-            <div className="deal-activity-card w-full">
-              <PastActivitiesCard
-                dealId={dealId}
-                contacts={pastActivitiesContacts}
-                filter={pastActivitiesFilter}
-                onFilterChange={setPastActivitiesFilter}
-                onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={setPastActivitySelectedItem}
-                enabled={!showPastActivitiesModal}
-              />
-            </div>
-          )}
-
-          </div>{/* end col 2 */}
-
-          {/* ── Column 3: Future Events + ELT + People You Should Know ── */}
-          <div className="flex flex-col gap-4">
-
-          {/* Future Events */}
-          <Card className="relative">
-            {!isUpcomingEventsLoading && !upcomingEventsError && upcomingEventsCount > 0 && (
-              <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                {upcomingEventsCount}
-              </span>
-            )}
-            <CardHeader className="p-2 pb-4">
-              <h3 className="text-14px font-medium flex items-center">
-                <CalendarIcon className="w-4 h-4 mr-2 text-green-500" />
-                Future Events
-              </h3>
-            </CardHeader>
-            <CardContent>
-              {isUpcomingEventsLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ) : upcomingEvents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-6 text-center">
-                  <p className="text-xs font-medium text-muted-foreground">No meetings scheduled.</p>
-                  <p className="text-xs text-muted-foreground mt-1">Schedule your next step.</p>
-                </div>
-              ) : (
-                <div className="space-y-0">
-                  {upcomingEvents.slice(0, visibleUpcomingCount).map((event, index) => {
-                    const rawDate = event.start || event.timestamp;
-                    let dateLabel = "";
-                    let timeLabel = "";
-                    if (rawDate) {
-                      const d = new Date(String(rawDate));
-                      if (!isNaN(d.getTime())) {
-                        dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-                        timeLabel = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                      }
-                    }
-                    const handleUpcomingClick = () => {
-                      const meetingId = event.id;
-                      if (meetingId && onMeetingClick) {
-                        onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description });
-                        return;
-                      }
-                      if (meetingId) { navigate(`/m/${meetingId}`); return; }
-                      const url = event.link as string | undefined;
-                      if (url && typeof window !== "undefined") {
-                        try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ }
-                      }
-                    };
-                    const visibleCount = Math.min(visibleUpcomingCount, upcomingEvents.length);
-                    return (
-                      <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={handleUpcomingClick}>
-                        <div className="flex flex-col items-center">
-                          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
-                            <CalendarIcon className="w-3.5 h-3.5 text-green-500" />
-                          </div>
-                          {index < visibleCount - 1 && <div className="w-px flex-1 bg-border mt-1 mb-1" />}
-                        </div>
-                        <div className="pb-4 flex-1 min-w-0">
-                          {dateLabel && (
-                            <p className="text-[11px] text-muted-foreground">
-                              {dateLabel}{timeLabel && <><span className="mx-1 text-muted-foreground/40">•</span>{timeLabel}</>}
-                            </p>
-                          )}
-                          <p className="text-xs font-medium mt-0.5 line-clamp-1 group-hover:text-teams-accent transition-colors">
-                            {event.subject || "Event"}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {upcomingEvents.length > 2 && (
-                    <button className="w-full mt-2 text-[11px] text-teams-accent hover:underline text-center py-1" onClick={() => setShowFutureEventsModal(true)}>
-                      Show more
-                    </button>
+            {/* People You Should Know - Suggested from Org */}
+            <Card className="relative">
+                {suggestedPeopleFromOrg.length > 0 && (
+                  <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                    {suggestedPeopleFromOrg.length}
+                  </span>
+                )}
+                <CardHeader className="p-2 pb-4">
+                  <h3 className="text-14px font-medium flex items-center">
+                    <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
+                  </h3>
+                </CardHeader>
+                <CardContent>
+                  {isSuggestedPeopleFromOrgLoading ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  ) : suggestedPeopleFromOrgError ? (
+                    <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                      <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                      Unable to load suggested people. Please try again later.
+                    </div>
+                  ) : suggestedPeopleFromOrg.length > 0 ? (
+                    <div className="space-y-3">
+                      {suggestedPeopleFromOrg.slice(0, 2).map((person, index) => (
+                        <ContactCard
+                          key={person.id || index}
+                          contact={{
+                            id: person.id,
+                            name: person.name,
+                            email: person.email,
+                            title: person.title,
+                            profile_pic: person.profile_pic,
+                            linked_in: person.linked_in,
+                            role: person.role,
+                            persona: person.persona,
+                          }}
+                          variant="pysk"
+                          onClick={() => handlePersonClick(person)}
+                        />
+                      ))}
+                      {suggestedPeopleFromOrg.length > 2 && (
+                        <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowSuggestedPeopleModal(true)}>
+                          View {suggestedPeopleFromOrg.length - 2} more
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-6 text-center">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {suggestedPeopleFromOrgHasContacts
+                          ? "All identified contacts have been engaged"
+                          : "No buying committee members identified yet"}
+                      </p>
+                    </div>
                   )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
 
-          {/* ELT */}
-          <Card className="relative">
-              {peopleYouShouldKnow.length > 0 && (
-                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                  {peopleYouShouldKnow.length}
-                </span>
-              )}
-              <CardHeader className="p-2 pb-4">
-                <h3 className="text-14px font-medium flex items-center">
-                  <User className="w-4 h-4 mr-2 text-teams-accent" /> ELT
-                </h3>
-              </CardHeader>
-              <CardContent>
-                {isPeopleYouShouldKnowLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                ) : peopleYouShouldKnowError ? (
-                  <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
-                    <XCircle className="w-4 h-4 mr-2 text-destructive" />
-                    Unable to load people data. Please try again later.
-                  </div>
-                ) : peopleYouShouldKnow.length > 0 ? (
-                  <div className="space-y-3">
-                    {peopleYouShouldKnow.slice(0, 2).map((person, index) => (
-                      <ContactCard
-                        key={person.id || index}
-                        contact={{
-                          id: person.id,
-                          name: person.name,
-                          email: person.email,
-                          title: person.title,
-                          profile_pic: person.profile_pic,
-                          linked_in: person.linked_in,
-                          role: person.role,
-                          persona: person.persona,
-                          isAlumni: person.isAlumni,
-                        }}
-                        variant="elt"
-                        onClick={() => handlePersonClick(person)}
-                      />
-                    ))}
-                    {peopleYouShouldKnow.length > 2 && (
-                      <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowEltModal(true)}>
-                        View {peopleYouShouldKnow.length - 2} more
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center p-6 text-center">
-                    {/* <User className="w-10 h-10 text-muted-foreground/50 mb-2" /> */}
-                    <p className="text-xs font-medium text-muted-foreground mb-1">No people to show</p>
-                    <p className="text-xs text-muted-foreground/70">We couldn't find any people for this deal</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            </div>{/* end col 3 */}
 
-          {/* People You Should Know - Suggested from Org */}
-          <Card className="relative">
-              {suggestedPeopleFromOrg.length > 0 && (
-                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                  {suggestedPeopleFromOrg.length}
-                </span>
-              )}
-              <CardHeader className="p-2 pb-4">
-                <h3 className="text-14px font-medium flex items-center">
-                  <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
-                </h3>
-              </CardHeader>
-              <CardContent>
-                {isSuggestedPeopleFromOrgLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                ) : suggestedPeopleFromOrgError ? (
-                  <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
-                    <XCircle className="w-4 h-4 mr-2 text-destructive" />
-                    Unable to load suggested people. Please try again later.
-                  </div>
-                ) : suggestedPeopleFromOrg.length > 0 ? (
-                  <div className="space-y-3">
-                    {suggestedPeopleFromOrg.slice(0, 2).map((person, index) => (
-                      <ContactCard
-                        key={person.id || index}
-                        contact={{
-                          id: person.id,
-                          name: person.name,
-                          email: person.email,
-                          title: person.title,
-                          profile_pic: person.profile_pic,
-                          linked_in: person.linked_in,
-                          role: person.role,
-                          persona: person.persona,
-                        }}
-                        variant="pysk"
-                        onClick={() => handlePersonClick(person)}
-                      />
-                    ))}
-                    {suggestedPeopleFromOrg.length > 2 && (
-                      <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowSuggestedPeopleModal(true)}>
-                        View {suggestedPeopleFromOrg.length - 2} more
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center p-6 text-center">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {suggestedPeopleFromOrgHasContacts
-                        ? "All identified contacts have been engaged"
-                        : "No buying committee members identified yet"}
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+          </div>{/* end grid */}
+        </TabsContent>
 
-          </div>{/* end col 3 */}
-
-        </div>{/* end grid */}
-      </div>
-      </div>
+        <TabsContent value="amit-info" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
+          <AmitDealInfoTab deal={deal} diData={diData} isDiLoading={isDiLoading} availablePeople={[...(peopleYouKnow || []), ...(peopleYouShouldKnow || []), ...(suggestedPeopleFromOrg || [])]} />
+        </TabsContent>
+        <TabsContent value="coaching" className="flex-1 overflow-hidden p-4 mt-0 border-none h-full">
+          <DealCoachingTab 
+            dealId={dealId} 
+            availablePeople={[...(peopleYouKnow || []), ...(peopleYouShouldKnow || []), ...(suggestedPeopleFromOrg || [])]} 
+            simulationConfig={simulationConfig}
+          />
+        </TabsContent>
+        <TabsContent value="coaching-debrief" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
+          <PerformanceDebriefTab 
+            onTryAgain={() => setActiveTab("coaching")} 
+            onBackToHub={() => setActiveTab("overview")}
+            availablePeople={[...(peopleYouKnow || []), ...(peopleYouShouldKnow || []), ...(suggestedPeopleFromOrg || [])]}
+          />
+        </TabsContent>
+        <TabsContent value="action-items" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
+          <ActionItemsTab 
+            deal={deal} 
+            availablePeople={[...(peopleYouKnow || []), ...(peopleYouShouldKnow || []), ...(suggestedPeopleFromOrg || [])]}
+          />
+        </TabsContent>
+        <TabsContent value="deal-health-v2" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
+          <DealHealthV2Tab deal={deal} diData={diData} />
+        </TabsContent>
+      </Tabs>
       <ActivityModal
         selection={activityModalSelection}
         onClose={() => setActivityModalSelection(null)}
