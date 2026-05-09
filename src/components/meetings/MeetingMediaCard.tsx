@@ -165,14 +165,16 @@ function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; di
   if (speakerMatch) return { role: "speaker", name: "Speaker", displayText: text.slice(speakerMatch[0].length) };
 
   const repMatch = text.match(/^Rep:\s*/i);
-  if (repMatch) return { role: "speaker", name: "Participant 1", displayText: text.slice(repMatch[0].length) };
+  if (repMatch) return { role: "you", name: "You", displayText: text.slice(repMatch[0].length) };
 
   const participantMatch = text.match(/^Participant\s+\d+:\s*/i);
   if (participantMatch) {
-    return { role: "speaker", name: "Participant 2", displayText: text.slice(participantMatch[0].length) };
+    return { role: "speaker", name: "Attendee", displayText: text.slice(participantMatch[0].length) };
   }
 
-  return { role: "speaker", name: "", displayText: text };
+  // Strip any remaining "Name: text" prefix and label as Attendee
+  const nameColonMatch = text.match(/^[^:\n]{1,80}:\s+/);
+  return { role: "speaker", name: "Attendee", displayText: nameColonMatch ? text.slice(nameColonMatch[0].length) : text };
 }
 
 function getInitials(name: string): string {
@@ -1403,6 +1405,10 @@ function ModalContent({
 }: any) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
 
+  // Replace "Rep" → "You" and "Participant N" → "Attendee" in AI-generated text
+  const replaceParticipantRefs = (text: string): string =>
+    text.replace(/\bRep\b/g, "You").replace(/\bParticipant\s+\d+\b/g, "Attendee");
+
   // T008: Edit state for summary
   const {
     isEditing,
@@ -1761,7 +1767,7 @@ function ModalContent({
                                         </button>
                                       )}
                                       <div className="min-w-0 flex-1">
-                                        <span className="break-words">{it.description}</span>
+                                        <span className="break-words">{replaceParticipantRefs(it.description)}</span>
                                       </div>
                                     </li>
                                   );
@@ -1789,10 +1795,9 @@ function ModalContent({
                     const realIdx = allTranscriptSegments.indexOf(seg);
                     const isActive = realIdx === activeIndex;
                     const { role, name: parsedName, displayText } = parseSpeaker(seg.text);
-                    const speakerLabel = role === "you" ? "You" : (parsedName || firstAttendee?.attendeeName || "Speaker");
-                    const avatarSrc = role === "you" ? currentUserProfilePic : (parsedName ? null : firstAttendee?.profileImage);
-                    const numMatch = parsedName?.match(/\d+$/);
-                    const speakerColorIndex = numMatch ? parseInt(numMatch[0]) - 1 : 0;
+                    const speakerLabel = role === "you" ? "You" : (parsedName || "Attendee");
+                    const avatarSrc = role === "you" ? currentUserProfilePic : null;
+                    const speakerColorIndex = 0;
                     return (
                       <button
                         key={seg.index}
@@ -1973,11 +1978,8 @@ function ModalContent({
                   {speakerStats.map((stats: SpeakerStats, i: number) => {
                     const key = `${stats.role}::${stats.name}`;
                     const isSpeaking = key === activeKey;
-                    const isParsedParticipant = stats.role !== "you" && stats.name !== "Speaker";
-                    const avatarSrc = stats.role === "you"
-                      ? currentUserProfilePic
-                      : (isParsedParticipant ? null : firstAttendee?.profileImage);
-                    const displayName = stats.name;
+                    const avatarSrc = stats.role === "you" ? currentUserProfilePic : null;
+                    const displayName = stats.role === "you" ? "You" : (stats.name || "Attendee");
                     return (
                       <div key={key} className={cn("space-y-1.5 transition-opacity", !activeKey || isSpeaking ? "opacity-100" : "opacity-50")}>
                         <div className="flex items-center gap-2">

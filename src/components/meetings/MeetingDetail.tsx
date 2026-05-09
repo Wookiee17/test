@@ -2814,6 +2814,13 @@ export function MeetingDetail({
                       </div>
                     );
                   })()}
+                {/* Domain-based Past Meetings Card — moved here to sit below Attendees */}
+                {companies[0]?.domain && (
+                  <div className="break-inside-avoid w-full min-w-0">
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                  </div>
+                )}
+
                 {/* Playbook Card — below Attendees (commented out — deal functionality moved to standalone Deals card above Similar Lost Deals) */}
                 {false && meetingCards && !isPastMeeting &&
                   meetingCards.some((card) => card.name === "Meeting Playbook") && (
@@ -2953,7 +2960,7 @@ export function MeetingDetail({
               </div>
               {/* Right column — all remaining cards stack vertically */}
               <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
-                {/* Past Meetings Card */}
+                {/* Past Meetings Card (data-based) */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
                   pastMeetings.length > 0 && (
@@ -3017,13 +3024,6 @@ export function MeetingDetail({
                       </div>
                     </div>
                   )}
-
-                {/* Domain-based Past Meetings Card (last position per FR-008) */}
-                {companies[0]?.domain && (
-                  <div className="break-inside-avoid w-full min-w-0">
-                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
-                  </div>
-                )}
 
                 {/* Playbook Answers Card */}
                 {/* <div className="bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors mt-4">
