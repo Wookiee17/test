@@ -3043,9 +3043,8 @@ export function MeetingDetail({
                                     : "Customer"}
                                 </span>
                                 {it.due_date && (
-                                  <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1 whitespace-nowrap">
-                                    <Calendar className="w-3 h-3" />
-                                    {formatDue(it.due_date)}
+                                  <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                    Due {formatDue(it.due_date)}
                                   </span>
                                 )}
                               </li>
