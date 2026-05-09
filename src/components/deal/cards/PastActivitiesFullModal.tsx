@@ -113,6 +113,7 @@ export function PastActivitiesFullModal({
                   items={items}
                   onItemClick={(item) => {
                     if (item.type === "meetings") {
+                      if (item.id?.startsWith("CRM:")) return;
                       onClose();
                       onMeetingClick?.({ id: item.id, subject: item.subject });
                     } else {

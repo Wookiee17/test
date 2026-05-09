@@ -94,7 +94,7 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
   }
 
   return {
-    id: item.sourceId || item.id || `item-${idx}`,
+    id: item.id?.startsWith("CRM:") ? item.id : (item.sourceId || item.id || `item-${idx}`),
     type: rawToActivityType(item.source, item.type, resolvedDirection, item.title),
     timestamp: ts,
     subject: item.title || item.subject,
