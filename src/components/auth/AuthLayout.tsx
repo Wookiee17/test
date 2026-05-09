@@ -40,7 +40,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               rel="noopener noreferrer"
             >
               Privacy Policy
-            </a>
+            </a>.
           </p>
         </div>
       </div>
