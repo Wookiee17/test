@@ -1,3 +1,4 @@
+import * as React from "react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { MeetingModel } from "@/types/index";
@@ -182,6 +183,7 @@ export interface UseMeetingCacheReturn {
   meetingSummary: SectionState<MeetingSummaryData>;
   meetingDeals: SectionState<MeetingDealInfo[]>;
   selectedDealId: string | null;
+  setSelectedDealId: React.Dispatch<React.SetStateAction<string | null>>;
   companies: SectionState<CompanyModel[]>;
   pastMeetings: SectionState<PastMeetingEvent[]>;
   pastPlaybooks: SectionState<PastPlaybook[]>;
@@ -493,7 +495,12 @@ export function useMeetingCache(
         if (cached.meeting_deals) {
           const deals = cached.meeting_deals as MeetingDealInfo[];
           setMeetingDeals({ data: deals, loading: false, error: null });
-          if (deals.length === 1) {
+          const storedAssoc = currentMeetingId && typeof window !== "undefined"
+            ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
+            : null;
+          if (storedAssoc && deals.some((d) => d.id === storedAssoc)) {
+            setSelectedDealId(storedAssoc);
+          } else if (deals.length === 1) {
             setSelectedDealId(deals[0].id);
           }
         }
@@ -759,8 +766,18 @@ export function useMeetingCache(
 
           setMeetingDeals({ data: deals, loading: false, error: null });
 
+          const storedAssoc = typeof window !== "undefined"
+            ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
+            : null;
           if (hasDeal && deals.length > 0) {
-            setSelectedDealId(deals[0].id);
+            if (storedAssoc && deals.some((d) => d.id === storedAssoc)) {
+              setSelectedDealId(storedAssoc);
+            } else if (deals.length === 1) {
+              setSelectedDealId(deals[0].id);
+            } else {
+              // Multiple candidate deals & no stored association: wait for user to pick.
+              setSelectedDealId(null);
+            }
           } else {
             setSelectedDealId(null);
           }
@@ -936,6 +953,7 @@ export function useMeetingCache(
     meetingSummary,
     meetingDeals,
     selectedDealId,
+    setSelectedDealId,
     companies: companiesState,
     pastMeetings,
     pastPlaybooks,
