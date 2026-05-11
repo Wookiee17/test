@@ -50,11 +50,29 @@ export interface MeetingDealInfo {
   crmDealId?: string | null;
   crmRedirectUrl?: string | null;
   providerId?: string | null;
+  amount?: number | string | null;
+  stage?: string | null;
+  pipeline?: string | null;
+  isWon?: boolean | string | null;
+  closedDate?: string | null;
+  createDate?: string | null;
+  startDate?: string | null;
+  ownerId?: string | null;
+  ownerUserId?: string | null;
+  ownerName?: string | null;
+  companyId?: string | null;
+  companyDomain?: string | null;
+  crmContactId?: string | null;
+  crmCompanyId?: string | null;
+  dealType?: string | null;
+  description?: string | null;
+  source?: string | null;
 }
 
 interface MeetingDealAssociationResponse {
   hasDeal: boolean;
   hasMultipleDeals: boolean;
+  defaultDealId?: string | null;
   dealCrmIds: string[];
   deals: MeetingDealInfo[];
 }
@@ -181,6 +199,8 @@ export interface UseMeetingCacheReturn {
   meetingDetails: SectionState<ExtendedMeetingModel>;
   meetingSummary: SectionState<MeetingSummaryData>;
   meetingDeals: SectionState<MeetingDealInfo[]>;
+  meetingDealsHasMultiple: boolean;
+  meetingDealsDefaultId: string | null;
   selectedDealId: string | null;
   setSelectedDealId: (id: string | null) => void;
   companies: SectionState<CompanyModel[]>;
@@ -284,6 +304,8 @@ export function useMeetingCache(
     loading: true,
     error: null,
   });
+  const [meetingDealsHasMultiple, setMeetingDealsHasMultiple] = useState(false);
+  const [meetingDealsDefaultId, setMeetingDealsDefaultId] = useState<string | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [companiesState, setCompaniesState] = useState<SectionState<CompanyModel[]>>({
     data: selectedMeeting?.companies || null,
@@ -750,6 +772,10 @@ export function useMeetingCache(
 
           const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
           const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
+          const defaultDealId: string | null =
+            (raw?.defaultDealId as string | null | undefined)
+            ?? (raw?.DefaultDealId as string | null | undefined)
+            ?? null;
           const dealsRaw: unknown[] = Array.isArray(raw?.deals)
             ? raw.deals
             : Array.isArray(raw?.Deals)
@@ -758,25 +784,61 @@ export function useMeetingCache(
 
           const deals: MeetingDealInfo[] = dealsRaw.map((d) => {
             const deal = d as Record<string, unknown>;
+            const pick = <T,>(...keys: string[]): T | null => {
+              for (const k of keys) {
+                const v = deal[k];
+                if (v !== undefined && v !== null && v !== "") return v as T;
+              }
+              return null;
+            };
             return {
               id: (deal.id as string) || (deal.Id as string),
-              name: (deal.name as string) || (deal.Name as string),
-              crmDealId: (deal.crmDealId as string) || (deal.CrmDealId as string),
+              name: pick<string>("name", "Name"),
+              crmDealId: pick<string>("crmDealId", "CrmDealId"),
+              crmRedirectUrl: pick<string>("crmRedirectUrl", "CrmRedirectUrl"),
+              amount: pick<number | string>("amount", "Amount"),
+              stage: pick<string>("stage", "Stage"),
+              pipeline: pick<string>("pipeline", "Pipeline"),
+              isWon: pick<boolean | string>("isWon", "IsWon"),
+              closedDate: pick<string>("closedDate", "ClosedDate"),
+              createDate: pick<string>("createDate", "CreateDate"),
+              startDate: pick<string>("startDate", "StartDate"),
+              ownerId: pick<string>("ownerId", "OwnerId"),
+              ownerUserId: pick<string>("ownerUserId", "OwnerUserId"),
+              ownerName: pick<string>("ownerName", "OwnerName"),
+              companyId: pick<string>("companyId", "CompanyId"),
+              companyDomain: pick<string>("companyDomain", "CompanyDomain"),
+              crmContactId: pick<string>("crmContactId", "CrmContactId"),
+              crmCompanyId: pick<string>("crmCompanyId", "CrmCompanyId"),
+              dealType: pick<string>("dealType", "DealType"),
+              description: pick<string>("description", "Description"),
+              source: pick<string>("source", "Source"),
             };
           });
 
           setMeetingDeals({ data: deals, loading: false, error: null });
+          setMeetingDealsHasMultiple(hasMultipleDeals);
+          // Only stash defaultDealId if it actually points to a known deal.
+          const resolvedDefault =
+            defaultDealId && deals.some((d) => d.id === defaultDealId) ? defaultDealId : null;
+          setMeetingDealsDefaultId(resolvedDefault);
 
+          // Selection priority:
+          //   1. localStorage (user's optimistic pick — instant feedback before next refetch)
+          //   2. server-side defaultDealId (authoritative after B7E3A2D9 persists)
+          //   3. single deal auto-pick (when hasMultipleDeals is false)
+          //   4. null — wait for user to choose from dropdown
           const storedAssoc = typeof window !== "undefined"
             ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
             : null;
           if (hasDeal && deals.length > 0) {
             if (storedAssoc && deals.some((d) => d.id === storedAssoc)) {
               setSelectedDealId(storedAssoc);
-            } else if (deals.length === 1) {
+            } else if (resolvedDefault) {
+              setSelectedDealId(resolvedDefault);
+            } else if (!hasMultipleDeals && deals.length === 1) {
               setSelectedDealId(deals[0].id);
             } else {
-              // Multiple candidate deals & no stored association: wait for user to pick.
               setSelectedDealId(null);
             }
           } else {
@@ -953,6 +1015,8 @@ export function useMeetingCache(
     meetingDetails,
     meetingSummary,
     meetingDeals,
+    meetingDealsHasMultiple,
+    meetingDealsDefaultId,
     selectedDealId,
     setSelectedDealId,
     companies: companiesState,
