@@ -311,7 +311,9 @@ export function MeetingList({
         setLocalPastMeetings([]);
       }
     } finally {
-      setIsLoading(false);
+      if (!abortController.signal.aborted) {
+        setIsLoading(false);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
