@@ -573,9 +573,15 @@ export interface CompetitorTalk {
   talk: string;
 }
 
+export interface KeyTakeawayDiscussion {
+  takeaway: string;
+  discussion: string;
+}
+
 export interface MeetingSummaryData {
   meeting_purpose: MeetingPurpose;
   key_takeaways: string[];
+  key_takeaway_discussion?: KeyTakeawayDiscussion[];
   topics_discussed: string[];
   pain_points_and_outcomes: PainPointsAndOutcomes;
   timeline_and_urgency: TimelineAndUrgency;

@@ -6,6 +6,7 @@ import {
   saveMeetingSectionCache,
   MeetingCacheSectionType,
 } from "@/utils/indexedDB";
+import { resolveSelectedDealId } from "@/components/meetings/utils/dealCardUtils";
 
 
 // ===== Types =====
@@ -50,11 +51,29 @@ export interface MeetingDealInfo {
   crmDealId?: string | null;
   crmRedirectUrl?: string | null;
   providerId?: string | null;
+  amount?: number | string | null;
+  stage?: string | null;
+  pipeline?: string | null;
+  isWon?: boolean | string | null;
+  closedDate?: string | null;
+  createDate?: string | null;
+  startDate?: string | null;
+  ownerId?: string | null;
+  ownerUserId?: string | null;
+  ownerName?: string | null;
+  companyId?: string | null;
+  companyDomain?: string | null;
+  crmContactId?: string | null;
+  crmCompanyId?: string | null;
+  dealType?: string | null;
+  description?: string | null;
+  source?: string | null;
 }
 
 interface MeetingDealAssociationResponse {
   hasDeal: boolean;
   hasMultipleDeals: boolean;
+  defaultDealId?: string | null;
   dealCrmIds: string[];
   deals: MeetingDealInfo[];
 }
@@ -181,6 +200,8 @@ export interface UseMeetingCacheReturn {
   meetingDetails: SectionState<ExtendedMeetingModel>;
   meetingSummary: SectionState<MeetingSummaryData>;
   meetingDeals: SectionState<MeetingDealInfo[]>;
+  meetingDealsHasMultiple: boolean;
+  meetingDealsDefaultId: string | null;
   selectedDealId: string | null;
   setSelectedDealId: (id: string | null) => void;
   companies: SectionState<CompanyModel[]>;
@@ -284,6 +305,8 @@ export function useMeetingCache(
     loading: true,
     error: null,
   });
+  const [meetingDealsHasMultiple, setMeetingDealsHasMultiple] = useState(false);
+  const [meetingDealsDefaultId, setMeetingDealsDefaultId] = useState<string | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [companiesState, setCompaniesState] = useState<SectionState<CompanyModel[]>>({
     data: selectedMeeting?.companies || null,
@@ -494,7 +517,12 @@ export function useMeetingCache(
         if (cached.meeting_deals) {
           const deals = cached.meeting_deals as MeetingDealInfo[];
           setMeetingDeals({ data: deals, loading: false, error: null });
-          if (deals.length === 1) {
+          const storedAssoc = currentMeetingId && typeof window !== "undefined"
+            ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
+            : null;
+          if (storedAssoc && deals.some((d) => d.id === storedAssoc)) {
+            setSelectedDealId(storedAssoc);
+          } else if (deals.length === 1) {
             setSelectedDealId(deals[0].id);
           }
         }
@@ -568,6 +596,7 @@ export function useMeetingCache(
           if (isStale(currentMeetingId)) return null;
 
           if (data && data.eventData) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const eventData = data.eventData as Record<string, any>;
 
             const formatDateString = (dateStr: string | undefined | null) => {
@@ -592,6 +621,7 @@ export function useMeetingCache(
               description: (eventData.description as string | null) || "",
               starttime: formatDateString(eventData.start || eventData.starttime),
               endtime: formatDateString(eventData.end || eventData.endtime),
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               attendees: rawAttendees.map((a: any) => {
                 const rawName = a.name || a.email?.split("@")[0] || "";
                 const titleCaseName = rawName
@@ -654,8 +684,8 @@ export function useMeetingCache(
             trackCompletion(hadCache);
             return dummyMeeting;
           }
-        } catch (err: any) {
-          if (err?.name === "AbortError") return null;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return null;
           if (!isStale(currentMeetingId)) {
             setMeetingDetails((prev) => ({
               data: prev.data,
@@ -706,8 +736,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setMeetingSummary((prev) => ({
               data: prev.data,
@@ -743,6 +773,10 @@ export function useMeetingCache(
 
           const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
           const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
+          const defaultDealId: string | null =
+            (raw?.defaultDealId as string | null | undefined)
+            ?? (raw?.DefaultDealId as string | null | undefined)
+            ?? null;
           const dealsRaw: unknown[] = Array.isArray(raw?.deals)
             ? raw.deals
             : Array.isArray(raw?.Deals)
@@ -751,32 +785,65 @@ export function useMeetingCache(
 
           const deals: MeetingDealInfo[] = dealsRaw.map((d) => {
             const deal = d as Record<string, unknown>;
+            const pick = <T,>(...keys: string[]): T | null => {
+              for (const k of keys) {
+                const v = deal[k];
+                if (v !== undefined && v !== null && v !== "") return v as T;
+              }
+              return null;
+            };
             return {
               id: (deal.id as string) || (deal.Id as string),
-              name: (deal.name as string) || (deal.Name as string),
-              crmDealId: (deal.crmDealId as string) || (deal.CrmDealId as string),
+              name: pick<string>("name", "Name"),
+              crmDealId: pick<string>("crmDealId", "CrmDealId"),
+              crmRedirectUrl: pick<string>("crmRedirectUrl", "CrmRedirectUrl"),
+              amount: pick<number | string>("amount", "Amount"),
+              stage: pick<string>("stage", "Stage"),
+              pipeline: pick<string>("pipeline", "Pipeline"),
+              isWon: pick<boolean | string>("isWon", "IsWon"),
+              closedDate: pick<string>("closedDate", "ClosedDate"),
+              createDate: pick<string>("createDate", "CreateDate"),
+              startDate: pick<string>("startDate", "StartDate"),
+              ownerId: pick<string>("ownerId", "OwnerId"),
+              ownerUserId: pick<string>("ownerUserId", "OwnerUserId"),
+              ownerName: pick<string>("ownerName", "OwnerName"),
+              companyId: pick<string>("companyId", "CompanyId"),
+              companyDomain: pick<string>("companyDomain", "CompanyDomain"),
+              crmContactId: pick<string>("crmContactId", "CrmContactId"),
+              crmCompanyId: pick<string>("crmCompanyId", "CrmCompanyId"),
+              dealType: pick<string>("dealType", "DealType"),
+              description: pick<string>("description", "Description"),
+              source: pick<string>("source", "Source"),
             };
           });
 
           setMeetingDeals({ data: deals, loading: false, error: null });
+          setMeetingDealsHasMultiple(hasMultipleDeals);
+          // Only stash defaultDealId if it actually points to a known deal.
+          const resolvedDefault =
+            defaultDealId && deals.some((d) => d.id === defaultDealId) ? defaultDealId : null;
+          setMeetingDealsDefaultId(resolvedDefault);
 
-          if (hasDeal && deals.length > 0) {
-            if (hasMultipleDeals) {
-              setSelectedDealId(null);
-            } else {
-              setSelectedDealId(deals[0].id);
-            }
-          } else {
-            setSelectedDealId(null);
-          }
+          const storedAssoc = typeof window !== "undefined"
+            ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
+            : null;
+          setSelectedDealId(
+            resolveSelectedDealId({
+              hasDeal,
+              hasMultipleDeals,
+              defaultDealId: resolvedDefault,
+              dealIds: deals.map((d) => d.id),
+              storedAssoc,
+            })
+          );
 
           try {
             await saveMeetingSectionCache(currentMeetingId, "meeting_deals", deals);
           } catch { /* non-critical */ }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setMeetingDeals((prev) => ({
               data: prev.data,
@@ -818,8 +885,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setPastMeetings((prev) => ({
               data: prev.data,
@@ -861,8 +928,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setPastPlaybooks((prev) => ({
               data: prev.data,
@@ -940,6 +1007,8 @@ export function useMeetingCache(
     meetingDetails,
     meetingSummary,
     meetingDeals,
+    meetingDealsHasMultiple,
+    meetingDealsDefaultId,
     selectedDealId,
     setSelectedDealId,
     companies: companiesState,

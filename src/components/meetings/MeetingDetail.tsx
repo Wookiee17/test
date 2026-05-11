@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo, useContext } from "react";
+﻿import { useState, useEffect, useCallback, useMemo, useContext, useRef, Fragment } from "react";
 import { trackEvent } from "@/utils/analytics";
 import {
   useMeetingCache,
@@ -47,6 +47,9 @@ import {
   Plus,
   Copy,
   Check,
+  Globe,
+  AlertTriangle,
+  Maximize2,
 } from "lucide-react";
 import { UNSAFE_NavigationContext, useNavigate, useParams } from "react-router-dom";
 import {
@@ -59,7 +62,7 @@ import {
 } from "@/types/index";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import ChatHeader from "../ChatHeader";
-import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL, GoLang_API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL, GoLang_API_BASE_URL, CORE_API_BASE_URL } from "@/lib/utils";
 import { config } from "@/config/env";
 import { toast } from "@/components/ui/use-toast";
 import { useCompanyLogo } from "./hooks/useCompanyLogo";
@@ -72,7 +75,16 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SimilarLostDealsCard } from "./SimilarLostDealsCard";
@@ -83,12 +95,16 @@ import PeopleYouKnowCard from "@/components/cards/PeopleYouKnowCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import { PlaybookScorecardCard } from "./PlaybookScorecardCard";
 import { SimilarWonDealsCard } from "./SimilarWonDealsCard";
+import { formatDealSize, formatStage } from "./utils/dealCardUtils";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
 import { extractMeetingUrl, getMeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
 import type { MeetingProviderInfo } from "@/components/askVivi/home/meetingUtils";
 import { isWithin15MinWindow, getJoinAvailableTooltip } from "@/components/askVivi/home/agendaUtils";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { getMeetingStatus, type MeetingStatus } from "./utils/meetingStatus";
 
 interface PlaybookOption {
   id: string;
@@ -248,6 +264,153 @@ const makeLinksClickable = (text: string): JSX.Element[] => {
     // Regular text
     return <span key={index}>{part}</span>;
   });
+};
+
+// Extract Teams meeting metadata (Meeting ID, Passcode, Need help link) from invitation description
+const extractTeamsMeetingMetadata = (
+  rawHtml: string,
+  decoded: string
+): { meetingId?: string; passcode?: string; needHelpUrl?: string } => {
+  const out: { meetingId?: string; passcode?: string; needHelpUrl?: string } = {};
+
+  // Strip all HTML tags and normalize whitespace so values wrapped in <strong>/<span> still match
+  const plain = decoded
+    .replace(/<[^>]+>/g, " ")
+    .replace(/ /g, " ")
+    .replace(/[ \t]+/g, " ");
+
+  const idMatch = plain.match(/Meeting ID:\s*(\d[\d\s]*?)(?=\s*Passcode|[\r\n]|$)/i);
+  if (idMatch?.[1]) out.meetingId = idMatch[1].replace(/\s+/g, " ").trim();
+
+  const passMatch = plain.match(/Passcode:\s*(\S+)/i);
+  if (passMatch?.[1]) out.passcode = passMatch[1].trim();
+
+  const helpMatch = rawHtml.match(/<a\b[^>]*href=["']([^"']+)["'][^>]*>\s*Need\s+help\??\s*<\/a>/i);
+  if (helpMatch?.[1]) out.needHelpUrl = helpMatch[1];
+
+  return out;
+};
+
+// Collapsible HTML block — used by the meeting description fallback. When
+// `defaultHidden` is true, the content is hidden entirely until the user clicks
+// "Show more"; the toggle is always visible if there is any HTML content.
+const CollapsibleHtmlBlock = ({
+  html,
+  onLinkClick,
+  defaultHidden = false,
+}: {
+  html: string;
+  onLinkClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  defaultHidden?: boolean;
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  // Use the same DOM-based extraction we use for rendering, so the visibility check
+  // matches what the user would actually see if they expanded. This is critical for
+  // truncated/broken HTML (e.g. unclosed <span>): the regex sees tag bytes as text and
+  // would falsely show a toggle, but textContent gives an empty string.
+  const domTextLength = (() => {
+    if (typeof document === "undefined" || !html) return 0;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    return (tmp.textContent || "")
+      .replace(/_{3,}/g, "")
+      .replace(/[-=*]{3,}/g, "")
+      .replace(/[|·•—]+/g, "")
+      .replace(/https?:\/\/\S+/gi, "")
+      .replace(/\s+/g, "")
+      .trim().length;
+  })();
+  if (domTextLength < 3) return null;
+  // Legacy regex-based stripping kept for backwards-compat — unused for the gating decision.
+  const visibleText = (html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/ |&nbsp;/gi, " ")
+    .replace(/_{3,}/g, " ")
+    .replace(/[-=*]{3,}/g, " ")
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/[|·•—]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const hasContent = visibleText.length >= 3;
+
+  if (!hasContent) return null;
+
+  if (!defaultHidden) {
+    return (
+      <div
+        className="text-xs text-muted-foreground mt-3 meeting-description overflow-hidden break-words"
+        dangerouslySetInnerHTML={{ __html: html }}
+        onClick={onLinkClick}
+      />
+    );
+  }
+
+  // Build a plain-text view using the browser's HTML parser so we get actual rendered
+  // text content (not literal tag strings that show up when descriptions contain escaped HTML).
+  const plainText = (() => {
+    if (typeof document === "undefined" || !html) return "";
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    tmp.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+    tmp.querySelectorAll("div, p, li, tr, h1, h2, h3, h4, h5, h6").forEach((el) => {
+      el.append("\n");
+    });
+    const text = (tmp.textContent || "").replace(/ /g, " ");
+    return text
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n[ \t]+/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  })();
+
+  return (
+    <div className="mt-3">
+      {expanded && (
+        <div className="text-xs text-muted-foreground whitespace-pre-line break-words mb-1">
+          {plainText}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="inline-flex items-center gap-1 text-[11px] text-teams-icon-DEFAULT hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+      >
+        {expanded ? (
+          <>
+            <ChevronUp className="w-3 h-3" />
+            Show less
+          </>
+        ) : (
+          <>
+            <ChevronDown className="w-3 h-3" />
+            Show more
+          </>
+        )}
+      </button>
+    </div>
+  );
+};
+
+// Strip a sender-signature preamble (name / title / company / phone) that often
+// sits at the top of an invite description before the Teams/Zoom/etc. block.
+// Only strips when the content after the first <hr> or underscore-divider clearly
+// belongs to a meeting block — otherwise leaves the description untouched.
+const stripSignaturePreamble = (html: string): string => {
+  const dividerRegex = /<hr\b[^>]*>|_{5,}/i;
+  const match = html.match(dividerRegex);
+  let result = html;
+  if (match && match.index !== undefined) {
+    const after = html.slice(match.index + match[0].length);
+    if (/Microsoft\s*Teams|Meeting\s*ID|Passcode|Zoom\s*Meeting|Google\s*Meet|Webex|Join\s*on\s*your/i.test(after)) {
+      result = after;
+    }
+  }
+  // Also strip leading "Microsoft Teams meeting" / "Microsoft Teams Need help?…" header line(s)
+  result = result.replace(
+    /^\s*(?:<[^>]+>\s*)*Microsoft\s+Teams(?:\s+meeting)?(?:\s+Need\s+help\??)?\s*(?:<\/[^>]+>\s*)*(?:<br\s*\/?>\s*)*/i,
+    ""
+  );
+  return result;
 };
 
 // Strip meeting join links from description HTML so they can be replaced with a button
@@ -453,6 +616,8 @@ export function MeetingDetail({
     meetingDetails: meetingDetailsState,
     meetingSummary: meetingSummaryState,
     meetingDeals: meetingDealsState,
+    meetingDealsHasMultiple,
+    meetingDealsDefaultId,
     selectedDealId,
     setSelectedDealId,
     companies: companiesState,
@@ -472,6 +637,22 @@ export function MeetingDetail({
   const summaryLoading = meetingSummaryState.loading && !meetingSummaryState.data;
   const meetingDeals = useMemo(() => meetingDealsState.data || [], [meetingDealsState.data]);
   const meetingDealsLoading = meetingDealsState.loading && !meetingDealsState.data;
+
+  // Counter that bumps whenever the user confirms (or cancels) a deal association.
+  // Used as a dep of the `associatedDealId` memo so it re-reads localStorage, and
+  // as a `key` on the dropdown so a cancelled pick doesn't stay highlighted.
+  const [dealAssocVersion, setDealAssocVersion] = useState(0);
+
+  // Whether this meeting has a confirmed deal association in localStorage.
+  // Returns the stored deal id only if it still exists in the candidate list.
+  const associatedDealId = useMemo(() => {
+    if (!meetingId || typeof window === "undefined") return null;
+    const stored = localStorage.getItem(`meetingDealAssociation_${meetingId}`);
+    if (!stored) return null;
+    return meetingDeals.some((d) => d.id === stored) ? stored : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meetingId, meetingDeals, dealAssocVersion]);
+  const isDealAssociated = !!associatedDealId;
   const pastMeetings = useMemo(() => pastMeetingsState.data || [], [pastMeetingsState.data]);
   const pastPlaybooks = useMemo(() => pastPlaybooksState.data || [], [pastPlaybooksState.data]);
   const pastPlaybooksLoading = pastPlaybooksState.loading && !pastPlaybooksState.data;
@@ -663,6 +844,56 @@ export function MeetingDetail({
   // State for deal creation modal
   const [showDealModal, setShowDealModal] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [prepModalOpen, setPrepModalOpen] = useState(false);
+
+  // Deal-association (multi-deal meetings): user must pick which deal scopes the prep summary.
+  // Persisted to localStorage so the choice survives reloads. "Cannot be undone" — once
+  // confirmed for a meeting, the dropdown is replaced by a read-only label.
+  // (`dealAssocVersion` is declared above the `associatedDealId` memo.)
+  const [dealConfirmOpen, setDealConfirmOpen] = useState(false);
+  const [pendingDealId, setPendingDealId] = useState<string | null>(null);
+  const [dealAssocSaving, setDealAssocSaving] = useState(false);
+
+  // Meeting Preparation summary (AI-generated). Source: GET {CORE}/B2E4C812?deal_id={dealId}
+  // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
+  type PrepActionItem = { text: string; owner: "rep" | "customer"; due_date: string | null };
+  type PrepSummary = {
+    overview?: string[];
+    open_action_items?: PrepActionItem[];
+    unanswered_questions?: string[];
+    talking_points?: string[];
+    watch_outs?: string[];
+  };
+  const [prepSummary, setPrepSummary] = useState<PrepSummary | null>(null);
+  const [prepLoading, setPrepLoading] = useState(false);
+  const [extraAgendaItems, setExtraAgendaItems] = useState<string[]>([]);
+  const [agendaInput, setAgendaInput] = useState("");
+  const [showAgendaInput, setShowAgendaInput] = useState(false);
+  const agendaInputWrapperRef = useRef<HTMLDivElement>(null);
+  type HighlightItem = { id: string; description: string; timestamp?: string };
+  type HighlightsData = {
+    decisions_made?: HighlightItem[];
+    customer_requirements?: HighlightItem[];
+    pricing_discussed?: HighlightItem[];
+    risks_and_objections?: HighlightItem[];
+    other_key_signals?: HighlightItem[];
+  };
+  const [apiHighlights, setApiHighlights] = useState<HighlightsData | null>(null);
+  const [apiAgendaLoading, setApiAgendaLoading] = useState(false);
+
+  // Close the inline agenda input when the user clicks outside it
+  useEffect(() => {
+    if (!showAgendaInput) return;
+    const handler = (e: MouseEvent) => {
+      if (agendaInputWrapperRef.current && !agendaInputWrapperRef.current.contains(e.target as Node)) {
+        setShowAgendaInput(false);
+        setAgendaInput("");
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [showAgendaInput]);
+
   const [dealFormData, setDealFormData] = useState({
     name: "",
     amount: "",
@@ -1426,6 +1657,8 @@ export function MeetingDetail({
     const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
     const playbookToUse = selectedPlaybook || (playbooks.length > 0 ? playbooks[0] : null);
 
+    console.log('[recorder deeplink] handleRecordClick entered', { isRecording, hasPlaybook: !!playbookToUse, meetingIdForWebSocket });
+
     const newRecordingState = !isRecording;
     setIsRecording(newRecordingState);
 
@@ -1552,9 +1785,11 @@ export function MeetingDetail({
             : config.app.env === "staging"
               ? "S"
               : "D";
-        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
-          "email"
+        // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+        const url = `saleslifeaiapp://start?email=${encodeURIComponent(
+          localStorage.getItem("email") || ""
         )}&token=${authToken}&env=${envCode}`;
+        console.log('[recorder deeplink] MeetingDetail Start Listening →', url.replace(/token=[^&]+/, 'token=<redacted>'));
 
         try {
           window.open(url, "_blank");
@@ -1573,6 +1808,11 @@ export function MeetingDetail({
         link.href = url;
         link.click();
         setIsRecording(false);
+
+        // Clear callId so late WebSocket "stopped" events from the just-ended
+        // session can't match localStorage.callId after the user clicks Start
+        // again — that race was silently killing the second start.
+        localStorage.removeItem("callId");
 
         // When stopping, we don't close the playbook panel
         // Just update the recording state in localStorage
@@ -1866,6 +2106,70 @@ export function MeetingDetail({
     ? new Date(meeting.starttime) < new Date()
     : false;
 
+  // Fetch meeting highlights (Agenda data) for past meetings only.
+  // GET {CORE}/A3F72B01?callID={meetingId}
+  // Response: { success, status_code, message, data: { decisions_made, customer_requirements, pricing_discussed, risks_and_objections, other_key_signals } }
+  useEffect(() => {
+    if (!isPastMeeting || !meetingId) {
+      setApiHighlights(null);
+      return;
+    }
+    const token = localStorage.getItem("authToken") || "";
+    if (!token) return;
+    const controller = new AbortController();
+    setApiAgendaLoading(true);
+    fetch(`${CORE_API_BASE_URL}/A3F72B01?callID=${meetingId}`, {
+      method: "GET",
+      headers: { accept: "application/json", authToken: token },
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        const d = (res && res.data) || {};
+        setApiHighlights({
+          decisions_made: Array.isArray(d.decisions_made) ? d.decisions_made : [],
+          customer_requirements: Array.isArray(d.customer_requirements) ? d.customer_requirements : [],
+          pricing_discussed: Array.isArray(d.pricing_discussed) ? d.pricing_discussed : [],
+          risks_and_objections: Array.isArray(d.risks_and_objections) ? d.risks_and_objections : [],
+          other_key_signals: Array.isArray(d.other_key_signals) ? d.other_key_signals : [],
+        });
+      })
+      .catch(() => {
+        setApiHighlights({});
+      })
+      .finally(() => setApiAgendaLoading(false));
+    return () => controller.abort();
+  }, [isPastMeeting, meetingId]);
+
+  // Fetch AI Meeting Preparation summary for upcoming/in-progress meetings.
+  // GET {CORE}/B2E4C812?deal_id={selectedDealId}
+  // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
+  useEffect(() => {
+    if (isPastMeeting || !selectedDealId) {
+      setPrepSummary(null);
+      return;
+    }
+    const token = localStorage.getItem("authToken") || "";
+    if (!token) return;
+    const controller = new AbortController();
+    setPrepLoading(true);
+    fetch(`${CORE_API_BASE_URL}/B2E4C812?deal_id=${selectedDealId}`, {
+      method: "GET",
+      headers: { accept: "application/json", authToken: token },
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        const summary = (res && res.data && res.data.summary) || null;
+        setPrepSummary(summary);
+      })
+      .catch(() => {
+        setPrepSummary(null);
+      })
+      .finally(() => setPrepLoading(false));
+    return () => controller.abort();
+  }, [isPastMeeting, selectedDealId]);
+
   // Derive the meeting join URL from description / onlineMeetingLink
   const meetingJoinUrl = extractMeetingUrl(
     meeting?.description || "",
@@ -1877,17 +2181,46 @@ export function MeetingDetail({
   const joinable = isWithin15MinWindow(meeting?.starttime, meeting?.endtime);
   const joinTooltip = joinable ? undefined : getJoinAvailableTooltip(meeting?.starttime);
 
+  // Meeting status badge (computed once at page load)
+  const meetingStatus = getMeetingStatus(meeting?.starttime, meeting?.endtime);
+  const statusBadgeClass: Record<MeetingStatus, string> = {
+    upcoming: "bg-muted text-muted-foreground border-muted-foreground/20",
+    "starting-soon": "bg-yellow-500/20 text-yellow-600 border-yellow-500/30",
+    live: "bg-green-500/20 text-green-600 border-green-500/30",
+    completed: "bg-[#444491] text-white border-[#444491]",
+  };
+  const statusLabel: Record<MeetingStatus, string> = {
+    upcoming: "Upcoming",
+    "starting-soon": "Starting Soon",
+    live: "Live",
+    completed: "Completed",
+  };
+
+  // Pre-compute agenda items for use in header and standalone Agenda card
+  const agendaItems = meeting ? extractAgendaItems(meeting.description) : [];
+
   // "Join Meeting and Start Listening" – opens meeting URL, triggers deep link + backend APIs
-  const handleJoinMeetingAndListen = async (playbookOverride?: PlaybookModel) => {
+  const handleJoinMeetingAndListen = async (playbookOverride?: PlaybookModel, skipJoin?: boolean) => {
     const playbookToUse = playbookOverride || selectedPlaybook || (effectivePlaybooks.length === 1 ? effectivePlaybooks[0] : null);
+
+    console.log('[recorder deeplink] handleJoinMeetingAndListen entered', {
+      isRecording,
+      hasPlaybookOverride: !!playbookOverride,
+      hasSelectedPlaybook: !!selectedPlaybook,
+      effectivePlaybooksCount: effectivePlaybooks.length,
+      resolvedPlaybook: playbookToUse?.id ?? null,
+      skipJoin: !!skipJoin,
+    });
 
     // If user has >1 playbook and none selected yet, show picker
     if (!playbookToUse && effectivePlaybooks.length > 1) {
+      console.log('[recorder deeplink] → showing playbook picker, no deeplink fired');
       setShowJoinPlaybookPicker(true);
       return;
     }
 
     if (!playbookToUse) {
+      console.log('[recorder deeplink] → no playbook available, no deeplink fired');
       toast({
         title: "No playbooks available",
         description: "Please add or load a playbook before starting listening.",
@@ -1896,8 +2229,8 @@ export function MeetingDetail({
       return;
     }
 
-    // Open the meeting URL in a popup window
-    if (meetingJoinUrl) {
+    // Open the meeting URL in a popup window (skipped for "Listen only" mode)
+    if (!skipJoin && meetingJoinUrl) {
       const w = 900, h = 700;
       const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
       const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
@@ -1911,87 +2244,93 @@ export function MeetingDetail({
       if (id) localStorage.setItem(`playbook_${id}`, playbookToUse.id);
     }
 
-    // Now trigger the same flow as handleRecordClick (start listening)
-    if (!isRecording) {
-      setIsRecording(true);
-      const id = selectedMeeting?.id || meetingId;
-      if (id) localStorage.setItem(`recording_${id}`, "true");
+    // Re-fire the deeplink + setup unconditionally. The previous `if (!isRecording)`
+    // guard silently blocked recovery when the recorder app failed to open: the user
+    // clicks once → isRecording flips true → recorder doesn't actually launch → next
+    // click no-ops because isRecording is still true. setIsRecording/setItem/window.open
+    // are idempotent; trackEvent + API call running twice is acceptable noise compared
+    // to leaving the user stranded.
+    setIsRecording(true);
+    const id = selectedMeeting?.id || meetingId;
+    if (id) localStorage.setItem(`recording_${id}`, "true");
 
-      // Open the playbook panel
-      if (!showPlaybookPanel) {
-        setShowPlaybookPanel(true);
-        if (id) localStorage.setItem(`playbook_panel_${id}`, "true");
-      }
-
-      // Track event
-      trackEvent("meeting_join_and_listen", {
-        meeting_id: selectedMeeting?.id || meetingId || "",
-        meeting_name: meeting?.subject || "",
-        playbook_id: playbookToUse.id,
-        playbook_name: playbookToUse.name,
-        has_meeting_url: !!meetingJoinUrl,
-        timestamp: new Date().toISOString(),
-      });
-
-      // Open protocol URL (deep link)
-      const authToken = localStorage.getItem("authToken");
-      const envCode =
-        config.app.env === "production"
-          ? "P"
-          : config.app.env === "staging"
-            ? "S"
-            : "D";
-      const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem(
-        "email"
-      )}&token=${authToken}&env=${envCode}`;
-
-      try {
-        window.open(deepLinkUrl, "_blank");
-        const link = document.createElement("a");
-        link.href = deepLinkUrl;
-        link.click();
-      } catch (e) {
-        console.error("Error opening Electron app:", e);
-      }
-
-      // Start backend setup in background
-      const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
-      (async () => {
-        try {
-          localStorage.removeItem("battleCardData");
-          if (meetingIdForWebSocket) {
-            localStorage.setItem("callId", meetingIdForWebSocket);
-          }
-
-          const response = await fetch(
-            `${API_BASE_URL}/36946D9B?playbookId=${playbookToUse.id}&meetingId=${meetingIdForWebSocket}`,
-            {
-              method: "POST",
-              headers: {
-                authToken: localStorage.getItem("authToken") || "",
-                "Content-Type": "application/json",
-              },
-            }
-          );
-
-          if (!response.ok) throw new Error("Failed to start recording");
-
-          const data = await response.json();
-          if (data.message === "Success") {
-            if (data.callId && data.callId !== "00000000-0000-0000-0000-000000000000") {
-              localStorage.setItem("callId", data.callId);
-            } else {
-              localStorage.setItem("callId", meetingIdForWebSocket || "");
-            }
-            await fetchPlaybookData(playbookToUse.id);
-          }
-        } catch (error) {
-          console.error("Error starting recording:", error);
-          setIsRecording(false);
-          if (id) localStorage.setItem(`recording_${id}`, "false");
-        }
-      })();
+    // Open the playbook panel
+    if (!showPlaybookPanel) {
+      setShowPlaybookPanel(true);
+      if (id) localStorage.setItem(`playbook_panel_${id}`, "true");
     }
+
+    // Track event
+    trackEvent("meeting_join_and_listen", {
+      meeting_id: selectedMeeting?.id || meetingId || "",
+      meeting_name: meeting?.subject || "",
+      playbook_id: playbookToUse.id,
+      playbook_name: playbookToUse.name,
+      has_meeting_url: !!meetingJoinUrl,
+      skip_join: !!skipJoin,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Open protocol URL (deep link)
+    const authToken = localStorage.getItem("authToken");
+    const envCode =
+      config.app.env === "production"
+        ? "P"
+        : config.app.env === "staging"
+          ? "S"
+          : "D";
+    // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+    const deepLinkUrl = `saleslifeaiapp://start?email=${encodeURIComponent(
+      localStorage.getItem("email") || ""
+    )}&token=${authToken}&env=${envCode}`;
+    console.log('[recorder deeplink] MeetingDetail Join & Listen →', deepLinkUrl.replace(/token=[^&]+/, 'token=<redacted>'));
+
+    try {
+      window.open(deepLinkUrl, "_blank");
+      const link = document.createElement("a");
+      link.href = deepLinkUrl;
+      link.click();
+    } catch (e) {
+      console.error("Error opening Electron app:", e);
+    }
+
+    // Start backend setup in background
+    const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
+    (async () => {
+      try {
+        localStorage.removeItem("battleCardData");
+        if (meetingIdForWebSocket) {
+          localStorage.setItem("callId", meetingIdForWebSocket);
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/36946D9B?playbookId=${playbookToUse.id}&meetingId=${meetingIdForWebSocket}`,
+          {
+            method: "POST",
+            headers: {
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) throw new Error("Failed to start recording");
+
+        const data = await response.json();
+        if (data.message === "Success") {
+          if (data.callId && data.callId !== "00000000-0000-0000-0000-000000000000") {
+            localStorage.setItem("callId", data.callId);
+          } else {
+            localStorage.setItem("callId", meetingIdForWebSocket || "");
+          }
+          await fetchPlaybookData(playbookToUse.id);
+        }
+      } catch (error) {
+        console.error("Error starting recording:", error);
+        setIsRecording(false);
+        if (id) localStorage.setItem(`recording_${id}`, "false");
+      }
+    })();
 
     // Close the picker if it was open
     setShowJoinPlaybookPicker(false);
@@ -2019,8 +2358,9 @@ export function MeetingDetail({
     }`
   );
 
-  // Show loading state
+  // Show loading state — mirrors the live layout (page heading → full-width hero → 3 flex columns)
   if (loading) {
+    const card = "w-full min-w-0 bg-card rounded-lg p-4 border border-input";
     return (
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
@@ -2029,93 +2369,140 @@ export function MeetingDetail({
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
         />
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-              <div className="lg:col-span-2 space-y-4">
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-full">
-                      <Skeleton className="h-6 w-3/4 mb-3" />
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2">
-                          <Skeleton className="h-4 w-4 rounded" />
-                          <Skeleton className="h-4 w-28" />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Skeleton className="h-4 w-4 rounded" />
-                          <Skeleton className="h-4 w-24" />
-                        </div>
-                      </div>
-                    </div>
+        <div className="flex-1 overflow-y-auto p-4 min-w-0">
+          <div className="w-full min-w-0">
+            {/* Page heading: "Meeting Preparation: <subject>" */}
+            <Skeleton className="h-6 w-72 mb-4 rounded" />
+
+            {/* Full-width hero card */}
+            <div className={`${card} mb-4`}>
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Skeleton className="h-5 w-80 rounded" />
+                    <Skeleton className="h-4 w-16 rounded-full" />
                   </div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <Skeleton className="h-7 w-20 rounded-md" />
-                    <Skeleton className="h-7 w-16 rounded-md" />
-                  </div>
-                  <div className="space-y-2 mb-4">
-                    <Skeleton className="h-3 w-full" />
-                    <Skeleton className="h-3 w-5/6" />
-                    <Skeleton className="h-3 w-4/6" />
-                  </div>
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-24" />
-                    <div className="space-y-2">
-                      <Skeleton className="h-3 w-full" />
-                      <Skeleton className="h-3 w-11/12" />
-                      <Skeleton className="h-3 w-10/12" />
-                    </div>
+                  <Skeleton className="h-9 w-full max-w-xl rounded-md" />
+                </div>
+                <div className="flex flex-col gap-1.5 flex-shrink-0 min-w-[130px]">
+                  <Skeleton className="h-8 w-full rounded-md" />
+                  <div className="flex gap-1.5">
+                    <Skeleton className="h-7 flex-1 rounded-md" />
+                    <Skeleton className="h-7 flex-1 rounded-md" />
                   </div>
                 </div>
+                <Skeleton className="h-7 w-7 rounded-md flex-shrink-0" />
+              </div>
+            </div>
 
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="flex items-center justify-between mb-4">
-                    <Skeleton className="h-4 w-24" />
-                    <div className="flex items-center gap-2">
-                      <Skeleton className="h-4 w-4 rounded" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
+            {/* 3 flex columns: narrow | wide | narrow */}
+            <div className="flex flex-col lg:flex-row gap-4 items-start w-full min-w-0">
+              {/* Left column — Agenda + Attendees */}
+              <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
+                {/* Agenda skeleton */}
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-16" />
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                      <div
-                        key={`attendee-skel-${i}`}
-                        className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input"
-                      >
+                  <div className="space-y-2">
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-4/5" />
+                    <Skeleton className="h-3 w-3/5" />
+                  </div>
+                </div>
+                {/* Attendees skeleton */}
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-3 w-12 ml-auto" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                      <div key={`att-skel-${i}`} className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input">
                         <Skeleton className="w-10 h-10 rounded-full" />
                         <div className="flex-1 space-y-2">
-                          <Skeleton className="h-4 w-2/3" />
-                          <Skeleton className="h-3 w-5/6" />
+                          <Skeleton className="h-3 w-2/3" />
+                          <Skeleton className="h-2.5 w-5/6" />
                         </div>
                       </div>
                     ))}
                   </div>
+                  <Skeleton className="h-6 w-24 mt-3 rounded-md" />
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="mb-4">
-                    <Skeleton className="h-4 w-20" />
-                  </div>
-                  <Skeleton className="h-10 w-full rounded-lg" />
-                  <div className="mt-4 space-y-2">
-                    <Skeleton className="h-3 w-12" />
-                    <Skeleton className="h-9 w-full rounded-lg" />
-                  </div>
-                </div>
-
-                <div className="bg-card rounded-lg p-6 border border-input">
-                  <div className="flex items-center justify-between mb-4">
-                    <Skeleton className="h-4 w-28" />
+              {/* Middle column — Meeting Prep / Summary + Playbook Answers */}
+              <div className="lg:flex-1 lg:min-w-0 w-full flex flex-col gap-4">
+                {/* Meeting Preparation / Summary skeleton */}
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
                     <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-32" />
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-1/2 rounded" />
                     <Skeleton className="h-3 w-full" />
                     <Skeleton className="h-3 w-11/12" />
                     <Skeleton className="h-3 w-10/12" />
-                    <Skeleton className="h-3 w-9/12" />
+                    <Skeleton className="h-3 w-8/12" />
                   </div>
+                </div>
+                {/* Playbook Answers skeleton */}
+                <div className={card}>
+                  <div className="flex items-center justify-between mb-3">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={`pb-stage-${i}`} className="h-7 w-full rounded-md" />
+                      ))}
+                    </div>
+                    <div className="space-y-3">
+                      <Skeleton className="h-4 w-1/3" />
+                      <div className="space-y-2 p-3 rounded-md border border-input">
+                        <Skeleton className="h-3 w-3/4" />
+                        <Skeleton className="h-8 w-full rounded-md" />
+                      </div>
+                      <div className="space-y-2 p-3 rounded-md border border-input">
+                        <Skeleton className="h-3 w-2/3" />
+                        <Skeleton className="h-8 w-full rounded-md" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right column — Deals, Past Meetings, Similar deals */}
+              <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
+                <div className={card}>
+                  <Skeleton className="h-3 w-12 mb-3" />
+                  <Skeleton className="h-8 w-full rounded-md" />
+                </div>
+                <div className={card}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <div className="space-y-3">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                      <div key={`pm-skel-${i}`} className="space-y-2 p-3 rounded-md border border-input">
+                        <Skeleton className="h-3 w-3/4" />
+                        <Skeleton className="h-2.5 w-1/2" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className={card}>
+                  <Skeleton className="h-3 w-32 mb-3" />
+                  <Skeleton className="h-3 w-full" />
+                </div>
+                <div className={card}>
+                  <Skeleton className="h-3 w-32 mb-3" />
+                  <Skeleton className="h-3 w-full" />
                 </div>
               </div>
             </div>
@@ -2163,6 +2550,42 @@ export function MeetingDetail({
           onToggleDetails={onToggleDetails}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
+          subtitle={
+            companies && companies.length > 0 ? (
+              <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
+                {companies.slice(0, 3).map((company, idx) => (
+                  <Fragment key={`${company.id || company.name}-${idx}`}>
+                    {idx > 0 && <span className="opacity-40">·</span>}
+                    <button
+                      type="button"
+                      onClick={() => handleCompanyClick(company)}
+                      className="hover:text-teams-icon-DEFAULT hover:underline whitespace-nowrap"
+                    >
+                      {company.name}
+                    </button>
+                    {company.domain && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const url = company.domain!.startsWith("http") ? company.domain! : `https://${company.domain}`;
+                          window.open(url, "company_window", "noopener,noreferrer,width=1024,height=768");
+                        }}
+                        className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-icon-DEFAULT transition-colors whitespace-nowrap"
+                        title={`Open ${company.domain}`}
+                      >
+                        <Globe className="w-3 h-3" />
+                        {company.domain}
+                      </button>
+                    )}
+                  </Fragment>
+                ))}
+                {companies.length > 3 && (
+                  <span className="text-muted-foreground/70">+{companies.length - 3} more</span>
+                )}
+              </div>
+            ) : undefined
+          }
           rightContent={
             meetingCrmDeal?.crmRedirectUrl && meetingCrmDeal?.providerId ? (
               <button
@@ -2181,269 +2604,708 @@ export function MeetingDetail({
         />
         <div className="flex-1 overflow-y-auto p-4 min-w-0">
           <div className="w-full min-w-0">
-            <div className="[column-width:320px] gap-4">
-                {/* Meeting Info Card */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Meeting Detail"
-                  ) && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-start justify-between mb-4">
-                        <div>
-                          <h1 className="text-xs font-semibold mb-2">
-                            {meeting.subject}
-                          </h1>
-                          <div className="flex items-center gap-4 text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                              <Calendar className="w-4 h-4" />
-                              <span className="text-xs">
-                                {new Date(meeting.starttime).toLocaleDateString(
-                                  "en-US",
-                                  {
-                                    weekday: "short",
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
+            {/* Full-width hero header card (outside the masonry) */}
+            {meetingCards &&
+              meetingCards.some((card) => card.name === "Meeting Detail") && (
+                <div className="mb-4 w-full bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                  <div className="flex items-center justify-between gap-4 flex-wrap">
+                        {/* Left: title + status badge + compact metadata */}
+                        <div className="flex-1 min-w-0">
+                          {meeting?.subject && (
+                            <h1 className="text-lg font-semibold text-foreground mb-2 break-words">
+                              Meeting Preparation: <span className="font-bold">{meeting.subject}</span>
+                            </h1>
+                          )}
+                          <div className="text-base font-semibold text-foreground leading-snug break-words flex flex-wrap items-center gap-x-2 gap-y-1">
+                            {(() => {
+                              const start = new Date(meeting.starttime);
+                              const end = meeting.endtime ? new Date(meeting.endtime) : null;
+                              const dateStr = start.toLocaleDateString("en-US", {
+                                weekday: "long",
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              });
+                              const startTime = start.toLocaleTimeString("en-US", {
+                                hour: "numeric",
+                                minute: "2-digit",
+                                hour12: true,
+                              });
+                              const endTime = end?.toLocaleTimeString("en-US", {
+                                hour: "numeric",
+                                minute: "2-digit",
+                                hour12: true,
+                              });
+                              const tzLong =
+                                new Intl.DateTimeFormat("en-US", { timeZoneName: "long" })
+                                  .formatToParts(start)
+                                  .find((p) => p.type === "timeZoneName")?.value || "";
+                              const tzClean = tzLong.replace(/\s*(Daylight|Standard)\s+/, " ");
+                              return (
+                                <>
+                                  <span>{dateStr}</span>
+                                  {endTime && (
+                                    <>
+                                      <span className="text-muted-foreground font-normal">|</span>
+                                      <span>{startTime} - {endTime}</span>
+                                    </>
+                                  )}
+                                  {tzClean && (
+                                    <span className="text-muted-foreground font-normal">({tzClean})</span>
+                                  )}
+                                </>
+                              );
+                            })()}
+                            <Badge className={cn("text-[10px] px-1.5 py-0 gap-1 ml-1", statusBadgeClass[meetingStatus])}>
+                              {meetingStatus === "live" && (
+                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                              )}
+                              {statusLabel[meetingStatus]}
+                            </Badge>
+                          </div>
+                          {/* Inline Teams meeting row (lives inside the left column so it aligns with the date row) */}
+                          {(() => {
+                            const rawHtml = meeting.description ?? "";
+                            const decoded = decodeHtml(rawHtml);
+                            const meta = extractTeamsMeetingMetadata(rawHtml, decoded);
+                            if (meta.meetingId || meta.passcode) {
+                              return (
+                                <div className="mt-3 px-3 py-2 rounded-md border border-input/50 bg-muted/30 text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className="text-foreground font-medium">Microsoft Teams Meeting:</span>
+                                  {meta.meetingId && <span>ID {meta.meetingId}</span>}
+                                  {meta.meetingId && meta.passcode && <span className="opacity-50">|</span>}
+                                  {meta.passcode && <span>Passcode: {meta.passcode}</span>}
+                                  {meta.needHelpUrl && (
+                                    <>
+                                      <span className="opacity-50">|</span>
+                                      <a
+                                        href={meta.needHelpUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-teams-icon-DEFAULT hover:underline"
+                                      >
+                                        Need help?
+                                      </a>
+                                    </>
+                                  )}
+                                </div>
+                              );
+                            }
+                            return (
+                              <CollapsibleHtmlBlock
+                                defaultHidden
+                                html={(() => {
+                                  const trimmed = stripSignaturePreamble(decoded);
+                                  return meetingJoinUrl ? stripMeetingJoinLinks(trimmed) : trimmed;
+                                })()}
+                                onLinkClick={(e) => {
+                                  const target = (e.target as HTMLElement).closest("a");
+                                  if (target?.href) {
+                                    e.preventDefault();
+                                    const w = 900, h = 700;
+                                    const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
+                                    const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
+                                    window.open(target.href, "meeting_link", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
                                   }
+                                }}
+                              />
+                            );
+                          })()}
+                        </div>
+                        {/* Right: 3 action buttons — hidden for completed meetings or when no join URL */}
+                        {!isPastMeeting && meetingJoinUrl && (() => {
+                          const playbooksReady = !isPlaybooksLoading && !localPlaybooksLoading;
+                          const recordingActionDisabled = !playbooksReady;
+                          const recordingTooltip = !playbooksReady
+                            ? "Loading playbooks…"
+                            : undefined;
+                          return (
+                            <div className="flex flex-col gap-1.5 flex-shrink-0 min-w-[130px]">
+                              <button
+                                onClick={() => handleJoinMeetingAndListen()}
+                                disabled={recordingActionDisabled}
+                                title={recordingTooltip}
+                                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6264A7]"
+                              >
+                                {recordingActionDisabled ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Mic className="w-3.5 h-3.5" />
                                 )}
-                              </span>
+                                Join with Recording
+                              </button>
+                              <div className="flex gap-1.5">
+                                <button
+                                  onClick={() => handleJoinMeetingAndListen(undefined, true)}
+                                  disabled={recordingActionDisabled}
+                                  title={recordingTooltip}
+                                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-[#6264A7] text-[#6264A7] text-xs font-medium hover:bg-[#6264A7]/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6264A7]"
+                                >
+                                  {recordingActionDisabled ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Headphones className="w-3 h-3" />
+                                  )}
+                                  Listen
+                                </button>
+                                <button
+                                  onClick={handleJoinMeetingOnly}
+                                  disabled={!joinable}
+                                  title={joinTooltip}
+                                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-input text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  Join
+                                </button>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <Clock className="w-4 h-4" />
-                              <span className="text-xs">
-                                {new Date(meeting.starttime).toLocaleTimeString(
-                                  "en-US",
-                                  {
-                                    hour: "numeric",
-                                    minute: "2-digit",
-                                    hour12: true,
-                                  }
-                                )}
-                                {meeting.endtime
-                                  ? ` – ${new Date(meeting.endtime).toLocaleTimeString("en-US", {
-                                      hour: "numeric",
-                                      minute: "2-digit",
-                                      hour12: true,
-                                    })}`
-                                  : ""}
-                              </span>
+                          );
+                        })()}
+                        {/* Copy link button (preserved) */}
+                        {!isPastMeeting && meetingJoinUrl && (
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(meetingJoinUrl);
+                              setCopiedUrl(true);
+                              setTimeout(() => setCopiedUrl(false), 2000);
+                            }}
+                            className={`p-1.5 rounded-md hover:bg-muted transition-colors flex-shrink-0 ${copiedUrl ? "text-green-500" : "text-muted-foreground"}`}
+                            title={copiedUrl ? "Copied!" : "Copy meeting link"}
+                          >
+                            {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        )}
+                      </div>
+                </div>
+              )}
+            {/* 3 flex columns: narrow | wide middle | narrow — header card lives above as a full-width hero */}
+            <div className="flex flex-col lg:flex-row gap-3 items-start w-full min-w-0">
+              {/* Left column — Agenda + Attendees */}
+              <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
+                {/* Agenda Card (standalone) — commented out, kept in source as reference */}
+                {false && meetingCards?.some((card) => card.name === "Meeting Detail") && (() => {
+                  const allAgendaItems = [...agendaItems, ...extraAgendaItems];
+                  return (
+                    <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <div className="flex items-center gap-2 mb-3">
+                        <ListChecks className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h2 className="text-xs font-semibold">Agenda</h2>
+                      </div>
+                      {allAgendaItems.length > 0 ? (
+                        <ul className="list-disc pl-5 space-y-1 text-xs text-muted-foreground">
+                          {allAgendaItems.map((item, index) => (
+                            <li key={`agenda-item-${index}`} className="leading-relaxed break-words overflow-wrap-anywhere">
+                              {makeLinksClickable(item)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
+                          <ListChecks className="w-6 h-6 opacity-40" />
+                          <p className="text-xs italic">No agenda items found</p>
+                        </div>
+                      )}
+                      {isPastMeeting ? null : showAgendaInput ? (
+                        <div ref={agendaInputWrapperRef} className="mt-3 flex gap-2">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={agendaInput}
+                            onChange={(e) => setAgendaInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && agendaInput.trim()) {
+                                setExtraAgendaItems([...extraAgendaItems, agendaInput.trim()]);
+                                setAgendaInput("");
+                                setShowAgendaInput(false);
+                              } else if (e.key === "Escape") {
+                                setAgendaInput("");
+                                setShowAgendaInput(false);
+                              }
+                            }}
+                            placeholder="New agenda item…"
+                            className="flex-1 text-xs px-2 py-1 rounded-md border border-input bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          />
+                          <button
+                            onClick={() => {
+                              if (agendaInput.trim()) {
+                                setExtraAgendaItems([...extraAgendaItems, agendaInput.trim()]);
+                                setAgendaInput("");
+                                setShowAgendaInput(false);
+                              }
+                            }}
+                            className="text-xs px-2 py-1 rounded-md bg-[#6264A7] text-white hover:bg-[#4f5196]"
+                          >
+                            Add
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setShowAgendaInput(true)}
+                          className="mt-2 inline-flex items-center gap-1 text-xs text-teams-icon-DEFAULT hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                        >
+                          <Plus className="w-3 h-3" />
+                          Add Item
+                        </button>
+                      )}
+                      <CardActions cardName="Agenda" />
+                    </div>
+                  );
+                })()}
+                {/* Attendees Card (moved up — left col, below Agenda) */}
+                {meetingCards &&
+                  meetingCards.some((card) => card.name === "Attendees") && (() => {
+                    const renderAttendeeRow = (attendee: typeof meeting.attendees[number], keyPrefix: string) => {
+                      const initials = getInitials(attendee.attendeeName);
+                      const avatarColor = getAvatarColor(attendee.attendeeName);
+                      const isOrganizer = attendee.attendeeRole.toLowerCase() === "organizer";
+                      return (
+                        <div
+                          key={`${keyPrefix}-${attendee.attendeeId}`}
+                          className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          onClick={() => handleAttendeeClick(attendee)}
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === "Enter" && handleAttendeeClick(attendee)}
+                        >
+                          <div className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}>
+                            {initials}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1">
+                              <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
+                                {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
+                              </p>
+                              {isOrganizer && (
+                                <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
+                                  Organizer
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+                              <Mail className="w-3 h-3" />
+                              <span className="truncate">{attendee.attendeeEmail}</span>
                             </div>
                           </div>
                         </div>
-                      </div>
-                      {/* Join button row — Listen (primary) + Join (secondary) */}
-                      {!isPastMeeting && (
+                      );
+                    };
+                    return (
+                      <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                         <div className="flex items-center gap-2 mb-3">
-                          {meetingJoinUrl ? (
-                            <>
-                              <button
-                                onClick={() => handleJoinMeetingAndListen()}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
-                              >
-                                <Mic className="w-3.5 h-3.5" />
-                                Join and Listen
-                              </button>
-                              <button
-                                onClick={handleJoinMeetingOnly}
-                                disabled={!joinable}
-                                title={joinTooltip}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-input text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                Join
-                              </button>
-                              <button
-                                onClick={() => {
-                                  navigator.clipboard.writeText(meetingJoinUrl);
-                                  setCopiedUrl(true);
-                                  setTimeout(() => setCopiedUrl(false), 2000);
-                                }}
-                                className={`p-1.5 rounded-md hover:bg-muted transition-colors ${copiedUrl ? "text-green-500" : "text-muted-foreground"}`}
-                                title={copiedUrl ? "Copied!" : "Copy meeting link"}
-                              >
-                                {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              onClick={() => handleJoinMeetingAndListen()}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors"
-                            >
-                              <Mic className="w-3.5 h-3.5" />
-                              Listen
-                            </button>
-                          )}
+                          <Users className="w-4 h-4 text-teams-icon-DEFAULT" />
+                          <h2 className="text-xs font-semibold">Attendees</h2>
+                          <span className="text-xs text-muted-foreground ml-auto">
+                            {meeting.attendees.length} {meeting.attendees.length === 1 ? "person" : "people"}
+                          </span>
                         </div>
-                      )}
-                      {/* Always render meeting description as HTML with decoded content, stripping the raw join link */}
-                      <div
-                        className="text-xs text-muted-foreground mb-4 meeting-description overflow-hidden break-words"
-                        dangerouslySetInnerHTML={{
-                          __html: meetingJoinUrl
-                            ? stripMeetingJoinLinks(decodeHtml(meeting.description))
-                            : decodeHtml(meeting.description),
-                        }}
-                        onClick={(e) => {
-                          const target = (e.target as HTMLElement).closest("a");
-                          if (target?.href) {
-                            e.preventDefault();
-                            const w = 900, h = 700;
-                            const left = Math.round(window.screenX + (window.outerWidth - w) / 2);
-                            const top = Math.round(window.screenY + (window.outerHeight - h) / 2);
-                            window.open(target.href, "meeting_link", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
-                          }
-                        }}
-                      />
-                      <div className="space-y-2">
-                        <h2 className="text-xs font-semibold">Agenda</h2>
-                        <div className="space-y-2">
-                          {extractAgendaItems(meeting.description).length >
-                            0 ? (
-                            <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground overflow-hidden">
-                              {extractAgendaItems(meeting.description).map(
-                                (item, index) => (
-                                  <li
-                                    key={`agenda-item-${index}`}
-                                    className="leading-relaxed break-words overflow-wrap-anywhere"
-                                  >
-                                    {makeLinksClickable(item)}
-                                  </li>
-                                )
-                              )}
-                            </ul>
-                          ) : (
-                            <p className="text-xs text-muted-foreground italic">
-                              No agenda items found
-                            </p>
+                        {meeting.attendees.length === 0 ? (
+                          <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
+                            <Users className="w-6 h-6 opacity-40" />
+                            <p className="text-xs italic">No attendees found</p>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-2">
+                            {meeting.attendees.slice(0, 2).map((attendee) => renderAttendeeRow(attendee, "list"))}
+                          </div>
+                        )}
+                        <div className="mt-3 flex justify-between items-center">
+                          <CardActions cardName="Attendees" />
+                          {meeting.attendees.length > 2 && (
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-teams-icon-DEFAULT hover:text-teams-icon-hover h-7 text-xs"
+                                >
+                                  <MoreHorizontal className="w-4 h-4 mr-1" />
+                                  Show more ({meeting.attendees.length})
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-md">
+                                <DialogHeader>
+                                  <DialogTitle>Attendees</DialogTitle>
+                                </DialogHeader>
+                                <div className="max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent">
+                                  <div className="flex flex-col gap-2">
+                                    {meeting.attendees.map((attendee) => renderAttendeeRow(attendee, "dialog"))}
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
                           )}
                         </div>
                       </div>
-                      <CardActions cardName="Agenda" />
-                    </div>
-                  )}
-                {/* Meeting Media Card */}
-                <div className="break-inside-avoid mb-4 w-full min-w-0">
-                  <MeetingMediaCard
-                    meetingId={selectedMeeting?.id || meetingId}
-                    meetingTitle={meeting?.subject}
-                    meetingStartTime={meeting?.starttime}
-                    meetingEndTime={meeting?.endtime}
-                    attendees={enrichedAttendees}
-                    summaryData={meetingSummaryData}
-                    summaryLoading={summaryLoading}
-                    onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
-                    onSummaryUpdate={setSummaryData}
-                  />
-                </div>
-                {/* Past Meetings Card */}
+                    );
+                  })()}
+                {/* Domain-based Past Meetings Card — moved here to sit below Attendees */}
                 {companies[0]?.domain && (
-                  <div className="break-inside-avoid mb-4 w-full min-w-0">
+                  <div className="break-inside-avoid w-full min-w-0">
                     <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
                   </div>
                 )}
-                {/* My Contacts Card - removed */}
-                {/* People You Know Card - removed */}
-                {/* Attendees Card */}
-                {meetingCards &&
-                  meetingCards.some((card) => card.name === "Attendees") && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">Attendees</h2>
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground">
-                            {meeting.attendees.length} people
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        {meeting.attendees.map((attendee) => {
-                          const initials = getInitials(attendee.attendeeName);
-                          const avatarColor = getAvatarColor(
-                            attendee.attendeeName
-                          );
-                          const isOrganizer =
-                            attendee.attendeeRole.toLowerCase() === "organizer";
 
-                          return (
-                            <div
-                              key={attendee.attendeeId}
-                              className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer"
-                              onClick={() => handleAttendeeClick(attendee)}
-                            >
+                {/* Playbook Card — below Attendees (commented out — deal functionality moved to standalone Deals card above Similar Lost Deals) */}
+                {false && meetingCards && !isPastMeeting &&
+                  meetingCards.some((card) => card.name === "Meeting Playbook") && (
+                    <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <h2 className="text-xs font-semibold mb-3">Playbook</h2>
+                      <div className="relative">
+                        <button
+                          onClick={() =>
+                            effectivePlaybooks.length > 1 && setIsPlaybookDropdownOpen(!isPlaybookDropdownOpen)
+                          }
+                          disabled={effectivePlaybooks.length <= 1}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted border border-input transition-colors disabled:cursor-default disabled:opacity-80"
+                        >
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            {selectedPlaybook ? selectedPlaybook.name : "Select a playbook"}
+                            {selectedPlaybook && effectivePlaybooks.length === 1 && (
+                              <span className="text-muted-foreground/60">(default)</span>
+                            )}
+                          </span>
+                          {isPlaybooksLoading || localPlaybooksLoading ? (
+                            <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
+                          ) : effectivePlaybooks.length > 1 ? (
+                            isPlaybookDropdownOpen ? (
+                              <ChevronUp className="w-4 h-4 flex-shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 flex-shrink-0" />
+                            )
+                          ) : null}
+                        </button>
+                        {isPlaybookDropdownOpen && effectivePlaybooks.length > 1 && (
+                          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-input rounded-lg overflow-hidden z-10 shadow-lg">
+                            {isPlaybooksLoading || localPlaybooksLoading ? (
+                              <div className="p-3 flex justify-center items-center">
+                                <Loader2 className="w-4 h-4 animate-spin text-teams-icon-DEFAULT" />
+                                <span className="ml-2 text-xs">Loading playbooks...</span>
+                              </div>
+                            ) : effectivePlaybooks.length === 0 ? (
+                              <div className="p-3 text-center text-xs text-muted-foreground">
+                                No playbooks available
+                              </div>
+                            ) : (
                               <div
-                                className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}
+                                id="playbook-dropdown"
+                                className="max-h-48 overflow-y-auto py-1 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
                               >
-                                {initials}
+                                {effectivePlaybooks.map((playbook) => (
+                                  <button
+                                    key={playbook.id}
+                                    className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors"
+                                    onClick={() => {
+                                      handlePlaybookSelect(playbook);
+                                      setIsPlaybookDropdownOpen(false);
+                                    }}
+                                  >
+                                    {playbook.name}
+                                  </button>
+                                ))}
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1">
-                                  <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
-                                    {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
-                                  </p>
-                                  {isOrganizer && (
-                                    <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
-                                      Organizer
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                                  <Mail className="w-3 h-3" />
-                                  <span className="truncate">
-                                    {attendee.attendeeEmail}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <CardActions cardName="Attendees" />
+                      {/* Deal / CRM sync */}
+                      {companies.length > 0 && (
+                        <div className="mt-3 space-y-2">
+                          {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
+                            <div className="flex items-center gap-2 text-xs text-green-600">
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span className="font-medium">Synced to CRM</span>
+                            </div>
+                          ) : companies.some(c => c.hasDeal === true && !c.isDealSyncedToCrm) ? (
+                            <Button variant="outline" size="sm" className="w-full flex items-center justify-center gap-2 text-xs" onClick={handleSyncToCRM} disabled={isSyncingToCRM}>
+                              {isSyncingToCRM ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" />Syncing...</>) : (<><ExternalLink className="w-3.5 h-3.5" />Sync to CRM</>)}
+                            </Button>
+                          ) : (
+                            <Button variant="outline" size="sm" className="w-full flex items-center justify-center gap-2 text-xs" onClick={handleOpenDealModal}>
+                              <Plus className="w-3.5 h-3.5" />Create Deal
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                      <div className="mt-3">
+                        <button
+                          onClick={handleRecordClick}
+                          disabled={!selectedPlaybook && playbooks.length === 0}
+                          className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg ${isRecording ? "bg-red-600" : "bg-teams-icon-hover"} text-white hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
+                        >
+                          <Mic className="w-5 h-5" />
+                          <span className="font-medium text-sm">{isRecording ? "Stop Listening" : "Start Listening"}</span>
+                        </button>
+                      </div>
                     </div>
                   )}
-                {/* Playbook Answers Card — replaced by PlaybookScorecardCard */}
-                {/* {meetingCards &&
-                  meetingCards.some((card) => card.name === "Playbook Answers") &&
-                  selectedPlaybook && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0">
-                      <PlaybookAnswersCard
-                        selectedPlaybook={selectedPlaybook}
-                        meetingId={selectedMeeting?.id || meetingId}
-                        loading={isPlaybooksLoading || localPlaybooksLoading}
-                        onDirtyChange={setPlaybookAnswersDirty}
-                        showErrors={showPlaybookAnswerErrors}
-                      />
-                    </div>
-                  )} */}
+              </div>
+              {/* Middle column — Meeting Prep (upcoming) or Summary (past) + Playbook Answers */}
+              <div className="lg:flex-1 lg:min-w-0 w-full flex flex-col gap-4">
+                {/* Meeting Preparation Card — only for upcoming/in-progress meetings.
+                    Card body stays compact (preview); the full AI prep summary lives
+                    behind a Maximize2 expand icon, opened in a Dialog. Source of truth:
+                    `prepSummary` state — null until the API is wired. */}
+                {!isPastMeeting && (() => {
+                  const overview = prepSummary?.overview ?? [];
+                  const openActionItems = prepSummary?.open_action_items ?? [];
+                  const unansweredQuestions = prepSummary?.unanswered_questions ?? [];
+                  const talkingPoints = prepSummary?.talking_points ?? [];
+                  const watchOuts = prepSummary?.watch_outs ?? [];
+                  const formatDue = (iso: string | null) => {
+                    if (!iso) return null;
+                    const d = new Date(iso);
+                    if (isNaN(d.getTime())) return iso;
+                    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                  };
+                  const hasPrep =
+                    overview.length > 0 ||
+                    openActionItems.length > 0 ||
+                    unansweredQuestions.length > 0 ||
+                    talkingPoints.length > 0 ||
+                    watchOuts.length > 0;
 
+                  const PrepSummarySections = () => (
+                    <div className="space-y-4">
+                      {overview.length > 0 && (
+                        <div>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <BookOpen className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
+                            <span className="text-xs font-semibold">Overview</span>
+                          </div>
+                          <ul className="space-y-1">
+                            {overview.map((item, i) => (
+                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {openActionItems.length > 0 && (
+                        <div>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <ListChecks className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
+                            <span className="text-xs font-semibold">Open Action Items</span>
+                          </div>
+                          <ul className="space-y-2">
+                            {openActionItems.map((it, i) => (
+                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex flex-wrap items-start gap-2 px-3 py-2 rounded-md border border-input/50 bg-muted/30">
+                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                                <span className="flex-1 min-w-0 break-words">{it.text}</span>
+                                <span
+                                  className={cn(
+                                    "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                                    it.owner === "rep"
+                                      ? "bg-[#6264A7]/15 text-[#6264A7]"
+                                      : "bg-muted text-muted-foreground"
+                                  )}
+                                >
+                                  {it.owner === "rep"
+                                    ? (typeof window !== "undefined" && localStorage.getItem("userName")) || "Rep"
+                                    : "Customer"}
+                                </span>
+                                {it.due_date && (
+                                  <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                    Due {formatDue(it.due_date)}
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {unansweredQuestions.length > 0 && (
+                        <div>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <HelpCircle className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
+                            <span className="text-xs font-semibold">Unanswered Questions</span>
+                          </div>
+                          <ul className="space-y-1">
+                            {unansweredQuestions.map((q, i) => (
+                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                                <span>{q}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {talkingPoints.length > 0 && (
+                        <div>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <MessageSquare className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
+                            <span className="text-xs font-semibold">Talking Points</span>
+                          </div>
+                          <ul className="space-y-1">
+                            {talkingPoints.map((p, i) => (
+                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
+                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                                <span>{p}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {watchOuts.length > 0 && (
+                        <div>
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                            <span className="text-xs font-semibold">Watch Outs</span>
+                          </div>
+                          <ul className="space-y-1.5">
+                            {watchOuts.map((w, i) => (
+                              <li
+                                key={i}
+                                className="text-xs leading-relaxed flex gap-2 px-3 py-2 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                              >
+                                <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-500" />
+                                <span className="flex-1 break-words">{w}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  );
+
+                  return (
+                    <>
+                      <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                        <div className="flex items-center gap-2 mb-3">
+                          <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
+                          <h2 className="text-xs font-semibold flex-1">Meeting Preparation</h2>
+                          {hasPrep && (
+                            <button
+                              onClick={() => setPrepModalOpen(true)}
+                              className="p-1 rounded-md hover:bg-muted transition-colors"
+                              aria-label="Open meeting preparation"
+                              title="Open full preparation summary"
+                            >
+                              <Maximize2 className="w-4 h-4 text-teams-icon-DEFAULT" />
+                            </button>
+                          )}
+                        </div>
+                        {prepLoading ? (
+                          <div className="space-y-2">
+                            <Skeleton className="h-3 w-1/3 rounded" />
+                            <Skeleton className="h-3 w-full rounded" />
+                            <Skeleton className="h-3 w-5/6 rounded" />
+                            <Skeleton className="h-3 w-1/4 rounded mt-3" />
+                            <Skeleton className="h-3 w-3/4 rounded" />
+                          </div>
+                        ) : hasPrep ? (
+                          <div className="space-y-3">
+                            {overview.length > 0 && (
+                              <div>
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <BookOpen className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
+                                  <span className="text-xs font-semibold">Overview</span>
+                                </div>
+                                <ul className="space-y-1">
+                                  {overview.slice(0, 2).map((item, i) => (
+                                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-2">
+                                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                                      <span>{item}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            {openActionItems.length > 0 && (
+                              <div>
+                                <div className="flex items-center gap-1.5 mb-1.5">
+                                  <ListChecks className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
+                                  <span className="text-xs font-semibold">Action Items</span>
+                                </div>
+                                <ul className="space-y-1">
+                                  {openActionItems.slice(0, 2).map((it, i) => (
+                                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
+                                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                                      <span>{it.text}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            <button
+                              onClick={() => setPrepModalOpen(true)}
+                              className="text-xs text-teams-icon-DEFAULT hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                            >
+                              View full preparation summary…
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground italic">
+                            No preparation summary available yet.
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Full prep summary modal */}
+                      <Dialog open={prepModalOpen} onOpenChange={setPrepModalOpen}>
+                        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
+                              <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
+                              Meeting Preparation
+                            </DialogTitle>
+                          </DialogHeader>
+                          <div className="pt-2">
+                            <PrepSummarySections />
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    </>
+                  );
+                })()}
+                {/* Meeting Media Card (Summary) — only for past meetings */}
+                {isPastMeeting && (
+                  <div className="mb-0 w-full min-w-0">
+                    <MeetingMediaCard
+                      meetingId={selectedMeeting?.id || meetingId}
+                      meetingTitle={meeting?.subject}
+                      meetingStartTime={meeting?.starttime}
+                      meetingEndTime={meeting?.endtime}
+                      attendees={enrichedAttendees}
+                      summaryData={meetingSummaryData}
+                      summaryLoading={summaryLoading}
+                      onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
+                      onSummaryUpdate={setSummaryData}
+                      highlights={apiHighlights}
+                      highlightsLoading={apiAgendaLoading}
+                    />
+                  </div>
+                )}
                 {/* Playbook Scorecard Card */}
-                <div className="break-inside-avoid mb-4 w-full min-w-0">
+                <div className="mb-0 w-full min-w-0">
                   <PlaybookScorecardCard
                     companyId={companies[0]?.id}
                     dealId={selectedDealId}
                     meetingId={selectedMeeting?.id || meetingId}
                   />
                 </div>
-
-                {/* Past Meetings Card */}
+              </div>
+              {/* Right column — all remaining cards stack vertically */}
+              <div className="lg:basis-[22%] lg:flex-shrink-0 w-full flex flex-col gap-4 min-w-0">
+                {/* Past Meetings Card (data-based) */}
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Past Meetings") &&
                   pastMeetings.length > 0 && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h2 className="text-xs font-semibold">
-                            Past Meetings
-                          </h2>
-                          <span className="text-xs text-muted-foreground ml-1">
-                            ({pastMeetings.length})
-                          </span>
-                        </div>
+                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Clock className="w-4 h-4 text-teams-icon-DEFAULT" />
+                        <h2 className="text-xs font-semibold">Past Meetings</h2>
+                        <span className="text-xs text-muted-foreground ml-auto">
+                          ({pastMeetings.length})
+                        </span>
                       </div>
 
                       <div className="space-y-3">
-                        {pastMeetings.slice(0, 3).map((meeting, index) => (
+                        {pastMeetings.slice(0, 2).map((meeting, index) => (
                           <PastMeetingCard
                             key={`past-meeting-${meeting.id}`}
                             meeting={meeting}
@@ -2457,16 +3319,16 @@ export function MeetingDetail({
 
                       <div className="mt-4 flex justify-between items-center">
                         <CardActions cardName="Past Meetings" />
-                        {pastMeetings.length > 3 && (
+                        {pastMeetings.length > 2 && (
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="text-teams-icon-DEFAULT hover:text-teams-icon-hover"
+                                className="text-teams-icon-DEFAULT hover:text-teams-icon-hover h-7 text-xs"
                               >
                                 <MoreHorizontal className="w-4 h-4 mr-1" />
-                                Show All ({pastMeetings.length})
+                                Show more ({pastMeetings.length})
                               </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-2xl">
@@ -2994,30 +3856,194 @@ export function MeetingDetail({
                   )}
                 </div> */}
 
-                {/* Associated Companies Card */}
-                {meetingCards &&
-                  meetingCards.some(
-                    (card) => card.name === "Associated Companies"
-                  ) &&
-                  companies.length > 0 && (
-                    <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xs font-semibold">
-                          Associated Companies
-                        </h2>
+                {/* Deals Card — Create / Sync deal actions (extracted from old Playbook card) */}
+                {companies.length > 0 && (
+                  <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
+                    <h2 className="text-xs font-semibold mb-3">Deals</h2>
+
+                    {/* Multi-deal meeting with no server-side default: user must pick.
+                        Hidden when a defaultDealId is returned (server already knows the choice)
+                        or once the user has confirmed locally. */}
+                    {meetingDealsHasMultiple && !meetingDealsDefaultId && !isDealAssociated && (
+                      <div className="mb-3">
+                        <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block">
+                          Select deal for this meeting
+                        </label>
+                        <Select
+                          key={`deal-select-${dealAssocVersion}`}
+                          onValueChange={(value) => {
+                            setPendingDealId(value);
+                            setDealConfirmOpen(true);
+                          }}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Choose a deal..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {meetingDeals.map((d) => (
+                              <SelectItem key={d.id} value={d.id} className="text-xs">
+                                {d.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
-                      <div className="space-y-3">
-                        {companies.map((company, index) => (
-                          <CompanyCard
-                            key={`company-${index}-${company.name}`}
-                            company={company}
-                            onClick={() => handleCompanyClick(company)}
-                          />
-                        ))}
-                      </div>
-                      <CardActions cardName="Companies" />
+                    )}
+
+                    {/* Selected deal intelligence panel — logo · name/domain · stage · size.
+                        Shown only when a deal is genuinely resolved (defaultDealId, single-deal
+                        auto-pick, or user-confirmed multi-deal pick). For the multi-deal-not-yet-picked
+                        case the dropdown above is the only thing shown — no misleading "first deal" preview. */}
+                    {(() => {
+                      const activeDealId = associatedDealId ?? selectedDealId ?? meetingDealsDefaultId;
+                      const activeDeal = activeDealId
+                        ? meetingDeals.find((d) => d.id === activeDealId)
+                        : meetingDeals.length === 1
+                          ? meetingDeals[0]
+                          : null;
+                      if (!activeDeal) {
+                        // Multi-deal but no pick yet — dropdown above is asking the user to choose.
+                        if (meetingDealsHasMultiple && !meetingDealsDefaultId && !isDealAssociated) {
+                          return (
+                            <div className="mb-3 text-[11px] text-muted-foreground italic">
+                              Pick a deal above to see its details.
+                            </div>
+                          );
+                        }
+                        return null;
+                      }
+                      const matchedCompany = activeDeal.companyId
+                        ? companies.find((c) => c.id === activeDeal.companyId)
+                        : null;
+                      const dealCompanyDomain =
+                        activeDeal.companyDomain ?? matchedCompany?.domain ?? companies[0]?.domain ?? null;
+                      const dealCompanyName =
+                        matchedCompany?.name ?? companies[0]?.name ?? null;
+                      const dealSize = formatDealSize(activeDeal.amount);
+                      const dealStage = activeDeal.stage ? formatStage(activeDeal.stage) : null;
+                      const headerLabel = activeDeal.name ?? dealCompanyDomain ?? dealCompanyName;
+                      return (
+                        <div className="mb-3 space-y-2">
+                          {/* Logo + name/domain row */}
+                          <div className="flex items-center gap-2.5">
+                            {dealCompanyDomain ? (
+                              <img
+                                src={`https://logo.clearbit.com/${dealCompanyDomain}`}
+                                alt={dealCompanyName ?? dealCompanyDomain}
+                                className="w-8 h-8 rounded-md object-contain bg-teams-icon-hover p-0.5 flex-shrink-0"
+                                onError={(e) => {
+                                  const t = e.currentTarget as HTMLImageElement;
+                                  if (t.src.includes("clearbit")) {
+                                    t.src = `https://www.google.com/s2/favicons?domain=${dealCompanyDomain}&sz=128`;
+                                  } else {
+                                    t.style.display = "none";
+                                  }
+                                }}
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-md bg-teams-icon-hover flex items-center justify-center text-[11px] font-semibold text-white flex-shrink-0">
+                                {(dealCompanyName ?? activeDeal.name ?? "?").charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold text-foreground truncate">
+                                {headerLabel}
+                              </div>
+                              {dealCompanyDomain && headerLabel !== dealCompanyDomain && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const url = dealCompanyDomain.startsWith("http")
+                                      ? dealCompanyDomain
+                                      : `https://${dealCompanyDomain}`;
+                                    window.open(url, "company_window", "noopener,noreferrer,width=1024,height=768");
+                                  }}
+                                  className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-icon-DEFAULT transition-colors whitespace-nowrap truncate"
+                                  title={`Open ${dealCompanyDomain}`}
+                                >
+                                  <Globe className="w-3 h-3 flex-shrink-0" />
+                                  <span className="truncate">{dealCompanyDomain}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Key/value rows: Deal Stage · Deal Size */}
+                          {(dealStage || dealSize) && (
+                            <div className="space-y-0.5 text-[11px]">
+                              {dealStage && (
+                                <div>
+                                  <span className="text-muted-foreground">Deal Stage: </span>
+                                  <span className="text-foreground font-medium">{dealStage}</span>
+                                </div>
+                              )}
+                              {dealSize && (
+                                <div>
+                                  <span className="text-muted-foreground">Deal Size: </span>
+                                  <span className="text-foreground font-medium">{dealSize}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    <div className="space-y-2">
+                      {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
+                        <div className="flex items-center gap-2 text-xs text-green-600">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span className="font-medium">Synced to CRM</span>
+                        </div>
+                      ) : companies.some(c => c.hasDeal === true && !c.isDealSyncedToCrm) ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full flex items-center justify-center gap-2 text-xs"
+                          onClick={handleSyncToCRM}
+                          disabled={isSyncingToCRM}
+                        >
+                          {isSyncingToCRM ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              Syncing...
+                            </>
+                          ) : (
+                            <>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              Sync to CRM
+                            </>
+                          )}
+                        </Button>
+                      ) : meetingDeals.length === 0 ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full flex items-center justify-center gap-2 text-xs"
+                          onClick={handleOpenDealModal}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Create Deal
+                        </Button>
+                      ) : null}
                     </div>
-                  )}
+                  </div>
+                )}
+
+                {/* Similar Lost Deals */}
+                <div className="w-full min-w-0">
+                  <SimilarLostDealsCard
+                    dealId={selectedDealId ?? ""}
+                    domain={companies[0]?.domain}
+                  />
+                </div>
+                {/* Similar Won Deals */}
+                <div className="w-full min-w-0">
+                  <SimilarWonDealsCard
+                    domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
+                  />
+                </div>
                 {/* Join Meeting Card */}
                 {/* {meetingJoinUrl && !isPastMeeting && (
                   <div className="break-inside-avoid mb-4 w-full min-w-0 bg-card rounded-lg p-6 border border-input hover:border-teams-icon-DEFAULT transition-colors">
@@ -3054,8 +4080,8 @@ export function MeetingDetail({
                   </div>
                 )} */}
 
-                {/* Playbook Card */}
-                {meetingCards && !isPastMeeting &&
+                {/* Playbook Card — rendered in left column instead */}
+                {false && meetingCards && !isPastMeeting &&
                   meetingCards.some(
                     (card) => card.name === "Meeting Playbook"
                   ) && (
@@ -3408,23 +4434,12 @@ export function MeetingDetail({
                       <SuccessStoriesCard companies={companies} />
                     </div>
                   )}
-                <div className="break-inside-avoid mb-4 w-full min-w-0">
-                  <SimilarLostDealsCard
-                    dealId={selectedDealId ?? ""}
-                    domain={companies[0]?.domain}
-                  />
-                </div>
                 {meetingCards &&
                   meetingCards.some((card) => card.name === "Sound Bites") && (
                     <div className="break-inside-avoid mb-4 w-full min-w-0">
                       <SoundBitesCard companies={companies} />
                     </div>
                   )}
-
-                {/* Similar Won Deals — SAL-126 (always show) */}
-                <SimilarWonDealsCard
-                  domain={companies[0]?.domain || meetingData?.companies?.[0]?.domain || null}
-                />
 
                 {/* We're removing the All Playbooks Modal since we're now showing answers directly */}
 
@@ -3601,6 +4616,7 @@ export function MeetingDetail({
                     className="w-full h-48 p-3 rounded-lg bg-muted border border-input text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
                 </div> */}
+                </div>
             </div>
           </div>
         </div>
@@ -4352,6 +5368,107 @@ export function MeetingDetail({
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Deal Association Confirmation — irreversible link between meeting and chosen deal */}
+      <Dialog
+        open={dealConfirmOpen}
+        onOpenChange={(open) => {
+          if (dealAssocSaving) return; // don't allow dismiss mid-flight
+          setDealConfirmOpen(open);
+          if (!open) {
+            setPendingDealId(null);
+            // Force the dropdown to remount so a cancelled pick doesn't stay highlighted.
+            setDealAssocVersion((v) => v + 1);
+          }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Associate deal with meeting?</DialogTitle>
+            <DialogDescription className="text-xs">
+              Once you associate{" "}
+              <span className="font-medium text-foreground">
+                {meetingDeals.find((d) => d.id === pendingDealId)?.name ?? "this deal"}
+              </span>{" "}
+              with this meeting, it cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={dealAssocSaving}
+              onClick={() => {
+                setDealConfirmOpen(false);
+                setPendingDealId(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={dealAssocSaving || !pendingDealId || !meetingId}
+              className="bg-teams-selected text-white hover:bg-teams-selected/90"
+              onClick={async () => {
+                if (!pendingDealId || !meetingId) return;
+                const authToken = localStorage.getItem("authToken") || "";
+                if (!authToken) {
+                  toast({
+                    title: "Auth error",
+                    description: "Auth token not found - please login again.",
+                    variant: "destructive",
+                  });
+                  return;
+                }
+                try {
+                  setDealAssocSaving(true);
+                  const response = await fetch(`${API_BASE_URL}/B7E3A2D9`, {
+                    method: "POST",
+                    headers: {
+                      authToken,
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      meetingId,
+                      dealId: pendingDealId,
+                    }),
+                  });
+                  if (!response.ok) {
+                    throw new Error(`Failed to associate deal: ${response.status}`);
+                  }
+                  localStorage.setItem(
+                    `meetingDealAssociation_${meetingId}`,
+                    pendingDealId
+                  );
+                  // Re-fires the B2E4C812 prep-summary fetch (skeleton handled by prepLoading).
+                  setSelectedDealId(pendingDealId);
+                  setDealAssocVersion((v) => v + 1);
+                  setDealConfirmOpen(false);
+                  setPendingDealId(null);
+                } catch (err) {
+                  console.error("Deal association failed:", err);
+                  toast({
+                    title: "Could not associate deal",
+                    description: "Please try again.",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setDealAssocSaving(false);
+                }
+              }}
+            >
+              {dealAssocSaving ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                  Saving...
+                </>
+              ) : (
+                "Confirm"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Deal Creation Modal */}
       <Dialog open={showDealModal} onOpenChange={setShowDealModal}>

@@ -620,6 +620,7 @@ const DealView = ({
                                   emailSent: actStats?.emailSent ?? 0,
                                   emailReceived: actStats?.emailReceived ?? 0,
                                   dmsSent: (actStats?.dm ?? 0) + (actStats?.voiceNote ?? 0) + (actStats?.videoNote ?? 0),
+                                  callsDone: actStats?.call ?? 0,
                                   eventsScheduled: actStats?.meeting ?? 0,
                                   tasksDone: actStats?.task ?? 0,
                                   notesDone: actStats?.note ?? 0,
@@ -673,7 +674,18 @@ const DealView = ({
                 filter={pastActivitiesFilter}
                 onFilterChange={setPastActivitiesFilter}
                 onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={setPastActivitySelectedItem}
+                onItemClick={(item) => {
+                  if (item.type === "meetings") {
+                    if (item.id?.startsWith("CRM:")) return;
+                    if (onMeetingClick) {
+                      onMeetingClick({ id: item.id, subject: item.subject });
+                    } else {
+                      navigate(`/m/${item.id}`);
+                    }
+                  } else {
+                    setPastActivitySelectedItem(item);
+                  }
+                }}
                 enabled={!showPastActivitiesModal}
               />
             </div>
@@ -724,6 +736,7 @@ const DealView = ({
                     }
                     const handleUpcomingClick = () => {
                       const meetingId = event.id;
+                      if (meetingId?.startsWith("CRM:")) return;
                       if (meetingId && onMeetingClick) {
                         onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description });
                         return;
@@ -905,6 +918,7 @@ const DealView = ({
         dealId={dealId}
         contacts={pastActivitiesContacts}
         initialFilter={pastActivitiesFilter}
+        onMeetingClick={onMeetingClick}
       />
 
       <ItemDetailModal
@@ -1051,6 +1065,7 @@ const DealView = ({
                   <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={() => {
                     setShowFutureEventsModal(false);
                     const meetingId = event.id;
+                    if (meetingId?.startsWith("CRM:")) return;
                     if (meetingId && onMeetingClick) { onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description }); return; }
                     if (meetingId) { navigate(`/m/${meetingId}`); return; }
                     const url = event.link as string | undefined;
@@ -1109,6 +1124,7 @@ const DealView = ({
                   <div key={event.id || index} className="flex gap-3 cursor-pointer group" onClick={() => {
                     setShowPastEventsModal(false);
                     const meetingId = event.id;
+                    if (meetingId?.startsWith("CRM:")) return;
                     if (meetingId && onMeetingClick) { onMeetingClick({ id: meetingId, subject: event.subject, start: event.start, end: event.end, location: event.location, description: event.description || (typeof rawLocation === "string" ? rawLocation : undefined) }); return; }
                     if (meetingId) { navigate(`/m/${meetingId}`); return; }
                     if (url) { try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ } }

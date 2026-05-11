@@ -72,7 +72,9 @@ function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
     }
 
     const envCode = config.app.isProd ? 'P' : config.app.isStaging ? 'S' : 'D';
-    const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem('email')}&token=${localStorage.getItem('authToken')}&env=${envCode}`;
+    // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+    const deepLinkUrl = `saleslifeaiapp://start?email=${encodeURIComponent(localStorage.getItem('email') || '')}&token=${localStorage.getItem('authToken')}&env=${envCode}`;
+    console.log('[recorder deeplink] homepage Join →', deepLinkUrl.replace(/token=[^&]+/, 'token=<redacted>'));
     try {
       window.open(deepLinkUrl, '_blank');
       const link = document.createElement('a');
@@ -130,10 +132,12 @@ function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
     }
   }, [meeting, toast]);
 
-  // T006 [US1]: Guard uses buttonState instead of isJoining
+  // Only debounce the in-flight API call ('joining'); clicking while 'listening'
+  // must re-launch — the recording can be stopped from the recorder app or
+  // MeetingDetail without this card knowing, leaving buttonState stale.
   const handleJoinClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    if (buttonState !== 'idle' || !joinable) return;
+    if (buttonState === 'joining' || !joinable) return;
 
     if (playbooks.length === 0) {
       toast({
@@ -152,30 +156,6 @@ function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
 
     setShowPicker(true);
   }, [buttonState, joinable, playbooks, launchMeeting, toast]);
-
-  // T009 [US2]: Stop deep link + clear localStorage + reset state (FR-003, FR-006)
-  const handleStopClick = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    const url = 'saleslifeaiapp://stop';
-    window.open(url, '_blank');
-    const link = document.createElement('a');
-    link.href = url;
-    link.click();
-    // T012 [US3]: removeItem ensures subsequent refreshes show idle
-    localStorage.removeItem(`recording_${meeting.id}`);
-    if (localStorage.getItem('callId') === meeting.id) {
-      localStorage.removeItem('callId');
-    }
-    setButtonState('idle');
-    // T013: Analytics tracking for stop action
-    trackEvent({
-      page: 'homepage',
-      element: 'stop_button',
-      pageAction: 'homepage_meeting_stop',
-      meetingId: meeting.id,
-      meetingName: meeting.subject,
-    });
-  }, [meeting]);
 
   const handlePickerSelect = useCallback((e: React.MouseEvent, playbook: PlaybookModel) => {
     e.stopPropagation();
@@ -200,27 +180,22 @@ function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
         </div>
       </div>
 
-      {/* T008 [US1], T010 [US2]: Three-state button — idle/joining/listening */}
       <span
-        title={buttonState === 'idle' ? joinTooltip : undefined}
+        title={joinTooltip}
         className="flex-shrink-0 ml-2"
       >
         <button
-          onClick={buttonState === 'listening' ? handleStopClick : handleJoinClick}
-          disabled={buttonState === 'joining' || (buttonState === 'idle' && !joinable)}
+          onClick={handleJoinClick}
+          disabled={!joinable || buttonState === 'joining'}
           className={cn(
             'flex items-center gap-1 px-3 py-1 rounded-md text-xs font-medium transition-colors',
-            buttonState === 'joining'
-              ? 'bg-red-600 text-white opacity-80 cursor-not-allowed'
-              : buttonState === 'listening'
-              ? 'bg-red-600 text-white hover:opacity-90'
-              : !joinable
+            !joinable
               ? 'bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-60'
               : 'bg-teams-icon-hover text-white hover:opacity-90'
           )}
         >
           <Mic className="w-3 h-3" />
-          {buttonState === 'joining' ? 'Joining...' : buttonState === 'listening' ? 'Stop' : 'Join'}
+          Join
         </button>
       </span>
 
