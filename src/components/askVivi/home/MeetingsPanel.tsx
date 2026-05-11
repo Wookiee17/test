@@ -72,7 +72,9 @@ function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
     }
 
     const envCode = config.app.isProd ? 'P' : config.app.isStaging ? 'S' : 'D';
-    const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem('email')}&token=${localStorage.getItem('authToken')}&env=${envCode}`;
+    // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+    const deepLinkUrl = `saleslifeaiapp://start?email=${encodeURIComponent(localStorage.getItem('email') || '')}&token=${localStorage.getItem('authToken')}&env=${envCode}`;
+    console.log('[recorder deeplink] homepage Join →', deepLinkUrl.replace(/token=[^&]+/, 'token=<redacted>'));
     try {
       window.open(deepLinkUrl, '_blank');
       const link = document.createElement('a');

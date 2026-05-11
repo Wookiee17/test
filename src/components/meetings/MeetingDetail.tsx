@@ -1657,6 +1657,8 @@ export function MeetingDetail({
     const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
     const playbookToUse = selectedPlaybook || (playbooks.length > 0 ? playbooks[0] : null);
 
+    console.log('[recorder deeplink] handleRecordClick entered', { isRecording, hasPlaybook: !!playbookToUse, meetingIdForWebSocket });
+
     const newRecordingState = !isRecording;
     setIsRecording(newRecordingState);
 
@@ -1783,9 +1785,11 @@ export function MeetingDetail({
             : config.app.env === "staging"
               ? "S"
               : "D";
-        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
-          "email"
+        // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+        const url = `saleslifeaiapp://start?email=${encodeURIComponent(
+          localStorage.getItem("email") || ""
         )}&token=${authToken}&env=${envCode}`;
+        console.log('[recorder deeplink] MeetingDetail Start Listening →', url.replace(/token=[^&]+/, 'token=<redacted>'));
 
         try {
           window.open(url, "_blank");
@@ -2199,19 +2203,34 @@ export function MeetingDetail({
   const handleJoinMeetingAndListen = async (playbookOverride?: PlaybookModel, skipJoin?: boolean) => {
     const playbookToUse = playbookOverride || selectedPlaybook || (effectivePlaybooks.length === 1 ? effectivePlaybooks[0] : null);
 
+    console.log('[recorder deeplink] handleJoinMeetingAndListen entered', {
+      isRecording,
+      hasPlaybookOverride: !!playbookOverride,
+      hasSelectedPlaybook: !!selectedPlaybook,
+      effectivePlaybooksCount: effectivePlaybooks.length,
+      resolvedPlaybook: playbookToUse?.id ?? null,
+      skipJoin: !!skipJoin,
+    });
+
     // If user has >1 playbook and none selected yet, show picker
     if (!playbookToUse && effectivePlaybooks.length > 1) {
+      console.log('[recorder deeplink] → showing playbook picker, no deeplink fired');
       setShowJoinPlaybookPicker(true);
       return;
     }
 
     if (!playbookToUse) {
+      console.log('[recorder deeplink] → no playbook available, no deeplink fired');
       toast({
         title: "No playbooks available",
         description: "Please add or load a playbook before starting listening.",
         variant: "destructive",
       });
       return;
+    }
+
+    if (isRecording) {
+      console.log('[recorder deeplink] → already recording (isRecording=true), deeplink block will be skipped');
     }
 
     // Open the meeting URL in a popup window (skipped for "Listen only" mode)
@@ -2260,9 +2279,11 @@ export function MeetingDetail({
           : config.app.env === "staging"
             ? "S"
             : "D";
-      const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem(
-        "email"
+      // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+      const deepLinkUrl = `saleslifeaiapp://start?email=${encodeURIComponent(
+        localStorage.getItem("email") || ""
       )}&token=${authToken}&env=${envCode}`;
+      console.log('[recorder deeplink] MeetingDetail Join & Listen →', deepLinkUrl.replace(/token=[^&]+/, 'token=<redacted>'));
 
       try {
         window.open(deepLinkUrl, "_blank");
