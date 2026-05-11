@@ -1783,9 +1783,11 @@ export function MeetingDetail({
             : config.app.env === "staging"
               ? "S"
               : "D";
-        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
-          "email"
+        // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+        const url = `saleslifeaiapp://start?email=${encodeURIComponent(
+          localStorage.getItem("email") || ""
         )}&token=${authToken}&env=${envCode}`;
+        console.log('[recorder deeplink] MeetingDetail Start Listening →', url.replace(/token=[^&]+/, 'token=<redacted>'));
 
         try {
           window.open(url, "_blank");
@@ -2260,9 +2262,11 @@ export function MeetingDetail({
           : config.app.env === "staging"
             ? "S"
             : "D";
-      const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem(
-        "email"
+      // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+      const deepLinkUrl = `saleslifeaiapp://start?email=${encodeURIComponent(
+        localStorage.getItem("email") || ""
       )}&token=${authToken}&env=${envCode}`;
+      console.log('[recorder deeplink] MeetingDetail Join & Listen →', deepLinkUrl.replace(/token=[^&]+/, 'token=<redacted>'));
 
       try {
         window.open(deepLinkUrl, "_blank");
