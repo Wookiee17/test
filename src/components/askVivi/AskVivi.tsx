@@ -21,6 +21,7 @@ import {
   Check,
   ArrowDown,
   Star,
+  RefreshCw,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -264,7 +265,7 @@ export function AskVivi() {
   const { sessionId } = useParams();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { data: agendaData, isLoading: agendaLoading } = useAgendaQuery();
+  const { data: agendaData, isLoading: agendaLoading, isFetching: agendaFetching } = useAgendaQuery();
   const [messages, setMessages] = useState<Message[]>([]);
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
@@ -1688,19 +1689,39 @@ export function AskVivi() {
               {/* Content Panels */}
               <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="accounts" label="Accounts" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">People</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">People</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="people" label="People" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="deals" label="Deals" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <MeetingsPanel agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
               </div>
