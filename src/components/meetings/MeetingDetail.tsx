@@ -1657,6 +1657,8 @@ export function MeetingDetail({
     const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
     const playbookToUse = selectedPlaybook || (playbooks.length > 0 ? playbooks[0] : null);
 
+    console.log('[recorder deeplink] handleRecordClick entered', { isRecording, hasPlaybook: !!playbookToUse, meetingIdForWebSocket });
+
     const newRecordingState = !isRecording;
     setIsRecording(newRecordingState);
 
@@ -1783,9 +1785,11 @@ export function MeetingDetail({
             : config.app.env === "staging"
               ? "S"
               : "D";
-        const url = `saleslifeaiapp://start?email=${localStorage.getItem(
-          "email"
+        // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+        const url = `saleslifeaiapp://start?email=${encodeURIComponent(
+          localStorage.getItem("email") || ""
         )}&token=${authToken}&env=${envCode}`;
+        console.log('[recorder deeplink] MeetingDetail Start Listening →', url.replace(/token=[^&]+/, 'token=<redacted>'));
 
         try {
           window.open(url, "_blank");
@@ -1804,6 +1808,11 @@ export function MeetingDetail({
         link.href = url;
         link.click();
         setIsRecording(false);
+
+        // Clear callId so late WebSocket "stopped" events from the just-ended
+        // session can't match localStorage.callId after the user clicks Start
+        // again — that race was silently killing the second start.
+        localStorage.removeItem("callId");
 
         // When stopping, we don't close the playbook panel
         // Just update the recording state in localStorage
@@ -2194,13 +2203,24 @@ export function MeetingDetail({
   const handleJoinMeetingAndListen = async (playbookOverride?: PlaybookModel, skipJoin?: boolean) => {
     const playbookToUse = playbookOverride || selectedPlaybook || (effectivePlaybooks.length === 1 ? effectivePlaybooks[0] : null);
 
+    console.log('[recorder deeplink] handleJoinMeetingAndListen entered', {
+      isRecording,
+      hasPlaybookOverride: !!playbookOverride,
+      hasSelectedPlaybook: !!selectedPlaybook,
+      effectivePlaybooksCount: effectivePlaybooks.length,
+      resolvedPlaybook: playbookToUse?.id ?? null,
+      skipJoin: !!skipJoin,
+    });
+
     // If user has >1 playbook and none selected yet, show picker
     if (!playbookToUse && effectivePlaybooks.length > 1) {
+      console.log('[recorder deeplink] → showing playbook picker, no deeplink fired');
       setShowJoinPlaybookPicker(true);
       return;
     }
 
     if (!playbookToUse) {
+      console.log('[recorder deeplink] → no playbook available, no deeplink fired');
       toast({
         title: "No playbooks available",
         description: "Please add or load a playbook before starting listening.",
@@ -2224,88 +2244,93 @@ export function MeetingDetail({
       if (id) localStorage.setItem(`playbook_${id}`, playbookToUse.id);
     }
 
-    // Now trigger the same flow as handleRecordClick (start listening)
-    if (!isRecording) {
-      setIsRecording(true);
-      const id = selectedMeeting?.id || meetingId;
-      if (id) localStorage.setItem(`recording_${id}`, "true");
+    // Re-fire the deeplink + setup unconditionally. The previous `if (!isRecording)`
+    // guard silently blocked recovery when the recorder app failed to open: the user
+    // clicks once → isRecording flips true → recorder doesn't actually launch → next
+    // click no-ops because isRecording is still true. setIsRecording/setItem/window.open
+    // are idempotent; trackEvent + API call running twice is acceptable noise compared
+    // to leaving the user stranded.
+    setIsRecording(true);
+    const id = selectedMeeting?.id || meetingId;
+    if (id) localStorage.setItem(`recording_${id}`, "true");
 
-      // Open the playbook panel
-      if (!showPlaybookPanel) {
-        setShowPlaybookPanel(true);
-        if (id) localStorage.setItem(`playbook_panel_${id}`, "true");
-      }
-
-      // Track event
-      trackEvent("meeting_join_and_listen", {
-        meeting_id: selectedMeeting?.id || meetingId || "",
-        meeting_name: meeting?.subject || "",
-        playbook_id: playbookToUse.id,
-        playbook_name: playbookToUse.name,
-        has_meeting_url: !!meetingJoinUrl,
-        skip_join: !!skipJoin,
-        timestamp: new Date().toISOString(),
-      });
-
-      // Open protocol URL (deep link)
-      const authToken = localStorage.getItem("authToken");
-      const envCode =
-        config.app.env === "production"
-          ? "P"
-          : config.app.env === "staging"
-            ? "S"
-            : "D";
-      const deepLinkUrl = `saleslifeaiapp://start?email=${localStorage.getItem(
-        "email"
-      )}&token=${authToken}&env=${envCode}`;
-
-      try {
-        window.open(deepLinkUrl, "_blank");
-        const link = document.createElement("a");
-        link.href = deepLinkUrl;
-        link.click();
-      } catch (e) {
-        console.error("Error opening Electron app:", e);
-      }
-
-      // Start backend setup in background
-      const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
-      (async () => {
-        try {
-          localStorage.removeItem("battleCardData");
-          if (meetingIdForWebSocket) {
-            localStorage.setItem("callId", meetingIdForWebSocket);
-          }
-
-          const response = await fetch(
-            `${API_BASE_URL}/36946D9B?playbookId=${playbookToUse.id}&meetingId=${meetingIdForWebSocket}`,
-            {
-              method: "POST",
-              headers: {
-                authToken: localStorage.getItem("authToken") || "",
-                "Content-Type": "application/json",
-              },
-            }
-          );
-
-          if (!response.ok) throw new Error("Failed to start recording");
-
-          const data = await response.json();
-          if (data.message === "Success") {
-            if (data.callId && data.callId !== "00000000-0000-0000-0000-000000000000") {
-              localStorage.setItem("callId", data.callId);
-            } else {
-              localStorage.setItem("callId", meetingIdForWebSocket || "");
-            }
-            await fetchPlaybookData(playbookToUse.id);
-          }
-        } catch (error) {
-          console.error("Error starting recording:", error);
-          setIsRecording(false);
-          if (id) localStorage.setItem(`recording_${id}`, "false");
-        }
-      })();
+    // Open the playbook panel
+    if (!showPlaybookPanel) {
+      setShowPlaybookPanel(true);
+      if (id) localStorage.setItem(`playbook_panel_${id}`, "true");
     }
+
+    // Track event
+    trackEvent("meeting_join_and_listen", {
+      meeting_id: selectedMeeting?.id || meetingId || "",
+      meeting_name: meeting?.subject || "",
+      playbook_id: playbookToUse.id,
+      playbook_name: playbookToUse.name,
+      has_meeting_url: !!meetingJoinUrl,
+      skip_join: !!skipJoin,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Open protocol URL (deep link)
+    const authToken = localStorage.getItem("authToken");
+    const envCode =
+      config.app.env === "production"
+        ? "P"
+        : config.app.env === "staging"
+          ? "S"
+          : "D";
+    // encodeURIComponent on email: gmail-style `+` aliases become spaces in the protocol handler otherwise, silently corrupting auth.
+    const deepLinkUrl = `saleslifeaiapp://start?email=${encodeURIComponent(
+      localStorage.getItem("email") || ""
+    )}&token=${authToken}&env=${envCode}`;
+    console.log('[recorder deeplink] MeetingDetail Join & Listen →', deepLinkUrl.replace(/token=[^&]+/, 'token=<redacted>'));
+
+    try {
+      window.open(deepLinkUrl, "_blank");
+      const link = document.createElement("a");
+      link.href = deepLinkUrl;
+      link.click();
+    } catch (e) {
+      console.error("Error opening Electron app:", e);
+    }
+
+    // Start backend setup in background
+    const meetingIdForWebSocket = selectedMeeting?.id || meetingId;
+    (async () => {
+      try {
+        localStorage.removeItem("battleCardData");
+        if (meetingIdForWebSocket) {
+          localStorage.setItem("callId", meetingIdForWebSocket);
+        }
+
+        const response = await fetch(
+          `${API_BASE_URL}/36946D9B?playbookId=${playbookToUse.id}&meetingId=${meetingIdForWebSocket}`,
+          {
+            method: "POST",
+            headers: {
+              authToken: localStorage.getItem("authToken") || "",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) throw new Error("Failed to start recording");
+
+        const data = await response.json();
+        if (data.message === "Success") {
+          if (data.callId && data.callId !== "00000000-0000-0000-0000-000000000000") {
+            localStorage.setItem("callId", data.callId);
+          } else {
+            localStorage.setItem("callId", meetingIdForWebSocket || "");
+          }
+          await fetchPlaybookData(playbookToUse.id);
+        }
+      } catch (error) {
+        console.error("Error starting recording:", error);
+        setIsRecording(false);
+        if (id) localStorage.setItem(`recording_${id}`, "false");
+      }
+    })();
 
     // Close the picker if it was open
     setShowJoinPlaybookPicker(false);
