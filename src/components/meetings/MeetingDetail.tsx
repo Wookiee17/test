@@ -3861,12 +3861,14 @@ export function MeetingDetail({
                       </div>
                     )}
 
-                    {/* Read-only label after user has confirmed an association */}
-                    {isDealAssociated && (
+                    {/* Linked deal label — shown whenever a deal exists for this meeting.
+                        Single-deal: auto-selected; Multi-deal: shown after user confirms via dropdown. */}
+                    {meetingDeals.length >= 1 && (
                       <div className="mb-3 text-[11px] text-muted-foreground">
                         Linked:{" "}
                         <span className="font-medium text-foreground">
-                          {meetingDeals.find((d) => d.id === associatedDealId)?.name}
+                          {meetingDeals.find((d) => d.id === (associatedDealId ?? selectedDealId))?.name
+                            ?? meetingDeals[0].name}
                         </span>
                       </div>
                     )}
