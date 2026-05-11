@@ -41,11 +41,13 @@ export function useAgendaQuery(date?: string) {
   // Initialise synchronously from memory cache — no skeleton on re-navigation
   const [data, setData] = useState<AgendaResponse | undefined>(() => memoryCache.get(queryDate));
   const [isLoading, setIsLoading] = useState(() => !memoryCache.has(queryDate));
+  const [isFetching, setIsFetching] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
+      setIsFetching(true);
       // Start API call immediately (shared across all panel instances for same date)
       const apiPromise = fetchAgenda(queryDate);
 
@@ -74,11 +76,13 @@ export function useAgendaQuery(date?: string) {
           memoryCache.set(queryDate, fresh);
           setData(fresh);
           setIsLoading(false);
+          setIsFetching(false);
           saveAgendaCache(queryDate, fresh).catch(() => {});
         }
       } catch {
         if (!cancelled) {
           setIsLoading(false);
+          setIsFetching(false);
         }
       }
     }
@@ -87,5 +91,5 @@ export function useAgendaQuery(date?: string) {
     return () => { cancelled = true; };
   }, [queryDate]);
 
-  return { data, isLoading };
+  return { data, isLoading, isFetching };
 }
