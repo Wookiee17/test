@@ -130,10 +130,12 @@ function MeetingCard({ meeting, playbooks }: MeetingCardProps) {
     }
   }, [meeting, toast]);
 
-  // T006 [US1]: Guard uses buttonState instead of isJoining
+  // Only debounce the in-flight API call ('joining'); clicking while 'listening'
+  // must re-launch — the recording can be stopped from the recorder app or
+  // MeetingDetail without this card knowing, leaving buttonState stale.
   const handleJoinClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    if (buttonState !== 'idle' || !joinable) return;
+    if (buttonState === 'joining' || !joinable) return;
 
     if (playbooks.length === 0) {
       toast({
