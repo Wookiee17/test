@@ -95,6 +95,7 @@ import PeopleYouKnowCard from "@/components/cards/PeopleYouKnowCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
 import { PlaybookScorecardCard } from "./PlaybookScorecardCard";
 import { SimilarWonDealsCard } from "./SimilarWonDealsCard";
+import { formatDealSize, formatStage } from "./utils/dealCardUtils";
 import "./MeetingDescription.css"; // Import CSS for meeting description HTML content
 import { SyncLoader } from "react-spinners";
 import CardActions from "../ui/CardActions";
@@ -3893,19 +3894,6 @@ export function MeetingDetail({
                         activeDeal.companyDomain ?? matchedCompany?.domain ?? companies[0]?.domain ?? null;
                       const dealCompanyName =
                         matchedCompany?.name ?? companies[0]?.name ?? null;
-                      const formatDealSize = (val: number | string | null | undefined) => {
-                        if (val === null || val === undefined || val === "") return null;
-                        const n = typeof val === "string" ? parseFloat(val) : val;
-                        if (isNaN(n)) return null;
-                        if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-                        if (n >= 1_000) return `$${Math.round(n / 1_000)}k`;
-                        return `$${n}`;
-                      };
-                      const formatStage = (s: string) =>
-                        s.replace(/([a-z])([A-Z])/g, "$1 $2")
-                          .replace(/[_\-]/g, " ")
-                          .replace(/\b\w/g, (c) => c.toUpperCase())
-                          .trim();
                       const dealSize = formatDealSize(activeDeal.amount);
                       const dealStage = activeDeal.stage ? formatStage(activeDeal.stage) : null;
                       const headerLabel = activeDeal.name ?? dealCompanyDomain ?? dealCompanyName;
@@ -3937,9 +3925,21 @@ export function MeetingDetail({
                                 {headerLabel}
                               </div>
                               {dealCompanyDomain && headerLabel !== dealCompanyDomain && (
-                                <div className="text-[10px] text-muted-foreground truncate">
-                                  {dealCompanyDomain}
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const url = dealCompanyDomain.startsWith("http")
+                                      ? dealCompanyDomain
+                                      : `https://${dealCompanyDomain}`;
+                                    window.open(url, "company_window", "noopener,noreferrer,width=1024,height=768");
+                                  }}
+                                  className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-teams-icon-DEFAULT transition-colors whitespace-nowrap truncate"
+                                  title={`Open ${dealCompanyDomain}`}
+                                >
+                                  <Globe className="w-3 h-3 flex-shrink-0" />
+                                  <span className="truncate">{dealCompanyDomain}</span>
+                                </button>
                               )}
                             </div>
                           </div>
@@ -3949,13 +3949,13 @@ export function MeetingDetail({
                             <div className="space-y-0.5 text-[11px]">
                               {dealStage && (
                                 <div>
-                                  <span className="italic text-muted-foreground">Deal Stage: </span>
+                                  <span className="text-muted-foreground">Deal Stage: </span>
                                   <span className="text-foreground font-medium">{dealStage}</span>
                                 </div>
                               )}
                               {dealSize && (
                                 <div>
-                                  <span className="italic text-muted-foreground">Deal Size: </span>
+                                  <span className="text-muted-foreground">Deal Size: </span>
                                   <span className="text-foreground font-medium">{dealSize}</span>
                                 </div>
                               )}

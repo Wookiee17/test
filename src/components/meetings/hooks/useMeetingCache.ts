@@ -6,6 +6,7 @@ import {
   saveMeetingSectionCache,
   MeetingCacheSectionType,
 } from "@/utils/indexedDB";
+import { resolveSelectedDealId } from "@/components/meetings/utils/dealCardUtils";
 
 
 // ===== Types =====
@@ -823,27 +824,18 @@ export function useMeetingCache(
             defaultDealId && deals.some((d) => d.id === defaultDealId) ? defaultDealId : null;
           setMeetingDealsDefaultId(resolvedDefault);
 
-          // Selection priority:
-          //   1. localStorage (user's optimistic pick — instant feedback before next refetch)
-          //   2. server-side defaultDealId (authoritative after B7E3A2D9 persists)
-          //   3. single deal auto-pick (when hasMultipleDeals is false)
-          //   4. null — wait for user to choose from dropdown
           const storedAssoc = typeof window !== "undefined"
             ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
             : null;
-          if (hasDeal && deals.length > 0) {
-            if (storedAssoc && deals.some((d) => d.id === storedAssoc)) {
-              setSelectedDealId(storedAssoc);
-            } else if (resolvedDefault) {
-              setSelectedDealId(resolvedDefault);
-            } else if (!hasMultipleDeals && deals.length === 1) {
-              setSelectedDealId(deals[0].id);
-            } else {
-              setSelectedDealId(null);
-            }
-          } else {
-            setSelectedDealId(null);
-          }
+          setSelectedDealId(
+            resolveSelectedDealId({
+              hasDeal,
+              hasMultipleDeals,
+              defaultDealId: resolvedDefault,
+              dealIds: deals.map((d) => d.id),
+              storedAssoc,
+            })
+          );
 
           try {
             await saveMeetingSectionCache(currentMeetingId, "meeting_deals", deals);
