@@ -615,6 +615,8 @@ export function MeetingDetail({
     meetingDetails: meetingDetailsState,
     meetingSummary: meetingSummaryState,
     meetingDeals: meetingDealsState,
+    meetingDealsHasMultiple,
+    meetingDealsDefaultId,
     selectedDealId,
     setSelectedDealId,
     companies: companiesState,
@@ -3833,9 +3835,10 @@ export function MeetingDetail({
                   <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <h2 className="text-xs font-semibold mb-3">Deals</h2>
 
-                    {/* Multi-deal meeting: user must pick which deal scopes prep/insights.
-                        Hidden once associated — selection is one-way ("can't be undone"). */}
-                    {meetingDeals.length > 1 && !isDealAssociated && (
+                    {/* Multi-deal meeting with no server-side default: user must pick.
+                        Hidden when a defaultDealId is returned (server already knows the choice)
+                        or once the user has confirmed locally. */}
+                    {meetingDealsHasMultiple && !meetingDealsDefaultId && !isDealAssociated && (
                       <div className="mb-3">
                         <label className="text-[11px] font-medium text-muted-foreground mb-1.5 block">
                           Select deal for this meeting
@@ -3861,17 +3864,106 @@ export function MeetingDetail({
                       </div>
                     )}
 
-                    {/* Linked deal label — shown whenever a deal exists for this meeting.
-                        Single-deal: auto-selected; Multi-deal: shown after user confirms via dropdown. */}
-                    {meetingDeals.length >= 1 && (
-                      <div className="mb-3 text-[11px] text-muted-foreground">
-                        Linked:{" "}
-                        <span className="font-medium text-foreground">
-                          {meetingDeals.find((d) => d.id === (associatedDealId ?? selectedDealId))?.name
-                            ?? meetingDeals[0].name}
-                        </span>
-                      </div>
-                    )}
+                    {/* Selected deal intelligence panel — logo · name/domain · stage · size.
+                        Shown only when a deal is genuinely resolved (defaultDealId, single-deal
+                        auto-pick, or user-confirmed multi-deal pick). For the multi-deal-not-yet-picked
+                        case the dropdown above is the only thing shown — no misleading "first deal" preview. */}
+                    {(() => {
+                      const activeDealId = associatedDealId ?? selectedDealId ?? meetingDealsDefaultId;
+                      const activeDeal = activeDealId
+                        ? meetingDeals.find((d) => d.id === activeDealId)
+                        : meetingDeals.length === 1
+                          ? meetingDeals[0]
+                          : null;
+                      if (!activeDeal) {
+                        // Multi-deal but no pick yet — dropdown above is asking the user to choose.
+                        if (meetingDealsHasMultiple && !meetingDealsDefaultId && !isDealAssociated) {
+                          return (
+                            <div className="mb-3 text-[11px] text-muted-foreground italic">
+                              Pick a deal above to see its details.
+                            </div>
+                          );
+                        }
+                        return null;
+                      }
+                      const matchedCompany = activeDeal.companyId
+                        ? companies.find((c) => c.id === activeDeal.companyId)
+                        : null;
+                      const dealCompanyDomain =
+                        activeDeal.companyDomain ?? matchedCompany?.domain ?? companies[0]?.domain ?? null;
+                      const dealCompanyName =
+                        matchedCompany?.name ?? companies[0]?.name ?? null;
+                      const formatDealSize = (val: number | string | null | undefined) => {
+                        if (val === null || val === undefined || val === "") return null;
+                        const n = typeof val === "string" ? parseFloat(val) : val;
+                        if (isNaN(n)) return null;
+                        if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+                        if (n >= 1_000) return `$${Math.round(n / 1_000)}k`;
+                        return `$${n}`;
+                      };
+                      const formatStage = (s: string) =>
+                        s.replace(/([a-z])([A-Z])/g, "$1 $2")
+                          .replace(/[_\-]/g, " ")
+                          .replace(/\b\w/g, (c) => c.toUpperCase())
+                          .trim();
+                      const dealSize = formatDealSize(activeDeal.amount);
+                      const dealStage = activeDeal.stage ? formatStage(activeDeal.stage) : null;
+                      const headerLabel = activeDeal.name ?? dealCompanyDomain ?? dealCompanyName;
+                      return (
+                        <div className="mb-3 space-y-2">
+                          {/* Logo + name/domain row */}
+                          <div className="flex items-center gap-2.5">
+                            {dealCompanyDomain ? (
+                              <img
+                                src={`https://logo.clearbit.com/${dealCompanyDomain}`}
+                                alt={dealCompanyName ?? dealCompanyDomain}
+                                className="w-8 h-8 rounded-md object-contain bg-teams-icon-hover p-0.5 flex-shrink-0"
+                                onError={(e) => {
+                                  const t = e.currentTarget as HTMLImageElement;
+                                  if (t.src.includes("clearbit")) {
+                                    t.src = `https://www.google.com/s2/favicons?domain=${dealCompanyDomain}&sz=128`;
+                                  } else {
+                                    t.style.display = "none";
+                                  }
+                                }}
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-md bg-teams-icon-hover flex items-center justify-center text-[11px] font-semibold text-white flex-shrink-0">
+                                {(dealCompanyName ?? activeDeal.name ?? "?").charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold text-foreground truncate">
+                                {headerLabel}
+                              </div>
+                              {dealCompanyDomain && headerLabel !== dealCompanyDomain && (
+                                <div className="text-[10px] text-muted-foreground truncate">
+                                  {dealCompanyDomain}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Key/value rows: Deal Stage · Deal Size */}
+                          {(dealStage || dealSize) && (
+                            <div className="space-y-0.5 text-[11px]">
+                              {dealStage && (
+                                <div>
+                                  <span className="italic text-muted-foreground">Deal Stage: </span>
+                                  <span className="text-foreground font-medium">{dealStage}</span>
+                                </div>
+                              )}
+                              {dealSize && (
+                                <div>
+                                  <span className="italic text-muted-foreground">Deal Size: </span>
+                                  <span className="text-foreground font-medium">{dealSize}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     <div className="space-y-2">
                       {companies.some(c => c.hasDeal === true && c.isDealSyncedToCrm === true) ? (
