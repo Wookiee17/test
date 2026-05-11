@@ -1805,6 +1805,11 @@ export function MeetingDetail({
         link.click();
         setIsRecording(false);
 
+        // Clear callId so late WebSocket "stopped" events from the just-ended
+        // session can't match localStorage.callId after the user clicks Start
+        // again — that race was silently killing the second start.
+        localStorage.removeItem("callId");
+
         // When stopping, we don't close the playbook panel
         // Just update the recording state in localStorage
         const id = selectedMeeting?.id || meetingId;
