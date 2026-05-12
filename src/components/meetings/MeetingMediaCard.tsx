@@ -218,14 +218,20 @@ function SpeakerLabelPicker({ label, speakerLabel, attendees, saving, className,
         </span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-1" onClick={(e) => e.stopPropagation()}>
-        {attendees.length === 0 ? (
-          <p className="text-xs text-muted-foreground p-2">No attendees available</p>
-        ) : (
+        {(() => {
+          const currentLabel = label.trim().toLowerCase();
+          const options = attendees.filter(
+            (a) => a.attendeeName.trim().toLowerCase() !== currentLabel
+          );
+          if (options.length === 0) {
+            return <p className="text-xs text-muted-foreground p-2">No other attendees available</p>;
+          }
+          return (
           <div className="flex flex-col">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground px-2 py-1.5">
               Reassign speaker
             </p>
-            {attendees.map((att) => (
+            {options.map((att) => (
               <button
                 key={att.attendeeId}
                 type="button"
@@ -246,7 +252,8 @@ function SpeakerLabelPicker({ label, speakerLabel, attendees, saving, className,
               </button>
             ))}
           </div>
-        )}
+          );
+        })()}
       </PopoverContent>
     </Popover>
   );
