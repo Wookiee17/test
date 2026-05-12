@@ -1068,26 +1068,22 @@ export function MeetingMediaCard({
     void fetchTranscript();
   }, [fetchTranscript]);
 
-  // ── Update speaker label via C5A73F28 API (optimistic) ────────────────────
+  // ── Update speaker label via C5A73F28 API, then refetch ───────────────────
   const [speakerSaving, setSpeakerSaving] = useState(false);
   const updateSpeakerLabel = useCallback(async (speakerLabel: string, assignedName: string): Promise<void> => {
     if (!meetingId || speakerSaving) return;
     const authToken = localStorage.getItem("authToken");
     if (!authToken) return;
 
-    // Optimistic update: rewrite the "OldLabel:" prefix to "NewName:" in every matching segment
-    const prevSegments = transcriptSegments;
-    const updatedCount = prevSegments.filter(
+    const updatedCount = transcriptSegments.filter(
       (seg) => parseSpeaker(seg.text).speakerLabel === speakerLabel
     ).length;
-    const optimisticSegments = prevSegments.map((seg) => {
-      if (parseSpeaker(seg.text).speakerLabel !== speakerLabel) return seg;
-      // Replace only the leading "Label:" prefix to preserve the rest of the text exactly
-      return { ...seg, text: seg.text.replace(/^[^:\n]{1,80}:\s+/, `${assignedName}: `) };
-    });
-    setTranscriptSegments(optimisticSegments);
 
     setSpeakerSaving(true);
+    setTranscriptLoading(true);
+    setTranscriptSegments([]);
+
+    let patchOk = false;
     try {
       const res = await fetch(
         `${MEETINGS_DATA_API_BASE_URL}/api/v1/C5A73F28?callId=${meetingId}`,
@@ -1101,33 +1097,28 @@ export function MeetingMediaCard({
           body: JSON.stringify({ speaker_label: speakerLabel, assigned_name: assignedName }),
         }
       );
+      patchOk = res.ok;
       if (!res.ok) {
         console.error("[MeetingMediaCard] Speaker update failed:", `HTTP ${res.status}`);
-        // Rollback + refetch canonical state
-        setTranscriptSegments(prevSegments);
-        await fetchTranscript();
+      }
+    } catch (err) {
+      console.error("[MeetingMediaCard] Speaker update error:", err);
+    } finally {
+      setSpeakerSaving(false);
+      await fetchTranscript();
+      if (patchOk) {
+        toast({
+          title: "Speaker updated",
+          description: updatedCount === 1
+            ? `1 instance renamed to ${assignedName}`
+            : `All ${updatedCount} instances renamed to ${assignedName}`,
+        });
+      } else {
         toast({
           title: "Couldn't update speaker",
           variant: "destructive",
         });
-        return;
       }
-      toast({
-        title: "Speaker updated",
-        description: updatedCount === 1
-          ? `1 instance renamed to ${assignedName}`
-          : `All ${updatedCount} instances renamed to ${assignedName}`,
-      });
-    } catch (err) {
-      console.error("[MeetingMediaCard] Speaker update error:", err);
-      setTranscriptSegments(prevSegments);
-      await fetchTranscript();
-      toast({
-        title: "Couldn't update speaker",
-        variant: "destructive",
-      });
-    } finally {
-      setSpeakerSaving(false);
     }
   }, [meetingId, speakerSaving, fetchTranscript, transcriptSegments]);
 
