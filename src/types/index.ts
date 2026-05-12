@@ -1717,3 +1717,31 @@ export interface PastActivitiesContact {
   profile_pic?: string;
 }
 
+// ── Meeting Preparation / Deal Meeting Intelligence ──────────────────────────
+
+export type PrepActionItem = {
+  text: string;
+  owner: "rep" | "customer";
+  due_date: string | null;
+};
+
+export type PrepSummary = {
+  overview?: string[];
+  open_action_items?: PrepActionItem[];
+  unanswered_questions?: string[];
+  talking_points?: string[];
+  watch_outs?: string[];
+};
+
+export interface DealMeetingSynthesisResponse {
+  status: string;
+  message: string;
+  data: {
+    id: string;
+    version: number;
+    source: unknown;
+    summary: PrepSummary;
+    created_at: string;
+  };
+}
+

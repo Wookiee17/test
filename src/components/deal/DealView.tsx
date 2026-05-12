@@ -42,6 +42,9 @@ import { useDiDealData } from "@/components/deal-health/hooks/useDiDealData";
 import { useFeatureCards } from "@/hooks/useFeatureCards";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 import { ContactCard, NormalizedContact } from "./cards/ContactCard";
+import MeetingPreparationCard from "@/components/meetings/MeetingPreparationCard";
+import { useDealMeetingSynthesis } from "./hooks/useDealMeetingSynthesis";
+import { trackEvent } from "@/utils/analytics";
 
 
 
@@ -232,6 +235,35 @@ const DealView = ({
 
   // Always fetch DI deal data (0942556A) on page load
   useDiDealData(dealId);
+
+  const synthVm = useDealMeetingSynthesis(dealId);
+
+  // Fire deal_meeting_intelligence_viewed once per page session when synthesis first populates
+  const synthViewedRef = useRef(false);
+  const synthHasPrep = !!(
+    synthVm.data &&
+    (
+      (synthVm.data.overview?.length ?? 0) > 0 ||
+      (synthVm.data.open_action_items?.length ?? 0) > 0 ||
+      (synthVm.data.unanswered_questions?.length ?? 0) > 0 ||
+      (synthVm.data.talking_points?.length ?? 0) > 0 ||
+      (synthVm.data.watch_outs?.length ?? 0) > 0
+    )
+  );
+  useEffect(() => {
+    if (synthHasPrep && !synthViewedRef.current) {
+      synthViewedRef.current = true;
+      trackEvent("deal_meeting_intelligence_viewed", {
+        dealId: dealId ?? "",
+        meetingCount: synthVm.meetingCount ?? undefined,
+      });
+    }
+  }, [synthHasPrep, dealId, synthVm.meetingCount]);
+
+  // Reset the viewed flag when the dealId changes (user navigates to a different deal)
+  useEffect(() => {
+    synthViewedRef.current = false;
+  }, [dealId]);
 
   const upcomingEvents = upcomingEventsState.data || [];
   const isUpcomingEventsLoading = upcomingEventsState.loading && !upcomingEventsState.data;
@@ -901,6 +933,27 @@ const DealView = ({
             </Card>
 
           </div>{/* end col 3 */}
+
+          {/* Meeting Intelligence — spans 2 of 3 columns, below Deal Health + People You Know */}
+          <div className="col-span-1 md:col-span-2">
+            <MeetingPreparationCard
+              title="Meeting Intelligence"
+              data={synthVm.data}
+              loading={synthVm.isLoading}
+              error={synthVm.error}
+              meetingCount={synthVm.meetingCount}
+              onModalOpen={() =>
+                trackEvent("deal_meeting_intelligence_expanded", {
+                  dealId: dealId ?? "",
+                  meetingCount: synthVm.meetingCount ?? undefined,
+                })
+              }
+              emptyAction={{
+                label: "Schedule a meeting",
+                onClick: () => navigate("/m/"),
+              }}
+            />
+          </div>
 
         </div>{/* end grid */}
       </div>
