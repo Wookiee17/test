@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'https://staging.saleslife.ai';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const authDir = path.resolve(__dirname, '../.auth');
 
 function withRole(role: 'sdr' | 'admin') {
