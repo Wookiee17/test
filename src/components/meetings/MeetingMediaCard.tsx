@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import SRTParser2 from "srt-parser-2";
 import {
   AlertCircle,
@@ -40,6 +40,8 @@ import {
 import { cn, MEETINGS_DATA_API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { toast } from "@/components/ui/use-toast";
 import type { MeetingMediaData, MeetingSummaryData } from "@/types/index";
 import { useMeetingSummaryEdit } from "@/components/meetings/hooks/useMeetingSummaryEdit";
 import { SummaryEditForm } from "@/components/meetings/cards/SummaryEditForm";
@@ -157,24 +159,104 @@ const SPEAKER_BAR_COLORS = [
   "#eab308",
 ];
 
-function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; displayText: string } {
+function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; speakerLabel: string; displayText: string } {
   const youMatch = text.match(/^\[You\]\s*/i);
-  if (youMatch) return { role: "you", name: "You", displayText: text.slice(youMatch[0].length) };
+  if (youMatch) return { role: "you", name: "You", speakerLabel: "You", displayText: text.slice(youMatch[0].length) };
 
   const speakerMatch = text.match(/^\[Speaker\]\s*/i);
-  if (speakerMatch) return { role: "speaker", name: "Speaker", displayText: text.slice(speakerMatch[0].length) };
+  if (speakerMatch) return { role: "speaker", name: "Speaker", speakerLabel: "Speaker", displayText: text.slice(speakerMatch[0].length) };
 
   const repMatch = text.match(/^Rep:\s*/i);
-  if (repMatch) return { role: "you", name: "You", displayText: text.slice(repMatch[0].length) };
+  if (repMatch) return { role: "you", name: "You", speakerLabel: "Rep", displayText: text.slice(repMatch[0].length) };
 
-  const participantMatch = text.match(/^Participant\s+\d+:\s*/i);
+  const participantMatch = text.match(/^(Participant\s+\d+):\s*/i);
   if (participantMatch) {
-    return { role: "speaker", name: "Attendee", displayText: text.slice(participantMatch[0].length) };
+    return { role: "speaker", name: participantMatch[1], speakerLabel: participantMatch[1], displayText: text.slice(participantMatch[0].length) };
   }
 
-  // Strip any remaining "Name: text" prefix and label as Attendee
-  const nameColonMatch = text.match(/^[^:\n]{1,80}:\s+/);
-  return { role: "speaker", name: "Attendee", displayText: nameColonMatch ? text.slice(nameColonMatch[0].length) : text };
+  // "Name: text" — keep the original label as both displayed name and PATCH speaker_label
+  const nameColonMatch = text.match(/^([^:\n]{1,80}):\s+/);
+  if (nameColonMatch) {
+    const label = nameColonMatch[1].trim();
+    return { role: "speaker", name: label, speakerLabel: label, displayText: text.slice(nameColonMatch[0].length) };
+  }
+  return { role: "speaker", name: "Attendee", speakerLabel: "Attendee", displayText: text };
+}
+
+interface SpeakerLabelPickerProps {
+  label: string;
+  speakerLabel: string;
+  attendees: MeetingAttendee[];
+  saving: boolean;
+  className?: string;
+  onSelect: (speakerLabel: string, assignedName: string) => void;
+}
+
+function SpeakerLabelPicker({ label, speakerLabel, attendees, saving, className, onSelect }: SpeakerLabelPickerProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+          }}
+          className={cn(
+            "group inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer hover:underline focus:outline-none focus:underline rounded px-1 -mx-1",
+            className
+          )}
+          title="Click to reassign speaker"
+        >
+          <span>{label}</span>
+          <Pencil
+            className="w-3 h-3 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity"
+            aria-hidden="true"
+          />
+        </span>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-56 p-1" onClick={(e) => e.stopPropagation()}>
+        {(() => {
+          const currentLabel = label.trim().toLowerCase();
+          const options = attendees.filter(
+            (a) => a.attendeeName.trim().toLowerCase() !== currentLabel
+          );
+          if (options.length === 0) {
+            return <p className="text-xs text-muted-foreground p-2">No other attendees available</p>;
+          }
+          return (
+          <div className="flex flex-col">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground px-2 py-1.5">
+              Reassign speaker
+            </p>
+            {options.map((att) => (
+              <button
+                key={att.attendeeId}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                  onSelect(speakerLabel, att.attendeeName);
+                }}
+                disabled={saving}
+                className="flex items-center gap-2 text-xs text-left px-2 py-1.5 rounded hover:bg-muted disabled:opacity-50"
+              >
+                <span className="truncate">{att.attendeeName}</span>
+                {att.attendeeEmail && (
+                  <span className="text-[10px] text-muted-foreground truncate ml-auto">
+                    {att.attendeeEmail}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          );
+        })()}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 function getInitials(name: string): string {
@@ -936,59 +1018,116 @@ export function MeetingMediaCard({
     return () => { cancelled = true; };
   }, [meetingId]);
 
-  // ── Fetch + parse SRT transcript ───────────────────────────────────────────
-  useEffect(() => {
-    const url = data?.transcript?.url;
-    if (!url || transcriptSegments.length > 0 || transcriptLoading) return;
+  // ── Fetch + parse SRT transcript (from D2B84E17 API) ───────────────────────
+  const fetchTranscript = useCallback(async (): Promise<void> => {
+    if (!meetingId) return;
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) return;
 
-    let cancelled = false;
     setTranscriptLoading(true);
     setTranscriptFetchError(null);
+    setTranscriptSegments([]);
 
-    (async () => {
-      try {
-        const fetchUrl = import.meta.env.DEV
-          ? `/api/cors-proxy?url=${encodeURIComponent(url)}`
-          : url;
-        const res = await fetch(fetchUrl);
-        if (cancelled) return;
-        if (!res.ok) {
-          const msg = `HTTP ${res.status}`;
-          console.error("[MeetingMediaCard] Transcript fetch failed:", msg, url);
-          setTranscriptFetchError(msg);
-          return;
-        }
-        const text = await res.text();
-        if (cancelled) return;
-
-        const parser = new SRTParser2();
-        const parsed = parser.fromSrt(text);
-
-        if (!parsed || parsed.length === 0) {
-          console.error("[MeetingMediaCard] SRT parsed 0 segments. First 200 chars:", text.slice(0, 200));
-          setTranscriptFetchError("parse");
-          return;
-        }
-
-        const segments: SrtSegment[] = parsed.map((seg) => ({
-          index: parseInt(seg.id, 10) || 0,
-          start: seg.startSeconds,
-          end: seg.endSeconds,
-          text: seg.text,
-        }));
-
-        setTranscriptSegments(segments);
-      } catch (err) {
-        if (!cancelled) {
-          console.error("[MeetingMediaCard] Transcript fetch error:", err);
-          setTranscriptFetchError("network");
-        }
-      } finally {
-        if (!cancelled) setTranscriptLoading(false);
+    try {
+      const res = await fetch(
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/D2B84E17?callId=${meetingId}`,
+        { method: "GET", headers: { accept: "application/json", authToken } }
+      );
+      if (!res.ok) {
+        const msg = `HTTP ${res.status}`;
+        console.error("[MeetingMediaCard] Transcript fetch failed:", msg);
+        setTranscriptFetchError(msg);
+        return;
       }
-    })();
-    return () => { cancelled = true; };
-  }, [data?.transcript?.url]);
+      const json = await res.json();
+      const srtText: string | undefined = json?.data?.srt;
+      if (!srtText) {
+        // API succeeded but no transcript yet — fall through to "No transcript available"
+        return;
+      }
+
+      const parser = new SRTParser2();
+      const parsed = parser.fromSrt(srtText);
+
+      if (!parsed || parsed.length === 0) {
+        console.error("[MeetingMediaCard] SRT parsed 0 segments. First 200 chars:", srtText.slice(0, 200));
+        setTranscriptFetchError("parse");
+        return;
+      }
+
+      const segments: SrtSegment[] = parsed.map((seg) => ({
+        index: parseInt(seg.id, 10) || 0,
+        start: seg.startSeconds,
+        end: seg.endSeconds,
+        text: seg.text,
+      }));
+
+      setTranscriptSegments(segments);
+    } catch (err) {
+      console.error("[MeetingMediaCard] Transcript fetch error:", err);
+      setTranscriptFetchError("network");
+    } finally {
+      setTranscriptLoading(false);
+    }
+  }, [meetingId]);
+
+  useEffect(() => {
+    void fetchTranscript();
+  }, [fetchTranscript]);
+
+  // ── Update speaker label via C5A73F28 API, then refetch ───────────────────
+  const [speakerSaving, setSpeakerSaving] = useState(false);
+  const updateSpeakerLabel = useCallback(async (speakerLabel: string, assignedName: string): Promise<void> => {
+    if (!meetingId || speakerSaving) return;
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) return;
+
+    const updatedCount = transcriptSegments.filter(
+      (seg) => parseSpeaker(seg.text).speakerLabel === speakerLabel
+    ).length;
+
+    setSpeakerSaving(true);
+    setTranscriptLoading(true);
+    setTranscriptSegments([]);
+
+    let patchOk = false;
+    try {
+      const res = await fetch(
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/C5A73F28?callId=${meetingId}`,
+        {
+          method: "PATCH",
+          headers: {
+            accept: "application/json",
+            authToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ speaker_label: speakerLabel, assigned_name: assignedName }),
+        }
+      );
+      patchOk = res.ok;
+      if (!res.ok) {
+        console.error("[MeetingMediaCard] Speaker update failed:", `HTTP ${res.status}`);
+      }
+    } catch (err) {
+      console.error("[MeetingMediaCard] Speaker update error:", err);
+    } finally {
+      setSpeakerSaving(false);
+      await fetchTranscript();
+      if (patchOk) {
+        toast({
+          title: "Speaker updated",
+          description: updatedCount === 1
+            ? `1 instance renamed to ${assignedName}`
+            : `All ${updatedCount} instances renamed to ${assignedName}`,
+        });
+      } else {
+        toast({
+          title: "Couldn't update speaker",
+          variant: "destructive",
+        });
+      }
+    }
+  }, [meetingId, speakerSaving, fetchTranscript, transcriptSegments]);
 
   // ── Fetch current user profile picture ─────────────────────────────────────
   useEffect(() => {
@@ -1300,6 +1439,8 @@ export function MeetingMediaCard({
           onSummaryUpdate={handleSummaryUpdate}
           highlights={highlights}
           highlightsLoading={highlightsLoading}
+          speakerSaving={speakerSaving}
+          updateSpeakerLabel={updateSpeakerLabel}
         />
       )}
     </>
@@ -1402,8 +1543,42 @@ function ModalContent({
   onSummaryUpdate,
   highlights,
   highlightsLoading,
+  speakerSaving,
+  updateSpeakerLabel,
 }: any) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
+
+  // Include the current user in the picker list (in case they aren't already an attendee)
+  const attendeesWithSelf = useMemo<MeetingAttendee[]>(() => {
+    const list: MeetingAttendee[] = Array.isArray(attendees) ? [...attendees] : [];
+    const selfName = (typeof window !== "undefined" ? localStorage.getItem("userName") : "") || "";
+    const selfEmail = (typeof window !== "undefined" ? localStorage.getItem("email") : "") || "";
+    if (!selfName && !selfEmail) return list;
+    const alreadyPresent = list.some(
+      (a) => selfEmail && a.attendeeEmail && a.attendeeEmail.toLowerCase() === selfEmail.toLowerCase()
+    );
+    if (alreadyPresent) return list;
+    return [
+      {
+        attendeeId: "__self__",
+        attendeeName: selfName || selfEmail || "You",
+        attendeeEmail: selfEmail,
+        attendeeRole: "self",
+      },
+      ...list,
+    ];
+  }, [attendees]);
+
+  // Stable colour index per unique speaker label (order of first appearance)
+  const speakerColorMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const seg of allTranscriptSegments as SrtSegment[]) {
+      const { role, speakerLabel } = parseSpeaker(seg.text);
+      const key = role === "you" ? "__you__" : speakerLabel;
+      if (!map.has(key)) map.set(key, map.size);
+    }
+    return map;
+  }, [allTranscriptSegments]);
 
   // Replace "Rep" → "You" and "Participant N" → "Attendee" in AI-generated text
   const replaceParticipantRefs = (text: string): string =>
@@ -1792,18 +1967,30 @@ function ModalContent({
               <TabsContent value="transcript" className="data-[state=active]:flex flex-1 min-h-0 mt-0">
               <div className="flex-1 overflow-y-auto">
                 {transcriptLoading ? (
-                  <div className="flex items-center gap-2 p-4">
-                    <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Loading transcript…</span>
+                  <div className="p-4 space-y-3">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} className="flex gap-3 items-start">
+                        <Skeleton className="w-7 h-7 rounded-full shrink-0" />
+                        <div className="flex-1 space-y-1.5">
+                          <div className="flex gap-2">
+                            <Skeleton className="h-3 w-16" />
+                            <Skeleton className="h-3 w-10" />
+                          </div>
+                          <Skeleton className="h-3 w-full" />
+                          <Skeleton className="h-3 w-4/5" />
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ) : transcriptSegments.length > 0 ? (
                   transcriptSegments.map((seg: SrtSegment, i: number) => {
                     const realIdx = allTranscriptSegments.indexOf(seg);
                     const isActive = realIdx === activeIndex;
-                    const { role, name: parsedName, displayText } = parseSpeaker(seg.text);
+                    const { role, name: parsedName, speakerLabel: rawSpeakerLabel, displayText } = parseSpeaker(seg.text);
                     const speakerLabel = role === "you" ? "You" : (parsedName || "Attendee");
                     const avatarSrc = role === "you" ? currentUserProfilePic : null;
-                    const speakerColorIndex = 0;
+                    const colorKey = role === "you" ? "__you__" : rawSpeakerLabel;
+                    const speakerColorIndex = speakerColorMap.get(colorKey) ?? 0;
                     return (
                       <button
                         key={seg.index}
@@ -1824,12 +2011,16 @@ function ModalContent({
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
-                            <span className={cn(
-                              "text-[11px] font-semibold",
-                              role === "you" ? "text-teams-icon-DEFAULT" : SPEAKER_LABEL_COLORS[speakerColorIndex % SPEAKER_LABEL_COLORS.length]
-                            )}>
-                              {speakerLabel}
-                            </span>
+                            <SpeakerLabelPicker
+                              label={speakerLabel}
+                              speakerLabel={rawSpeakerLabel}
+                              attendees={attendeesWithSelf}
+                              saving={speakerSaving}
+                              onSelect={(sl, name) => void updateSpeakerLabel(sl, name)}
+                              className={role === "you"
+                                ? "text-teams-icon-DEFAULT"
+                                : SPEAKER_LABEL_COLORS[speakerColorIndex % SPEAKER_LABEL_COLORS.length]}
+                            />
                             <span className="text-[10px] text-muted-foreground font-mono">
                               {formatTime(seg.start)}
                             </span>
