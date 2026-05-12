@@ -91,8 +91,23 @@ Used every time a developer picks up a Jira ticket. Generates a focused unit + r
                   └──────────────┬───────────────┘
                                  ▼
                   ┌──────────────────────────────┐
+                  │  4b. Blast-radius pass       │
+                  │      (only if any failure):  │
+                  │      • find dependents via   │
+                  │        import graph + ticket │
+                  │        plan.md grep          │
+                  │      • re-run dependents     │
+                  │      • collect "also broken" │
+                  └──────────────┬───────────────┘
+                                 ▼
+                  ┌──────────────────────────────┐
                   │  5. Sync to Jira (SAL-XXX)   │
                   │     • per-pillar pass/fail   │
+                  │     • on fail: error + stack │
+                  │       + offending payload    │
+                  │       + repro command        │
+                  │     • blast-radius summary   │
+                  │       (what else broke)      │
                   │     • re-upload screenshots  │
                   │     • [SECURITY] prefix on   │
                   │       adversarial failures   │
@@ -306,6 +321,90 @@ Adversarial failures are flagged with `[SECURITY]` prefix in the Jira comment an
 
 ---
 
+## Failure Reporting & Blast-Radius Analysis
+
+Every run posts a comment back to the Jira ticket. The shape of the comment depends on the outcome:
+
+### On full pass (all 3 pillars green)
+
+A short comment — pillar badges, durations, link to the run artifacts. ~5 lines.
+
+```
+✅ test:ticket SAL-XXX — all green (4m 12s)
+   ✓ unit          18/18      32s
+   ✓ regression     6/6 (incl 4 visual diffs)   2m 41s
+   ✓ adversarial   42/42      59s
+   Artifacts: tickets/SAL-XXX/results/ (branch feature/SAL-XXX-…)
+```
+
+### On any failure
+
+The comment is **detailed and actionable**. For each failing test:
+
+1. **What failed** — pillar + spec file + test name
+2. **Why it failed** — full error message + stack trace + diff (for visual regressions, the side-by-side image)
+3. **The exact input that triggered it** — for adversarial, the payload from the corpus that broke through; for unit, the input args; for regression, the URL + viewport
+4. **Where in the code** — file:line of the assertion failure, plus a guess at the offending source file (from stack trace)
+5. **Reproduction command** — copy-pasteable, e.g. `npm run test:ticket -- SAL-XXX --only=adversarial --grep "stored-xss-in-rich-text"`
+
+Example failure comment fragment:
+
+```
+❌ test:ticket SAL-XXX — 1 failure in adversarial (2m 50s)
+
+[SECURITY] adversarial / injection / stored-xss-rich-text.spec.ts › sanitize on render
+   Expected: payload sanitized to <p>hello</p>
+   Actual:   <p>hello<script>alert(1)</script></p>
+   Payload:  "<p>hello<script>alert(1)</script></p>"  (from xss-payloads.json#polyglot-7)
+   Source:   src/components/common/RichTextEditor.tsx:142
+             (DOMPurify config missing FORBID_TAGS for nested <script>)
+   Repro:    npm run test:ticket -- SAL-XXX --only=adversarial \
+               --grep "stored-xss-rich-text"
+```
+
+### Blast-radius analysis (the "what else breaks" check)
+
+When a test fails, the runner doesn't stop — it asks: **does this failure cascade?** If the failure is in shared code, other tests using that code are likely broken too, and the dev needs to know that *before* opening the fix.
+
+For each failed test, after the main run completes:
+
+1. **Identify the failing source file(s)** — from the stack trace and the spec's `import` graph
+2. **Find dependents**:
+   - **Frontend**: walk `import` graph (via `madge` or `tsc --listFiles`) to find every file that imports the failing module, then every spec that imports those files
+   - **Tickets**: grep every prior `tickets/SAL-XXX/plan.md` for the failing source file path — if a prior ticket touched the same file, its pack is a candidate
+   - **Backend**: dependents = handlers sharing the same middleware / DB schema / DI registration
+3. **Re-run dependents in a sandboxed second pass** (parallel, no Jira sync of its own) — counts as one combined "blast-radius" job per failed test
+4. **Report the result** appended to the Jira comment:
+
+```
+🔬 Blast-radius for stored-xss-rich-text failure:
+   Dependents found: 7 specs across 3 tickets
+   Re-ran in 1m 18s
+
+   ⚠ ALSO BROKEN by the same root cause:
+      • SAL-271 regression / contact-notes.spec.ts › save & render markdown
+      • SAL-198 regression / meeting-summary.spec.ts › comments render
+      • src/components/meetings/__tests__/comment-thread.spec.ts › xss case
+
+   ✓ Unaffected (sanitization path differs):
+      • SAL-131 / 3 specs — uses MarkdownRenderer, not RichTextEditor
+      • SAL-317 / 1 spec
+```
+
+**Why this matters**: a dev opening a fix for one test now knows up front that 3 other tickets depend on the same fix — they can either bundle them into one PR (preferred for shared-code fixes) or coordinate with the assignees of those tickets. No surprises after the fix lands.
+
+### Output artifacts
+
+Every Jira comment is also written to `tickets/SAL-XXX/results/jira-sync.log` so the full posted content is auditable in git.
+
+### Non-zero exits
+
+The runner exits non-zero if **any** pillar fails. CI uses the exit code to block merges:
+- **Adversarial fail** → hard block (Security Engineer gate)
+- **Unit / regression fail** → soft block (configurable in `tests/runners/ci-policy.json`)
+
+---
+
 ## Developer Workflow
 
 ### Prerequisites
@@ -362,14 +461,14 @@ This keeps the source of truth in Jira where reviewers can see it, not buried in
 | Component | Effort | Notes |
 |---|---|---|
 | `repo-matrix.json` + `jira-fetch.mjs` (incl. inline screenshots + attachments) | **1 day** | Reuses existing `jira.env` creds; walks ADF tree + downloads media |
-| `ticket-run.mjs` (scaffold + run + Jira sync) | **2 days** | Most complex; auto-generates specs from ticket; per-pillar scaffolding |
+| `ticket-run.mjs` (scaffold + run + Jira sync + blast-radius pass) | **2.5 days** | Most complex; auto-generates specs from ticket; per-pillar scaffolding; failure-cascade re-run |
 | `full-run.mjs` (parallel fan-out + aggregate) | **1 day** | Spawns child processes per repo |
 | `fixtures/auth.ts` + shared mocks | **0.5 day** | authToken stub, IndexedDB stub |
 | `tests/adversarial/` corpora (injection, auth, prompt-inj, RBAC, fuzz) | **1.5 days** | OWASP lists + curated prompt-injection corpus for Vivi/RAG |
 | `package.json` scripts + docs | **0.25 day** | |
 | Dry-run on a real ticket (e.g. SAL-317) + fix issues | **1 day** | Verification + tuning across all 3 pillars |
 | Wire Jira tracking ticket + double-post sync | **0.75 day** | |
-| **Subtotal — core build** | **~7.5 days (≈ 2 weeks)** | One dev, focused |
+| **Subtotal — core build** | **~8 days (≈ 2 weeks)** | One dev, focused |
 
 ### Add-on Effort (lazy — only when a ticket touches that repo)
 
@@ -400,8 +499,10 @@ This keeps the source of truth in Jira where reviewers can see it, not buried in
 | Scoped backend tests (if any) | Unit | 30 sec – 2 min |
 | Scoped Playwright (2–5 e2e flows + visual diff) | Regression | 1–3 min |
 | Adversarial specs (injection / auth / RBAC / prompt-inj) | Adversarial | 30 sec – 2 min |
+| Blast-radius re-run (only on failure) | — | +1–3 min |
 | Aggregate + Jira sync | — | 5–10 sec |
-| **Total per ticket** | | **~3–8 minutes** |
+| **Total per ticket — all green** | | **~3–8 minutes** |
+| **Total per ticket — with failures** | | **~4–11 minutes** |
 
 ---
 
