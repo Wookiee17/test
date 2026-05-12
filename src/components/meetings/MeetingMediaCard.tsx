@@ -1108,7 +1108,6 @@ export function MeetingMediaCard({
         await fetchTranscript();
         toast({
           title: "Couldn't update speaker",
-          description: `Server returned ${res.status}. Reverted.`,
           variant: "destructive",
         });
         return;
@@ -1125,7 +1124,6 @@ export function MeetingMediaCard({
       await fetchTranscript();
       toast({
         title: "Couldn't update speaker",
-        description: "Network error. Reverted.",
         variant: "destructive",
       });
     } finally {
