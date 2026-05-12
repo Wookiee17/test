@@ -1541,6 +1541,27 @@ function ModalContent({
 }: any) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
 
+  // Include the current user in the picker list (in case they aren't already an attendee)
+  const attendeesWithSelf = useMemo<MeetingAttendee[]>(() => {
+    const list: MeetingAttendee[] = Array.isArray(attendees) ? [...attendees] : [];
+    const selfName = (typeof window !== "undefined" ? localStorage.getItem("userName") : "") || "";
+    const selfEmail = (typeof window !== "undefined" ? localStorage.getItem("email") : "") || "";
+    if (!selfName && !selfEmail) return list;
+    const alreadyPresent = list.some(
+      (a) => selfEmail && a.attendeeEmail && a.attendeeEmail.toLowerCase() === selfEmail.toLowerCase()
+    );
+    if (alreadyPresent) return list;
+    return [
+      {
+        attendeeId: "__self__",
+        attendeeName: selfName || selfEmail || "You",
+        attendeeEmail: selfEmail,
+        attendeeRole: "self",
+      },
+      ...list,
+    ];
+  }, [attendees]);
+
   // Stable colour index per unique speaker label (order of first appearance)
   const speakerColorMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -1986,7 +2007,7 @@ function ModalContent({
                             <SpeakerLabelPicker
                               label={speakerLabel}
                               speakerLabel={rawSpeakerLabel}
-                              attendees={attendees}
+                              attendees={attendeesWithSelf}
                               saving={speakerSaving}
                               onSelect={(sl, name) => void updateSpeakerLabel(sl, name)}
                               className={role === "you"
