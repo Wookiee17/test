@@ -608,10 +608,10 @@ const DealView = ({
             }}
           />
 
-          {/* Top row: Deal Health | People You Know */}
+          {/* Inner sub-grid: two independent flex-col columns for masonry behaviour */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
 
-          {/* Deal Health (with adjacent DealIntelligencePanel sheet) */}
+          {/* Inner col 1: Deal Health + Deal Summary (stacks independently) */}
           <div className="flex flex-col gap-4">
             <DealHealthCardComponent dealId={dealId} />
             <DealIntelligencePanel
@@ -619,7 +619,11 @@ const DealView = ({
               isOpen={isDealIntelligenceOpen}
               onClose={() => setIsDealIntelligenceOpen(false)}
             />
+            <DealNarrative dealId={dealId} />
           </div>
+
+          {/* Inner col 2: People You Know + People You Should Know (stacks independently) */}
+          <div className="flex flex-col gap-4">
 
           {/* People You Know */}
           <Card className="relative">
@@ -710,14 +714,6 @@ const DealView = ({
                 </CardContent>
               </Card>
 
-          </div>{/* end top row */}
-
-          {/* Bottom row: Deal Summary | Past Activities */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-
-          {/* Deal Summary */}
-          <DealNarrative dealId={dealId} />
-
           {/* People You Should Know - Suggested from Org */}
           <Card className="relative">
               {suggestedPeopleFromOrg.length > 0 && (
@@ -779,7 +775,9 @@ const DealView = ({
               </CardContent>
             </Card>
 
-          </div>{/* end bottom row */}
+          </div>{/* end inner col 2 */}
+
+          </div>{/* end inner sub-grid */}
 
           </div>{/* end left section */}
 
