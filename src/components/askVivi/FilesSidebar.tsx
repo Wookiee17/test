@@ -364,7 +364,7 @@ export function FilesSidebar({
                         </div>
                     ))
                 ) : error ? (
-                    <div className="p-4 text-center text-sm text-destructive">{error}</div>
+                    <div data-testid="files-error-state" className="p-4 text-center text-sm text-destructive">{error}</div>
                 ) : (
                     <>
                         {/* My Files Section */}
@@ -394,7 +394,7 @@ export function FilesSidebar({
                             {isMyFilesExpanded && (
                                 <div className="py-1">
                                     {myFiles.length === 0 ? (
-                                        <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+                                        <div data-testid="files-error-state" className="flex flex-col items-center justify-center py-8 px-4 text-center">
                                             <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
                                             <p className="text-xs font-medium text-foreground mb-1">
                                                 {searchQuery ? "No files found" : "No files uploaded yet"}

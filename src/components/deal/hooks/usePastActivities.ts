@@ -47,25 +47,33 @@ interface RawTimelineItem {
   link?: string;
   crmRedirectUrl?: string | null;
   authoredByUserId?: string | null;
+  providerId?: string | null;
 }
 
 function rawToActivityType(source?: number, typeEnum?: number, direction?: string, title?: string): ActivityType {
-  if (typeEnum === 6) return "dm"; // VoiceNote grouped with DM
-  if (typeEnum === 7) return "dm"; // VideoNote grouped with DM
-  if (typeEnum === 2) return "calls";
-  if (typeEnum === 3) return "tasks";
+  // 0=EmailSent, 1=EmailReceived, 2=Dm, 3=Call, 4=Meeting, 5=Task, 6=Note, 7=VoiceNote, 8=VideoNote
+  if (typeEnum === 1) return "email-received";
+  if (typeEnum === 2) return "dm";
+  if (typeEnum === 3) return "calls";
   if (typeEnum === 4) return "meetings";
-  if (typeEnum === 5) return "notes";
-  // typeEnum 0, 1, or unknown = Email: derive sent vs received from direction
-  const dir = (direction || "").toLowerCase();
-  if (dir === "sent" || dir === "outbound") return "email-sent";
+  if (typeEnum === 5) return "tasks";
+  if (typeEnum === 6) return "notes";
+  if (typeEnum === 7) return "dm"; // VoiceNote grouped with DM
+  if (typeEnum === 8) return "dm"; // VideoNote grouped with DM
+  if (typeEnum === 0) {
+    const dir = (direction || "").toLowerCase();
+    if (dir === "received" || dir === "inbound") return "email-received";
+    return "email-sent";
+  }
   // Fallback: use title field to determine type
   const t = (title || "").toLowerCase();
+  if (t.startsWith("dm") || t === "direct message") return "dm";
   if (t === "meeting" || t === "meetings") return "meetings";
   if (t === "task" || t === "tasks") return "tasks";
   if (t === "note" || t === "notes") return "notes";
   if (t === "call" || t === "calls") return "calls";
-  if (t === "dm" || t === "direct message") return "dm";
+  const dir = (direction || "").toLowerCase();
+  if (dir === "sent" || dir === "outbound") return "email-sent";
   return "email-received";
 }
 
@@ -93,7 +101,7 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
   }
 
   return {
-    id: item.sourceId || item.id || `item-${idx}`,
+    id: item.id?.startsWith("CRM:") ? item.id : (item.sourceId || item.id || `item-${idx}`),
     type: rawToActivityType(item.source, item.type, resolvedDirection, item.title),
     timestamp: ts,
     subject: item.title || item.subject,
@@ -102,6 +110,7 @@ function mapRawItem(item: RawTimelineItem, idx: number): ContactTimelineItem {
     fromName,
     source: item.source,
     typeEnum: item.type,
+    providerId: item.providerId || undefined,
   };
 }
 

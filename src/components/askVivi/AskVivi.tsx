@@ -21,6 +21,7 @@ import {
   Check,
   ArrowDown,
   Star,
+  RefreshCw,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -264,7 +265,7 @@ export function AskVivi() {
   const { sessionId } = useParams();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { data: agendaData, isLoading: agendaLoading } = useAgendaQuery();
+  const { data: agendaData, isLoading: agendaLoading, isFetching: agendaFetching } = useAgendaQuery();
   const [messages, setMessages] = useState<Message[]>([]);
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
@@ -1504,6 +1505,7 @@ export function AskVivi() {
             </div>
             <div className="absolute top-4 right-4 z-10">
               <button
+                data-testid="files-panel-toggle"
                 onClick={() => setShowFilesSidebar(!showFilesSidebar)}
                 className={cn(
                   "p-2 rounded-md hover:bg-muted transition-colors bg-background/50 backdrop-blur-sm border border-border/50 shadow-sm",
@@ -1544,6 +1546,7 @@ export function AskVivi() {
                     </button>
                   )}
                   <button
+                    data-testid="prompt-chip"
                     type="button"
                     onClick={() => handleDealPrompt("Territory Buying Signals")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1551,6 +1554,7 @@ export function AskVivi() {
                     Territory Buying Signals
                   </button>
                   <button
+                    data-testid="prompt-chip"
                     type="button"
                     onClick={() => handleDealPrompt("Top & Focus Account Validation: Validate my top and focus accounts for ICP fit, engagement quality, and deal readiness. Recommend which accounts to prioritize next and why.")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1558,6 +1562,7 @@ export function AskVivi() {
                     Top & Focus Account Validation
                   </button>
                   <button
+                    data-testid="prompt-chip"
                     type="button"
                     onClick={() => handleDealPrompt("Investor Network Mapping: Map the investor network around this account/deal. Identify key investors, portfolio links, and potential introduction paths through shared connections.")}
                     className="px-4 py-2 rounded-full border border-input bg-muted/30 teams-transition hover:bg-muted text-sm"
@@ -1684,19 +1689,39 @@ export function AskVivi() {
               {/* Content Panels */}
               <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="accounts" label="Accounts" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">People</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">People</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="people" label="People" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="deals" label="Deals" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <MeetingsPanel agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
               </div>
@@ -1723,6 +1748,7 @@ export function AskVivi() {
 
               <div className="flex items-center gap-1">
                 <button
+                  data-testid="files-panel-toggle"
                   onClick={() => setShowFilesSidebar(!showFilesSidebar)}
                   className={cn(
                     "p-1.5 rounded-md hover:bg-muted transition-colors",

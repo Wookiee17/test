@@ -686,11 +686,9 @@ export default function ContactListSimple({
       };
 
       if (onAddContact) {
-        onAddContact({
-          ...newContact,
-          createdDate: createdContact.createdDate,
-          modifiedDate: createdContact.modifiedDate,
-        });
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id: _id, ...contactWithoutId } = createdContact;
+        onAddContact(contactWithoutId);
       }
 
       // Track successful contact creation
@@ -1337,7 +1335,7 @@ export default function ContactListSimple({
                   </p>
                   {isTeamManager && contact.ownerName && contact.ownerUserId !== currentUserId && (
                     <div className="mt-0.5">
-                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal">
+                      <Badge className="text-xs px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal pointer-events-none">
                         {contact.ownerName}
                       </Badge>
                     </div>

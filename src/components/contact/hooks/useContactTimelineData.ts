@@ -15,12 +15,22 @@ import type {
 
 // ─── Normalization helpers ────────────────────────────────────────────────────
 
+const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
+
+function normalizeProviderId(id: unknown): string | undefined {
+  if (typeof id !== "string") return undefined;
+  const trimmed = id.trim();
+  if (!trimmed || trimmed === EMPTY_GUID) return undefined;
+  return trimmed;
+}
+
 interface TimelineEntry {
   id: string;
   activityType: string;
   activityText: string;
   timestamp: string;
   source: string;
+  providerId?: string | null;
 }
 
 function normalizeTimelineEntries(raw: unknown): TimelineEntry[] {
@@ -71,11 +81,26 @@ function getEmailPreview(email: RawEmail): string {
   return "";
 }
 
+function getEmailProviderId(email: RawEmail): string | undefined {
+  return normalizeProviderId(
+    email.providerId ||
+      email.providerid ||
+      email.ProviderId ||
+      email.provider?.id,
+  );
+}
+
+function getEmailDirection(email: RawEmail, from: string, userEmail?: string): 'sent' | 'received' {
+  const raw = (email.direction || email.Direction || "").toString().toLowerCase().trim();
+  if (raw === "sent" || raw === "outbound") return "sent";
+  if (raw === "received" || raw === "inbound") return "received";
+  if (userEmail && from.toLowerCase().includes(userEmail.toLowerCase())) return "sent";
+  return "received";
+}
+
 function toEmailPayload(email: RawEmail, userEmail?: string): EmailPayload {
   const from = getEmailFrom(email);
-  const direction: 'sent' | 'received' = userEmail
-    ? from.toLowerCase().includes(userEmail.toLowerCase()) ? 'sent' : 'received'
-    : 'received';
+  const direction = getEmailDirection(email, from, userEmail);
   return {
     id: getEmailId(email),
     subject: getEmailSubject(email),
@@ -85,13 +110,16 @@ function toEmailPayload(email: RawEmail, userEmail?: string): EmailPayload {
     hasAttachments: !!(email.hasAttachments || email.HasAttachments),
     replyCount: Array.isArray(email.replies) ? email.replies.length : 0,
     direction,
+    providerId: getEmailProviderId(email),
     raw: email,
   };
 }
 
 // ─── Meeting helpers ──────────────────────────────────────────────────────────
 
-function toMeetingPayload(meeting: RawMeeting): MeetingPayload {
+function toMeetingPayload(meeting: RawMeeting, fallbackProviderId?: string): MeetingPayload {
+  const providerId =
+    normalizeProviderId(meeting.providerid) ?? normalizeProviderId(fallbackProviderId);
   return {
     id: meeting.id || meeting.eventid,
     subject: meeting.subject || "(untitled meeting)",
@@ -100,6 +128,7 @@ function toMeetingPayload(meeting: RawMeeting): MeetingPayload {
     location: meeting.location,
     isOnline: !!meeting.onlinemeetinglink,
     attendeeCount: Array.isArray(meeting.eventAttendees) ? meeting.eventAttendees.length : 0,
+    providerId,
     raw: meeting,
   };
 }
@@ -127,6 +156,7 @@ interface EmailsCacheData {
 interface MeetingsCacheData {
   meetings: RawMeeting[];
   hasMore: boolean;
+  crmProviderId?: string;
 }
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
@@ -181,10 +211,13 @@ export function useContactTimelineData(
         `${API_BASE_URL}/ADF2E767?emailId=${encodeURIComponent(contactEmail!)}&page=1&pageSize=10`,
         { headers: { authToken: localStorage.getItem("authToken") || "" }, signal }
       );
+      if (res.status === 404) return { meetings: [], hasMore: false };
       if (!res.ok) throw new Error(`Meetings API error: ${res.status}`);
       const json = await res.json();
       const meetings: RawMeeting[] = json.events || json.data || [];
-      return { meetings, hasMore: !!json.hasMore };
+      const crmProviderId =
+        typeof json.crmProviderId === "string" ? json.crmProviderId : undefined;
+      return { meetings, hasMore: !!json.hasMore, crmProviderId };
     },
   });
 
@@ -224,6 +257,7 @@ export function useContactTimelineData(
               activityText: entry.activityText,
               activityType: entry.activityType,
               sourceLabel: entry.source,
+              providerId: normalizeProviderId(entry.providerId),
               raw: entry as unknown as Record<string, unknown>,
             } as InteractionPayload,
           });
@@ -274,16 +308,28 @@ export function useContactTimelineData(
       type: "meeting-card" as const,
       timestamp: ts,
       isPast: new Date(ts).getTime() < Date.now(),
-      payload: toMeetingPayload(meeting),
+      payload: toMeetingPayload(meeting, meetingsData?.crmProviderId),
     };
   });
+
+  // For CRM-sourced interactions without a per-entry providerId, fall back to
+  // the workspace's CRM provider id surfaced by the meetings endpoint.
+  const crmFallbackProviderId = normalizeProviderId(meetingsData?.crmProviderId);
+  const interactionItemsWithProvider: TimelineActivityItem[] = crmFallbackProviderId
+    ? interactionItems.map((item) => {
+        if (item.type !== "interaction") return item;
+        const payload = item.payload as InteractionPayload;
+        if (payload.providerId || payload.sourceLabel !== "CRM") return item;
+        return { ...item, payload: { ...payload, providerId: crmFallbackProviderId } };
+      })
+    : interactionItems;
 
   // TODO: Wire upcoming meetings API here when available.
   // Add fetched upcoming meetings as TimelineActivityItem[] with type: 'upcoming-meeting'
   // and merge into upcomingItems before returning.
   const upcomingMeetings: TimelineActivityItem[] = []; // placeholder — remove when API ready
 
-  const allItems = [...interactionItems, ...emailItems, ...meetingItems, ...upcomingMeetings];
+  const allItems = [...interactionItemsWithProvider, ...emailItems, ...meetingItems, ...upcomingMeetings];
   const { pastItems, upcomingItems } = splitByTime(allItems);
 
   const isLoading =

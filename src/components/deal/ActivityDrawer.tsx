@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Send, Inbox, MessageSquare, CalendarIcon, Video, CheckSquare, StickyNote } from "lucide-react";
+import { Send, Inbox, MessageSquare, CalendarIcon, PhoneCall, CheckSquare, StickyNote } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -52,7 +52,7 @@ export function ActivityIcon({ type, typeEnum, className }: { type: ActivityType
     case "meetings":
       return <CalendarIcon className={cn("w-3.5 h-3.5", className)} style={{ color: "#8B5CF6" }} />;
     case "calls":
-      return <Video className={cn("w-3.5 h-3.5", className)} style={{ color: "#EC4899" }} />;
+      return <PhoneCall className={cn("w-3.5 h-3.5", className)} style={{ color: "#EC4899" }} />;
     case "tasks":
       return <CheckSquare className={cn("w-3.5 h-3.5", className)} style={{ color: "#0EA5E9" }} />;
     case "notes":
@@ -79,12 +79,22 @@ export function TimelineList({ items, onItemClick }: TimelineListProps) {
       {items.map((item, idx) => (
         <div
           key={item.id}
-          className={cn("flex gap-3", onItemClick && "cursor-pointer group")}
+          className={cn("flex gap-3 group", onItemClick && "cursor-pointer")}
           onClick={() => onItemClick?.(item)}
         >
           <div className="flex flex-col items-center">
-            <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
+            <div className="relative w-7 h-7 rounded-full bg-muted flex items-center justify-center flex-shrink-0 group-hover:bg-muted/80">
               <ActivityIcon type={item.type} typeEnum={item.typeEnum} />
+              {!!item.providerId && (
+                <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
+                  <img
+                    src={`https://wcst01.blob.core.windows.net/provider/${item.providerId}.png`}
+                    alt="provider"
+                    className="w-3 h-3 object-contain"
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                  />
+                </div>
+              )}
             </div>
             {idx < items.length - 1 && (
               <div className="w-px flex-1 bg-border mt-1 mb-1" />

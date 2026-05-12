@@ -38,20 +38,27 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
 
   return (
     <div
+      data-testid="crm-row"
       onClick={onClick}
       className={`flex items-center gap-2 py-1 rounded${onClick ? ' cursor-pointer hover:bg-muted/60 teams-transition' : ''}`}
     >
       {pic ? (
         <img
           src={pic}
-          alt={record.name}
+          alt={record.name || "no name"}
           className="w-7 h-7 rounded-full object-cover flex-shrink-0"
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
         />
       ) : (
         fallbackIcon
       )}
-      <span className="text-sm font-medium truncate text-foreground">{record.name}</span>
+      <span className="text-sm font-medium truncate text-foreground">
+        {record.name?.trim() ? (
+          record.name
+        ) : (
+          "no name"
+        )}
+      </span>
     </div>
   );
 }
@@ -136,7 +143,7 @@ export function CrmPanel({ type, label, date, agendaData, agendaLoading }: CrmPa
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto scrollbar-none">
+    <div data-testid={`crm-panel-${type}`} className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto scrollbar-none">
       {filteredRecords.map((record) => (
         <CrmRow
             key={record.id}

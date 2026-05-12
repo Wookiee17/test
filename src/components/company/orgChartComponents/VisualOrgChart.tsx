@@ -1670,6 +1670,11 @@ export function VisualOrgChart({
                 },
                 body: JSON.stringify(body),
               });
+              if (response.status === 409) {
+                toast({ title: 'Person already exists', description: 'This person has already been added.', variant: 'destructive' });
+                setDropConfirm({ isVisible: false, contact: null, targetNode: null, dropX: 0, dropY: 0 });
+                return;
+              }
               if (!response.ok) {
                 throw new Error(`Failed to add person: ${response.status}`);
               }

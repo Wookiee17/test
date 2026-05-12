@@ -19,6 +19,15 @@ dist-ssr
 .env.test.local
 .env.production.local
 
+# Jira automation logs (SAL-180)
+tests/e2e/reports/jira-tickets.log
+tests/e2e/reports/test-results.json
+
+# Next.js build output
+.next/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

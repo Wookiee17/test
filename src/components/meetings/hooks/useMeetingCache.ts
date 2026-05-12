@@ -6,6 +6,7 @@ import {
   saveMeetingSectionCache,
   MeetingCacheSectionType,
 } from "@/utils/indexedDB";
+import { resolveSelectedDealId } from "@/components/meetings/utils/dealCardUtils";
 
 
 // ===== Types =====
@@ -50,11 +51,29 @@ export interface MeetingDealInfo {
   crmDealId?: string | null;
   crmRedirectUrl?: string | null;
   providerId?: string | null;
+  amount?: number | string | null;
+  stage?: string | null;
+  pipeline?: string | null;
+  isWon?: boolean | string | null;
+  closedDate?: string | null;
+  createDate?: string | null;
+  startDate?: string | null;
+  ownerId?: string | null;
+  ownerUserId?: string | null;
+  ownerName?: string | null;
+  companyId?: string | null;
+  companyDomain?: string | null;
+  crmContactId?: string | null;
+  crmCompanyId?: string | null;
+  dealType?: string | null;
+  description?: string | null;
+  source?: string | null;
 }
 
 interface MeetingDealAssociationResponse {
   hasDeal: boolean;
   hasMultipleDeals: boolean;
+  defaultDealId?: string | null;
   dealCrmIds: string[];
   deals: MeetingDealInfo[];
 }
@@ -80,8 +99,15 @@ interface AttendeeInitialReaction {
   concerns: string[];
 }
 
+interface NextStepAction {
+  description: string;
+  due_date: string | null;
+}
+
 interface NextSteps {
-  [key: string]: string;
+  my_actions: NextStepAction[];
+  customer_actions: NextStepAction[];
+  unknown_actions: NextStepAction[];
 }
 
 interface Stakeholder {
@@ -174,7 +200,10 @@ export interface UseMeetingCacheReturn {
   meetingDetails: SectionState<ExtendedMeetingModel>;
   meetingSummary: SectionState<MeetingSummaryData>;
   meetingDeals: SectionState<MeetingDealInfo[]>;
+  meetingDealsHasMultiple: boolean;
+  meetingDealsDefaultId: string | null;
   selectedDealId: string | null;
+  setSelectedDealId: (id: string | null) => void;
   companies: SectionState<CompanyModel[]>;
   pastMeetings: SectionState<PastMeetingEvent[]>;
   pastPlaybooks: SectionState<PastPlaybook[]>;
@@ -183,6 +212,8 @@ export interface UseMeetingCacheReturn {
     sectionType: MeetingCacheSectionType,
     data: unknown
   ) => Promise<void>;
+  refreshSummary: () => Promise<void>;
+  setSummaryData: (data: MeetingSummaryData) => void;
 }
 
 // ===== Helpers =====
@@ -192,8 +223,6 @@ const hasMeaningfulMeetingSummary = (data: MeetingSummaryData | null): boolean =
 
   const hasNonEmptyString = (v: unknown) => typeof v === "string" && v.trim().length > 0;
   const hasNonEmptyArray = (v: unknown) => Array.isArray(v) && v.length > 0;
-  const hasNonEmptyObject = (v: unknown) =>
-    v && typeof v === "object" && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0;
 
   return (
     hasNonEmptyString(data.overview) ||
@@ -209,7 +238,9 @@ const hasMeaningfulMeetingSummary = (data: MeetingSummaryData | null): boolean =
     hasNonEmptyArray(data.attendee_initial_reaction?.liked_most) ||
     hasNonEmptyArray(data.attendee_initial_reaction?.concerns) ||
     hasNonEmptyArray(data.feedback) ||
-    hasNonEmptyObject(data.next_steps) ||
+    hasNonEmptyArray(data.next_steps?.my_actions) ||
+    hasNonEmptyArray(data.next_steps?.customer_actions) ||
+    hasNonEmptyArray(data.next_steps?.unknown_actions) ||
     hasNonEmptyArray(data.stakeholders) ||
     hasNonEmptyArray(data.action_item) ||
     hasNonEmptyArray(data.small_talk) ||
@@ -238,7 +269,7 @@ function processMeetingSummary(summaryData: MeetingSummaryData): MeetingSummaryD
       concerns: [],
     },
     feedback: summaryData.feedback || [],
-    next_steps: summaryData.next_steps || {},
+    next_steps: summaryData.next_steps || { my_actions: [], customer_actions: [], unknown_actions: [] },
     stakeholders: summaryData.stakeholders || [],
     action_item: summaryData.action_item || [],
     small_talk: summaryData.small_talk || [],
@@ -274,6 +305,8 @@ export function useMeetingCache(
     loading: true,
     error: null,
   });
+  const [meetingDealsHasMultiple, setMeetingDealsHasMultiple] = useState(false);
+  const [meetingDealsDefaultId, setMeetingDealsDefaultId] = useState<string | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [companiesState, setCompaniesState] = useState<SectionState<CompanyModel[]>>({
     data: selectedMeeting?.companies || null,
@@ -366,6 +399,56 @@ export function useMeetingCache(
     [meetingId]
   );
 
+  // Re-fetches meeting summary from API endpoint 41CD5091 and updates state + cache.
+  // Call this after an external save (e.g. PUT B2F94A3C) to reflect updated data.
+  const refreshSummary = useCallback(async () => {
+    if (!meetingId) return;
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) return;
+    setMeetingSummary((prev) => ({ ...prev, loading: true }));
+    try {
+      const response = await fetch(
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            authToken,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      if (!response.ok) throw new Error(`${response.status}`);
+      const summaryData: MeetingSummaryResponse = await response.json();
+      if (summaryData.success && summaryData.data) {
+        const processedData = processMeetingSummary(summaryData.data);
+        const meaningful = hasMeaningfulMeetingSummary(processedData) ? processedData : null;
+        setMeetingSummary({ data: meaningful, loading: false, error: null });
+        if (meaningful) {
+          try {
+            await saveMeetingSectionCache(meetingId, "meeting_summary", meaningful);
+          } catch { /* non-critical */ }
+        }
+      } else {
+        setMeetingSummary({ data: null, loading: false, error: null });
+      }
+    } catch {
+      setMeetingSummary((prev) => ({ ...prev, loading: false }));
+    }
+  }, [meetingId]);
+
+  // Directly updates meetingSummary state from provided data (e.g. PUT response body).
+  // Also writes to cache so the next visit loads the fresh data.
+  const setSummaryData = useCallback(
+    (data: MeetingSummaryData) => {
+      setMeetingSummary({ data, loading: false, error: null });
+      if (meetingId) {
+        saveMeetingSectionCache(meetingId, "meeting_summary", data).catch(() => {});
+      }
+    },
+    [meetingId]
+  );
+
   // ===== Main effect: cache read + background fetch =====
   useEffect(() => {
     if (!meetingId) return;
@@ -378,12 +461,12 @@ export function useMeetingCache(
     completedCountRef.current = 0;
     toastShownRef.current = false;
 
-    // Reset sections to loading (preserve data for selectedMeeting)
-    setMeetingDetails((prev) => ({
-      data: selectedMeeting || prev.data,
+    // Reset sections to loading — clear stale data so skeleton shows when switching meetings
+    setMeetingDetails({
+      data: selectedMeeting || null,
       loading: !selectedMeeting,
       error: null,
-    }));
+    });
     setMeetingSummary({ data: null, loading: true, error: null });
     setMeetingDeals({ data: null, loading: true, error: null });
     setSelectedDealId(null);
@@ -434,7 +517,12 @@ export function useMeetingCache(
         if (cached.meeting_deals) {
           const deals = cached.meeting_deals as MeetingDealInfo[];
           setMeetingDeals({ data: deals, loading: false, error: null });
-          if (deals.length === 1) {
+          const storedAssoc = currentMeetingId && typeof window !== "undefined"
+            ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
+            : null;
+          if (storedAssoc && deals.some((d) => d.id === storedAssoc)) {
+            setSelectedDealId(storedAssoc);
+          } else if (deals.length === 1) {
             setSelectedDealId(deals[0].id);
           }
         }
@@ -508,6 +596,7 @@ export function useMeetingCache(
           if (isStale(currentMeetingId)) return null;
 
           if (data && data.eventData) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const eventData = data.eventData as Record<string, any>;
 
             const formatDateString = (dateStr: string | undefined | null) => {
@@ -532,6 +621,7 @@ export function useMeetingCache(
               description: (eventData.description as string | null) || "",
               starttime: formatDateString(eventData.start || eventData.starttime),
               endtime: formatDateString(eventData.end || eventData.endtime),
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               attendees: rawAttendees.map((a: any) => {
                 const rawName = a.name || a.email?.split("@")[0] || "";
                 const titleCaseName = rawName
@@ -594,8 +684,8 @@ export function useMeetingCache(
             trackCompletion(hadCache);
             return dummyMeeting;
           }
-        } catch (err: any) {
-          if (err?.name === "AbortError") return null;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return null;
           if (!isStale(currentMeetingId)) {
             setMeetingDetails((prev) => ({
               data: prev.data,
@@ -646,8 +736,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setMeetingSummary((prev) => ({
               data: prev.data,
@@ -683,6 +773,10 @@ export function useMeetingCache(
 
           const hasDeal: boolean = raw?.hasDeal ?? raw?.HasDeal ?? false;
           const hasMultipleDeals: boolean = raw?.hasMultipleDeals ?? raw?.HasMultipleDeals ?? false;
+          const defaultDealId: string | null =
+            (raw?.defaultDealId as string | null | undefined)
+            ?? (raw?.DefaultDealId as string | null | undefined)
+            ?? null;
           const dealsRaw: unknown[] = Array.isArray(raw?.deals)
             ? raw.deals
             : Array.isArray(raw?.Deals)
@@ -691,32 +785,65 @@ export function useMeetingCache(
 
           const deals: MeetingDealInfo[] = dealsRaw.map((d) => {
             const deal = d as Record<string, unknown>;
+            const pick = <T,>(...keys: string[]): T | null => {
+              for (const k of keys) {
+                const v = deal[k];
+                if (v !== undefined && v !== null && v !== "") return v as T;
+              }
+              return null;
+            };
             return {
               id: (deal.id as string) || (deal.Id as string),
-              name: (deal.name as string) || (deal.Name as string),
-              crmDealId: (deal.crmDealId as string) || (deal.CrmDealId as string),
+              name: pick<string>("name", "Name"),
+              crmDealId: pick<string>("crmDealId", "CrmDealId"),
+              crmRedirectUrl: pick<string>("crmRedirectUrl", "CrmRedirectUrl"),
+              amount: pick<number | string>("amount", "Amount"),
+              stage: pick<string>("stage", "Stage"),
+              pipeline: pick<string>("pipeline", "Pipeline"),
+              isWon: pick<boolean | string>("isWon", "IsWon"),
+              closedDate: pick<string>("closedDate", "ClosedDate"),
+              createDate: pick<string>("createDate", "CreateDate"),
+              startDate: pick<string>("startDate", "StartDate"),
+              ownerId: pick<string>("ownerId", "OwnerId"),
+              ownerUserId: pick<string>("ownerUserId", "OwnerUserId"),
+              ownerName: pick<string>("ownerName", "OwnerName"),
+              companyId: pick<string>("companyId", "CompanyId"),
+              companyDomain: pick<string>("companyDomain", "CompanyDomain"),
+              crmContactId: pick<string>("crmContactId", "CrmContactId"),
+              crmCompanyId: pick<string>("crmCompanyId", "CrmCompanyId"),
+              dealType: pick<string>("dealType", "DealType"),
+              description: pick<string>("description", "Description"),
+              source: pick<string>("source", "Source"),
             };
           });
 
           setMeetingDeals({ data: deals, loading: false, error: null });
+          setMeetingDealsHasMultiple(hasMultipleDeals);
+          // Only stash defaultDealId if it actually points to a known deal.
+          const resolvedDefault =
+            defaultDealId && deals.some((d) => d.id === defaultDealId) ? defaultDealId : null;
+          setMeetingDealsDefaultId(resolvedDefault);
 
-          if (hasDeal && deals.length > 0) {
-            if (hasMultipleDeals) {
-              setSelectedDealId(null);
-            } else {
-              setSelectedDealId(deals[0].id);
-            }
-          } else {
-            setSelectedDealId(null);
-          }
+          const storedAssoc = typeof window !== "undefined"
+            ? localStorage.getItem(`meetingDealAssociation_${currentMeetingId}`)
+            : null;
+          setSelectedDealId(
+            resolveSelectedDealId({
+              hasDeal,
+              hasMultipleDeals,
+              defaultDealId: resolvedDefault,
+              dealIds: deals.map((d) => d.id),
+              storedAssoc,
+            })
+          );
 
           try {
             await saveMeetingSectionCache(currentMeetingId, "meeting_deals", deals);
           } catch { /* non-critical */ }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setMeetingDeals((prev) => ({
               data: prev.data,
@@ -758,8 +885,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setPastMeetings((prev) => ({
               data: prev.data,
@@ -801,8 +928,8 @@ export function useMeetingCache(
           }
 
           trackCompletion(hadCache);
-        } catch (err: any) {
-          if (err?.name === "AbortError") return;
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === "AbortError") return;
           if (!isStale(currentMeetingId)) {
             setPastPlaybooks((prev) => ({
               data: prev.data,
@@ -880,11 +1007,16 @@ export function useMeetingCache(
     meetingDetails,
     meetingSummary,
     meetingDeals,
+    meetingDealsHasMultiple,
+    meetingDealsDefaultId,
     selectedDealId,
+    setSelectedDealId,
     companies: companiesState,
     pastMeetings,
     pastPlaybooks,
     isCachedVisit,
     refreshMeetingSection,
+    refreshSummary,
+    setSummaryData,
   };
 }

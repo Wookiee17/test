@@ -573,9 +573,15 @@ export interface CompetitorTalk {
   talk: string;
 }
 
+export interface KeyTakeawayDiscussion {
+  takeaway: string;
+  discussion: string;
+}
+
 export interface MeetingSummaryData {
   meeting_purpose: MeetingPurpose;
   key_takeaways: string[];
+  key_takeaway_discussion?: KeyTakeawayDiscussion[];
   topics_discussed: string[];
   pain_points_and_outcomes: PainPointsAndOutcomes;
   timeline_and_urgency: TimelineAndUrgency;
@@ -1647,6 +1653,7 @@ export interface MeetingMediaData {
 export interface SimilarWonDeal {
   name?: string | null;
   amount?: number | null;
+  stage?: string | null;
   industry?: string | null;
   close_date?: string | null;
   won_date?: string | null;
@@ -1662,12 +1669,13 @@ export interface SimilarWonDeal {
 export interface SimilarWonDealsMatchedBy {
   industry?: string | null;
   employeeCount?: number | null;
-  companiesMatched?: number | null;
+  industryCompaniesMatched?: number | null;
+  sizeCompaniesMatched?: number | null;
 }
 
 export interface SimilarWonDealsResponse {
-  deals: SimilarWonDeal[];
-  total: number;
+  byIndustry: SimilarWonDeal[];
+  bySize: SimilarWonDeal[];
   matchedBy?: SimilarWonDealsMatchedBy | null;
 }
 
@@ -1692,6 +1700,7 @@ export interface ContactTimelineItem {
   fromName?: string;
   source?: number;   // Source enum: 0=Provider, 1=CRM, 2=DM, 3=Event
   typeEnum?: number; // Type enum: 0=Email, 1=Dm, 2=Call, 3=Meeting, 4=Task, 5=Note, 6=VoiceNote, 7=VideoNote
+  providerId?: string;
 }
 
 /** Filter state for the Past Activities section */
