@@ -1042,7 +1042,7 @@ export function MeetingMediaCard({
       const json = await res.json();
       const srtText: string | undefined = json?.data?.srt;
       if (!srtText) {
-        setTranscriptFetchError("parse");
+        // API succeeded but no transcript yet — fall through to "No transcript available"
         return;
       }
 
