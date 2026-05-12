@@ -405,6 +405,88 @@ The runner exits non-zero if **any** pillar fails. CI uses the exit code to bloc
 
 ---
 
+## Multi-Environment Testing (Local / Staging / Production)
+
+The runner targets three environments. The test account (email + OTP) you provide is used to log in end-to-end at each level. **What runs where is restricted to keep production safe.**
+
+### What runs where
+
+| Pillar | Local | Staging | Production |
+|---|---|---|---|
+| **Unit** | ✅ full | ✅ full | — (units don't hit a deployed env) |
+| **Regression** | ✅ full (incl. visual diff) | ✅ full (incl. visual diff vs Jira screenshots) | ✅ **smoke only** (read-only golden-path) |
+| **Adversarial** | ✅ full corpus | ✅ full corpus (this is what staging is for) | ❌ never |
+
+**Why production is restricted:**
+
+- XSS / SQLi / fuzz payloads against production would pollute real customer-visible data, trigger Sentry/PostHog/Clarity alerts, and could violate Vivi/RAG provider ToS (especially prompt-injection runs against live LLM endpoints — can get API keys throttled or banned)
+- A "test user" running thousands of fuzz inputs is indistinguishable from a real attacker to the WAF / rate-limiter
+- Adversarial *failures* in prod expose live vulnerabilities visible in logs/traces before they can be patched
+
+### Production smoke suite (read-only)
+
+When invoked with `--env=prod`, only this fixed list runs — no fan-out, no fuzz, no writes:
+
+1. Log in via OTP with the test account → assert dashboard renders
+2. Navigate to a known stable record (deal / contact / meeting) → assert no 404, no console errors
+3. Hit a small set of read-only API endpoints with the auth token → assert 200 + valid schema
+4. Log out → assert token cleared from localStorage
+5. Report up/down + latency to Jira (no detailed pass/fail noise unless smoke actually fails)
+
+This is a **post-deploy health check**, not a test suite. Total runtime ~30–60 sec.
+
+### Test account credentials
+
+Stored in **gitignored** env files (one per environment):
+
+```
+v2.1.saleslife/tests/.env.local       # not committed
+v2.1.saleslife/tests/.env.staging     # not committed
+v2.1.saleslife/tests/.env.prod        # not committed
+```
+
+Each file contains:
+
+```bash
+TEST_USER_EMAIL=qa-bot@saleslife.ai
+TEST_USER_OTP=123456                  # fixed "magic" OTP for the test account
+API_BASE_URL=https://api-staging.saleslife.ai
+APP_BASE_URL=https://app-staging.saleslife.ai
+TENANT_ID=<dedicated test tenant>     # so adversarial runs are isolated
+```
+
+**Important:**
+
+- The test account must be a **dedicated bot user** — not a real human's account — so it can be data-quarantined and reset
+- The OTP must be a **fixed/static** value the auth provider accepts for this account only (most OTP systems support an allowlist for test accounts; if not, we need a Mailosaur/Ethereal inbox fallback)
+- All three `.env.*` files are gitignored and never committed
+- CI pulls them from Bitbucket Pipelines secret variables, not from disk
+
+### Env flag
+
+```bash
+npm run test:ticket -- SAL-XXX --env=local      # default
+npm run test:ticket -- SAL-XXX --env=staging    # full 3 pillars against staging
+npm run test:ticket -- SAL-XXX --env=prod       # smoke only (read-only)
+npm run test:full -- --env=staging              # nightly: full sweep on staging
+npm run test:full -- --env=prod                 # post-deploy: smoke across all repos
+```
+
+**Hard guard in `ticket-run.mjs`:** if `--env=prod` is passed, the runner refuses to load any adversarial spec. Even `--only=adversarial --env=prod` exits 1 with an error before any test runs. The combination is not allowed.
+
+### Login flow (shared fixture)
+
+`tests/fixtures/auth.ts` exposes a `loginWithOtp(env)` helper that every spec uses:
+
+```typescript
+import { loginWithOtp } from "../fixtures/auth";
+const { token, tenantId } = await loginWithOtp(env);   // hits /otp/request + /otp/verify
+```
+
+Reused by all three pillars. The OTP is **not** hard-coded in specs — only in the gitignored env file.
+
+---
+
 ## Developer Workflow
 
 ### Prerequisites
@@ -432,9 +514,11 @@ npm run test:ticket -- SAL-XXX --skip=adversarial    # unit + regression
 npm run test:ticket -- SAL-XXX --skip=regression     # skip the slow Playwright run
 npm run test:ticket -- SAL-XXX --no-jira-sync        # local-only, no Jira posting
 npm run test:full -- --only=adversarial              # nightly security sweep
+npm run test:ticket -- SAL-XXX --env=staging         # against staging deployment
+npm run test:ticket -- SAL-XXX --env=prod            # smoke only (see Multi-Env section)
 ```
 
-CI runs without any flags (all pillars). Skip flags are local-dev only.
+CI runs without `--only=` / `--skip=` flags (all pillars). Skip flags are local-dev only. `--env=` is honored everywhere.
 
 ### Updating regression baselines
 
@@ -463,12 +547,13 @@ This keeps the source of truth in Jira where reviewers can see it, not buried in
 | `repo-matrix.json` + `jira-fetch.mjs` (incl. inline screenshots + attachments) | **1 day** | Reuses existing `jira.env` creds; walks ADF tree + downloads media |
 | `ticket-run.mjs` (scaffold + run + Jira sync + blast-radius pass) | **2.5 days** | Most complex; auto-generates specs from ticket; per-pillar scaffolding; failure-cascade re-run |
 | `full-run.mjs` (parallel fan-out + aggregate) | **1 day** | Spawns child processes per repo |
-| `fixtures/auth.ts` + shared mocks | **0.5 day** | authToken stub, IndexedDB stub |
+| `fixtures/auth.ts` + shared mocks + `loginWithOtp` flow | **1 day** | authToken stub, IndexedDB stub, OTP-based real-login helper |
+| Multi-env wiring (`.env.{local,staging,prod}` + `--env=` flag + prod-smoke suite + adversarial-in-prod hard guard) | **1 day** | Includes Bitbucket Pipelines secrets for CI |
 | `tests/adversarial/` corpora (injection, auth, prompt-inj, RBAC, fuzz) | **1.5 days** | OWASP lists + curated prompt-injection corpus for Vivi/RAG |
 | `package.json` scripts + docs | **0.25 day** | |
 | Dry-run on a real ticket (e.g. SAL-317) + fix issues | **1 day** | Verification + tuning across all 3 pillars |
 | Wire Jira tracking ticket + double-post sync | **0.75 day** | |
-| **Subtotal — core build** | **~8 days (≈ 2 weeks)** | One dev, focused |
+| **Subtotal — core build** | **~9.5 days (≈ 2 weeks)** | One dev, focused |
 
 ### Add-on Effort (lazy — only when a ticket touches that repo)
 
