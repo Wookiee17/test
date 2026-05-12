@@ -18,21 +18,21 @@ Every `tickets/SAL-XXX/` pack contains specs across all three pillars when the t
 
 ---
 
-## What Was Created So Far
+## Status
 
-**Just one file** — the plan document (no code yet, since planning was in plan mode):
+- **Strategy doc**: this file, on branch `feature/SAL-332-workspace-testing-strategy` (pushed to Bitbucket)
+- **Jira tracking**: [SAL-332](https://saleslifejira.atlassian.net/browse/SAL-332) — assigned, To Do, with full description + PDF attachment
+- **Implementation**: not started — awaiting manager sign-off
 
-- `C:\Users\subir\.claude\plans\im-in-work-sapce-functional-cookie.md` — the approved testing strategy
-
-**Nothing has been built yet.** Once approved to start, the following will be added:
+**To be built (deliverables for SAL-332):**
 
 | To be added | Purpose |
 |---|---|
-| `tests/runners/ticket-run.mjs` | `npm run test:ticket -- SAL-XXX` entry point |
-| `tests/runners/full-run.mjs` | `npm run test:full` entry point |
-| `tests/runners/jira-fetch.mjs` | Pulls ticket from Jira API **+ inline screenshots + attachments** |
+| `tests/runners/ticket-run.mjs` | `npm run test:ticket -- SAL-XXX` entry point (per-pillar scaffolding) |
+| `tests/runners/full-run.mjs` | `npm run test:full` entry point (all 3 pillars × all repos) |
+| `tests/runners/jira-fetch.mjs` | Pulls ticket fields + inline screenshots + attachments + comment media |
 | `tests/runners/repo-matrix.json` | Maps each repo → test command → artifact |
-| `tests/tickets/SAL-XXX/` | Per-ticket folder (plan + specs + results) |
+| `tests/tickets/SAL-XXX/` | Per-ticket folder (ticket + description + assets + plan + per-pillar specs + results) |
 | `tests/fixtures/auth.ts` | Shared auth/storage mocks |
 | `tests/adversarial/` | Versioned payload corpora (injection, auth, prompt-injection, RBAC/IDOR, fuzz) |
 | 2 new scripts in `package.json` | `test:ticket`, `test:full` |
@@ -41,7 +41,7 @@ Every `tickets/SAL-XXX/` pack contains specs across all three pillars when the t
 
 ## Flow 1 — `npm run test:ticket -- SAL-XXX`
 
-Used every time a developer picks up a Jira ticket. Generates a focused unit + e2e + backend test pack scoped to that ticket, runs it, and posts results back to Jira.
+Used every time a developer picks up a Jira ticket. Generates a focused unit + regression + adversarial test pack scoped to that ticket, runs it, and posts results back to Jira.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -61,33 +61,42 @@ Used every time a developer picks up a Jira ticket. Generates a focused unit + e
                   ┌──────────────────────────────┐
                   │  2. Generate test plan       │
                   │     impacted files +         │
-                  │     corner-case checklist    │
+                  │     per-pillar checklist     │
                   │     → plan.md                │
                   └──────────────┬───────────────┘
                                  ▼
                   ┌──────────────────────────────┐
-                  │  3. Scaffold scoped specs    │
-                  │     unit / e2e / backend     │
+                  │  3. Scaffold per-pillar      │
+                  │     specs (auto-trigger by   │
+                  │     impacted surface)        │
+                  │     specs/unit/              │
+                  │     specs/regression/        │
+                  │     specs/adversarial/       │
                   └──────────────┬───────────────┘
                                  │
-              ┌──────────────────┼──────────────────┐
-              ▼                  ▼                  ▼
-       ┌────────────┐    ┌────────────┐     ┌──────────────┐
-       │  Vitest    │    │ Playwright │     │ Backend test │
-       │ (frontend  │    │   (e2e UI) │     │ dotnet / go  │
-       │  units)    │    │            │     │   / pytest   │
-       └─────┬──────┘    └─────┬──────┘     └──────┬───────┘
-             │                 │                   │
-             └─────────────────┼───────────────────┘
-                               ▼
+        ┌────────────────────────┼────────────────────────┐
+        ▼                        ▼                        ▼
+ ┌────────────────┐    ┌────────────────────┐    ┌─────────────────────┐
+ │ UNIT           │    │ REGRESSION         │    │ ADVERSARIAL         │
+ │ Vitest +       │    │ Playwright e2e +   │    │ injection / auth /  │
+ │ xunit / go /   │    │ visual diff vs     │    │ RBAC / prompt-inj / │
+ │ pytest         │    │ Jira screenshots   │    │ fuzz                │
+ └────────┬───────┘    └─────────┬──────────┘    └──────────┬──────────┘
+          │                      │                          │
+          └──────────────────────┼──────────────────────────┘
+                                 ▼
                   ┌──────────────────────────────┐
-                  │  4. Aggregate results        │
+                  │  4. Aggregate per pillar     │
                   │     → results/summary.md     │
                   └──────────────┬───────────────┘
                                  ▼
                   ┌──────────────────────────────┐
                   │  5. Sync to Jira (SAL-XXX)   │
-                  │     pass/fail comment        │
+                  │     • per-pillar pass/fail   │
+                  │     • re-upload screenshots  │
+                  │     • [SECURITY] prefix on   │
+                  │       adversarial failures   │
+                  │     • exit non-zero on fail  │
                   └──────────────────────────────┘
 ```
 
@@ -95,7 +104,7 @@ Used every time a developer picks up a Jira ticket. Generates a focused unit + e
 
 ## Flow 2 — `npm run test:full` (full workspace E2E)
 
-Run on demand before a release or major merge. Fans out across all 11 repos in **parallel**, replays every previously generated ticket pack, and runs the full Playwright e2e suite on top.
+Run on demand before a release or major merge. Fans out across all 11 repos in **parallel**, replays every previously generated ticket pack, and runs full unit + regression + adversarial sweeps on top.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -107,33 +116,42 @@ Run on demand before a release or major merge. Fans out across all 11 repos in *
                   │  + every tickets/SAL-XXX/    │
                   └──────────────┬───────────────┘
                                  ▼
-                ┌────────── PARALLEL FAN-OUT ──────────┐
-                ▼                                      ▼
-   ┌────────────────────────┐         ┌────────────────────────────┐
-   │  FRONTEND (v2.1)       │         │  BACKEND SERVICES          │
-   │  • Vitest (full)       │         │  • v2.api.backend   xunit  │
-   │  • Playwright (full    │         │  • v2.api.connect   xunit  │
-   │    E2E suite)          │         │  • v2.api.core      go     │
-   │                        │         │  • v2.api.vivi      pytest │
-   │  + replay every        │         │  • v2.api.person    …      │
-   │    tickets/SAL-XXX/    │         │  • v2.api.company   …      │
-   │    pack                │         │  • v2.api.rag       …      │
-   └───────────┬────────────┘         └────────────┬───────────────┘
-               │                                   │
-               └───────────────┬───────────────────┘
-                               ▼
+              ┌──────── PARALLEL FAN-OUT (3 pillars) ────────┐
+              ▼                   ▼                          ▼
+   ┌──────────────────┐  ┌──────────────────────┐  ┌────────────────────┐
+   │ UNIT             │  │ REGRESSION           │  │ ADVERSARIAL        │
+   │ Vitest (full)    │  │ Playwright full e2e  │  │ Full corpus sweep  │
+   │ + xunit          │  │ + visual diff vs     │  │ every endpoint ×   │
+   │   (v2.api.       │  │   Jira screenshots   │  │ injection / auth / │
+   │   backend,       │  │ + replay all         │  │ RBAC / prompt-inj  │
+   │   connect)       │  │   tickets/SAL-XXX/   │  │ / fuzz             │
+   │ + go test        │  │   packs              │  │                    │
+   │   (saleslife-    │  │ + axe a11y           │  │ Spans backend +    │
+   │   core)          │  │                      │  │ Vivi + RAG +       │
+   │ + pytest         │  │                      │  │ frontend forms     │
+   │   (vivi-agent,   │  │                      │  │                    │
+   │   rag)           │  │                      │  │                    │
+   └────────┬─────────┘  └──────────┬───────────┘  └─────────┬──────────┘
+            │                       │                        │
+            └───────────────────────┼────────────────────────┘
+                                    ▼
                   ┌──────────────────────────────┐
-                  │  Aggregate everything        │
+                  │  Aggregate per pillar        │
                   │  → results/full-<ts>/        │
                   │     summary.md               │
                   └──────────────┬───────────────┘
                                  ▼
                   ┌──────────────────────────────┐
                   │  Jira sync (DOUBLE post)     │
-                  │  • Tracking ticket: aggregate│
+                  │  • Tracking ticket:          │
+                  │    aggregate + 3-pillar      │
+                  │    badge (✓ unit / ✓ reg /   │
+                  │    ⚠ adversarial)            │
                   │  • Each SAL-XXX: per-ticket  │
                   └──────────────────────────────┘
 ```
+
+> **Tracking ticket** = a dedicated long-lived Jira story (`SAL-FULLRUN-LOG` or similar — created on first run) where every `test:full` invocation posts its aggregate summary as a comment. Gives release managers a single audit trail across runs.
 
 ---
 
@@ -143,20 +161,39 @@ Run on demand before a release or major merge. Fans out across all 11 repos in *
 v2.1.saleslife/tests/
 ├── tickets/
 │   ├── SAL-317/
-│   │   ├── ticket.json        — fetched Jira ticket (summary, description ADF, status)
-│   │   ├── description.md     — flattened markdown (for plan generation)
-│   │   ├── assets/            — inline screenshots + attachments from Jira
+│   │   ├── ticket.json            — fetched Jira ticket (summary, description ADF, status)
+│   │   ├── description.md         — flattened markdown (for plan generation)
+│   │   ├── assets/                — inline screenshots + attachments from Jira
 │   │   │   ├── screenshot-1.png
 │   │   │   ├── screenshot-2.png
-│   │   │   └── design-spec.pdf
-│   │   ├── plan.md            — generated test plan
-│   │   ├── specs/             — scaffolded unit / e2e / backend specs
-│   │   └── results/           — run output + Jira sync log
+│   │   │   ├── design-spec.pdf
+│   │   │   └── manifest.json      — { mediaId, originalName, mimeType, localPath, source }
+│   │   ├── plan.md                — generated test plan (per-pillar)
+│   │   ├── specs/
+│   │   │   ├── unit/              — Vitest / xunit / go test / pytest
+│   │   │   ├── regression/        — Playwright e2e + visual diff specs
+│   │   │   └── adversarial/       — injection / auth / RBAC / prompt-inj / fuzz
+│   │   └── results/
+│   │       ├── unit.json
+│   │       ├── regression.json
+│   │       ├── adversarial.json
+│   │       ├── summary.md
+│   │       └── jira-sync.log
 │   ├── SAL-131/
 │   └── SAL-XXX/
-├── runners/        the 4 scripts + matrix
-├── fixtures/       shared mocks
-└── results/full-<timestamp>/   aggregated full-run reports
+├── runners/
+│   ├── ticket-run.mjs              — npm run test:ticket -- SAL-XXX
+│   ├── full-run.mjs                — npm run test:full
+│   ├── jira-fetch.mjs              — ticket + ADF media + attachments + comments
+│   └── repo-matrix.json            — repo → test command → artifact map
+├── fixtures/                       — shared mocks (auth, IndexedDB, WebSocket)
+├── adversarial/                    — versioned payload corpora
+│   ├── injection/    (xss / sqli / command)
+│   ├── auth/         (tampered tokens / csrf)
+│   ├── prompt-injection/ (direct / indirect / exfiltration)
+│   ├── rbac/         (idor-template)
+│   └── fuzz/         (oversized / polyglot / malformed)
+└── results/full-<timestamp>/       — aggregated full-run reports
 ```
 
 ---
@@ -269,6 +306,55 @@ Adversarial failures are flagged with `[SECURITY]` prefix in the Jira comment an
 
 ---
 
+## Developer Workflow
+
+### Prerequisites
+
+A dev running `test:ticket` or `test:full` locally needs:
+
+- **Node 18+** and `npm` (frontend + runners)
+- **`jira.env`** at `C:\Users\subir\.claude\jira.env` (or set `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_TOKEN`)
+- **Playwright browsers** — `npx playwright install` (one-time, ~500 MB)
+- **`@axe-core/playwright`** — installed automatically with the runner
+- **For backend pillars** (lazy — only if the ticket touches that repo):
+  - `.NET 8 SDK` for `v2.api.backend`, `v2.api.connect`
+  - `Go 1.22+` for `v2.api.saleslife-core`
+  - `Python 3.11+` and `pytest` for `v2.api.vivi-agent`, `v2.api.rag-file-search`
+- Sibling repos cloned alongside `v2.1.saleslife/` — see `Multi-repo workspace` memory entry
+
+### Dev shortcuts / skip flags
+
+For fast iteration during local dev, runners accept pillar filters:
+
+```bash
+npm run test:ticket -- SAL-XXX                       # all 3 pillars
+npm run test:ticket -- SAL-XXX --only=unit           # unit only (~30 sec)
+npm run test:ticket -- SAL-XXX --skip=adversarial    # unit + regression
+npm run test:ticket -- SAL-XXX --skip=regression     # skip the slow Playwright run
+npm run test:ticket -- SAL-XXX --no-jira-sync        # local-only, no Jira posting
+npm run test:full -- --only=adversarial              # nightly security sweep
+```
+
+CI runs without any flags (all pillars). Skip flags are local-dev only.
+
+### Updating regression baselines
+
+Visual-regression baselines come from the Jira ticket's screenshots. When intentional UI changes ship:
+
+1. **Designer updates the ticket** — replaces the screenshot in the description (or adds a comment with `[BASELINE-UPDATE]` and the new image)
+2. **Dev re-runs** `npm run test:ticket -- SAL-XXX --refresh-assets` — `jira-fetch.mjs` re-downloads, overwrites `assets/`, and the next Playwright run treats the new image as the baseline
+3. **Replay packs auto-pick-up** — on the next `test:full`, every ticket pack re-fetches if `--refresh-assets` was passed; otherwise the locally cached baseline wins
+
+This keeps the source of truth in Jira where reviewers can see it, not buried in commit history.
+
+### CI integration
+
+- `npm run test:ticket` runs on every PR via Bitbucket pipelines, scoped to whichever `SAL-XXX` is in the branch name (e.g. `feature/SAL-332-...`)
+- `npm run test:full` runs nightly on `develop` and on-demand before release cuts
+- A failing adversarial pillar **blocks merge** (Bitbucket branch restriction); failing unit/regression posts to Jira but is non-blocking (configurable)
+
+---
+
 ## Time Estimates
 
 ### Build / Setup Time (one-time)
@@ -335,7 +421,7 @@ Adversarial failures are flagged with `[SECURITY]` prefix in the Jira comment an
 | Aggregate + double Jira sync | — | 10–20 sec |
 | **Total wall-clock (parallel)** | | **~14–22 minutes** |
 
-> Sequential would be ~30–40 min — running in parallel cuts it roughly in half because Playwright is the long pole.
+> Sequential would be ~40–50 min — running in parallel cuts it roughly in half because Playwright is the long pole.
 
 ---
 
