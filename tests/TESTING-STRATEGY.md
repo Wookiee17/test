@@ -544,32 +544,32 @@ This keeps the source of truth in Jira where reviewers can see it, not buried in
 
 | Component | Effort | Notes |
 |---|---|---|
-| `repo-matrix.json` + `jira-fetch.mjs` (incl. inline screenshots + attachments) | **1 day** | Reuses existing `jira.env` creds; walks ADF tree + downloads media |
-| `ticket-run.mjs` (scaffold + run + Jira sync + blast-radius pass) | **2.5 days** | Most complex; auto-generates specs from ticket; per-pillar scaffolding; failure-cascade re-run |
-| `full-run.mjs` (parallel fan-out + aggregate) | **1 day** | Spawns child processes per repo |
-| `fixtures/auth.ts` + shared mocks + `loginWithOtp` flow | **1 day** | authToken stub, IndexedDB stub, OTP-based real-login helper |
-| Multi-env wiring (`.env.{local,staging,prod}` + `--env=` flag + prod-smoke suite + adversarial-in-prod hard guard) | **1 day** | Includes Bitbucket Pipelines secrets for CI |
-| `tests/adversarial/` corpora (injection, auth, prompt-inj, RBAC, fuzz) | **1.5 days** | OWASP lists + curated prompt-injection corpus for Vivi/RAG |
-| `package.json` scripts + docs | **0.25 day** | |
-| Dry-run on a real ticket (e.g. SAL-317) + fix issues | **1 day** | Verification + tuning across all 3 pillars |
-| Wire Jira tracking ticket + double-post sync | **0.75 day** | |
-| **Subtotal — core build** | **~9.5 days (≈ 2 weeks)** | One dev, focused |
+| `repo-matrix.json` + `jira-fetch.mjs` (incl. inline screenshots + attachments) | **~2 hrs** | Reuses existing `jira.env` creds; walks ADF tree + downloads media |
+| `ticket-run.mjs` (scaffold + run + Jira sync + blast-radius pass) | **~4 hrs** | Most complex; auto-generates specs from ticket; per-pillar scaffolding; failure-cascade re-run |
+| `full-run.mjs` (parallel fan-out + aggregate) | **~2 hrs** | Spawns child processes per repo |
+| `fixtures/auth.ts` + shared mocks + `loginWithOtp` flow | **~2 hrs** | authToken stub, IndexedDB stub, OTP-based real-login helper |
+| Multi-env wiring (`.env.{local,staging,prod}` + `--env=` flag + prod-smoke suite + adversarial-in-prod hard guard) | **~2 hrs** | Includes Bitbucket Pipelines secrets for CI |
+| `tests/adversarial/` corpora (injection, auth, prompt-inj, RBAC, fuzz) | **~3 hrs** | OWASP lists + curated prompt-injection corpus for Vivi/RAG |
+| `package.json` scripts + docs | **~30 min** | |
+| Dry-run on a real ticket (e.g. SAL-317) + fix issues | **~2 hrs** | Verification + tuning across all 3 pillars |
+| Wire Jira tracking ticket + double-post sync | **~1.5 hrs** | |
+| **Subtotal — core build** | **~19 hrs (≈ 2 days)** | AI-assisted pace, one dev |
 
 ### Add-on Effort (lazy — only when a ticket touches that repo)
 
 | Repo | Effort |
 |---|---|
-| v2.extn.saleslife (Vitest skeleton) | 0.5 day |
-| v2.api.person / company / connect / rag-file-search | 0.5 day each (~2 days total) |
-| v2.api.vivi-agent (pytest config) | 0.5 day |
-| **Subtotal — deferred** | **~3 days spread out** |
+| v2.extn.saleslife (Vitest skeleton) | ~1 hr |
+| v2.api.person / company / connect / rag-file-search | ~1 hr each (~4 hrs total) |
+| v2.api.vivi-agent (pytest config) | ~1 hr |
+| **Subtotal — deferred** | **~6 hrs (≈ 1 day spread out)** |
 
 ### Totals
 
 | | Time |
 |---|---|
-| **Minimum viable (frontend + backend + core, 3 pillars)** | **~2 weeks** |
-| **Fully covered across all 11 repos** | **~3 weeks** |
+| **Minimum viable (frontend + backend + core, 3 pillars)** | **~2 days** |
+| **Fully covered across all 11 repos** | **~3 days** |
 
 ---
 
@@ -613,7 +613,7 @@ This keeps the source of truth in Jira where reviewers can see it, not buried in
 
 ## One-Liner for the Manager
 
-> **Build ≈ 2–3 weeks. Per-ticket run ≈ 3–8 min. Full workspace run ≈ 14–22 min. Three pillars: unit, regression, adversarial.**
+> **Build ≈ 2–3 days. Per-ticket run ≈ 3–8 min. Full workspace run ≈ 14–22 min. Three pillars: unit, regression, adversarial.**
 
 ---
 
