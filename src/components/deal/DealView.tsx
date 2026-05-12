@@ -599,8 +599,6 @@ const DealView = ({
             onClose={() => setIsDealIntelligenceOpen(false)}
           />
 
-          {/* Deal Summary */}
-          <DealNarrative dealId={dealId} />
 
           </div>{/* end col 1 */}
 
@@ -697,31 +695,6 @@ const DealView = ({
                 </CardContent>
               </Card>
 
-          {/* Past Activities */}
-          {dealCards.some((card) => card.name === "Deal Activities") && (
-            <div className="deal-activity-card w-full">
-              <PastActivitiesCard
-                dealId={dealId}
-                contacts={pastActivitiesContacts}
-                filter={pastActivitiesFilter}
-                onFilterChange={setPastActivitiesFilter}
-                onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={(item) => {
-                  if (item.type === "meetings") {
-                    if (item.id?.startsWith("CRM:")) return;
-                    if (onMeetingClick) {
-                      onMeetingClick({ id: item.id, subject: item.subject });
-                    } else {
-                      navigate(`/m/${item.id}`);
-                    }
-                  } else {
-                    setPastActivitySelectedItem(item);
-                  }
-                }}
-                enabled={!showPastActivitiesModal}
-              />
-            </div>
-          )}
 
           </div>{/* end col 2 */}
 
@@ -934,7 +907,7 @@ const DealView = ({
 
           </div>{/* end col 3 */}
 
-          {/* Meeting Intelligence — spans 2 of 3 columns, below Deal Health + People You Know */}
+          {/* Meeting Intelligence — spans cols 1+2, above Deal Summary + Past Activities */}
           <div className="col-span-1 md:col-span-2">
             <MeetingPreparationCard
               title="Meeting Intelligence"
@@ -953,6 +926,39 @@ const DealView = ({
                 onClick: () => navigate("/m/"),
               }}
             />
+          </div>
+
+          {/* Deal Summary — col 1, below Meeting Intelligence */}
+          <div>
+            <DealNarrative dealId={dealId} />
+          </div>
+
+          {/* Past Activities — col 2, below Meeting Intelligence */}
+          <div>
+            {dealCards.some((card) => card.name === "Deal Activities") && (
+              <div className="deal-activity-card w-full">
+                <PastActivitiesCard
+                  dealId={dealId}
+                  contacts={pastActivitiesContacts}
+                  filter={pastActivitiesFilter}
+                  onFilterChange={setPastActivitiesFilter}
+                  onShowMore={() => setShowPastActivitiesModal(true)}
+                  onItemClick={(item) => {
+                    if (item.type === "meetings") {
+                      if (item.id?.startsWith("CRM:")) return;
+                      if (onMeetingClick) {
+                        onMeetingClick({ id: item.id, subject: item.subject });
+                      } else {
+                        navigate(`/m/${item.id}`);
+                      }
+                    } else {
+                      setPastActivitySelectedItem(item);
+                    }
+                  }}
+                  enabled={!showPastActivitiesModal}
+                />
+              </div>
+            )}
           </div>
 
         </div>{/* end grid */}
