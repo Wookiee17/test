@@ -586,8 +586,27 @@ const DealView = ({
       <div className="p-4 overflow-auto flex-1">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
 
-          {/* ── Left section (cols 1+2): top row, then Meeting Intelligence (wide), then bottom row ── */}
+          {/* ── Left section (cols 1+2): Meeting Intelligence on top, then top row, then bottom row ── */}
           <div className="md:col-span-2 flex flex-col gap-4">
+
+          {/* Meeting Intelligence — wide, top of the page across cols 1+2 */}
+          <MeetingPreparationCard
+            title="Meeting Intelligence"
+            data={synthVm.data}
+            loading={synthVm.isLoading}
+            error={synthVm.error}
+            meetingCount={synthVm.meetingCount}
+            onModalOpen={() =>
+              trackEvent("deal_meeting_intelligence_expanded", {
+                dealId: dealId ?? "",
+                meetingCount: synthVm.meetingCount ?? undefined,
+              })
+            }
+            emptyAction={{
+              label: "Schedule a meeting",
+              onClick: () => navigate("/m/"),
+            }}
+          />
 
           {/* Top row: Deal Health | People You Know */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -692,25 +711,6 @@ const DealView = ({
               </Card>
 
           </div>{/* end top row */}
-
-          {/* Meeting Intelligence — wide, spans cols 1+2, below Deal Health + People You Know */}
-          <MeetingPreparationCard
-            title="Meeting Intelligence"
-            data={synthVm.data}
-            loading={synthVm.isLoading}
-            error={synthVm.error}
-            meetingCount={synthVm.meetingCount}
-            onModalOpen={() =>
-              trackEvent("deal_meeting_intelligence_expanded", {
-                dealId: dealId ?? "",
-                meetingCount: synthVm.meetingCount ?? undefined,
-              })
-            }
-            emptyAction={{
-              label: "Schedule a meeting",
-              onClick: () => navigate("/m/"),
-            }}
-          />
 
           {/* Bottom row: Deal Summary | Past Activities */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
