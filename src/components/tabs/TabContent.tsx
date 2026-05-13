@@ -172,7 +172,15 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}
             personalityInsightsData={contactData.personalityInsightsData}
             linkedInPostsData={contactData.linkedInPostsData || undefined}
-            selectedItemName={tab.title || contactData.selectedItemName || ''}
+            // Prefer Dashboard's selectedItemName (kept in sync with the enrichment API) over
+            // tab.title — tab.title is seeded with the "Contact <uuid>" fallback when a contact
+            // is opened by id only, and would otherwise win the `||` and freeze the header.
+            selectedItemName={
+              (contactData.selectedItemName &&
+                !/^Contact\s+[0-9a-f-]{8,}$/i.test(contactData.selectedItemName))
+                ? contactData.selectedItemName
+                : (tab.title || contactData.selectedItemName || '')
+            }
             onToggleDetails={contactData.onToggleDetails}
             onAddContact={contactData.onAddContact}
             onRefreshContact={contactData.onRefreshContact}
