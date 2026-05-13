@@ -4,7 +4,7 @@ import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, Chevr
 import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc, formatDistanceToNow, differenceInHours, differenceInDays } from "date-fns";
-import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated, getAppVersionParam } from "@/lib/utils";
+import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated, getAppVersionParam, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { addContactToCache, updateContactInCache, removeContactFromCache, saveContactObject, updateContactObject, deleteContactObject } from "@/utils/indexedDB";
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
@@ -250,6 +250,7 @@ export default function ContactListSimple({
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [selectedContactForAction, setSelectedContactForAction] = useState<Contact | null>(null);
+  const [originalLinkedinUrl, setOriginalLinkedinUrl] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -1291,6 +1292,7 @@ export default function ContactListSimple({
                             contactId: contact.id
                           });
                           setSelectedContactForAction(contact);
+                          setOriginalLinkedinUrl(contact.linkedin || "");
 
                           // Reset and set the industry dropdown to match the contact's current industry
                           if (contact.industry) {
@@ -1724,6 +1726,7 @@ export default function ContactListSimple({
             if (e.target === e.currentTarget) {
               setShowEditModal(false);
               setSelectedContactForAction(null);
+              setOriginalLinkedinUrl("");
             }
           }}
         >
@@ -1734,6 +1737,7 @@ export default function ContactListSimple({
                 onClick={() => {
                   setShowEditModal(false);
                   setSelectedContactForAction(null);
+                  setOriginalLinkedinUrl("");
                 }}
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition"
                 disabled={isSubmitting}
@@ -1823,6 +1827,25 @@ export default function ContactListSimple({
 
                 if (refreshContacts) await refreshContacts(1, true);
 
+                // If LinkedIn URL was changed, notify the enrichment service (same as "Wrong LinkedIn Match")
+                const newLinkedin = selectedContactForAction.linkedin?.trim() || "";
+                if (originalLinkedinUrl && newLinkedin && newLinkedin !== originalLinkedinUrl) {
+                  fetch(`${Person_enrichment_GoLang_API_BASE_URL}/E4F7A1B2?x-client=saleslife`, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      accept: "application/json",
+                      authToken: localStorage.getItem("authToken") || "",
+                    },
+                    body: JSON.stringify({
+                      contact_id: selectedContactForAction.id,
+                      new_linkedin_url: newLinkedin,
+                      old_linkedin_url: originalLinkedinUrl,
+                      person_id: "",
+                    }),
+                  }).catch(() => {});
+                }
+
                 // Trigger ContactTabularView refresh if contact is currently selected
                 if (onContactUpdated) {
                   onContactUpdated(updatedContact);
@@ -1839,6 +1862,7 @@ export default function ContactListSimple({
                 setIsSubmitting(false);
                 setShowEditModal(false);
                 setSelectedContactForAction(null);
+                setOriginalLinkedinUrl("");
               }
             }}>
               <div className="space-y-4">
@@ -1914,27 +1938,34 @@ export default function ContactListSimple({
                   <div className="flex items-center gap-2">
                     <input
                       type="url"
-                      value={selectedContactForAction.linkedin}
-                      className="flex-1 h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary opacity-60 cursor-not-allowed"
+                      value={selectedContactForAction.linkedin ?? ""}
+                      onChange={(e) => setSelectedContactForAction({
+                        ...selectedContactForAction,
+                        linkedin: e.target.value
+                      })}
+                      className="flex-1 h-9 px-3 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 disabled:cursor-not-allowed"
                       placeholder="https://linkedin.com/in/username"
-                      disabled
-                      readOnly
+                      disabled={isSubmitting || !!originalLinkedinUrl}
                     />
-                    {selectedContactForAction.linkedin && (
-                      <button
-                        type="button"
-                        title="Open LinkedIn"
-                        onClick={() => {
-                          if (selectedContactForAction.linkedin) {
-                            const url = selectedContactForAction.linkedin.startsWith('http') ? selectedContactForAction.linkedin : `https://${selectedContactForAction.linkedin}`;
-                            window.open(url, '_blank');
+                    <button
+                      type="button"
+                      title={selectedContactForAction.linkedin ? "Open LinkedIn" : "Search LinkedIn"}
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        if (selectedContactForAction.linkedin) {
+                          const url = selectedContactForAction.linkedin.startsWith('http') ? selectedContactForAction.linkedin : `https://${selectedContactForAction.linkedin}`;
+                          window.open(url, '_blank');
+                        } else {
+                          const keywords = [selectedContactForAction.firstName, selectedContactForAction.lastName].filter(Boolean).join(' ');
+                          if (keywords.trim()) {
+                            window.open(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords.trim())}`, '_blank');
                           }
-                        }}
-                        className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md bg-teams-input hover:bg-primary hover:text-white text-foreground teams-transition"
-                      >
-                        <Search className="w-4 h-4" />
-                      </button>
-                    )}
+                        }
+                      }}
+                      className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-md bg-teams-input hover:bg-primary hover:text-white text-foreground teams-transition disabled:opacity-50"
+                    >
+                      <Search className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
                 <div>
