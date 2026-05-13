@@ -1829,7 +1829,7 @@ export default function ContactListSimple({
 
                 // If LinkedIn URL was changed, notify the enrichment service (same as "Wrong LinkedIn Match")
                 const newLinkedin = selectedContactForAction.linkedin?.trim() || "";
-                if (newLinkedin && newLinkedin !== originalLinkedinUrl) {
+                if (originalLinkedinUrl && newLinkedin && newLinkedin !== originalLinkedinUrl) {
                   fetch(`${Person_enrichment_GoLang_API_BASE_URL}/E4F7A1B2?x-client=saleslife`, {
                     method: "POST",
                     headers: {
