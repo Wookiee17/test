@@ -121,7 +121,7 @@ export default function ContactHeader({
             <User className="w-4 h-4 text-white" />
           </div>
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold">{toTitleCase((title || "").trim() || "No Name")}</h2>
+            <h2 className="font-semibold">{(title || "").trim() ? toTitleCase((title || "").trim()) : "no name"}</h2>
           </div>
         </div>
       </div>
