@@ -1013,6 +1013,36 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
 
   const created = await jiraPost(`${base}/rest/api/3/issue`, authHeader, payload);
   console.log(`[ticket-run] ✓ Sub-task created: ${created.key} — "${subTaskSummary}"`);
+
+  // attach summary.md to the sub-task so the full failure list is one click away
+  const summaryPath = path.join(TICKETS_DIR, ticketId, 'results', 'summary.md');
+  if (existsSync(summaryPath)) {
+    try {
+      const fileBytes = await readFile(summaryPath);
+      const form = new FormData();
+      form.append('file', new Blob([fileBytes], { type: 'text/markdown' }), 'summary.md');
+      const attachRes = await fetch(
+        `${base}/rest/api/3/issue/${created.key}/attachments`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: authHeader,
+            Accept: 'application/json',
+            'X-Atlassian-Token': 'no-check',
+          },
+          body: form,
+        }
+      );
+      if (attachRes.ok) {
+        console.log(`[ticket-run] ✓ summary.md attached to ${created.key}`);
+      } else {
+        console.warn(`[ticket-run] summary.md attach failed (${attachRes.status}) — sub-task still created`);
+      }
+    } catch (err) {
+      console.warn(`[ticket-run] summary.md attach error: ${err.message} — sub-task still created`);
+    }
+  }
+
   return created.key;
 }
 
