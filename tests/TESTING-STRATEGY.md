@@ -653,6 +653,54 @@ This keeps the source of truth in Jira where reviewers can see it, not buried in
 
 ---
 
+## Known Issues & Patterns to Watch
+
+Issues discovered during the first real run (KAN-2738, 2026-05-13). Not blocking — logged here so the next dev knows what to expect.
+
+### 1 — `vi.doMock` + `await import()` doesn't work for default-export components
+
+**Symptom:** `Element type is invalid: expected a string … but got: undefined`
+
+**Root cause:** `DealIntelligencePanel` (and other components) use `export default`. Importing them as `const { X } = await import(...)` inside a test returns `undefined` because there is no named export `X`. In addition, `vi.doMock` called inside a `describe` block doesn't hoist — the mock isn't applied before the dynamic import resolves.
+
+**Pattern to use instead:**
+```typescript
+// At the top of the test file (hoisted by vitest):
+vi.mock('@/components/deal-health/hooks/useDealIntelligence', () => ({
+  useDealIntelligence: () => mockHookReturn,
+}));
+// Top-level named import (default export):
+import DealIntelligencePanel from '@/components/deal-health/DealIntelligencePanel';
+```
+
+### 2 — `localStorage.setItem is not a function` in `beforeEach`
+
+**Symptom:** Tests that call `localStorage.setItem(...)` directly in `beforeEach` throw "is not a function" even in the jsdom environment.
+
+**Root cause:** jsdom provides `localStorage` but other test files in the suite call `Object.defineProperty(window, 'localStorage', { value: mockObj })` without `writable: true` or `configurable: true`, which can freeze the property. The real `setItem` method is also unavailable if the mock object omits it.
+
+**Pattern to use instead:**
+```typescript
+beforeEach(() => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(
+    (key) => key === 'authToken' ? 'test-token' : null
+  );
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+```
+
+### 3 — Jira sub-task issue type varies by project
+
+**Symptom:** Sub-task creation fails with `400 {"errors":{"issuetype":"Specify a valid issue type"}}` for non-SAL projects (e.g. KAN).
+
+**Root cause:** `ticket-run.mjs` hard-codes `{ "name": "Sub-task" }` as the issue type. Jira projects each define their own issue type names and IDs — KAN uses a different name or ID.
+
+**Fix when building:** Before creating the sub-task, call `GET /rest/api/3/issue/createmeta?projectKeys={KEY}&expand=projects.issuetypes` to fetch valid issue types for the project, then pick the first one whose name matches `/sub.?task/i` or fall back to `"Task"`.
+
+---
+
 ## Headline for the Manager
 
 **Two commands. Three pillars. One central place. Every ticket and every full run is auditable in git + Jira.**

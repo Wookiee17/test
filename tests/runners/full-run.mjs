@@ -70,7 +70,7 @@ async function discoverTickets(filter) {
   if (!existsSync(TICKETS_DIR)) return [];
   const entries = await readdir(TICKETS_DIR, { withFileTypes: true });
   let tickets = entries
-    .filter((e) => e.isDirectory() && /^SAL-\d+$/i.test(e.name))
+    .filter((e) => e.isDirectory() && /^[A-Z]+-\d+$/i.test(e.name))
     .map((e) => e.name.toUpperCase());
 
   if (filter) {

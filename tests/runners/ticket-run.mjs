@@ -36,7 +36,7 @@ const ADVERSARIAL_DIR = path.join(TESTS_DIR, 'adversarial');
 
 function parseArgs(argv) {
   const args = argv.slice(2);
-  const ticketId = args.find((a) => /^SAL-\d+$/i.test(a))?.toUpperCase();
+  const ticketId = args.find((a) => /^[A-Z]+-\d+$/i.test(a))?.toUpperCase();
   const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
 
   const only = flag('only');     // 'unit' | 'regression' | 'adversarial'
