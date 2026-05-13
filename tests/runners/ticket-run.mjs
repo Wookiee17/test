@@ -91,6 +91,55 @@ function loadEnv(env) {
 
 // ── guards ────────────────────────────────────────────────────────────────────
 
+function checkCredentials(args) {
+  const needsCreds = args.runRegression || args.runAdversarial;
+  if (!needsCreds) return; // unit-only runs don't need real auth
+
+  const envFile = path.join(TESTS_DIR, `.env.${args.env}`);
+
+  if (!existsSync(envFile)) {
+    console.error(
+      `\n[ticket-run] ❌ Missing credentials file: tests/.env.${args.env}\n` +
+      `\n` +
+      `   Playwright (regression + adversarial) needs real auth credentials.\n` +
+      `   Please create the file with the following values:\n` +
+      `\n` +
+      `     TEST_USER_EMAIL=<your test account email>\n` +
+      `     TEST_USER_OTP=<your OTP / one-time password>\n` +
+      `     API_BASE_URL=<API base for ${args.env}>\n` +
+      `     APP_BASE_URL=<app base URL for ${args.env}>\n` +
+      `     TENANT_ID=<your test tenant ID>\n` +
+      `\n` +
+      `   See tests/.env.example for the full template.\n` +
+      `   This file is gitignored — safe to create locally.\n`
+    );
+    process.exit(1);
+  }
+
+  // parse the file and check required keys
+  const raw = readFileSync(envFile, 'utf-8');
+  const parsed = {};
+  for (const line of raw.split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    const eq = t.indexOf('=');
+    if (eq === -1) continue;
+    parsed[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+  }
+
+  const missing = ['TEST_USER_EMAIL', 'TEST_USER_OTP', 'API_BASE_URL', 'APP_BASE_URL', 'TENANT_ID']
+    .filter((k) => !parsed[k]);
+
+  if (missing.length > 0) {
+    console.error(
+      `\n[ticket-run] ❌ tests/.env.${args.env} is incomplete. Missing:\n` +
+      missing.map((k) => `   • ${k}`).join('\n') +
+      `\n\n   Fill in the missing values and re-run.\n`
+    );
+    process.exit(1);
+  }
+}
+
 function checkProdGuard(args) {
   if (args.env === 'prod' && args.runAdversarial) {
     console.error(
@@ -1023,6 +1072,7 @@ async function main() {
 
   // guards
   loadEnv(env);
+  checkCredentials(args);
   checkProdGuard(args);
 
   const ticketDir = path.join(TICKETS_DIR, ticketId);

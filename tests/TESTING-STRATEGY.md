@@ -75,6 +75,44 @@ Skipped specs are logged to `results/skipped-migrations.log`:
 
 ---
 
+## Credentials Required for Playwright Tests (Regression + Adversarial)
+
+Unit tests (Vitest / xunit / go test / pytest) run fully mocked — **no credentials needed.**
+
+Regression and adversarial pillars use Playwright, which drives a real browser against a real environment. They require a live auth token obtained via OTP login. **Before running either of these pillars, always confirm:**
+
+1. **Which environment?** — `local`, `staging`, or `prod`
+2. **Test account email** — the OTP login email for that environment
+3. **OTP / one-time password** — the current OTP code for that account
+
+### How credentials are stored
+
+Create `tests/.env.{env}` (gitignored — never committed):
+
+```env
+TEST_USER_EMAIL=qa-bot@saleslife.ai
+TEST_USER_OTP=123456
+API_BASE_URL=https://api.saleslife.ai
+APP_BASE_URL=https://app.saleslife.ai
+TENANT_ID=your-test-tenant-id
+```
+
+Copy from `tests/.env.example` as a starting template.
+
+### Runner enforcement
+
+`ticket-run.mjs` calls `checkCredentials()` before any Playwright pillar runs. If `tests/.env.{env}` is missing or any of the five required keys are absent, the runner exits immediately with a clear message listing exactly what to fill in. There is no silent fallback — missing credentials are a hard stop.
+
+### When Claude asks for credentials
+
+Before running regression or adversarial tests, Claude will ask:
+
+> "Which environment — local, staging, or prod? And what's the test account email and OTP for that environment?"
+
+Claude will write those values into `tests/.env.{env}` (creating the file if needed) before invoking the runner. The file is gitignored so it will never be committed.
+
+---
+
 ## Three Pillars of Testing
 
 Every ticket pack and every full run produces evidence in three buckets. Each bucket has its own runner, its own corpus, and its own pass/fail criteria.
