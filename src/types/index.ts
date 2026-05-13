@@ -1740,6 +1740,7 @@ export interface DealMeetingSynthesisResponse {
     id: string;
     version: number;
     source: unknown;
+    meeting_count?: number;
     summary: PrepSummary;
     created_at: string;
   };

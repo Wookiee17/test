@@ -180,17 +180,17 @@ export function ContactCard({
           </p>
         )}
 
-        {/* Row 4: Stats (PYK only) */}
+        {/* Row 4: Stats (PYK only) — icon on top, number below */}
         {variant === "pyk" &&
           (statsLoading ? (
             <div className="mt-2 flex gap-4">
-              <Skeleton className="h-3 w-32" />
+              <Skeleton className="h-8 w-32" />
             </div>
           ) : contact.stats ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+            <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
               <div
                 className={cn(
-                  "flex items-center gap-1",
+                  "flex flex-col items-center gap-0.5",
                   onStatClick &&
                     "cursor-pointer hover:opacity-80 transition-opacity"
                 )}
@@ -204,12 +204,12 @@ export function ContactCard({
                     : undefined
                 }
               >
-                <span className="font-medium">{contact.stats.emailSent}</span>
+                <span className="font-medium leading-none">{contact.stats.emailSent}</span>
                 <Send className="w-3 h-3" style={{ color: "#EF4444" }} />
               </div>
               <div
                 className={cn(
-                  "flex items-center gap-1",
+                  "flex flex-col items-center gap-0.5",
                   onStatClick &&
                     "cursor-pointer hover:opacity-80 transition-opacity"
                 )}
@@ -223,14 +223,14 @@ export function ContactCard({
                     : undefined
                 }
               >
-                <span className="font-medium">
+                <span className="font-medium leading-none">
                   {contact.stats.emailReceived}
                 </span>
                 <Inbox className="w-3 h-3" style={{ color: "#EF4444" }} />
               </div>
               <div
                 className={cn(
-                  "flex items-center gap-1",
+                  "flex flex-col items-center gap-0.5",
                   onStatClick &&
                     "cursor-pointer hover:opacity-80 transition-opacity"
                 )}
@@ -244,12 +244,12 @@ export function ContactCard({
                     : undefined
                 }
               >
-                <span className="font-medium">{contact.stats.dmsSent}</span>
+                <span className="font-medium leading-none">{contact.stats.dmsSent}</span>
                 <MessageSquare className="w-3 h-3" style={{ color: "#444791" }} />
               </div>
               <div
                 className={cn(
-                  "flex items-center gap-1",
+                  "flex flex-col items-center gap-0.5",
                   onStatClick &&
                     "cursor-pointer hover:opacity-80 transition-opacity"
                 )}
@@ -263,12 +263,12 @@ export function ContactCard({
                     : undefined
                 }
               >
-                <span className="font-medium">{contact.stats.callsDone}</span>
+                <span className="font-medium leading-none">{contact.stats.callsDone}</span>
                 <PhoneCall className="w-3 h-3" style={{ color: "#EC4899" }} />
               </div>
               <div
                 className={cn(
-                  "flex items-center gap-1",
+                  "flex flex-col items-center gap-0.5",
                   onStatClick &&
                     "cursor-pointer hover:opacity-80 transition-opacity"
                 )}
@@ -282,14 +282,14 @@ export function ContactCard({
                     : undefined
                 }
               >
-                <span className="font-medium">
+                <span className="font-medium leading-none">
                   {contact.stats.eventsScheduled}
                 </span>
                 <CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} />
               </div>
               <div
                 className={cn(
-                  "flex items-center gap-1",
+                  "flex flex-col items-center gap-0.5",
                   onStatClick &&
                     "cursor-pointer hover:opacity-80 transition-opacity"
                 )}
@@ -303,12 +303,12 @@ export function ContactCard({
                     : undefined
                 }
               >
-                <span className="font-medium">{contact.stats.tasksDone}</span>
+                <span className="font-medium leading-none">{contact.stats.tasksDone}</span>
                 <CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} />
               </div>
               <div
                 className={cn(
-                  "flex items-center gap-1",
+                  "flex flex-col items-center gap-0.5",
                   onStatClick &&
                     "cursor-pointer hover:opacity-80 transition-opacity"
                 )}
@@ -322,7 +322,7 @@ export function ContactCard({
                     : undefined
                 }
               >
-                <span className="font-medium">{contact.stats.notesDone}</span>
+                <span className="font-medium leading-none">{contact.stats.notesDone}</span>
                 <StickyNote className="w-3 h-3" style={{ color: "#F97316" }} />
               </div>
             </div>
