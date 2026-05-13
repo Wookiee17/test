@@ -35,9 +35,12 @@ export function useDealMeetingSynthesis(dealId: string | undefined): DealMeeting
     retry: 1,
   });
 
+  const apiCount = query.data?.data?.meeting_count;
   const source = query.data?.data?.source;
   let meetingCount: number | null = null;
-  if (Array.isArray(source)) {
+  if (typeof apiCount === "number" && isFinite(apiCount)) {
+    meetingCount = apiCount;
+  } else if (Array.isArray(source)) {
     meetingCount = source.length;
   } else if (typeof source === "number" && isFinite(source)) {
     meetingCount = source;

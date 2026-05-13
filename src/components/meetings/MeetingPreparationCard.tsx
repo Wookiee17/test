@@ -177,9 +177,17 @@ export function MeetingPreparationCard({
   return (
     <>
       <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-        <div className={cn("flex items-center gap-2", meetingCount != null ? "mb-1" : "mb-3")}>
+        <div className="flex items-center gap-2 mb-3">
           <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
           <h2 className="text-xs font-semibold flex-1">{title}</h2>
+          {meetingCount != null && (
+            <span
+              className="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30"
+              title={`Based on ${meetingCount} meeting${meetingCount !== 1 ? "s" : ""}`}
+            >
+              {meetingCount}
+            </span>
+          )}
           {hasPrep && !error && (
             <button
               onClick={handleOpenModal}
@@ -191,16 +199,12 @@ export function MeetingPreparationCard({
             </button>
           )}
         </div>
-        {meetingCount != null && (
-          <p className="text-[10px] text-muted-foreground mb-3">
-            Based on {meetingCount} meeting{meetingCount !== 1 ? "s" : ""}
-          </p>
-        )}
 
         {error ? (
-          <p className="text-xs text-muted-foreground italic">
-            Meeting intelligence is temporarily unavailable. Try refreshing.
-          </p>
+          <div className="flex flex-col items-center justify-center py-4 gap-2 text-muted-foreground">
+            <FileText className="w-6 h-6 opacity-40" />
+            <p className="text-xs italic">None of the meetings were recorded</p>
+          </div>
         ) : loading && !data ? (
           <div className="space-y-2">
             <Skeleton className="h-3 w-1/3 rounded" />
