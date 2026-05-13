@@ -487,6 +487,19 @@ A short comment — pillar badges, durations, link to the run artifacts. ~5 line
 
 ### On any failure
 
+A **sub-task** is created under the tested ticket with a full failure report. The `summary.md` file is then attached to the sub-task so reviewers can open the complete failure list from one click inside Jira — no need to dig through git artifacts.
+
+Sub-task naming: `[TEST FAILURE] SAL-XXX — unit (22 failures) · YYYY-MM-DD`
+Security failures prefix: `[SECURITY] [TEST FAILURE] …`
+
+**Sub-task body** contains: run metadata, per-pillar summary table, first 5 failures (error + repro command each), and a note pointing to `summary.md` for the rest. The body is capped at 5 failures to avoid Jira's content limit — the attached `summary.md` has the full list.
+
+**Attachment:** `tests/tickets/SAL-XXX/results/summary.md` is uploaded via `POST /rest/api/3/issue/{subTaskKey}/attachments` with `X-Atlassian-Token: no-check`. If the upload fails, the sub-task is still created — the attachment is best-effort.
+
+**Issue type resolution:** Before creating the sub-task, `resolveSubTaskIssueType()` calls `GET /rest/api/3/issue/createmeta?projectKeys={KEY}&expand=projects.issuetypes` to find the correct issue type name for the project (varies by Jira project config — e.g. KAN uses a different name than SAL). Matches `/sub.?task/i` first, then `"Task"`, then first available type.
+
+A comment is also posted on the **parent ticket** linking to the sub-task key.
+
 The comment is **detailed and actionable**. For each failing test:
 
 1. **What failed** — pillar + spec file + test name
