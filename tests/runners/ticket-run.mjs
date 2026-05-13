@@ -911,6 +911,25 @@ async function jiraPost(url, authHeader, payload) {
   return JSON.parse(text);
 }
 
+// Fetches the correct sub-task issue type name for a given project (varies by Jira project config).
+async function resolveSubTaskIssueType(projectKey, base, authHeader) {
+  try {
+    const url = `${base}/rest/api/3/issue/createmeta?projectKeys=${projectKey}&expand=projects.issuetypes`;
+    const res = await fetch(url, { headers: { Authorization: authHeader, Accept: 'application/json' } });
+    if (!res.ok) return 'Sub-task'; // safe fallback
+    const data = await res.json();
+    const project = data.projects?.find((p) => p.key === projectKey);
+    const types = project?.issuetypes ?? [];
+    const subTask = types.find((t) => /sub.?task/i.test(t.name));
+    if (subTask) return subTask.name;
+    const task = types.find((t) => /^task$/i.test(t.name));
+    if (task) return task.name;
+    return types[0]?.name ?? 'Sub-task';
+  } catch {
+    return 'Sub-task';
+  }
+}
+
 // Creates a Sub-task under ticketId with the full failure report as the description.
 async function createFailureSubTask(ticketId, summary, pillarResults, blastRadius, base, authHeader) {
   const projectKey = ticketId.split('-')[0]; // SAL-332 → SAL
@@ -985,7 +1004,7 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
       parent: { key: ticketId },
       summary: subTaskSummary,
       description: { type: 'doc', version: 1, content: descContent },
-      issuetype: { name: 'Sub-task' },
+      issuetype: { name: await resolveSubTaskIssueType(projectKey, base, authHeader) },
     },
   };
 

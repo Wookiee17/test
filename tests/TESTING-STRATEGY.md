@@ -804,13 +804,13 @@ afterEach(() => {
 });
 ```
 
-### 3 — Jira sub-task issue type varies by project
+### 3 — Jira sub-task issue type varies by project ✅ FIXED
 
 **Symptom:** Sub-task creation fails with `400 {"errors":{"issuetype":"Specify a valid issue type"}}` for non-SAL projects (e.g. KAN).
 
-**Root cause:** `ticket-run.mjs` hard-codes `{ "name": "Sub-task" }` as the issue type. Jira projects each define their own issue type names and IDs — KAN uses a different name or ID.
+**Root cause:** `ticket-run.mjs` hard-coded `{ "name": "Sub-task" }` as the issue type. Jira projects each define their own issue type names and IDs — KAN uses a different name or ID.
 
-**Fix when building:** Before creating the sub-task, call `GET /rest/api/3/issue/createmeta?projectKeys={KEY}&expand=projects.issuetypes` to fetch valid issue types for the project, then pick the first one whose name matches `/sub.?task/i` or fall back to `"Task"`.
+**Fix applied:** `resolveSubTaskIssueType(projectKey, base, authHeader)` calls `GET /rest/api/3/issue/createmeta?projectKeys={KEY}&expand=projects.issuetypes` before creating the sub-task. It picks the first type matching `/sub.?task/i`, falls back to `"Task"`, then falls back to the first available type. The resolved name is passed into the payload. Any fetch error silently falls back to `"Sub-task"`.
 
 ---
 
