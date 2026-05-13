@@ -201,9 +201,10 @@ export function MeetingPreparationCard({
         </div>
 
         {error ? (
-          <p className="text-xs text-muted-foreground italic">
-            Meeting intelligence is temporarily unavailable. Try refreshing.
-          </p>
+          <div className="flex flex-col items-center justify-center py-4 gap-2 text-muted-foreground">
+            <FileText className="w-6 h-6 opacity-40" />
+            <p className="text-xs italic">None of the meetings were recorded</p>
+          </div>
         ) : loading && !data ? (
           <div className="space-y-2">
             <Skeleton className="h-3 w-1/3 rounded" />

@@ -1385,7 +1385,7 @@ export function MeetingMediaCard({
         ) : (
           <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
             <FileText className="w-6 h-6 opacity-40" />
-            <p className="text-xs italic">No notes yet — add meeting notes above</p>
+            <p className="text-xs italic">This meeting was not recorded</p>
           </div>
         )}
       </div>
