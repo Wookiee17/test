@@ -826,7 +826,126 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
   return { overallPass, totalPassed, totalFailed, totalDuration, failureDetails, summaryMd };
 }
 
-async function postToJira(ticketId, summary, opts) {
+// ── Jira helpers ──────────────────────────────────────────────────────────────
+
+function adfText(text, marks = []) {
+  return { type: 'text', text, ...(marks.length ? { marks } : {}) };
+}
+function adfParagraph(...nodes) {
+  return { type: 'paragraph', content: nodes };
+}
+function adfHeading(level, text) {
+  return { type: 'heading', attrs: { level }, content: [adfText(text)] };
+}
+function adfBullet(items) {
+  return {
+    type: 'bulletList',
+    content: items.map((item) => ({
+      type: 'listItem',
+      content: [adfParagraph(adfText(item))],
+    })),
+  };
+}
+function adfCode(text) {
+  return { type: 'codeBlock', attrs: { language: 'text' }, content: [adfText(text)] };
+}
+function adfRule() { return { type: 'rule' }; }
+
+async function jiraPost(url, authHeader, payload) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: authHeader, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Jira POST ${url} → ${res.status}: ${text}`);
+  return JSON.parse(text);
+}
+
+// Creates a Sub-task under ticketId with the full failure report as the description.
+async function createFailureSubTask(ticketId, summary, pillarResults, blastRadius, base, authHeader) {
+  const projectKey = ticketId.split('-')[0]; // SAL-332 → SAL
+  const ts = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const pillarsAffected = pillarResults
+    .filter((r) => (r.failed ?? 0) > 0)
+    .map((r) => r.pillar)
+    .join(', ');
+  const hasSecurityFailure = summary.failureDetails.some((f) => f.pillar === 'adversarial');
+
+  const subTaskSummary =
+    `${hasSecurityFailure ? '[SECURITY] ' : ''}[TEST FAILURE] ${ticketId} — ` +
+    `${pillarsAffected} (${summary.totalFailed} failure${summary.totalFailed !== 1 ? 's' : ''}) · ${ts}`;
+
+  // Build ADF description
+  const descContent = [
+    adfHeading(2, `Test Failure Report — ${ticketId}`),
+    adfParagraph(
+      adfText(`Run: `, [{ type: 'strong' }]),
+      adfText(new Date().toISOString()),
+      adfText(`  |  Duration: `, [{ type: 'strong' }]),
+      adfText(fmtMs(summary.totalDuration)),
+      adfText(`  |  Env: `, [{ type: 'strong' }]),
+      adfText(process.env.TEST_ENV ?? 'local'),
+    ),
+    adfRule(),
+
+    adfHeading(3, 'Pillar Summary'),
+    ...pillarResults.map((r) =>
+      adfParagraph(
+        adfText(`${(r.failed ?? 0) > 0 ? '✗' : '✓'} ${r.pillar}: `, [{ type: 'strong' }]),
+        adfText(`${r.passed ?? 0} passed, ${r.failed ?? 0} failed, ${r.skipped ?? 0} skipped — ${fmtMs(r.duration ?? 0)}`),
+      )
+    ),
+    adfRule(),
+
+    adfHeading(3, 'Failures'),
+    ...summary.failureDetails.flatMap((f, i) => {
+      const prefix = f.pillar === 'adversarial' ? '[SECURITY] ' : '';
+      return [
+        adfHeading(4, `${i + 1}. ${prefix}[${f.pillar.toUpperCase()}] ${f.test}`),
+        adfParagraph(adfText('File: ', [{ type: 'strong' }]), adfText(f.file)),
+        adfParagraph(adfText('Error: ', [{ type: 'strong' }]), adfText(f.error.slice(0, 500))),
+        f.stack ? adfCode(f.stack.slice(0, 1000)) : null,
+        adfParagraph(
+          adfText('Repro: ', [{ type: 'strong' }]),
+          adfText(`npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"`, [{ type: 'code' }]),
+        ),
+      ].filter(Boolean);
+    }),
+  ];
+
+  if (blastRadius?.failingFiles?.length) {
+    descContent.push(
+      adfRule(),
+      adfHeading(3, 'Blast-Radius'),
+      adfParagraph(adfText('Failing source files: ', [{ type: 'strong' }]), adfText(blastRadius.failingFiles.join(', '))),
+      blastRadius.relatedTickets.length
+        ? adfParagraph(adfText('Also affected: ', [{ type: 'strong' }]), adfText(blastRadius.relatedTickets.join(', ')))
+        : adfParagraph(adfText('No prior ticket packs touch the same files.')),
+    );
+  }
+
+  descContent.push(
+    adfRule(),
+    adfParagraph(adfText('Artifacts: ', [{ type: 'strong' }]), adfText(`tests/tickets/${ticketId}/results/`, [{ type: 'code' }])),
+  );
+
+  const payload = {
+    fields: {
+      project: { key: projectKey },
+      parent: { key: ticketId },
+      summary: subTaskSummary,
+      description: { type: 'doc', version: 1, content: descContent },
+      issuetype: { name: 'Sub-task' },
+    },
+  };
+
+  const created = await jiraPost(`${base}/rest/api/3/issue`, authHeader, payload);
+  console.log(`[ticket-run] ✓ Sub-task created: ${created.key} — "${subTaskSummary}"`);
+  return created.key;
+}
+
+async function postToJira(ticketId, summary, pillarResults, blastRadius, opts) {
   const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_TOKEN, JIRA_API_TOKEN } = process.env;
   const token = JIRA_TOKEN ?? JIRA_API_TOKEN;
   if (!JIRA_BASE_URL || !JIRA_EMAIL || !token) {
@@ -836,42 +955,52 @@ async function postToJira(ticketId, summary, opts) {
 
   const base = JIRA_BASE_URL.replace(/\/$/, '');
   const authHeader = 'Basic ' + Buffer.from(`${JIRA_EMAIL}:${token}`).toString('base64');
+  const resultsDir = path.join(TICKETS_DIR, ticketId, 'results');
 
-  // build ADF comment body
-  const textContent = summary.overallPass
-    ? `✅ test:ticket ${ticketId} — all green (${fmtMs(summary.totalDuration)})\n` +
-      `   Passed: ${summary.totalPassed} tests\n\n` +
-      `   Artifacts: tests/tickets/${ticketId}/results/`
-    : `❌ test:ticket ${ticketId} — ${summary.totalFailed} failure(s) (${fmtMs(summary.totalDuration)})\n\n` +
-      summary.failureDetails.slice(0, 5).map((f) =>
-        `${f.pillar === 'adversarial' ? '[SECURITY] ' : ''}${f.pillar} / ${f.file} › ${f.test}\n` +
-        `   ${f.error.slice(0, 300)}\n` +
-        `   Repro: npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"`
-      ).join('\n\n');
+  let logContent;
 
-  const body = {
-    body: {
-      type: 'doc', version: 1,
-      content: [{ type: 'paragraph', content: [{ type: 'text', text: textContent }] }],
-    },
-  };
+  if (summary.overallPass) {
+    // Pass → short comment only, no sub-task
+    const text =
+      `✅ test:ticket ${ticketId} — all green (${fmtMs(summary.totalDuration)})\n` +
+      `   ${summary.totalPassed} tests passed\n\n` +
+      `   Artifacts: tests/tickets/${ticketId}/results/`;
 
-  const res = await fetch(`${base}/rest/api/3/issue/${ticketId}/comment`, {
-    method: 'POST',
-    headers: { Authorization: authHeader, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const text = await res.text();
-    console.warn(`[ticket-run] Jira comment failed (${res.status}): ${text}`);
+    await jiraPost(`${base}/rest/api/3/issue/${ticketId}/comment`, authHeader, {
+      body: { type: 'doc', version: 1, content: [adfParagraph(adfText(text))] },
+    });
+    console.log(`[ticket-run] ✓ Pass comment posted to ${ticketId}`);
+    logContent = text;
   } else {
-    console.log(`[ticket-run] ✓ Jira comment posted to ${ticketId}`);
+    // Failure → create sub-task with full details, then comment on parent linking it
+    let subTaskKey = null;
+    try {
+      subTaskKey = await createFailureSubTask(
+        ticketId, summary, pillarResults, blastRadius, base, authHeader
+      );
+    } catch (err) {
+      console.warn(`[ticket-run] Sub-task creation failed: ${err.message}`);
+      console.warn('[ticket-run] Falling back to comment-only');
+    }
+
+    const commentText = subTaskKey
+      ? `❌ test:ticket ${ticketId} — ${summary.totalFailed} failure(s) (${fmtMs(summary.totalDuration)})\n` +
+        `   Sub-task with full failure report: ${subTaskKey}\n\n` +
+        `   Pillars: ${pillarResults.map((r) => `${r.pillar} ${(r.failed ?? 0) > 0 ? '✗' : '✓'}`).join(' · ')}`
+      : `❌ test:ticket ${ticketId} — ${summary.totalFailed} failure(s) (${fmtMs(summary.totalDuration)})\n` +
+        summary.failureDetails.slice(0, 3).map((f) =>
+          `   ${f.pillar === 'adversarial' ? '[SECURITY] ' : ''}${f.pillar} › ${f.test}\n` +
+          `   ${f.error.slice(0, 200)}`
+        ).join('\n\n');
+
+    await jiraPost(`${base}/rest/api/3/issue/${ticketId}/comment`, authHeader, {
+      body: { type: 'doc', version: 1, content: [adfParagraph(adfText(commentText))] },
+    });
+    console.log(`[ticket-run] ✓ Failure comment posted to ${ticketId}`);
+    logContent = commentText + (subTaskKey ? `\n\nSub-task: ${subTaskKey}` : '');
   }
 
-  // log the posted content
-  const resultsDir = path.join(TICKETS_DIR, ticketId, 'results');
-  await writeFile(path.join(resultsDir, 'jira-sync.log'), textContent, 'utf-8');
+  await writeFile(path.join(resultsDir, 'jira-sync.log'), logContent, 'utf-8');
 }
 
 // ── main ──────────────────────────────────────────────────────────────────────
@@ -962,7 +1091,7 @@ async function main() {
 
   // Step 8: Jira sync
   if (!noJiraSync) {
-    await postToJira(ticketId, summary, args);
+    await postToJira(ticketId, summary, pillarResults, blast, args);
   }
 
   // exit non-zero if any pillar failed
