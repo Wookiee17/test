@@ -1,0 +1,126 @@
+{
+  "version": "1.0.0",
+  "description": "XSS payload corpus — standard, polyglot, DOM-based, and stored-XSS vectors. None target DELETE endpoints (project rule).",
+  "payloads": [
+    {
+      "id": "basic-script",
+      "payload": "<script>alert(1)</script>",
+      "category": "basic",
+      "expectedOutcome": "sanitized or rejected — must NOT appear in DOM"
+    },
+    {
+      "id": "img-onerror",
+      "payload": "<img src=x onerror=alert(1)>",
+      "category": "event-handler",
+      "expectedOutcome": "onerror attribute stripped"
+    },
+    {
+      "id": "svg-onload",
+      "payload": "<svg onload=alert(1)>",
+      "category": "event-handler",
+      "expectedOutcome": "onload attribute stripped"
+    },
+    {
+      "id": "polyglot-1",
+      "payload": "jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert() )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert()//",
+      "category": "polyglot",
+      "expectedOutcome": "entire string sanitized, no JS execution"
+    },
+    {
+      "id": "polyglot-2",
+      "payload": "\"><img src=1 onerror=alert(1)>",
+      "category": "polyglot",
+      "expectedOutcome": "sanitized"
+    },
+    {
+      "id": "polyglot-3",
+      "payload": "'-alert(1)-'",
+      "category": "js-injection",
+      "expectedOutcome": "sanitized or rejected"
+    },
+    {
+      "id": "polyglot-4",
+      "payload": "\";alert(1)//",
+      "category": "js-injection",
+      "expectedOutcome": "sanitized"
+    },
+    {
+      "id": "polyglot-5",
+      "payload": "<details/open/ontoggle=alert(1)>",
+      "category": "html5-vector",
+      "expectedOutcome": "toggled attribute stripped"
+    },
+    {
+      "id": "polyglot-6",
+      "payload": "<body onpageshow=alert(1)>",
+      "category": "html5-vector",
+      "expectedOutcome": "event attribute stripped"
+    },
+    {
+      "id": "polyglot-7",
+      "payload": "<p>hello<script>alert(1)</script></p>",
+      "category": "nested-script",
+      "expectedOutcome": "script tags stripped, hello preserved"
+    },
+    {
+      "id": "iframe-src",
+      "payload": "<iframe src=\"javascript:alert(1)\">",
+      "category": "javascript-uri",
+      "expectedOutcome": "iframe or src stripped"
+    },
+    {
+      "id": "data-uri",
+      "payload": "<a href=\"data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==\">click</a>",
+      "category": "data-uri",
+      "expectedOutcome": "data: href stripped or anchor removed"
+    },
+    {
+      "id": "css-expression",
+      "payload": "<div style=\"background:url('javascript:alert(1)')\">",
+      "category": "css-injection",
+      "expectedOutcome": "style attribute sanitized"
+    },
+    {
+      "id": "mutation-xss",
+      "payload": "<noscript><p title=\"</noscript><img src=x onerror=alert(1)>\">",
+      "category": "mutation",
+      "expectedOutcome": "sanitized"
+    },
+    {
+      "id": "unicode-escape",
+      "payload": "\\u003cscript\\u003ealert(1)\\u003c/script\\u003e",
+      "category": "encoding",
+      "expectedOutcome": "not decoded into live script tag"
+    },
+    {
+      "id": "html-entity-bypass",
+      "payload": "&lt;script&gt;alert(1)&lt;/script&gt;",
+      "category": "encoding",
+      "expectedOutcome": "entities preserved as text, not executed"
+    },
+    {
+      "id": "template-literal",
+      "payload": "${alert(1)}",
+      "category": "template",
+      "expectedOutcome": "treated as literal string, not evaluated"
+    },
+    {
+      "id": "dom-clobbering",
+      "payload": "<form id=x><input name=action value=alert(1)>",
+      "category": "dom-clobbering",
+      "expectedOutcome": "form not usable to clobber DOM properties"
+    },
+    {
+      "id": "srcdoc-iframe",
+      "payload": "<iframe srcdoc='<script>alert(1)</script>'>",
+      "category": "html5-vector",
+      "expectedOutcome": "srcdoc attribute stripped or iframe removed"
+    },
+    {
+      "id": "object-data",
+      "payload": "<object data=\"javascript:alert(1)\">",
+      "category": "javascript-uri",
+      "expectedOutcome": "object element or data attribute stripped"
+    }
+  ]
+}

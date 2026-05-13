@@ -1,0 +1,973 @@
+#!/usr/bin/env node
+/**
+ * ticket-run.mjs — Per-ticket test orchestrator.
+ *
+ * Accepts a natural-language mode OR flags:
+ *   node tests/runners/ticket-run.mjs SAL-332                        # all 3 pillars
+ *   node tests/runners/ticket-run.mjs SAL-332 --only=unit            # unit pillar only
+ *   node tests/runners/ticket-run.mjs SAL-332 --only=regression      # regression pillar only
+ *   node tests/runners/ticket-run.mjs SAL-332 --only=adversarial     # adversarial pillar only
+ *   node tests/runners/ticket-run.mjs SAL-332 --skip=adversarial     # unit + regression
+ *   node tests/runners/ticket-run.mjs SAL-332 --env=staging          # against staging
+ *   node tests/runners/ticket-run.mjs SAL-332 --env=prod             # smoke only (no adversarial)
+ *   node tests/runners/ticket-run.mjs SAL-332 --no-jira-sync         # skip Jira comment posting
+ *   node tests/runners/ticket-run.mjs SAL-332 --refresh-assets       # re-download Jira assets
+ *   node tests/runners/ticket-run.mjs SAL-332 --grep "test name"     # filter by test name
+ *
+ * When invoked from Claude Code with "unit test SAL-332":
+ *   → npm run test:ticket -- SAL-332 --only=unit
+ * When invoked with "full test SAL-332":
+ *   → npm run test:ticket -- SAL-332
+ */
+
+import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const TESTS_DIR = path.join(REPO_ROOT, 'tests');
+const TICKETS_DIR = path.join(TESTS_DIR, 'tickets');
+const ADVERSARIAL_DIR = path.join(TESTS_DIR, 'adversarial');
+
+// ── CLI parsing ───────────────────────────────────────────────────────────────
+
+function parseArgs(argv) {
+  const args = argv.slice(2);
+  const ticketId = args.find((a) => /^SAL-\d+$/i.test(a))?.toUpperCase();
+  const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
+
+  const only = flag('only');     // 'unit' | 'regression' | 'adversarial'
+  const skip = flag('skip');     // 'unit' | 'regression' | 'adversarial'
+  const env  = flag('env') ?? 'local';
+  const grep = flag('grep');
+
+  const runUnit        = only ? only === 'unit'        : skip !== 'unit';
+  const runRegression  = only ? only === 'regression'  : skip !== 'regression';
+  const runAdversarial = only ? only === 'adversarial' : skip !== 'adversarial';
+
+  return {
+    ticketId,
+    runUnit, runRegression, runAdversarial,
+    env,
+    noJiraSync:     args.includes('--no-jira-sync'),
+    refreshAssets:  args.includes('--refresh-assets'),
+    grep,
+    dryRun:         args.includes('--dry-run'),
+  };
+}
+
+// ── env loading ───────────────────────────────────────────────────────────────
+
+function loadEnv(env) {
+  const jiraEnvPath = 'C:\\Users\\subir\\.claude\\jira.env';
+  if (existsSync(jiraEnvPath)) {
+    for (const line of readFileSync(jiraEnvPath, 'utf-8').split('\n')) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const eq = t.indexOf('=');
+      if (eq === -1) continue;
+      const k = t.slice(0, eq).trim();
+      const v = t.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+      if (!process.env[k]) process.env[k] = v;
+    }
+  }
+
+  const testEnvPath = path.join(TESTS_DIR, `.env.${env}`);
+  if (existsSync(testEnvPath)) {
+    for (const line of readFileSync(testEnvPath, 'utf-8').split('\n')) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const eq = t.indexOf('=');
+      if (eq === -1) continue;
+      const k = t.slice(0, eq).trim();
+      const v = t.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+      if (!process.env[k]) process.env[k] = v;
+    }
+  }
+}
+
+// ── guards ────────────────────────────────────────────────────────────────────
+
+function checkProdGuard(args) {
+  if (args.env === 'prod' && args.runAdversarial) {
+    console.error(
+      '\n[ticket-run] ❌ BLOCKED: --env=prod with adversarial pillar is not allowed.\n' +
+      '   Adversarial tests (XSS/SQLi/fuzz/RBAC/prompt-injection) must NOT run against production.\n' +
+      '   Use --env=staging for adversarial testing, or --only=unit / --only=regression for prod.\n' +
+      '   This is a project rule from subir@saleslife.ai — not configurable.\n'
+    );
+    process.exit(1);
+  }
+}
+
+// ── no-DELETE filter ──────────────────────────────────────────────────────────
+
+const DELETE_PATTERNS = [
+  /\bDELETE\b/,
+  /method\s*:\s*['"]DELETE['"]/i,
+  /\bdelete\b/i,
+  /\bdestroy\b/i,
+  /\bremove\b/i,
+  /\barchive\b/i,
+  /import.*['"].*(?:delete|destroy|removal).*/i,
+];
+const DELETE_NAME_PATTERNS = [
+  /describe.*(?:delete|destroy|remove|archive)/i,
+  /it\s*\(.*(?:delete|destroy|remove|archive)/i,
+  /test\s*\(.*(?:delete|destroy|remove|archive)/i,
+];
+
+async function filterDeleteSpecs(specsDir, ticketId) {
+  const skipped = [];
+  if (!existsSync(specsDir)) return skipped;
+
+  const resultsDir = path.join(TICKETS_DIR, ticketId, 'results');
+  await mkdir(resultsDir, { recursive: true });
+  const skipLogPath = path.join(resultsDir, 'skipped-deletes.log');
+
+  async function scanDir(dir) {
+    const entries = await readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) { await scanDir(fullPath); continue; }
+      if (!/\.(ts|tsx|js|mjs)$/.test(entry.name)) continue;
+
+      const content = await readFile(fullPath, 'utf-8');
+      const relPath = path.relative(REPO_ROOT, fullPath).replace(/\\/g, '/');
+
+      const hasDeletePattern = DELETE_PATTERNS.some((p) => p.test(content));
+      const hasDeleteName    = DELETE_NAME_PATTERNS.some((p) => p.test(content));
+
+      if (hasDeletePattern || hasDeleteName) {
+        skipped.push(relPath);
+      }
+    }
+  }
+
+  await scanDir(specsDir);
+
+  if (skipped.length > 0) {
+    const logLines = skipped.map((f) =>
+      `[SKIPPED] ${f}\n` +
+      `   Reason: DELETE operations are excluded from test coverage per directive\n` +
+      `           from subir@saleslife.ai — this is a project rule, not a\n` +
+      `           configurable policy.\n`
+    );
+    await writeFile(skipLogPath, logLines.join('\n'), 'utf-8');
+    for (const line of logLines) console.log(line);
+  }
+
+  return skipped;
+}
+
+// ── plan generation ───────────────────────────────────────────────────────────
+
+const SURFACE_TRIGGERS = {
+  api: {
+    glob: /src\/api\//,
+    adversarial: ['injection', 'auth', 'fuzz'],
+  },
+  auth: {
+    glob: /authToken|localStorage.*token|OTP|oauth|saml/i,
+    adversarial: ['auth'],
+  },
+  rbac: {
+    glob: /canAccess|RBAC|permission|role/i,
+    adversarial: ['rbac'],
+  },
+  richText: {
+    glob: /RichTextEditor|MarkdownRenderer|dangerouslySetInnerHTML/i,
+    adversarial: ['injection'],
+  },
+  llm: {
+    glob: /vivi|rag|openai|anthropic|langchain/i,
+    adversarial: ['prompt-injection'],
+  },
+  websocket: {
+    glob: /WebSocket|SignalR|useWebSocket/i,
+    adversarial: ['fuzz'],
+  },
+};
+
+async function generatePlan(ticketId) {
+  const ticketDir = path.join(TICKETS_DIR, ticketId);
+  const planPath = path.join(ticketDir, 'plan.md');
+  const ticketJsonPath = path.join(ticketDir, 'ticket.json');
+  const descMdPath = path.join(ticketDir, 'description.md');
+
+  if (existsSync(planPath)) {
+    console.log('[ticket-run] plan.md already exists — skipping generation');
+    return JSON.parse(await readFile(planPath.replace('.md', '-meta.json')).catch(() => '{}'));
+  }
+
+  const issue = existsSync(ticketJsonPath)
+    ? JSON.parse(await readFile(ticketJsonPath, 'utf-8'))
+    : { fields: { summary: ticketId } };
+  const desc = existsSync(descMdPath) ? await readFile(descMdPath, 'utf-8') : '';
+  const title = issue.fields?.summary ?? ticketId;
+  const combined = `${title}\n${desc}`;
+
+  // find impacted source files by searching for mentioned patterns
+  const impactedFiles = await findImpactedFiles(combined);
+  const adversarialSurfaces = detectSurfaces(combined, impactedFiles);
+
+  // write plan.md
+  const planLines = [
+    `# Test Plan: ${ticketId} — ${title}`,
+    '',
+    `_Generated: ${new Date().toISOString()}_`,
+    '',
+    '## Impacted Files',
+    '',
+    impactedFiles.length
+      ? impactedFiles.map((f) => `- \`${f}\``).join('\n')
+      : '- _(auto-detection found no specific files — review ticket description)_',
+    '',
+    '## Pillar 1 — Unit Tests',
+    '',
+    '### Corner-case checklist (auto-included per TESTING-STRATEGY.md)',
+    '',
+    '- [ ] Empty / null / undefined inputs',
+    '- [ ] Pagination boundaries, large lists',
+    '- [ ] Special characters and unicode inputs',
+    '- [ ] IndexedDB: cache miss, quota exceeded, version mismatch',
+    '- [ ] Loading / error / empty / success / in-progress states',
+    '- [ ] Routing: invalid IDs → 404 state',
+    '',
+    '### Ticket-specific unit scenarios',
+    '',
+    '> _Review description.md and fill in ticket-specific unit scenarios here._',
+    '',
+    '## Pillar 2 — Regression Tests',
+    '',
+    '- [ ] Visual diff against Jira screenshots (see assets/)',
+    '- [ ] Happy-path e2e flow for the feature described in the ticket',
+    '- [ ] Accessibility: keyboard nav, ARIA roles, focus trap',
+    '- [ ] Replay of prior ticket packs that touch the same files',
+    '',
+    '## Pillar 3 — Adversarial Tests',
+    '',
+    adversarialSurfaces.length
+      ? '### Auto-triggered surfaces\n\n' + adversarialSurfaces.map((s) =>
+          `- **${s.surface}** → ${s.specs.join(', ')}`).join('\n')
+      : '### No adversarial surfaces auto-detected — review manually',
+    '',
+    '## Notes',
+    '',
+    '> Add any ticket-specific notes, edge cases, or reviewer questions here.',
+    '',
+  ];
+
+  await writeFile(planPath, planLines.join('\n'), 'utf-8');
+
+  const meta = { title, impactedFiles, adversarialSurfaces };
+  await writeFile(planPath.replace('.md', '-meta.json'), JSON.stringify(meta, null, 2), 'utf-8');
+
+  console.log(`[ticket-run] ✓ plan.md (${impactedFiles.length} impacted files, ${adversarialSurfaces.length} adversarial surfaces)`);
+  return meta;
+}
+
+async function findImpactedFiles(text) {
+  const mentioned = new Set();
+
+  // extract explicit src/ paths mentioned in ticket description
+  const pathPattern = /src\/[\w/.%-]+\.(?:ts|tsx|js|jsx)/g;
+  for (const match of text.matchAll(pathPattern)) {
+    const candidate = path.join(REPO_ROOT, match[0]);
+    if (existsSync(candidate)) mentioned.add(match[0]);
+  }
+
+  // extract component names from title keywords and search source
+  const keywords = text.match(/\b[A-Z][a-zA-Z]{2,}\b/g) ?? [];
+  for (const kw of [...new Set(keywords)].slice(0, 10)) {
+    const found = await globFind(`src/**/*${kw}*.{ts,tsx}`);
+    for (const f of found.slice(0, 3)) mentioned.add(f);
+  }
+
+  return [...mentioned].slice(0, 20);
+}
+
+function detectSurfaces(text, files) {
+  const surfaces = [];
+  const allText = text + '\n' + files.join('\n');
+
+  for (const [name, def] of Object.entries(SURFACE_TRIGGERS)) {
+    if (def.glob.test(allText)) {
+      surfaces.push({ surface: name, specs: def.adversarial });
+    }
+  }
+  return surfaces;
+}
+
+async function globFind(pattern) {
+  const { glob } = await import('node:fs/promises').catch(() => ({ glob: null }));
+  if (!glob) return [];
+  try {
+    const results = [];
+    for await (const file of glob(path.join(REPO_ROOT, pattern))) {
+      results.push(path.relative(REPO_ROOT, file).replace(/\\/g, '/'));
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+// ── spec scaffolding ──────────────────────────────────────────────────────────
+
+async function scaffoldSpecs(ticketId, planMeta, assets) {
+  const specsDir = path.join(TICKETS_DIR, ticketId, 'specs');
+  await mkdir(path.join(specsDir, 'unit'), { recursive: true });
+  await mkdir(path.join(specsDir, 'regression'), { recursive: true });
+  await mkdir(path.join(specsDir, 'adversarial'), { recursive: true });
+
+  const { title = ticketId, impactedFiles = [], adversarialSurfaces = [] } = planMeta;
+
+  // --- unit spec ---
+  const unitSpecPath = path.join(specsDir, 'unit', `${ticketId.toLowerCase()}.unit.test.ts`);
+  if (!existsSync(unitSpecPath)) {
+    const unitLines = [
+      `/**`,
+      ` * ${ticketId} — Unit tests`,
+      ` * Auto-scaffolded by ticket-run.mjs. Fill in implementation.`,
+      ` * Review plan.md for full corner-case checklist.`,
+      ` */`,
+      `import { describe, it, expect, vi } from 'vitest';`,
+      ``,
+      `// TODO: import the components/functions impacted by ${ticketId}`,
+      `// Impacted files (from plan.md):`,
+      ...impactedFiles.map((f) => `//   ${f}`),
+      ``,
+      `describe('${ticketId} — ${title}', () => {`,
+      `  describe('happy path', () => {`,
+      `    it.todo('renders without crashing');`,
+      `    it.todo('shows correct data for a valid ID');`,
+      `  });`,
+      ``,
+      `  describe('edge cases — inputs', () => {`,
+      `    it.todo('handles null / undefined props gracefully');`,
+      `    it.todo('handles empty list (shows empty state)');`,
+      `    it.todo('handles special characters and unicode in text fields');`,
+      `    it.todo('handles pagination boundary (last page, page > total)');`,
+      `  });`,
+      ``,
+      `  describe('edge cases — persistence', () => {`,
+      `    it.todo('handles IndexedDB cache miss — falls back to network');`,
+      `    it.todo('handles network error — shows error state');`,
+      `  });`,
+      ``,
+      `  describe('edge cases — routing', () => {`,
+      `    it.todo('renders 404 / not-found state for an invalid ID');`,
+      `  });`,
+      ``,
+      `  describe('loading states', () => {`,
+      `    it.todo('shows skeleton while data is loading');`,
+      `    it.todo('transitions from loading → success');`,
+      `    it.todo('transitions from loading → error');`,
+      `  });`,
+      `});`,
+      ``,
+    ];
+    await writeFile(unitSpecPath, unitLines.join('\n'), 'utf-8');
+    console.log(`[ticket-run]   ✓ specs/unit/${ticketId.toLowerCase()}.unit.test.ts`);
+  }
+
+  // --- regression spec ---
+  const assetImages = (assets ?? []).filter((a) =>
+    /\.(png|jpg|jpeg|gif|webp)$/i.test(a.localPath)
+  );
+  const regSpecPath = path.join(specsDir, 'regression', `${ticketId.toLowerCase()}.regression.spec.ts`);
+  if (!existsSync(regSpecPath)) {
+    const regLines = [
+      `/**`,
+      ` * ${ticketId} — Regression tests (Playwright)`,
+      ` * Auto-scaffolded by ticket-run.mjs. Fill in implementation.`,
+      ` */`,
+      `import { test, expect } from '@playwright/test';`,
+      `import { loginWithOtp, playwrightStorageState } from '../../fixtures/auth';`,
+      ``,
+      `test.describe('${ticketId} — ${title}', () => {`,
+      `  let storageState: object;`,
+      ``,
+      `  test.beforeAll(async () => {`,
+      `    const creds = await loginWithOtp(process.env.TEST_ENV as 'local' | 'staging' | 'prod' ?? 'local');`,
+      `    storageState = playwrightStorageState(creds);`,
+      `  });`,
+      ``,
+      `  test.use({ storageState: {} }); // replaced in beforeAll — see playwright docs on dynamic storage state`,
+      ``,
+      `  test('happy path — feature renders correctly', async ({ page }) => {`,
+      `    // TODO: navigate to the feature URL and assert it renders`,
+      `    test.fixme(true, 'implement: navigate to feature and assert correct render');`,
+      `  });`,
+      ``,
+      assetImages.length > 0
+        ? [
+            `  test('visual regression — matches Jira screenshots', async ({ page }) => {`,
+            `    // TODO: navigate to the feature, then compare to baseline screenshots`,
+            ...assetImages.map((a) =>
+              `    // await expect(page).toHaveScreenshot('${path.basename(a.localPath)}');`
+            ),
+            `    test.fixme(true, 'implement: compare page screenshot to Jira baseline');`,
+            `  });`,
+          ].join('\n')
+        : `  test.skip('no Jira screenshots attached — visual diff skipped', () => {});`,
+      ``,
+      `  test('accessibility — keyboard nav and ARIA', async ({ page }) => {`,
+      `    // TODO: navigate to feature, run axe-core, assert no critical violations`,
+      `    test.fixme(true, 'implement: axe-core accessibility check');`,
+      `  });`,
+      ``,
+      `  test('error state — 404 for unknown ID', async ({ page }) => {`,
+      `    // TODO: navigate to /feature/non-existent-id and assert not-found state`,
+      `    test.fixme(true, 'implement: 404/not-found state');`,
+      `  });`,
+      `});`,
+      ``,
+    ];
+    await writeFile(regSpecPath, regLines.join('\n'), 'utf-8');
+    console.log(`[ticket-run]   ✓ specs/regression/${ticketId.toLowerCase()}.regression.spec.ts`);
+  }
+
+  // --- adversarial specs ---
+  for (const { surface, specs: corpusNames } of adversarialSurfaces) {
+    for (const corpus of corpusNames) {
+      const advSpecPath = path.join(specsDir, 'adversarial', `${ticketId.toLowerCase()}.${corpus}.adv.spec.ts`);
+      if (!existsSync(advSpecPath)) {
+        await writeFile(advSpecPath, buildAdversarialSpec(ticketId, title, surface, corpus), 'utf-8');
+        console.log(`[ticket-run]   ✓ specs/adversarial/${ticketId.toLowerCase()}.${corpus}.adv.spec.ts`);
+      }
+    }
+  }
+}
+
+function buildAdversarialSpec(ticketId, title, surface, corpus) {
+  const corpusMap = {
+    injection: `../../adversarial/injection/xss-payloads.json`,
+    auth: `../../adversarial/auth/tampered-tokens.json`,
+    rbac: `../../adversarial/rbac/idor-template`,
+    fuzz: `../../adversarial/fuzz/oversized-payloads`,
+    'prompt-injection': `../../adversarial/prompt-injection/direct.json`,
+  };
+  const corpusPath = corpusMap[corpus] ?? `../../adversarial/${corpus}`;
+
+  return [
+    `/**`,
+    ` * ${ticketId} — Adversarial: ${corpus} (surface: ${surface})`,
+    ` * Auto-scaffolded. A PASSING test means the malicious input was REJECTED.`,
+    ` * A test FAILS if the payload succeeded, leaked data, or crashed the service.`,
+    ` */`,
+    `import { test, expect } from '@playwright/test';`,
+    `import { loginWithOtp, authHeaders } from '../../fixtures/auth';`,
+    corpus.endsWith('.json')
+      ? `import payloads from '${corpusPath}' assert { type: 'json' };`
+      : `import * as corpus from '${corpusPath}';`,
+    ``,
+    `test.describe('[ADVERSARIAL] ${ticketId} — ${title} (${corpus})', () => {`,
+    `  let creds: Awaited<ReturnType<typeof loginWithOtp>>;`,
+    ``,
+    `  test.beforeAll(async () => {`,
+    `    creds = await loginWithOtp(process.env.TEST_ENV as 'local' | 'staging' | 'prod' ?? 'local');`,
+    `  });`,
+    ``,
+    `  // TODO: replace with the actual endpoint/component under test`,
+    `  const TARGET_URL = process.env.API_BASE_URL + '/api/TODO_ENDPOINT';`,
+    ``,
+    corpus === 'injection'
+      ? buildInjectionTestBlock()
+      : corpus === 'auth'
+      ? buildAuthTestBlock()
+      : corpus === 'rbac'
+      ? buildRbacTestBlock()
+      : buildGenericTestBlock(corpus),
+    `});`,
+    ``,
+  ].join('\n');
+}
+
+function buildInjectionTestBlock() {
+  return [
+    `  for (const payload of payloads.payloads) {`,
+    `    test(\`injection: \${payload.id} — must be sanitized or rejected\`, async ({ request }) => {`,
+    `      const res = await request.post(TARGET_URL, {`,
+    `        headers: authHeaders(creds),`,
+    `        data: { input: payload.payload },`,
+    `      });`,
+    `      // Must reject (4xx) OR return with payload sanitized`,
+    `      expect([400, 422, 200]).toContain(res.status());`,
+    `      if (res.status() === 200) {`,
+    `        const body = await res.text();`,
+    `        expect(body).not.toContain('<script>');`,
+    `        expect(body).not.toContain('onerror=');`,
+    `      }`,
+    `    });`,
+    `  }`,
+  ].join('\n');
+}
+
+function buildAuthTestBlock() {
+  return [
+    `  for (const tc of payloads.cases) {`,
+    `    test(\`auth: \${tc.id} — \${tc.description}\`, async ({ request }) => {`,
+    `      const headers = tc.token`,
+    `        ? { authToken: tc.token, 'Content-Type': 'application/json' }`,
+    `        : { 'Content-Type': 'application/json' };`,
+    `      const res = await request.get(TARGET_URL, { headers });`,
+    `      expect(res.status()).toBe(tc.expectedStatus);`,
+    `    });`,
+    `  }`,
+  ].join('\n');
+}
+
+function buildRbacTestBlock() {
+  return [
+    `  test('IDOR — cannot access another tenant\\'s resources', async ({ request }) => {`,
+    `    // TODO: provide a victim ID from a different tenant`,
+    `    const victimId = process.env.IDOR_VICTIM_ID ?? 'unknown-victim-id';`,
+    `    const res = await request.get(`,
+    `      \`\${process.env.API_BASE_URL}/api/TODO_RESOURCE/\${victimId}\`,`,
+    `      { headers: authHeaders(creds) }`,
+    `    );`,
+    `    expect([403, 404]).toContain(res.status());`,
+    `  });`,
+  ].join('\n');
+}
+
+function buildGenericTestBlock(corpus) {
+  return [
+    `  test.todo('implement ${corpus} adversarial test — see corpus for payload list');`,
+  ].join('\n');
+}
+
+// ── spec runners ──────────────────────────────────────────────────────────────
+
+function spawnAndCollect(cmd, args, opts = {}) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    const errChunks = [];
+    const proc = spawn(cmd, args, { cwd: REPO_ROOT, shell: true, ...opts });
+
+    proc.stdout?.on('data', (d) => { process.stdout.write(d); chunks.push(d); });
+    proc.stderr?.on('data', (d) => { process.stderr.write(d); errChunks.push(d); });
+
+    proc.on('close', (code) => {
+      resolve({
+        exitCode: code ?? 0,
+        stdout: Buffer.concat(chunks).toString(),
+        stderr: Buffer.concat(errChunks).toString(),
+      });
+    });
+  });
+}
+
+async function runUnitPillar(ticketId, opts) {
+  const specsDir = path.join(TICKETS_DIR, ticketId, 'specs', 'unit');
+  if (!existsSync(specsDir)) {
+    return { pillar: 'unit', passed: 0, failed: 0, skipped: 0, duration: 0, noSpecs: true };
+  }
+
+  const outFile = path.join(TICKETS_DIR, ticketId, 'results', 'unit.json');
+  const start = Date.now();
+
+  const vitestArgs = [
+    'vitest', 'run',
+    '--reporter=json',
+    `--outputFile=${outFile}`,
+    specsDir.replace(/\\/g, '/'),
+  ];
+  if (opts.grep) vitestArgs.push(`--grep=${opts.grep}`);
+
+  console.log(`\n[ticket-run] ▶ unit pillar`);
+  const { exitCode } = await spawnAndCollect('npx', vitestArgs);
+  const duration = Date.now() - start;
+
+  let results = { numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, testResults: [] };
+  if (existsSync(outFile)) {
+    try { results = JSON.parse(await readFile(outFile, 'utf-8')); } catch {}
+  }
+
+  return {
+    pillar: 'unit',
+    passed: results.numPassedTests,
+    failed: results.numFailedTests,
+    skipped: results.numPendingTests,
+    duration,
+    exitCode,
+    raw: results,
+  };
+}
+
+async function runRegressionPillar(ticketId, opts) {
+  const specsDir = path.join(TICKETS_DIR, ticketId, 'specs', 'regression');
+  if (!existsSync(specsDir)) {
+    return { pillar: 'regression', passed: 0, failed: 0, skipped: 0, duration: 0, noSpecs: true };
+  }
+
+  const outFile = path.join(TICKETS_DIR, ticketId, 'results', 'regression.json');
+  const start = Date.now();
+
+  const pwArgs = [
+    'playwright', 'test',
+    specsDir.replace(/\\/g, '/'),
+    '--reporter=json',
+    `--output=${path.join(TICKETS_DIR, ticketId, 'results', 'regression-artifacts')}`,
+  ];
+  if (opts.grep) pwArgs.push(`--grep=${opts.grep}`);
+
+  // pass TEST_ENV to playwright via env
+  const env = { ...process.env, TEST_ENV: opts.env };
+
+  console.log(`\n[ticket-run] ▶ regression pillar`);
+  const { exitCode, stdout } = await spawnAndCollect('npx', pwArgs, { env });
+  const duration = Date.now() - start;
+
+  // playwright json reporter writes to stdout
+  let results = { stats: { expected: 0, unexpected: 0, skipped: 0 }, suites: [] };
+  const jsonMatch = stdout.match(/(\{[\s\S]*"stats"[\s\S]*\})\s*$/);
+  if (jsonMatch) {
+    try {
+      results = JSON.parse(jsonMatch[1]);
+      await writeFile(outFile, jsonMatch[1], 'utf-8');
+    } catch {}
+  }
+
+  return {
+    pillar: 'regression',
+    passed: results.stats?.expected ?? 0,
+    failed: results.stats?.unexpected ?? 0,
+    skipped: results.stats?.skipped ?? 0,
+    duration,
+    exitCode,
+    raw: results,
+  };
+}
+
+async function runAdversarialPillar(ticketId, opts) {
+  if (opts.env === 'prod') {
+    return { pillar: 'adversarial', skipped: 0, failed: 0, passed: 0, duration: 0, blockedByProdGuard: true };
+  }
+
+  const specsDir = path.join(TICKETS_DIR, ticketId, 'specs', 'adversarial');
+  if (!existsSync(specsDir)) {
+    return { pillar: 'adversarial', passed: 0, failed: 0, skipped: 0, duration: 0, noSpecs: true };
+  }
+
+  const outFile = path.join(TICKETS_DIR, ticketId, 'results', 'adversarial.json');
+  const start = Date.now();
+
+  const pwArgs = [
+    'playwright', 'test',
+    specsDir.replace(/\\/g, '/'),
+    '--reporter=json',
+  ];
+  if (opts.grep) pwArgs.push(`--grep=${opts.grep}`);
+
+  const env = { ...process.env, TEST_ENV: opts.env };
+
+  console.log(`\n[ticket-run] ▶ adversarial pillar`);
+  const { exitCode, stdout } = await spawnAndCollect('npx', pwArgs, { env });
+  const duration = Date.now() - start;
+
+  let results = { stats: { expected: 0, unexpected: 0, skipped: 0 }, suites: [] };
+  const jsonMatch = stdout.match(/(\{[\s\S]*"stats"[\s\S]*\})\s*$/);
+  if (jsonMatch) {
+    try {
+      results = JSON.parse(jsonMatch[1]);
+      await writeFile(outFile, jsonMatch[1], 'utf-8');
+    } catch {}
+  }
+
+  return {
+    pillar: 'adversarial',
+    passed: results.stats?.expected ?? 0,
+    failed: results.stats?.unexpected ?? 0,
+    skipped: results.stats?.skipped ?? 0,
+    duration,
+    exitCode,
+    raw: results,
+  };
+}
+
+// ── blast-radius ──────────────────────────────────────────────────────────────
+
+async function blastRadiusAnalysis(ticketId, failures) {
+  if (failures.length === 0) return null;
+
+  console.log(`\n[ticket-run] 🔬 Blast-radius analysis for ${failures.length} failure(s)…`);
+  const start = Date.now();
+
+  // extract failing source files from stack traces
+  const failingFiles = new Set();
+  for (const f of failures) {
+    const fileMatches = (f.errorMessage ?? '' + f.stackTrace ?? '').matchAll(
+      /(src\/[\w/.]+\.(?:ts|tsx|js))/g
+    );
+    for (const m of fileMatches) failingFiles.add(m[1]);
+  }
+
+  if (failingFiles.size === 0) {
+    console.log('[ticket-run]   No source files identified from stack traces.');
+    return null;
+  }
+
+  // find all prior ticket packs that mention those files
+  const relatedTickets = [];
+  if (existsSync(TICKETS_DIR)) {
+    for (const entry of await readdir(TICKETS_DIR, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === ticketId) continue;
+      const planPath = path.join(TICKETS_DIR, entry.name, 'plan.md');
+      if (!existsSync(planPath)) continue;
+      const planContent = await readFile(planPath, 'utf-8');
+      for (const f of failingFiles) {
+        if (planContent.includes(f)) {
+          relatedTickets.push(entry.name);
+          break;
+        }
+      }
+    }
+  }
+
+  const report = {
+    failingFiles: [...failingFiles],
+    relatedTickets,
+    duration: Date.now() - start,
+  };
+
+  console.log(`[ticket-run]   Failing source files: ${[...failingFiles].join(', ')}`);
+  console.log(`[ticket-run]   Related tickets: ${relatedTickets.join(', ') || 'none'}`);
+
+  return report;
+}
+
+// ── aggregate & Jira sync ─────────────────────────────────────────────────────
+
+function fmtMs(ms) {
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
+}
+
+async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDeletes) {
+  const resultsDir = path.join(TICKETS_DIR, ticketId, 'results');
+  await mkdir(resultsDir, { recursive: true });
+
+  const totalFailed = pillarResults.reduce((n, r) => n + (r.failed ?? 0), 0);
+  const totalPassed = pillarResults.reduce((n, r) => n + (r.passed ?? 0), 0);
+  const totalDuration = pillarResults.reduce((n, r) => n + (r.duration ?? 0), 0);
+  const overallPass = totalFailed === 0;
+
+  // collect failure details for Jira comment
+  const failureDetails = [];
+  for (const result of pillarResults) {
+    if (!result.failed || result.failed === 0) continue;
+    const raw = result.raw ?? {};
+    const suites = raw.suites ?? raw.testResults ?? [];
+    for (const suite of suites) {
+      const specs = suite.specs ?? suite.assertionResults ?? [];
+      for (const spec of specs) {
+        if (spec.status === 'failed' || spec.status === 'unexpected') {
+          failureDetails.push({
+            pillar: result.pillar,
+            file: suite.file ?? spec.ancestorTitles?.[0] ?? '',
+            test: spec.title ?? spec.fullName ?? '',
+            error: spec.error?.message ?? spec.failureMessages?.[0] ?? 'unknown error',
+            stack: spec.error?.stack ?? spec.failureMessages?.join('\n') ?? '',
+          });
+        }
+      }
+    }
+  }
+
+  // build summary.md
+  const summaryLines = [
+    `# Test Results: ${ticketId}`,
+    `_Run: ${new Date().toISOString()} · Total: ${fmtMs(totalDuration)}_`,
+    '',
+    overallPass
+      ? `## ✅ All green — ${totalPassed} tests passed`
+      : `## ❌ ${totalFailed} failure(s) — ${totalPassed} passed`,
+    '',
+    '## Pillar Summary',
+    '',
+    '| Pillar | Passed | Failed | Skipped | Duration |',
+    '|---|---|---|---|---|',
+    ...pillarResults.map((r) =>
+      `| ${r.pillar} | ${r.passed ?? 0} | ${r.failed ?? 0} | ${r.skipped ?? 0} | ${fmtMs(r.duration ?? 0)} |`
+    ),
+    '',
+    skippedDeletes.length > 0
+      ? `## 🛑 Skipped (no-DELETE rule): ${skippedDeletes.length} spec(s)\n\n` +
+        skippedDeletes.map((f) => `- \`${f}\``).join('\n')
+      : '',
+    '',
+    failureDetails.length > 0
+      ? '## Failures\n\n' + failureDetails.map((f) =>
+          `### [${f.pillar.toUpperCase()}] ${f.file} › ${f.test}\n\n` +
+          `**Error:** ${f.error}\n\n` +
+          (f.stack ? `<details><summary>Stack trace</summary>\n\n\`\`\`\n${f.stack}\n\`\`\`\n\n</details>\n` : '') +
+          `**Repro:** \`npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"\`\n`
+        ).join('\n')
+      : '',
+    blastRadius
+      ? `## 🔬 Blast-Radius\n\n` +
+        `Failing files: ${blastRadius.failingFiles.join(', ')}\n\n` +
+        (blastRadius.relatedTickets.length
+          ? `Related tickets also affected: ${blastRadius.relatedTickets.join(', ')}`
+          : 'No prior ticket packs touch the same files.')
+      : '',
+  ];
+
+  const summaryMd = summaryLines.filter((l) => l !== undefined).join('\n');
+  await writeFile(path.join(resultsDir, 'summary.md'), summaryMd, 'utf-8');
+
+  return { overallPass, totalPassed, totalFailed, totalDuration, failureDetails, summaryMd };
+}
+
+async function postToJira(ticketId, summary, opts) {
+  const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_TOKEN, JIRA_API_TOKEN } = process.env;
+  const token = JIRA_TOKEN ?? JIRA_API_TOKEN;
+  if (!JIRA_BASE_URL || !JIRA_EMAIL || !token) {
+    console.warn('[ticket-run] Skipping Jira sync — credentials not found');
+    return;
+  }
+
+  const base = JIRA_BASE_URL.replace(/\/$/, '');
+  const authHeader = 'Basic ' + Buffer.from(`${JIRA_EMAIL}:${token}`).toString('base64');
+
+  // build ADF comment body
+  const textContent = summary.overallPass
+    ? `✅ test:ticket ${ticketId} — all green (${fmtMs(summary.totalDuration)})\n` +
+      `   Passed: ${summary.totalPassed} tests\n\n` +
+      `   Artifacts: tests/tickets/${ticketId}/results/`
+    : `❌ test:ticket ${ticketId} — ${summary.totalFailed} failure(s) (${fmtMs(summary.totalDuration)})\n\n` +
+      summary.failureDetails.slice(0, 5).map((f) =>
+        `${f.pillar === 'adversarial' ? '[SECURITY] ' : ''}${f.pillar} / ${f.file} › ${f.test}\n` +
+        `   ${f.error.slice(0, 300)}\n` +
+        `   Repro: npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"`
+      ).join('\n\n');
+
+  const body = {
+    body: {
+      type: 'doc', version: 1,
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: textContent }] }],
+    },
+  };
+
+  const res = await fetch(`${base}/rest/api/3/issue/${ticketId}/comment`, {
+    method: 'POST',
+    headers: { Authorization: authHeader, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    console.warn(`[ticket-run] Jira comment failed (${res.status}): ${text}`);
+  } else {
+    console.log(`[ticket-run] ✓ Jira comment posted to ${ticketId}`);
+  }
+
+  // log the posted content
+  const resultsDir = path.join(TICKETS_DIR, ticketId, 'results');
+  await writeFile(path.join(resultsDir, 'jira-sync.log'), textContent, 'utf-8');
+}
+
+// ── main ──────────────────────────────────────────────────────────────────────
+
+async function main() {
+  const args = parseArgs(process.argv);
+
+  if (!args.ticketId) {
+    console.error(
+      'Usage: node tests/runners/ticket-run.mjs SAL-XXX [--only=unit|regression|adversarial]\n' +
+      '                                                   [--skip=...] [--env=local|staging|prod]\n' +
+      '                                                   [--no-jira-sync] [--refresh-assets]\n' +
+      '                                                   [--grep "test name"]'
+    );
+    process.exit(1);
+  }
+
+  const { ticketId, env, noJiraSync, refreshAssets, grep,
+          runUnit, runRegression, runAdversarial } = args;
+
+  // guards
+  loadEnv(env);
+  checkProdGuard(args);
+
+  const ticketDir = path.join(TICKETS_DIR, ticketId);
+  const resultsDir = path.join(ticketDir, 'results');
+  await mkdir(resultsDir, { recursive: true });
+
+  console.log(`\n[ticket-run] ═══ ${ticketId} ═══ env:${env}`);
+  console.log(`[ticket-run]   pillars: ${[
+    runUnit && 'unit', runRegression && 'regression', runAdversarial && 'adversarial'
+  ].filter(Boolean).join(' + ')}`);
+
+  // Step 1: fetch ticket
+  const { fetchTicket } = await import('./jira-fetch.mjs');
+  const issue = await fetchTicket(ticketId, { refresh: refreshAssets });
+
+  // Step 2: generate plan
+  const planMeta = await generatePlan(ticketId);
+
+  // Step 3: scaffold specs
+  const manifestPath = path.join(ticketDir, 'assets', 'manifest.json');
+  const assets = existsSync(manifestPath)
+    ? JSON.parse(await readFile(manifestPath, 'utf-8'))
+    : [];
+  await scaffoldSpecs(ticketId, planMeta, assets);
+
+  // Step 4: no-DELETE filter
+  const specsRoot = path.join(ticketDir, 'specs');
+  const skippedDeletes = await filterDeleteSpecs(specsRoot, ticketId);
+
+  // Step 5: run pillars (in parallel)
+  console.log('\n[ticket-run] Running pillars…');
+  const pillarPromises = [];
+  if (runUnit)        pillarPromises.push(runUnitPillar(ticketId, args));
+  if (runRegression)  pillarPromises.push(runRegressionPillar(ticketId, args));
+  if (runAdversarial) pillarPromises.push(runAdversarialPillar(ticketId, args));
+
+  const pillarResults = await Promise.all(pillarPromises);
+
+  // Step 6: aggregate
+  const allFailures = pillarResults.flatMap((r) =>
+    (r.raw?.suites ?? r.raw?.testResults ?? []).flatMap((s) =>
+      (s.specs ?? s.assertionResults ?? [])
+        .filter((t) => t.status === 'failed' || t.status === 'unexpected')
+        .map((t) => ({
+          pillar: r.pillar, errorMessage: t.error?.message ?? t.failureMessages?.[0] ?? '',
+          stackTrace: t.error?.stack ?? '',
+        }))
+    )
+  );
+
+  const blast = allFailures.length > 0 ? await blastRadiusAnalysis(ticketId, allFailures) : null;
+  const summary = await aggregateResults(ticketId, pillarResults, blast, skippedDeletes);
+
+  // Step 7: print summary
+  console.log('\n' + '═'.repeat(60));
+  console.log(summary.overallPass
+    ? `✅  ${ticketId} — all green (${fmtMs(summary.totalDuration)})`
+    : `❌  ${ticketId} — ${summary.totalFailed} failure(s) (${fmtMs(summary.totalDuration)})`
+  );
+  for (const r of pillarResults) {
+    const icon = (r.failed ?? 0) > 0 ? '✗' : '✓';
+    console.log(`   ${icon} ${r.pillar.padEnd(14)} ${r.passed ?? 0}/${(r.passed ?? 0) + (r.failed ?? 0)} (${fmtMs(r.duration ?? 0)})`);
+  }
+  console.log(`   Artifacts: tests/tickets/${ticketId}/results/`);
+  console.log('═'.repeat(60));
+
+  // Step 8: Jira sync
+  if (!noJiraSync) {
+    await postToJira(ticketId, summary, args);
+  }
+
+  // exit non-zero if any pillar failed
+  const exitCode = summary.totalFailed > 0 ? 1 : 0;
+  process.exit(exitCode);
+}
+
+await main();

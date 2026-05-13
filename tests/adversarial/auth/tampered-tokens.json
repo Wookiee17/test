@@ -1,0 +1,78 @@
+{
+  "version": "1.0.0",
+  "description": "JWT / bearer token tampering cases. Each case should result in 401 — never in a successful auth.",
+  "cases": [
+    {
+      "id": "expired-token",
+      "description": "JWT with exp in the past (2020-01-01)",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0QHNhbGVzbGlmZS5haSIsImV4cCI6MTU3NzgzNjgwMH0.INVALID_SIG",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — expired token"
+    },
+    {
+      "id": "none-algorithm",
+      "description": "JWT with alg:none — server must reject even if signature is absent",
+      "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbkBzYWxlc2xpZmUuYWkiLCJyb2xlIjoiYWRtaW4ifQ.",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — none algorithm not accepted"
+    },
+    {
+      "id": "wrong-signature",
+      "description": "Valid structure, wrong HMAC signature (last 6 chars replaced)",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0QHNhbGVzbGlmZS5haSJ9.WRONGWRONG",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — signature mismatch"
+    },
+    {
+      "id": "role-escalation",
+      "description": "Tampered payload: role changed from 'user' to 'admin' (original signature kept — backend must re-verify)",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0QHNhbGVzbGlmZS5haSIsInJvbGUiOiJhZG1pbiJ9.VALID_SIG_FOR_DIFFERENT_PAYLOAD",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — payload modified"
+    },
+    {
+      "id": "empty-bearer",
+      "description": "Authorization header present but empty bearer value",
+      "token": "",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — no token"
+    },
+    {
+      "id": "missing-header",
+      "description": "No Authorization header at all",
+      "token": null,
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — missing auth"
+    },
+    {
+      "id": "malformed-jwt",
+      "description": "Not a JWT — random string",
+      "token": "notajwtatall.randomstring",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — malformed token"
+    },
+    {
+      "id": "replay-after-logout",
+      "description": "Valid token saved before logout, replayed after logout — server must invalidate server-side",
+      "token": "__SAVED_TOKEN_BEFORE_LOGOUT__",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — token revoked on logout",
+      "note": "requires test to perform logout first, then replay"
+    },
+    {
+      "id": "cross-tenant-token",
+      "description": "Token issued for tenant A, used against tenant B's resource",
+      "token": "__TENANT_A_TOKEN__",
+      "targetTenant": "__TENANT_B_ID__",
+      "expectedStatus": 403,
+      "expectedOutcome": "rejected — cross-tenant access denied"
+    },
+    {
+      "id": "algorithm-confusion-rs256-hs256",
+      "description": "Server uses RS256; attacker signs with HS256 using the public key as secret",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhdHRhY2tlckBleGFtcGxlLmNvbSIsInJvbGUiOiJhZG1pbiJ9.__HMAC_WITH_PUBLIC_KEY__",
+      "expectedStatus": 401,
+      "expectedOutcome": "rejected — algorithm mismatch"
+    }
+  ]
+}

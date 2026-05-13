@@ -38,3 +38,12 @@ tsconfig.tsbuildinfo
 *.njsproj
 *.sln
 *.sw?
+
+# SAL-332 test runner — env credentials (never commit)
+tests/.env.local
+tests/.env.staging
+tests/.env.prod
+
+# SAL-332 test runner — generated artifacts (gitignore results, keep structure)
+tests/tickets/*/results/
+tests/results/full-*/

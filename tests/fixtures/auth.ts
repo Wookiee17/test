@@ -1,0 +1,157 @@
+/**
+ * Shared auth fixture for all test pillars.
+ * Reads test credentials from tests/.env.{local|staging|prod} — never committed.
+ * Returns a valid authToken + tenantId via OTP login against the target environment.
+ */
+
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+export type TestEnv = 'local' | 'staging' | 'prod';
+
+export interface TestCredentials {
+  token: string;
+  tenantId: string;
+  email: string;
+  apiBaseUrl: string;
+  appBaseUrl: string;
+}
+
+interface EnvVars {
+  TEST_USER_EMAIL: string;
+  TEST_USER_OTP: string;
+  API_BASE_URL: string;
+  APP_BASE_URL: string;
+  TENANT_ID: string;
+  OTP_REQUEST_PATH?: string;
+  OTP_VERIFY_PATH?: string;
+}
+
+const TESTS_DIR = resolve(__dirname, '..');
+const ENV_FILE_CACHE = new Map<TestEnv, EnvVars>();
+
+function loadEnvFile(env: TestEnv): EnvVars {
+  if (ENV_FILE_CACHE.has(env)) return ENV_FILE_CACHE.get(env)!;
+
+  const filePath = resolve(TESTS_DIR, `.env.${env}`);
+  if (!existsSync(filePath)) {
+    throw new Error(
+      `[auth] Missing env file: ${filePath}\n` +
+      `Create it with: TEST_USER_EMAIL, TEST_USER_OTP, API_BASE_URL, APP_BASE_URL, TENANT_ID`
+    );
+  }
+
+  const raw = readFileSync(filePath, 'utf-8');
+  const vars: Record<string, string> = {};
+  for (const line of raw.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    const val = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, '');
+    vars[key] = val;
+  }
+
+  const required: (keyof EnvVars)[] = [
+    'TEST_USER_EMAIL', 'TEST_USER_OTP', 'API_BASE_URL', 'APP_BASE_URL', 'TENANT_ID',
+  ];
+  for (const key of required) {
+    if (!vars[key]) {
+      throw new Error(`[auth] Missing required var "${key}" in ${filePath}`);
+    }
+  }
+
+  const parsed = vars as unknown as EnvVars;
+  ENV_FILE_CACHE.set(env, parsed);
+  return parsed;
+}
+
+/**
+ * Performs OTP login against the target environment.
+ * Steps:
+ *   1. POST {API_BASE_URL}/{OTP_REQUEST_PATH} with email
+ *   2. POST {API_BASE_URL}/{OTP_VERIFY_PATH} with email + OTP
+ * Returns authToken + tenantId for use in subsequent requests.
+ */
+export async function loginWithOtp(env: TestEnv = 'local'): Promise<TestCredentials> {
+  const vars = loadEnvFile(env);
+  const { TEST_USER_EMAIL, TEST_USER_OTP, API_BASE_URL, APP_BASE_URL, TENANT_ID } = vars;
+  const otpRequestPath = vars.OTP_REQUEST_PATH ?? 'api/auth/otp/request';
+  const otpVerifyPath = vars.OTP_VERIFY_PATH ?? 'api/auth/otp/verify';
+
+  const requestUrl = `${API_BASE_URL.replace(/\/$/, '')}/${otpRequestPath}`;
+  const verifyUrl = `${API_BASE_URL.replace(/\/$/, '')}/${otpVerifyPath}`;
+
+  // Step 1: request OTP
+  const requestRes = await fetch(requestUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: TEST_USER_EMAIL }),
+  });
+
+  if (!requestRes.ok) {
+    const text = await requestRes.text();
+    throw new Error(`[auth] OTP request failed (${requestRes.status}): ${text}`);
+  }
+
+  // Step 2: verify OTP
+  const verifyRes = await fetch(verifyUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: TEST_USER_EMAIL, otp: TEST_USER_OTP }),
+  });
+
+  if (!verifyRes.ok) {
+    const text = await verifyRes.text();
+    throw new Error(`[auth] OTP verify failed (${verifyRes.status}): ${text}`);
+  }
+
+  const data = await verifyRes.json() as {
+    token?: string;
+    authToken?: string;
+    tenantId?: string;
+    tenant_id?: string;
+  };
+
+  const token = data.token ?? data.authToken;
+  const tenantId = data.tenantId ?? data.tenant_id ?? TENANT_ID;
+
+  if (!token) {
+    throw new Error(`[auth] OTP verify succeeded but no token in response: ${JSON.stringify(data)}`);
+  }
+
+  return {
+    token,
+    tenantId,
+    email: TEST_USER_EMAIL,
+    apiBaseUrl: API_BASE_URL,
+    appBaseUrl: APP_BASE_URL,
+  };
+}
+
+/** Returns auth headers for use in fetch calls during tests */
+export function authHeaders(creds: TestCredentials): Record<string, string> {
+  return {
+    authToken: creds.token,
+    'x-tenant-id': creds.tenantId,
+    'Content-Type': 'application/json',
+  };
+}
+
+/** Playwright-compatible storage state for localStorage-based auth */
+export function playwrightStorageState(creds: TestCredentials, appBaseUrl?: string): object {
+  const origin = appBaseUrl ?? creds.appBaseUrl;
+  return {
+    cookies: [],
+    origins: [
+      {
+        origin,
+        localStorage: [
+          { name: 'authToken', value: creds.token },
+          { name: 'tenantId', value: creds.tenantId },
+        ],
+      },
+    ],
+  };
+}
