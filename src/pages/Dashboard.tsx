@@ -701,15 +701,58 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // CRM Auto Sync setting — controls the `new` param in 74683A13 API
   const crmAutoSyncRef = useRef<boolean>(false);
 
-  // When contactApiResponse loads and selectedContact name is still missing, hydrate it from API data
+  // When contactApiResponse loads, backfill the enriched name into selectedContact (drives
+  // ContactHeader title) and the contacts list (drives the left sidebar item + the synthetic
+  // Contact object passed to TabManager, which sets the tab chip title). A contact opened by
+  // id only (direct URL / Ask Vivi card) otherwise shows "Contact <uuid>" forever because
+  // displayName/firstName/lastName never get populated client-side after enrichment.
   useEffect(() => {
-    if (!contactApiResponse?.data) return;
-    const data = contactApiResponse.data;
-    const name = `${data.first_name} ${data.last_name}`.trim() || data.display_name;
-    if (name && !selectedContact) {
-      setSelectedContact(name);
+    const data = contactApiResponse?.data;
+    if (!data) return;
+    const apiContactId = data.id || selectedContactId;
+    const enrichedName =
+      `${data.first_name || ""} ${data.last_name || ""}`.trim() || data.display_name || "";
+    if (!enrichedName) return;
+
+    const looksLikeFallback =
+      !selectedContact || /^Contact\s+[0-9a-f-]{8,}$/i.test(selectedContact);
+    if (looksLikeFallback || selectedContact !== enrichedName) {
+      setSelectedContact(enrichedName);
     }
-  }, [contactApiResponse]);
+
+    if (!apiContactId) return;
+    setContacts((prev) => {
+      const idx = prev.findIndex((c) => c.id === apiContactId);
+      if (idx === -1) return prev;
+      const existing = prev[idx];
+      const nextFirstName = existing.firstName || data.first_name || "";
+      const nextLastName = existing.lastName || data.last_name || "";
+      const nextDisplayName = existing.displayName || data.display_name || enrichedName;
+      const nextDesignation =
+        existing.designation || data.current_work?.position || data.current_work?.role || "";
+      const nextCompanyName =
+        existing.companyName || data.current_work?.company_name || "";
+      if (
+        existing.firstName === nextFirstName &&
+        existing.lastName === nextLastName &&
+        existing.displayName === nextDisplayName &&
+        existing.designation === nextDesignation &&
+        existing.companyName === nextCompanyName
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      next[idx] = {
+        ...existing,
+        firstName: nextFirstName,
+        lastName: nextLastName,
+        displayName: nextDisplayName,
+        designation: nextDesignation,
+        companyName: nextCompanyName,
+      };
+      return next;
+    });
+  }, [contactApiResponse, selectedContactId]);
 
   useEffect(() => {
     const fetchCrmAutoSync = async () => {
@@ -9413,6 +9456,28 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     ? contacts.filter(c => getContactActivityStage(c) === contactsStageFilter)
     : contacts;
 
+  // Overlay enrichment from contactApiResponse onto the currently-selected contact at
+  // render time. The hydration effect above also tries to setContacts(), but subsequent
+  // fetchContacts / setContacts([...]) calls can wholesale-replace the array and wipe the
+  // patch — this render-time overlay survives those replacements so the sidebar row stays
+  // enriched. Matching is by selectedContactId (not apiData.id) because contactApiResponse
+  // is by definition the enrichment for whichever contact is currently selected.
+  const enrichedContacts = (() => {
+    const apiData = contactApiResponse?.data;
+    if (!apiData || !selectedContactId) return stageFilteredContacts;
+    return stageFilteredContacts.map(c => {
+      if (c.id !== selectedContactId) return c;
+      return {
+        ...c,
+        firstName: c.firstName || apiData.first_name || '',
+        lastName: c.lastName || apiData.last_name || '',
+        displayName: c.displayName || apiData.display_name || '',
+        designation: c.designation || apiData.current_work?.position || apiData.current_work?.role || '',
+        companyName: c.companyName || apiData.current_work?.company_name || '',
+      };
+    });
+  })();
+
   return (
     <div className="h-screen w-full flex flex-col bg-teams text-teams-foreground overflow-hidden">
       <AppHeader />
@@ -9860,7 +9925,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             ) : selectedMenu === "contacts" ? (
               <>
                 <ContactListSimple
-                  contacts={stageFilteredContacts}
+                  contacts={enrichedContacts}
                   selectedSecondaryItem={selectedSecondaryItem}
                   selectedContact={selectedContact}
                   handleGroupClick={handleMenuItemClick}
@@ -9956,23 +10021,44 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       setSelectedSecondaryItem(null);
                     }}
                     selectedContact={
-                      // Always resolve by unique ID to support contacts with duplicate names
-                      (selectedContactId
-                        ? contacts.find((c) => c.id === selectedContactId) || {
-                            id: selectedContactId,
-                            firstName: selectedContact || '',
-                            lastName: '',
-                            displayName: selectedContact || '',
-                            email: selectedContactEmail || '',
-                            phone: selectedContactPhone || '',
-                            linkedin: '',
-                            isActive: true,
-                            userId: '',
-                            orgId: '',
-                            createdDate: new Date().toISOString(),
-                            modifiedDate: new Date().toISOString(),
-                          } as Contact
-                        : null)
+                      // Always resolve by unique ID to support contacts with duplicate names.
+                      // Overlay contactApiResponse fields on top so the tab chip title
+                      // (derived from displayName/firstName/lastName in TabManager) reflects
+                      // the enriched name even when the contacts list entry is still stale.
+                      // contactApiResponse is by definition the enrichment for the currently
+                      // selected contact, so we don't require apiData.id === selectedContactId.
+                      (() => {
+                        if (!selectedContactId) return null;
+                        const apiData = contactApiResponse?.data;
+                        const base = contacts.find((c) => c.id === selectedContactId);
+                        if (base) {
+                          if (!apiData) return base;
+                          return {
+                            ...base,
+                            firstName: base.firstName || apiData.first_name || '',
+                            lastName: base.lastName || apiData.last_name || '',
+                            displayName: base.displayName || apiData.display_name || '',
+                            designation: base.designation || apiData.current_work?.position || apiData.current_work?.role || '',
+                          };
+                        }
+                        const selectedFirst = selectedContact?.split(' ')[0] || '';
+                        const selectedLast = selectedContact?.split(' ').slice(1).join(' ') || '';
+                        return {
+                          id: selectedContactId,
+                          firstName: (apiData?.first_name) || selectedFirst,
+                          lastName: (apiData?.last_name) || selectedLast,
+                          displayName: (apiData?.display_name) || selectedContact || '',
+                          email: (apiData?.email) || selectedContactEmail || '',
+                          phone: selectedContactPhone || '',
+                          linkedin: (apiData?.linkedin_url) || '',
+                          designation: (apiData?.current_work?.position || apiData?.current_work?.role || ''),
+                          isActive: true,
+                          userId: '',
+                          orgId: '',
+                          createdDate: new Date().toISOString(),
+                          modifiedDate: new Date().toISOString(),
+                        } as Contact;
+                      })()
                     }
                     fetchCompanyData={fetchCompanyData}
                     fetchContactData={fetchContactData}
