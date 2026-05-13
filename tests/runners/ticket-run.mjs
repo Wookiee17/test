@@ -966,20 +966,23 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
     ),
     adfRule(),
 
-    adfHeading(3, 'Failures'),
-    ...summary.failureDetails.flatMap((f, i) => {
+    adfHeading(3, 'Failures (first 5 shown)'),
+    ...summary.failureDetails.slice(0, 5).flatMap((f, i) => {
       const prefix = f.pillar === 'adversarial' ? '[SECURITY] ' : '';
       return [
         adfHeading(4, `${i + 1}. ${prefix}[${f.pillar.toUpperCase()}] ${f.test}`),
         adfParagraph(adfText('File: ', [{ type: 'strong' }]), adfText(f.file)),
-        adfParagraph(adfText('Error: ', [{ type: 'strong' }]), adfText(f.error.slice(0, 500))),
-        f.stack ? adfCode(f.stack.slice(0, 1000)) : null,
+        adfParagraph(adfText('Error: ', [{ type: 'strong' }]), adfText(f.error.slice(0, 300))),
+        f.stack ? adfCode(f.stack.slice(0, 500)) : null,
         adfParagraph(
           adfText('Repro: ', [{ type: 'strong' }]),
           adfText(`npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"`, [{ type: 'code' }]),
         ),
       ].filter(Boolean);
     }),
+    ...(summary.failureDetails.length > 5
+      ? [adfParagraph(adfText(`… and ${summary.failureDetails.length - 5} more failure(s) — see tests/tickets/${ticketId}/results/summary.md for the full list.`))]
+      : []),
   ];
 
   if (blastRadius?.failingFiles?.length) {
