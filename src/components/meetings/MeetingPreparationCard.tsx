@@ -177,9 +177,17 @@ export function MeetingPreparationCard({
   return (
     <>
       <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-        <div className={cn("flex items-center gap-2", meetingCount != null ? "mb-1" : "mb-3")}>
+        <div className="flex items-center gap-2 mb-3">
           <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
           <h2 className="text-xs font-semibold flex-1">{title}</h2>
+          {meetingCount != null && (
+            <span
+              className="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30"
+              title={`Based on ${meetingCount} meeting${meetingCount !== 1 ? "s" : ""}`}
+            >
+              {meetingCount}
+            </span>
+          )}
           {hasPrep && !error && (
             <button
               onClick={handleOpenModal}
@@ -191,11 +199,6 @@ export function MeetingPreparationCard({
             </button>
           )}
         </div>
-        {meetingCount != null && (
-          <p className="text-[10px] text-muted-foreground mb-3">
-            Based on {meetingCount} meeting{meetingCount !== 1 ? "s" : ""}
-          </p>
-        )}
 
         {error ? (
           <p className="text-xs text-muted-foreground italic">
