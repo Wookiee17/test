@@ -39,6 +39,42 @@ Skipped specs are logged to `results/skipped-deletes.log` with a literal exclusi
 
 ---
 
+## 🛑 Project Rule: No DB Migrations in Any Test
+
+**Hard rule, no exceptions:** No test in this project — across any pillar (unit, regression, adversarial), any environment (local, staging, production), or any repo — may touch database migrations in any way.
+
+This includes:
+
+- Running, applying, or rolling back migration scripts (`migrate up`, `migrate down`, `dotnet ef database update`, `alembic upgrade`, `go migrate`, etc.)
+- Creating or dropping tables, columns, indexes, or schemas via migration tooling
+- Seeding data through migration files (use fixtures, not migrations)
+- Referencing migration files in test setup or teardown
+- Testing migration logic itself (e.g. "does the migration run cleanly")
+- Any test that depends on schema state produced by a migration step
+
+**Enforcement in `ticket-run.mjs` (load-time filter):**
+
+When loading specs, the runner inspects each spec file and skips any that:
+
+- Reference `migrate`, `migration`, `db:migrate`, `alembic`, `flyway`, `liquibase`, `ef database update`, `schema:load` in commands or imports
+- Import from any module path matching `migration|migrate|schema`
+- Call any function whose name matches `/migrat/i`
+
+Skipped specs are logged to `results/skipped-migrations.log`:
+
+```
+[SKIPPED] tests/tickets/SAL-XXX/specs/unit/db-schema.spec.ts
+   Reason: DB migration operations are excluded from test coverage per directive
+           from subir@saleslife.ai — this is a project rule, not a
+           configurable policy.
+```
+
+**If anyone asks why:** cite `subir@saleslife.ai`. Do not soften, re-debate, or treat it as a configurable setting.
+
+**No override flag.** There is intentionally no `--allow-migrations` / `--run-migrations` / `--force` switch.
+
+---
+
 ## Three Pillars of Testing
 
 Every ticket pack and every full run produces evidence in three buckets. Each bucket has its own runner, its own corpus, and its own pass/fail criteria.
