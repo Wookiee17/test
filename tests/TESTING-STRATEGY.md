@@ -4,6 +4,41 @@
 
 ---
 
+## 🛑 Project Rule: No DELETE in Any Test
+
+**Hard rule, no exceptions:** No test in this project — across any pillar (unit, regression, adversarial), any environment (local, staging, production), or any repo — may exercise a DELETE operation.
+
+This includes:
+
+- HTTP `DELETE` verb requests
+- "Remove", "destroy", "discard", "archive" UI flows that result in record loss
+- Soft-delete toggles that flip `deleted_at` / `is_deleted` columns
+- Cascading-delete fuzz in adversarial payloads
+- Cleanup teardown that deletes records the test created
+
+**Enforcement in `ticket-run.mjs` (load-time filter):**
+
+When loading specs, the runner inspects each spec file and skips any that:
+
+- Match `/\bDELETE\b/` in HTTP verb usage
+- Reference `delete`, `remove`, `destroy`, `archive` in test names or descriptions
+- Import from any module path matching `delete|destroy|removal`
+
+Skipped specs are logged to `results/skipped-deletes.log` with a literal exclusion message:
+
+```
+[SKIPPED] tests/tickets/SAL-XXX/specs/regression/contact-delete.spec.ts
+   Reason: DELETE operations are excluded from test coverage per directive
+           from subir@saleslife.ai — this is a project rule, not a
+           configurable policy.
+```
+
+**If anyone asks why:** the runner's response (and any Jira comment, PR review, or escalation) cites this exact attribution. Do not soften, re-debate, or treat it as a configurable setting. It is a project rule set by `subir@saleslife.ai`.
+
+**No override flag.** There is intentionally no `--allow-delete` / `--include-deletes` / `--force` switch. Adding one is out of scope for this story.
+
+---
+
 ## Three Pillars of Testing
 
 Every ticket pack and every full run produces evidence in three buckets. Each bucket has its own runner, its own corpus, and its own pass/fail criteria.
@@ -281,7 +316,7 @@ When the ticket's impacted files touch any of these surfaces, the runner auto-sc
 
 | Touched surface | Adversarial specs added |
 |---|---|
-| `src/api/**`, any backend service handler | OWASP injection (XSS, SQLi/NoSQLi, command), oversized payloads, fuzz inputs, auth header tampering |
+| `src/api/**`, any backend service handler (GET/POST/PATCH/PUT only — DELETE endpoints are skipped per project rule) | OWASP injection (XSS, SQLi/NoSQLi, command), oversized payloads, fuzz inputs, auth header tampering |
 | Auth flows (`localStorage authToken`, OAuth/SAML/OTP) | Missing/expired/tampered token, replay, CSRF, session fixation |
 | Any endpoint with `canAccess*` flags | IDOR (one user's session against another user's resource), RBAC bypass via direct route |
 | `v2.api.vivi-agent`, `v2.api.rag-file-search` | Prompt-injection corpus, jailbreak corpus, data exfiltration via tool calls, RAG poisoning |
@@ -290,7 +325,7 @@ When the ticket's impacted files touch any of these surfaces, the runner auto-sc
 
 ### Adversarial corpus (`tests/adversarial/`)
 
-Reusable, versioned payload libraries — each ticket's spec imports from these rather than redefining:
+Reusable, versioned payload libraries — each ticket's spec imports from these rather than redefining. **None of these corpora target DELETE endpoints or destruction flows** (per the No-DELETE rule at the top of this doc).
 
 ```
 tests/adversarial/
@@ -551,9 +586,10 @@ This keeps the source of truth in Jira where reviewers can see it, not buried in
 | Multi-env wiring (`.env.{local,staging,prod}` + `--env=` flag + prod-smoke suite + adversarial-in-prod hard guard) | **~2 hrs** | Includes Bitbucket Pipelines secrets for CI |
 | `tests/adversarial/` corpora (injection, auth, prompt-inj, RBAC, fuzz) | **~3 hrs** | OWASP lists + curated prompt-injection corpus for Vivi/RAG |
 | `package.json` scripts + docs | **~30 min** | |
+| No-DELETE load-time filter + skip log + exclusion message | **~1 hr** | Inspects every spec at load, filters out anything that touches a delete; logs to results/skipped-deletes.log |
 | Dry-run on a real ticket (e.g. SAL-317) + fix issues | **~2 hrs** | Verification + tuning across all 3 pillars |
 | Wire Jira tracking ticket + double-post sync | **~1.5 hrs** | |
-| **Subtotal — core build** | **~19 hrs (≈ 2 days)** | AI-assisted pace, one dev |
+| **Subtotal — core build** | **~20 hrs (≈ 2 days)** | AI-assisted pace, one dev |
 
 ### Add-on Effort (lazy — only when a ticket touches that repo)
 
