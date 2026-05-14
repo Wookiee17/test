@@ -104,8 +104,9 @@ function loadEnv(env) {
 // ── guards ────────────────────────────────────────────────────────────────────
 
 function checkCredentials(args) {
-  const needsCreds = args.runRegression || args.runAdversarial;
-  if (!needsCreds) return; // unit-only runs don't need real auth
+  // Only adversarial uses Playwright/real env. Unit + regression run on Vitest with mocks.
+  const needsCreds = args.runAdversarial;
+  if (!needsCreds) return;
 
   const envFile = path.join(TESTS_DIR, `.env.${args.env}`);
 
@@ -120,7 +121,6 @@ function checkCredentials(args) {
       `     TEST_USER_OTP=<your OTP / one-time password>\n` +
       `     API_BASE_URL=<API base for ${args.env}>\n` +
       `     APP_BASE_URL=<app base URL for ${args.env}>\n` +
-      `     TENANT_ID=<your test tenant ID>\n` +
       `\n` +
       `   See tests/.env.example for the full template.\n` +
       `   This file is gitignored — safe to create locally.\n`
@@ -139,7 +139,8 @@ function checkCredentials(args) {
     parsed[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
   }
 
-  const missing = ['TEST_USER_EMAIL', 'TEST_USER_OTP', 'API_BASE_URL', 'APP_BASE_URL', 'TENANT_ID']
+  // SalesLife uses orgId + userId returned by OTP verify — no separate tenant ID concept
+  const missing = ['TEST_USER_EMAIL', 'TEST_USER_OTP', 'API_BASE_URL', 'APP_BASE_URL']
     .filter((k) => !parsed[k]);
 
   if (missing.length > 0) {
@@ -436,61 +437,40 @@ async function scaffoldSpecs(ticketId, planMeta, assets) {
     console.log(`[ticket-run]   ✓ specs/unit/${ticketId.toLowerCase()}.unit.test.ts`);
   }
 
-  // --- regression spec ---
-  const assetImages = (assets ?? []).filter((a) =>
-    /\.(png|jpg|jpeg|gif|webp)$/i.test(a.localPath)
-  );
-  const regSpecPath = path.join(specsDir, 'regression', `${ticketId.toLowerCase()}.regression.spec.ts`);
+  // --- regression spec (Vitest + RTL — "does the existing flow still work") ---
+  const regSpecPath = path.join(specsDir, 'regression', `${ticketId.toLowerCase()}.regression.test.ts`);
   if (!existsSync(regSpecPath)) {
     const regLines = [
       `/**`,
-      ` * ${ticketId} — Regression tests (Playwright)`,
+      ` * ${ticketId} — Regression tests`,
+      ` *`,
+      ` * Verifies that the existing feature flow still works after this ticket's changes.`,
+      ` * Runs in Vitest + React Testing Library — same harness as unit tests, different intent.`,
+      ` * No real browser, no real network — mock APIs, mock storage, assert flow.`,
+      ` *`,
       ` * Auto-scaffolded by ticket-run.mjs. Fill in implementation.`,
       ` */`,
-      `import { test, expect } from '@playwright/test';`,
-      `import { loginWithOtp, playwrightStorageState } from '../../fixtures/auth';`,
+      `import { describe, it, expect, vi, beforeEach } from 'vitest';`,
+      `import { render, screen, waitFor } from '@testing-library/react';`,
+      `import React from 'react';`,
       ``,
-      `test.describe('${ticketId} — ${title}', () => {`,
-      `  let storageState: object;`,
-      ``,
-      `  test.beforeAll(async () => {`,
-      `    const creds = await loginWithOtp(process.env.TEST_ENV as 'local' | 'staging' | 'prod' ?? 'local');`,
-      `    storageState = playwrightStorageState(creds);`,
+      `describe('${ticketId} — ${title} (regression)', () => {`,
+      `  beforeEach(() => {`,
+      `    vi.restoreAllMocks();`,
       `  });`,
       ``,
-      `  test.use({ storageState: {} }); // replaced in beforeAll — see playwright docs on dynamic storage state`,
+      `  it.todo('happy path — feature renders for existing entity without breaking adjacent flow');`,
       ``,
-      `  test('happy path — feature renders correctly', async ({ page }) => {`,
-      `    // TODO: navigate to the feature URL and assert it renders`,
-      `    test.fixme(true, 'implement: navigate to feature and assert correct render');`,
-      `  });`,
+      `  it.todo('adjacent flow — sibling components/pages still render after change');`,
       ``,
-      assetImages.length > 0
-        ? [
-            `  test('visual regression — matches Jira screenshots', async ({ page }) => {`,
-            `    // TODO: navigate to the feature, then compare to baseline screenshots`,
-            ...assetImages.map((a) =>
-              `    // await expect(page).toHaveScreenshot('${path.basename(a.localPath)}');`
-            ),
-            `    test.fixme(true, 'implement: compare page screenshot to Jira baseline');`,
-            `  });`,
-          ].join('\n')
-        : `  test.skip('no Jira screenshots attached — visual diff skipped', () => {});`,
+      `  it.todo('error state — feature gracefully handles a 404 / 500 from its API');`,
       ``,
-      `  test('accessibility — keyboard nav and ARIA', async ({ page }) => {`,
-      `    // TODO: navigate to feature, run axe-core, assert no critical violations`,
-      `    test.fixme(true, 'implement: axe-core accessibility check');`,
-      `  });`,
-      ``,
-      `  test('error state — 404 for unknown ID', async ({ page }) => {`,
-      `    // TODO: navigate to /feature/non-existent-id and assert not-found state`,
-      `    test.fixme(true, 'implement: 404/not-found state');`,
-      `  });`,
+      `  it.todo('empty state — feature renders empty UI when API returns no data');`,
       `});`,
       ``,
     ];
     await writeFile(regSpecPath, regLines.join('\n'), 'utf-8');
-    console.log(`[ticket-run]   ✓ specs/regression/${ticketId.toLowerCase()}.regression.spec.ts`);
+    console.log(`[ticket-run]   ✓ specs/regression/${ticketId.toLowerCase()}.regression.test.ts`);
   }
 
   // --- adversarial specs ---
@@ -667,39 +647,33 @@ async function runRegressionPillar(ticketId, opts) {
     return { pillar: 'regression', passed: 0, failed: 0, skipped: 0, duration: 0, noSpecs: true };
   }
 
+  // Regression here = "verify existing flows still work" via Vitest + RTL with mocks.
+  // It is NOT Playwright/e2e (those live in tests/e2e/specs/ and run via `npx playwright test`).
   const outFile = path.join(TICKETS_DIR, ticketId, 'results', 'regression.json');
   const start = Date.now();
 
-  const pwArgs = [
-    'playwright', 'test',
-    specsDir.replace(/\\/g, '/'),
+  const vitestArgs = [
+    'vitest', 'run',
     '--reporter=json',
-    `--output=${path.join(TICKETS_DIR, ticketId, 'results', 'regression-artifacts')}`,
+    `--outputFile=${outFile}`,
+    specsDir.replace(/\\/g, '/'),
   ];
-  if (opts.grep) pwArgs.push(`--grep=${opts.grep}`);
-
-  // pass TEST_ENV to playwright via env
-  const env = { ...process.env, TEST_ENV: opts.env };
+  if (opts.grep) vitestArgs.push(`--grep=${opts.grep}`);
 
   console.log(`\n[ticket-run] ▶ regression pillar`);
-  const { exitCode, stdout } = await spawnAndCollect('npx', pwArgs, { env });
+  const { exitCode } = await spawnAndCollect('npx', vitestArgs);
   const duration = Date.now() - start;
 
-  // playwright json reporter writes to stdout
-  let results = { stats: { expected: 0, unexpected: 0, skipped: 0 }, suites: [] };
-  const jsonMatch = stdout.match(/(\{[\s\S]*"stats"[\s\S]*\})\s*$/);
-  if (jsonMatch) {
-    try {
-      results = JSON.parse(jsonMatch[1]);
-      await writeFile(outFile, jsonMatch[1], 'utf-8');
-    } catch {}
+  let results = { numPassedTests: 0, numFailedTests: 0, numPendingTests: 0, testResults: [] };
+  if (existsSync(outFile)) {
+    try { results = JSON.parse(await readFile(outFile, 'utf-8')); } catch {}
   }
 
   return {
     pillar: 'regression',
-    passed: results.stats?.expected ?? 0,
-    failed: results.stats?.unexpected ?? 0,
-    skipped: results.stats?.skipped ?? 0,
+    passed: results.numPassedTests,
+    failed: results.numFailedTests,
+    skipped: results.numPendingTests,
     duration,
     exitCode,
     raw: results,

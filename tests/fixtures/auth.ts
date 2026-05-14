@@ -1,7 +1,8 @@
 /**
  * Shared auth fixture for all test pillars.
  * Reads test credentials from tests/.env.{local|staging|prod} — never committed.
- * Returns a valid authToken + tenantId via OTP login against the target environment.
+ * Returns authToken + orgId + userId via OTP login against the target environment.
+ * (SalesLife uses orgId/userId in localStorage — no separate tenant ID concept.)
  */
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -11,7 +12,8 @@ export type TestEnv = 'local' | 'staging' | 'prod';
 
 export interface TestCredentials {
   token: string;
-  tenantId: string;
+  orgId: string;
+  userId: string;
   email: string;
   apiBaseUrl: string;
   appBaseUrl: string;
@@ -22,7 +24,6 @@ interface EnvVars {
   TEST_USER_OTP: string;
   API_BASE_URL: string;
   APP_BASE_URL: string;
-  TENANT_ID: string;
   OTP_REQUEST_PATH?: string;
   OTP_VERIFY_PATH?: string;
 }
@@ -37,7 +38,7 @@ function loadEnvFile(env: TestEnv): EnvVars {
   if (!existsSync(filePath)) {
     throw new Error(
       `[auth] Missing env file: ${filePath}\n` +
-      `Create it with: TEST_USER_EMAIL, TEST_USER_OTP, API_BASE_URL, APP_BASE_URL, TENANT_ID`
+      `Create it with: TEST_USER_EMAIL, TEST_USER_OTP, API_BASE_URL, APP_BASE_URL`
     );
   }
 
@@ -54,7 +55,7 @@ function loadEnvFile(env: TestEnv): EnvVars {
   }
 
   const required: (keyof EnvVars)[] = [
-    'TEST_USER_EMAIL', 'TEST_USER_OTP', 'API_BASE_URL', 'APP_BASE_URL', 'TENANT_ID',
+    'TEST_USER_EMAIL', 'TEST_USER_OTP', 'API_BASE_URL', 'APP_BASE_URL',
   ];
   for (const key of required) {
     if (!vars[key]) {
@@ -72,11 +73,11 @@ function loadEnvFile(env: TestEnv): EnvVars {
  * Steps:
  *   1. POST {API_BASE_URL}/{OTP_REQUEST_PATH} with email
  *   2. POST {API_BASE_URL}/{OTP_VERIFY_PATH} with email + OTP
- * Returns authToken + tenantId for use in subsequent requests.
+ * Returns authToken + orgId + userId from the OTP-verify response.
  */
 export async function loginWithOtp(env: TestEnv = 'local'): Promise<TestCredentials> {
   const vars = loadEnvFile(env);
-  const { TEST_USER_EMAIL, TEST_USER_OTP, API_BASE_URL, APP_BASE_URL, TENANT_ID } = vars;
+  const { TEST_USER_EMAIL, TEST_USER_OTP, API_BASE_URL, APP_BASE_URL } = vars;
   const otpRequestPath = vars.OTP_REQUEST_PATH ?? 'api/auth/otp/request';
   const otpVerifyPath = vars.OTP_VERIFY_PATH ?? 'api/auth/otp/verify';
 
@@ -110,12 +111,13 @@ export async function loginWithOtp(env: TestEnv = 'local'): Promise<TestCredenti
   const data = await verifyRes.json() as {
     token?: string;
     authToken?: string;
-    tenantId?: string;
-    tenant_id?: string;
+    orgId?: string;
+    userId?: string;
   };
 
   const token = data.token ?? data.authToken;
-  const tenantId = data.tenantId ?? data.tenant_id ?? TENANT_ID;
+  const orgId = data.orgId ?? '';
+  const userId = data.userId ?? '';
 
   if (!token) {
     throw new Error(`[auth] OTP verify succeeded but no token in response: ${JSON.stringify(data)}`);
@@ -123,7 +125,8 @@ export async function loginWithOtp(env: TestEnv = 'local'): Promise<TestCredenti
 
   return {
     token,
-    tenantId,
+    orgId,
+    userId,
     email: TEST_USER_EMAIL,
     apiBaseUrl: API_BASE_URL,
     appBaseUrl: APP_BASE_URL,
@@ -134,7 +137,6 @@ export async function loginWithOtp(env: TestEnv = 'local'): Promise<TestCredenti
 export function authHeaders(creds: TestCredentials): Record<string, string> {
   return {
     authToken: creds.token,
-    'x-tenant-id': creds.tenantId,
     'Content-Type': 'application/json',
   };
 }
@@ -149,7 +151,8 @@ export function playwrightStorageState(creds: TestCredentials, appBaseUrl?: stri
         origin,
         localStorage: [
           { name: 'authToken', value: creds.token },
-          { name: 'tenantId', value: creds.tenantId },
+          { name: 'orgId', value: creds.orgId },
+          { name: 'userId', value: creds.userId },
         ],
       },
     ],
