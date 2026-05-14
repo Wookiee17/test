@@ -799,6 +799,44 @@ function fmtMs(ms) {
   return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
 }
 
+// ── severity classification (security × UX) ──────────────────────────────────
+
+const SEVERITY = {
+  CRITICAL: { rank: 4, emoji: '🔴', label: 'CRITICAL' },
+  HIGH:     { rank: 3, emoji: '🟠', label: 'HIGH' },
+  MEDIUM:   { rank: 2, emoji: '🟡', label: 'MEDIUM' },
+  LOW:      { rank: 1, emoji: '🟢', label: 'LOW' },
+};
+
+function classifySeverity({ pillar, test, error }) {
+  // 1. pillar baseline
+  const baseline =
+    pillar === 'adversarial' ? SEVERITY.HIGH :
+    pillar === 'regression'  ? SEVERITY.MEDIUM :
+                               SEVERITY.LOW;
+
+  // 2. explicit tag in test name wins
+  const tagMatch = (test || '').match(/\[(critical|high|medium|low)\]/i);
+  const explicit = tagMatch ? SEVERITY[tagMatch[1].toUpperCase()] : null;
+
+  // 3. heuristic on error message
+  const msg = `${test || ''} ${error || ''}`.toLowerCase();
+  let heuristic = SEVERITY.LOW;
+  if (/\b(xss|sqli|sql injection|auth.?bypass|token.?leak|credential.?leak|exfil|idor)\b/.test(msg)) {
+    heuristic = SEVERITY.CRITICAL;
+  } else if (/\b(crash|data loss|payment|cannot load|core entity)\b/.test(msg)) {
+    heuristic = SEVERITY.CRITICAL;
+  } else if (/\b(csrf|sanitiz|rbac|stack trace|navigation broken|wrong data)\b/.test(msg)) {
+    heuristic = SEVERITY.HIGH;
+  } else if (/\b(timeout|slow|>\s*3\s*s|verbose error|rate limit)\b/.test(msg)) {
+    heuristic = SEVERITY.MEDIUM;
+  }
+
+  // 4. take the worst of all signals
+  const candidates = [baseline, heuristic, explicit].filter(Boolean);
+  return candidates.reduce((worst, s) => (s.rank > worst.rank ? s : worst));
+}
+
 async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDeletes) {
   const resultsDir = path.join(TICKETS_DIR, ticketId, 'results');
   await mkdir(resultsDir, { recursive: true });
@@ -818,13 +856,15 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
       const specs = suite.specs ?? suite.assertionResults ?? [];
       for (const spec of specs) {
         if (spec.status === 'failed' || spec.status === 'unexpected') {
-          failureDetails.push({
+          const detail = {
             pillar: result.pillar,
             file: suite.file ?? spec.ancestorTitles?.[0] ?? '',
             test: spec.title ?? spec.fullName ?? '',
             error: spec.error?.message ?? spec.failureMessages?.[0] ?? 'unknown error',
             stack: spec.error?.stack ?? spec.failureMessages?.join('\n') ?? '',
-          });
+          };
+          detail.severity = classifySeverity(detail);
+          failureDetails.push(detail);
         }
       }
     }
@@ -853,8 +893,10 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
       : '',
     '',
     failureDetails.length > 0
-      ? '## Failures\n\n' + failureDetails.map((f) =>
-          `### [${f.pillar.toUpperCase()}] ${f.file} › ${f.test}\n\n` +
+      ? '## Failures (sorted by severity)\n\n' + [...failureDetails]
+          .sort((a, b) => (b.severity?.rank ?? 0) - (a.severity?.rank ?? 0))
+          .map((f) =>
+          `### ${f.severity?.emoji ?? ''} [${f.severity?.label ?? 'LOW'}] [${f.pillar.toUpperCase()}] ${f.file} › ${f.test}\n\n` +
           `**Error:** ${f.error}\n\n` +
           (f.stack ? `<details><summary>Stack trace</summary>\n\n\`\`\`\n${f.stack}\n\`\`\`\n\n</details>\n` : '') +
           `**Repro:** \`npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"\`\n`
@@ -940,8 +982,12 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
     .join(', ');
   const hasSecurityFailure = summary.failureDetails.some((f) => f.pillar === 'adversarial');
 
+  // sort by severity DESC so CRITICAL > HIGH > MEDIUM > LOW; preserves order within a tier
+  summary.failureDetails.sort((a, b) => (b.severity?.rank ?? 0) - (a.severity?.rank ?? 0));
+  const topSeverity = summary.failureDetails[0]?.severity ?? SEVERITY.LOW;
+
   const subTaskSummary =
-    `${hasSecurityFailure ? '[SECURITY] ' : ''}[TEST FAILURE] ${ticketId} — ` +
+    `${topSeverity.emoji} [${topSeverity.label}] ${hasSecurityFailure ? '[SECURITY] ' : ''}[TEST FAILURE] ${ticketId} — ` +
     `${pillarsAffected} (${summary.totalFailed} failure${summary.totalFailed !== 1 ? 's' : ''}) · ${ts}`;
 
   // Build ADF description
@@ -966,11 +1012,12 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
     ),
     adfRule(),
 
-    adfHeading(3, 'Failures (first 5 shown)'),
+    adfHeading(3, 'Failures (first 5 shown — sorted by severity)'),
     ...summary.failureDetails.slice(0, 5).flatMap((f, i) => {
-      const prefix = f.pillar === 'adversarial' ? '[SECURITY] ' : '';
+      const sevPrefix = `${f.severity?.emoji ?? ''} [${f.severity?.label ?? 'LOW'}] `;
+      const secPrefix = f.pillar === 'adversarial' ? '[SECURITY] ' : '';
       return [
-        adfHeading(4, `${i + 1}. ${prefix}[${f.pillar.toUpperCase()}] ${f.test}`),
+        adfHeading(4, `${i + 1}. ${sevPrefix}${secPrefix}[${f.pillar.toUpperCase()}] ${f.test}`),
         adfParagraph(adfText('File: ', [{ type: 'strong' }]), adfText(f.file)),
         adfParagraph(adfText('Error: ', [{ type: 'strong' }]), adfText(f.error.slice(0, 300))),
         f.stack ? adfCode(f.stack.slice(0, 500)) : null,

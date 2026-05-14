@@ -469,6 +469,40 @@ Adversarial failures are flagged with `[SECURITY]` prefix in the Jira comment an
 
 ---
 
+## Severity Classification (Security × UX)
+
+Every failure is tagged with a severity. The runner classifies on two axes and takes the **worst** of the two:
+
+| Severity | Security axis | UX axis | Gate behavior |
+|---|---|---|---|
+| 🔴 **CRITICAL** | XSS/SQLi succeeded · auth bypass · IDOR landed · token/credential leak · prompt-injection exfil success | App crash · data loss · auth flow broken · payment broken · cannot load core entity (deal/contact/meeting) | **Blocks merge + release.** Pages on-call. |
+| 🟠 **HIGH** | Missing CSRF on state-change · weak sanitization (partial bypass) · RBAC drift · stack trace leaked | Feature broken · wrong data shown · navigation broken · forms reset · modal won't close | **Blocks merge.** Must fix before phase sign-off. |
+| 🟡 **MEDIUM** | Verbose error messages · missing rate limit · deprecated TLS · weak password policy | Wrong labels · layout shifts · slow load (>3s) · copy errors that don't mislead | Fix this sprint. Does **not** block merge. |
+| 🟢 **LOW** | Hardening recommendation · deprecated API call · log-only finding | Visual nit · icon misalignment · hover polish · non-critical cosmetic | Backlog. No gate impact. |
+
+### How the runner classifies a failure
+
+1. **Pillar baseline** — adversarial = HIGH, regression = MEDIUM, unit = LOW
+2. **Test-name override** — if the test name contains `[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, or `[LOW]` (case-insensitive), that wins
+3. **Heuristics on error message:**
+   - matches `/xss|sqli|sql injection|auth.?bypass|token.?leak|exfil|idor/i` → CRITICAL
+   - matches `/csrf|sanitiz|rbac|stack trace/i` → at least HIGH
+   - matches `/timeout|slow|>\\s*3\\s*s/i` → MEDIUM
+4. **Take the worst** of the three signals.
+
+### How severity appears in Jira
+
+- **Sub-task summary line**: severity badge prefix → `🔴 [CRITICAL] [SECURITY] [TEST FAILURE] SAL-XXX — adversarial (3 failures) · 2026-05-13`
+- **Sub-task body**: failures sorted by severity DESC, each tagged with its emoji + label
+- **5-failure cap** prioritizes by severity — CRITICAL always shown before HIGH, etc.
+- **Parent ticket comment**: includes the highest severity in the headline
+
+### Why this matters
+
+The reviewer should know at a glance: *"Is this blocking merge or not?"* — severity answers that without reading every stack trace.
+
+---
+
 ## Failure Reporting & Blast-Radius Analysis
 
 Every run posts a comment back to the Jira ticket. The shape of the comment depends on the outcome:
