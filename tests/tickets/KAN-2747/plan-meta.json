@@ -1,0 +1,33 @@
+{
+  "title": "Build Post-Meeting Summary Page Generation Service",
+  "impactedFiles": [
+    "src/hooks/usePostHog.ts",
+    "src/context/PostHogContext.ts",
+    "src/context/PostHogContext.tsx",
+    "src/components/reports/cards/MeetingsBetweenOrgAndContactsCard.tsx",
+    "src/components/modals/MeetingsModal.tsx",
+    "src/components/meetings/MeetingDetail.tsx",
+    "src/components/role-config/tabs/SummaryTab.tsx",
+    "src/components/role-config/cards/FilterSummaryCard.tsx",
+    "src/components/role-config/cards/HandoffConfigSummaryCard.tsx",
+    "src/pages/auth/WelcomePage.tsx",
+    "src/components/roles/RolesPageView.tsx",
+    "src/components/role-config/RoleConfigPageView.tsx",
+    "src/services/downloadService.test.ts",
+    "src/services/downloadService.ts",
+    "src/services/versionService.ts",
+    "src/components/reports/cards/ProspectingStatusPerAccountCard.tsx",
+    "src/components/meetings/utils/meetingStatus.ts",
+    "src/components/icp/hooks/useIcpGenerateStatus.ts",
+    "src/contexts/SoundbitesTypes.ts",
+    "src/contexts/TagsTypes.ts"
+  ],
+  "adversarialSurfaces": [
+    {
+      "surface": "rbac",
+      "specs": [
+        "rbac"
+      ]
+    }
+  ]
+}
