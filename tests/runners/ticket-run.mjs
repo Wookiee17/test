@@ -36,7 +36,18 @@ const ADVERSARIAL_DIR = path.join(TESTS_DIR, 'adversarial');
 
 function parseArgs(argv) {
   const args = argv.slice(2);
-  const ticketId = args.find((a) => /^[A-Z]+-\d+$/i.test(a))?.toUpperCase();
+
+  // Tickets: accept any combination of positional args and comma-separated lists.
+  // Examples: "SAL-332", "SAL-332,KAN-2738", "SAL-332 KAN-2738", or all mixed.
+  const ticketIds = [];
+  for (const a of args) {
+    if (a.startsWith('--')) continue;
+    for (const part of a.split(',')) {
+      const t = part.trim().toUpperCase();
+      if (/^[A-Z]+-\d+$/.test(t) && !ticketIds.includes(t)) ticketIds.push(t);
+    }
+  }
+
   const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
 
   const only = flag('only');     // 'unit' | 'regression' | 'adversarial'
@@ -49,7 +60,8 @@ function parseArgs(argv) {
   const runAdversarial = only ? only === 'adversarial' : skip !== 'adversarial';
 
   return {
-    ticketId,
+    ticketIds,
+    ticketId: ticketIds[0], // back-compat for code paths that only use the first
     runUnit, runRegression, runAdversarial,
     env,
     noJiraSync:     args.includes('--no-jira-sync'),
@@ -1171,26 +1183,9 @@ async function postToJira(ticketId, summary, pillarResults, blastRadius, opts) {
 
 // ── main ──────────────────────────────────────────────────────────────────────
 
-async function main() {
-  const args = parseArgs(process.argv);
-
-  if (!args.ticketId) {
-    console.error(
-      'Usage: node tests/runners/ticket-run.mjs SAL-XXX [--only=unit|regression|adversarial]\n' +
-      '                                                   [--skip=...] [--env=local|staging|prod]\n' +
-      '                                                   [--no-jira-sync] [--refresh-assets]\n' +
-      '                                                   [--grep "test name"]'
-    );
-    process.exit(1);
-  }
-
-  const { ticketId, env, noJiraSync, refreshAssets, grep,
+async function runOneTicket(ticketId, args) {
+  const { env, noJiraSync, refreshAssets,
           runUnit, runRegression, runAdversarial } = args;
-
-  // guards
-  loadEnv(env);
-  checkCredentials(args);
-  checkProdGuard(args);
 
   const ticketDir = path.join(TICKETS_DIR, ticketId);
   const resultsDir = path.join(ticketDir, 'results');
@@ -1201,34 +1196,27 @@ async function main() {
     runUnit && 'unit', runRegression && 'regression', runAdversarial && 'adversarial'
   ].filter(Boolean).join(' + ')}`);
 
-  // Step 1: fetch ticket
   const { fetchTicket } = await import('./jira-fetch.mjs');
-  const issue = await fetchTicket(ticketId, { refresh: refreshAssets });
+  await fetchTicket(ticketId, { refresh: refreshAssets });
 
-  // Step 2: generate plan
   const planMeta = await generatePlan(ticketId);
 
-  // Step 3: scaffold specs
   const manifestPath = path.join(ticketDir, 'assets', 'manifest.json');
   const assets = existsSync(manifestPath)
     ? JSON.parse(await readFile(manifestPath, 'utf-8'))
     : [];
   await scaffoldSpecs(ticketId, planMeta, assets);
 
-  // Step 4: no-DELETE filter
   const specsRoot = path.join(ticketDir, 'specs');
   const skippedDeletes = await filterDeleteSpecs(specsRoot, ticketId);
 
-  // Step 5: run pillars (in parallel)
   console.log('\n[ticket-run] Running pillars…');
   const pillarPromises = [];
   if (runUnit)        pillarPromises.push(runUnitPillar(ticketId, args));
   if (runRegression)  pillarPromises.push(runRegressionPillar(ticketId, args));
   if (runAdversarial) pillarPromises.push(runAdversarialPillar(ticketId, args));
-
   const pillarResults = await Promise.all(pillarPromises);
 
-  // Step 6: aggregate
   const allFailures = pillarResults.flatMap((r) =>
     (r.raw?.suites ?? r.raw?.testResults ?? []).flatMap((s) =>
       (s.specs ?? s.assertionResults ?? [])
@@ -1243,7 +1231,6 @@ async function main() {
   const blast = allFailures.length > 0 ? await blastRadiusAnalysis(ticketId, allFailures) : null;
   const summary = await aggregateResults(ticketId, pillarResults, blast, skippedDeletes);
 
-  // Step 7: print summary
   console.log('\n' + '═'.repeat(60));
   console.log(summary.overallPass
     ? `✅  ${ticketId} — all green (${fmtMs(summary.totalDuration)})`
@@ -1256,14 +1243,69 @@ async function main() {
   console.log(`   Artifacts: tests/tickets/${ticketId}/results/`);
   console.log('═'.repeat(60));
 
-  // Step 8: Jira sync
   if (!noJiraSync) {
     await postToJira(ticketId, summary, pillarResults, blast, args);
   }
 
-  // exit non-zero if any pillar failed
-  const exitCode = summary.totalFailed > 0 ? 1 : 0;
-  process.exit(exitCode);
+  return summary;
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+
+  if (!args.ticketIds || args.ticketIds.length === 0) {
+    console.error(
+      'Usage: node tests/runners/ticket-run.mjs SAL-XXX[,SAL-YYY,...] [--only=unit|regression|adversarial]\n' +
+      '                                                                   [--skip=...] [--env=local|staging|prod]\n' +
+      '                                                                   [--no-jira-sync] [--refresh-assets]\n' +
+      '                                                                   [--grep "test name"]\n\n' +
+      'Multiple tickets:  SAL-332,KAN-2738   or   SAL-332 KAN-2738\n' +
+      'Each ticket runs through its full flow (fetch → scaffold → run → Jira sync) in sequence.'
+    );
+    process.exit(1);
+  }
+
+  // guards once at the top — shared across all tickets
+  loadEnv(args.env);
+  checkCredentials(args);
+  checkProdGuard(args);
+
+  if (args.ticketIds.length > 1) {
+    console.log(`\n[ticket-run] Multi-ticket run: ${args.ticketIds.join(', ')} (${args.ticketIds.length} tickets)`);
+  }
+
+  const perTicket = [];
+  for (const ticketId of args.ticketIds) {
+    try {
+      const summary = await runOneTicket(ticketId, args);
+      perTicket.push({ ticketId, summary, error: null });
+    } catch (err) {
+      console.error(`\n[ticket-run] ✗ ${ticketId} crashed: ${err.message}`);
+      perTicket.push({ ticketId, summary: null, error: err });
+    }
+  }
+
+  // multi-ticket final aggregate
+  if (args.ticketIds.length > 1) {
+    const totalPassed = perTicket.reduce((n, p) => n + (p.summary?.totalPassed ?? 0), 0);
+    const totalFailed = perTicket.reduce((n, p) => n + (p.summary?.totalFailed ?? 0), 0);
+    console.log('\n' + '═'.repeat(60));
+    console.log(totalFailed === 0
+      ? `✅  Multi-ticket run — all green (${perTicket.length} tickets)`
+      : `❌  Multi-ticket run — ${totalFailed} failure(s) across ${perTicket.length} tickets`
+    );
+    for (const p of perTicket) {
+      const icon = p.error ? '✗' : (p.summary?.overallPass ? '✓' : '✗');
+      const stats = p.error
+        ? `crashed: ${p.error.message}`
+        : `${p.summary.totalPassed} passed, ${p.summary.totalFailed} failed`;
+      console.log(`   ${icon} ${p.ticketId.padEnd(14)} ${stats}`);
+    }
+    console.log('═'.repeat(60));
+  }
+
+  const anyFailed = perTicket.some((p) => p.error || (p.summary?.totalFailed ?? 0) > 0);
+  process.exit(anyFailed ? 1 : 0);
 }
 
 await main();

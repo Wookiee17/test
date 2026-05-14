@@ -503,6 +503,30 @@ The reviewer should know at a glance: *"Is this blocking merge or not?"* — sev
 
 ---
 
+## Multi-Ticket Runs (any pillar)
+
+`ticket-run.mjs` accepts multiple ticket IDs in one invocation, across **all pillars** (unit / regression / adversarial / full).
+
+```bash
+npm run test:ticket -- SAL-332,KAN-2738 --only=unit
+npm run test:ticket -- SAL-332,KAN-2738 --only=regression
+npm run test:ticket -- SAL-332,KAN-2738 --only=adversarial
+npm run test:ticket -- SAL-332,KAN-2738                  # all 3 pillars
+npm run test:ticket -- SAL-332 KAN-2738 SAL-349          # space-separated also works
+```
+
+**Per-ticket flow** — for each ticket, the runner does its full flow (fetch → plan → scaffold → no-DELETE filter → run pillars → blast-radius → aggregate → Jira sync). Tickets run sequentially so failures in one don't disturb the next.
+
+**Per-ticket sub-tasks on failure** — each parent ticket gets its own sub-task with its own assignee inheritance. SAL-332's failures don't pollute KAN-2738's sub-task and vice versa.
+
+**Final aggregate** — when more than one ticket is passed, a roll-up summary prints at the end showing per-ticket pass/fail. Exit code is non-zero if **any** ticket had failures.
+
+**Guards run once** — credentials check, prod guard, and env loading happen at the top, shared across all tickets in the run.
+
+**In chat** — say *"unit test SAL-332 and KAN-2738"* or paste two Jira links — I'll parse the ticket list and confirm it back before launching the runner.
+
+---
+
 ## Failure Reporting & Blast-Radius Analysis
 
 Every run posts a comment back to the Jira ticket. The shape of the comment depends on the outcome:
