@@ -1048,6 +1048,20 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
     adfParagraph(adfText('Artifacts: ', [{ type: 'strong' }]), adfText(`tests/tickets/${ticketId}/results/`, [{ type: 'code' }])),
   );
 
+  // mirror the parent ticket's assignee onto the sub-task
+  let parentAssigneeId = null;
+  try {
+    const parentRes = await fetch(`${base}/rest/api/3/issue/${ticketId}?fields=assignee`, {
+      headers: { Authorization: authHeader, Accept: 'application/json' },
+    });
+    if (parentRes.ok) {
+      const parent = await parentRes.json();
+      parentAssigneeId = parent.fields?.assignee?.accountId ?? null;
+    }
+  } catch {
+    /* best-effort — sub-task will be unassigned if this fails */
+  }
+
   const payload = {
     fields: {
       project: { key: projectKey },
@@ -1055,11 +1069,15 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
       summary: subTaskSummary,
       description: { type: 'doc', version: 1, content: descContent },
       issuetype: { name: await resolveSubTaskIssueType(projectKey, base, authHeader) },
+      ...(parentAssigneeId ? { assignee: { accountId: parentAssigneeId } } : {}),
     },
   };
 
   const created = await jiraPost(`${base}/rest/api/3/issue`, authHeader, payload);
-  console.log(`[ticket-run] ✓ Sub-task created: ${created.key} — "${subTaskSummary}"`);
+  console.log(
+    `[ticket-run] ✓ Sub-task created: ${created.key} — "${subTaskSummary}"` +
+    (parentAssigneeId ? ` (assigned to parent's assignee)` : ` (unassigned — parent had no assignee)`)
+  );
 
   // attach summary.md to the sub-task so the full failure list is one click away
   const summaryPath = path.join(TICKETS_DIR, ticketId, 'results', 'summary.md');

@@ -532,6 +532,8 @@ Security failures prefix: `[SECURITY] [TEST FAILURE] …`
 
 **Issue type resolution:** Before creating the sub-task, `resolveSubTaskIssueType()` calls `GET /rest/api/3/issue/createmeta?projectKeys={KEY}&expand=projects.issuetypes` to find the correct issue type name for the project (varies by Jira project config — e.g. KAN uses a different name than SAL). Matches `/sub.?task/i` first, then `"Task"`, then first available type.
 
+**Assignee inheritance:** The runner fetches the parent ticket's `assignee.accountId` via `GET /rest/api/3/issue/{ticketId}?fields=assignee` and sets the sub-task's `assignee` to the same person. Whoever owns the parent ticket also owns the failure sub-task — no manual reassignment needed. If the parent is unassigned (or the fetch fails), the sub-task is created unassigned (best-effort, never blocks creation).
+
 A comment is also posted on the **parent ticket** linking to the sub-task key.
 
 The comment is **detailed and actionable**. For each failing test:
