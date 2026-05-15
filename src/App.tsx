@@ -238,6 +238,16 @@ const App = () => {
                         <Dashboard initialMenu="integrations" />
                       </AuthWrapper>
                     } />
+                    <Route path="/dashboards" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="dashboards" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/dashboards/:subTab" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="dashboards" />
+                      </AuthWrapper>
+                    } />
 
                     <Route path="/myintegrations" element={
                       <AuthWrapper>

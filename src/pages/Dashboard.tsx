@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Zap, LayoutDashboard, Users, Briefcase, TrendingUp, BarChart2 } from "lucide-react";
 import { handleAuthFailure } from "@/utils/authUtils";
 import { differenceInDays } from "date-fns";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
@@ -52,6 +53,8 @@ import {
   getDealListCache,
 } from "@/utils/indexedDB";
 import DashboardView from "@/components/dashboard/DashboardView";
+import DailyIntelMgr from "@/components/dashboard/DailyIntelMgr";
+import DailyIntelRep from "@/components/dashboard/DailyIntelRep";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -60,6 +63,7 @@ import Notification from "@/components/Notification";
 import ActionList from "@/components/action/ActionList";
 import ActionView from "@/components/action/ActionView";
 import {
+  cn,
   API_BASE_URL,
   API_ENDPOINTS,
   CreateContact,
@@ -220,6 +224,8 @@ import { Deal, TeamMember } from "@/types";
 import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
 import DealList from "@/components/deal/DealList";
 import DealView from "@/components/deal/DealView";
+import DealWorkspaceView from "@/components/deal/DealWorkspaceView";
+import AllDealsDashboard from "@/components/deal/AllDealsDashboard";
 // DealTabWrapper imported below
 import DealTabWrapper from "@/components/deal/DealTabWrapper";
 import ContactListSimple from "@/components/contact/ContactListSimple";
@@ -282,7 +288,7 @@ function getContactActivityStage(contact: Contact): 'green' | 'yellow' | 'red' |
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Get route parameters
-  const { companyId, contactId, meetingId, dealId, dmId, emailTemplateId, playbookId, battleCardId } = useParams<{
+  const { companyId, contactId, meetingId, dealId, dmId, emailTemplateId, playbookId, battleCardId, subTab } = useParams<{
     companyId?: string;
     contactId?: string;
     meetingId?: string;
@@ -292,6 +298,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     playbookId?: string;
     battleCardId?: string;
     promptId?: string;
+    subTab?: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -330,9 +337,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedMenu, setSelectedMenu] = useState<string>(
     initialMenu || "vivi"
   );
+  const [dashboardsSubTab, setDashboardsSubTab] = useState<string>(subTab || "all-deals");
+  const [selectedDashboard, setSelectedDashboard] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (subTab) {
+      setDashboardsSubTab(subTab);
+    }
+  }, [subTab]);
+
   const selectedMenuRef = useRef(selectedMenu);
   useEffect(() => {
     selectedMenuRef.current = selectedMenu;
+    if (selectedMenu !== "deals") {
+      setSelectedDashboard(null);
+    }
   }, [selectedMenu]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
@@ -945,6 +964,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const isBattleCardsRoute = pathLower.startsWith("/battlecards");
       const isManageBattleCardsRoute = pathLower.startsWith("/managebattlecards");
       const isIcpRoute = pathLower === "/icp" || pathLower.startsWith("/icp/");
+      const isDashboardsRoute = pathLower === "/dashboards" || pathLower.startsWith("/dashboards/");
 
       // Check for search parameter in URL
       const queryParams = new URLSearchParams(location.search);
@@ -1526,6 +1546,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
         // Set the menu to deals
         setSelectedMenu("deals");
+        setSelectedDashboard(null);
 
         // Get the deal ID from the route if available (case-insensitive check)
         const dealIdFromPath = pathLower.startsWith("/d/") ? path.split("/")[2] : null;
@@ -1622,6 +1643,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       } else if (isIcpRoute) {
         setSelectedMenu("icps");
+      } else if (isDashboardsRoute) {
+        setSelectedMenu("dashboards");
       }
     };
 
@@ -2273,6 +2296,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   // Handle clicks on deals from various places in the UI
   const handleDealClick = useCallback(
     (dealIdOrObject: string | Deal) => {
+      // Clear any active dashboard when clicking a specific deal
+      setSelectedDashboard(null);
+      
       // Handle either a deal ID string or a Deal object
       const dealId =
         typeof dealIdOrObject === "string" ? dealIdOrObject : dealIdOrObject.id;
@@ -2282,6 +2308,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     },
     [navigate]
   );
+
+  const handleDashboardClick = useCallback((dashboardId: string) => {
+    setSelectedDashboard(dashboardId);
+    setSelectedDeal(null);
+    setSelectedDealId(null);
+    setSelectedSecondaryItem(null);
+    // If it's deal-workspace, we might want to stay on the current deal if one is selected,
+    // but the user's request suggests it's a separate tab.
+  }, []);
 
   const toggleContactList = () => {
     setIsContactListCollapsed(!isContactListCollapsed);
@@ -5001,7 +5036,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           ...g,
           items: g.items.filter((i: any) => i.id !== "icp-static"),
         }));
-        setMenuGroups(cached as any);
+        // Inject Dashboards into cached data
+        const cachedWithDash = [
+          {
+            moduleId: "Dashboards",
+            items: [{ id: "dash-1", name: "Dashboards", moduleId: "Dashboards", isActive: true }]
+          },
+          ...cached
+        ];
+        setMenuGroups(cachedWithDash as any);
         setHasMenuLoaded(true);
       }
     } catch (cacheError) {
@@ -5062,12 +5105,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
       }));
 
-      setMenuGroups(menuGroupsArray);
+      // Inject "Dashboards" as a top-level group
+      const finalMenuGroups = [
+        {
+          moduleId: "Dashboards",
+          items: [{ id: "dash-1", name: "Dashboards", moduleId: "Dashboards", isActive: true }]
+        },
+        ...menuGroupsArray
+      ];
+
+      setMenuGroups(finalMenuGroups);
       setHasMenuLoaded(true);
 
       // STEP 3: Update cache (no toast for sidebar)
       try {
-        await saveSidebarCache(menuGroupsArray);
+        await saveSidebarCache(finalMenuGroups);
         await enforceLRU('sidebar_cache', 5);
         console.log('[fetchMenuItems] Updated sidebar cache');
       } catch (cacheError) {
@@ -5076,6 +5128,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
     } catch (error) {
       console.error("Error fetching menu items:", error);
+      // Only set default menu items if there's a token but API failed
+      if (localStorage.getItem("authToken")) {
+        setMenuGroups([
+          {
+            moduleId: "Dashboards",
+            items: [{ id: "dash-1", name: "Dashboards", moduleId: "Dashboards", isActive: true }]
+          },
+          {
+            moduleId: "CRM",
+            items: [
+              { id: "1", name: "Users", moduleId: "CRM", isActive: true },
+              { id: "2", name: "Companies", moduleId: "CRM", isActive: true },
+              { id: "3", name: "Actions", moduleId: "CRM", isActive: true },
+              { id: "4", name: "Prompts", moduleId: "CRM", isActive: true },
+              { id: "5", name: "Success", moduleId: "CRM", isActive: true },
+            ],
+          },
+        ]);
+      }
     }
   };
 
@@ -8660,6 +8731,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         else acc.push({ moduleId: item.moduleId, items: [item] });
         return acc;
       }, [] as { moduleId: string; items: MenuItem[] }[]);
+
+      // Inject "Dashboards" as a top-level group
+      grouped.unshift({
+        moduleId: "Dashboards",
+        items: [
+          { id: "dash-1", name: "Dashboards", moduleId: "Dashboards", isActive: true }
+        ]
+      });
+
       setMenuGroups(grouped);
     } catch (error) {
       console.error("Error fetching menu items:", error);
@@ -9428,7 +9508,98 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <AccessDenied />
         ) : (
           <>
-            {selectedMenu === "companies" ? (
+            {selectedMenu === "dashboards" ? (
+              <div className="flex w-full h-full">
+                <div className="w-[320px] min-w-[320px] h-full bg-teams border-r border-teams-divider flex flex-col flex-shrink-0">
+                  <div className="p-4 flex justify-between items-center">
+                    <h2 className="text-[20px] font-semibold">Dashboards</h2>
+                  </div>
+                  <div className="px-2 mb-4 overflow-y-auto no-scrollbar">
+                    <div className="space-y-0.5">
+                      {[
+                        { id: "daily-intel-rep", label: "Daily Intel - Sales Rep", icon: <Zap className="w-4 h-4" /> },
+                        { id: "daily-intel-mgr", label: "Daily Intel - Mgr", icon: <Users className="w-4 h-4" /> },
+                        { id: "all-deals", label: "All Deals", icon: <LayoutDashboard className="w-4 h-4" /> },
+                        { id: "deal-workspace", label: "Deal Workspace", icon: <Briefcase className="w-4 h-4" /> },
+                        { id: "forecasting", label: "Forcasting", icon: <TrendingUp className="w-4 h-4" /> },
+                        { id: "team-performance", label: "Team Performance", icon: <BarChart2 className="w-4 h-4" /> },
+                      ].map((db) => (
+                        <button
+                          key={db.id}
+                          onClick={() => setDashboardsSubTab(db.id)}
+                          className={cn(
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-all duration-200",
+                            dashboardsSubTab === db.id 
+                              ? "bg-teams-hover text-white font-medium" 
+                              : "text-muted-foreground hover:bg-teams-hover/50 hover:text-foreground"
+                          )}
+                        >
+                          <span className={cn(
+                            "p-1.5 rounded-md",
+                            dashboardsSubTab === db.id ? "bg-teams-accent text-white" : "bg-teams-hover/50 text-muted-foreground"
+                          )}>
+                            {db.icon}
+                          </span>
+                          {db.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex-1 flex flex-col overflow-hidden bg-background">
+                    {dashboardsSubTab === "all-deals" ? (
+                      <AllDealsDashboard />
+                    ) : dashboardsSubTab === "daily-intel-mgr" ? (
+                      <DailyIntelMgr 
+                        deals={deals}
+                        companies={companies}
+                        contacts={contacts}
+                      />
+                    ) : dashboardsSubTab === "daily-intel-rep" ? (
+                      <DailyIntelRep 
+                        deals={deals}
+                        companies={companies}
+                        contacts={contacts}
+                      />
+                    ) : dashboardsSubTab === "deal-workspace" ? (
+                     <DealWorkspaceView 
+                       deals={deals}
+                       selectedDeal={selectedDeal}
+                       onDealSelect={(deal) => {
+                         setSelectedDeal(deal);
+                         setSelectedDealId(deal.id);
+                       }}
+                       onCompanyClick={(id, name, website) => {
+                         setSelectedMenu("companies");
+                         setSelectedCompanyId(id);
+                         setSelectedCompany(name);
+                         setSelectedCompanyDomain(website || null);
+                       }}
+                       onOrgChartClick={(id, name, website) => {
+                         setSelectedMenu("companies");
+                         setSelectedCompanyId(id);
+                         setSelectedCompany(name);
+                         setSelectedCompanyDomain(website || null);
+                         // Logic for org chart view usually involves setting a subview state
+                         // but here we just navigate to the company for now
+                       }}
+                     />
+                   ) : (
+                     <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
+                       <div className="w-20 h-20 rounded-2xl bg-teams-accent/10 flex items-center justify-center mb-6">
+                         <Zap className="w-10 h-10 text-teams-accent" />
+                       </div>
+                       <h1 className="text-2xl font-bold mb-2">
+                         {dashboardsSubTab.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')} Dashboard
+                       </h1>
+                       <p className="text-muted-foreground max-w-md">
+                         This dashboard is currently under development. Content for this section will be added in future updates.
+                       </p>
+                     </div>
+                   )}
+                </div>
+              </div>
+            ) : selectedMenu === "companies" ? (
               <div className="flex w-full h-full overflow-x-auto">
                 {/* CompanyListSimple with fixed width - always visible */}
                 <div className="w-[300px] min-w-[300px] flex-shrink-0 sticky left-0 bg-teams z-10 h-full overflow-y-auto shadow-md">
@@ -9696,58 +9867,96 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     teamMembers={teamMembers}
                     selectedMemberUserIds={dealsMemberUserIds}
                     onMemberFilterChange={handleDealsMemberFilterChange}
+                    onDashboardClick={handleDashboardClick}
+                    selectedDashboard={selectedDashboard}
                   />
                 </div>
 
                 {/* Always render DealTabWrapper which contains TabManager for Chrome-like tabs */}
                 <div className="flex-1">
-                  <DealTabWrapper
-                    selectedDeal={selectedDeal}
-                    fetchCompanyData={fetchCompanyData}
-                    fetchContactData={fetchContactData}
-                    companyData={{
-                      companyApiResponse: companyApiResponse,
-                      companyApiResponseB: companyApiResponseB,
-                      companyApiResponseC: companyApiResponseC,
-                      companyApiResponseD: companyApiResponseD,
-                      companyApiResponseE: companyApiResponseE,
-                      companyApiResponseF: companyApiResponseF,
-                      stockGraphApiResponse: stockGraphApiResponse,
-                      tickerNewsResponse: tickerNewsResponse,
-                      companyApiResponseKeyPersonnel:
-                        companyApiResponseKeyPersonnel,
-                      companyApiResponsePeopleYouKnow:
-                        companyApiResponsePeopleYouKnow,
-                      selectedItemName: selectedItemName,
-                      selectedCompanyDomain: selectedCompanyDomain,
-                      selectedCompanyId: selectedCompanyId,
-                      currentInterval: currentInterval,
-                      onIntervalChange: async (interval) => {
-                        setCurrentInterval(interval);
-                        if (
-                          selectedCompany &&
-                          companyApiResponse?.data?.stock_symbol
-                        ) {
-                          const symbol = companyApiResponse?.data?.stock_symbol;
-                          const newData = await fetchStockData(symbol, interval);
-                          setStockGraphApiResponse(newData);
-                          await saveData(newData);
-                        }
-                      },
-                      onToggleDetails: toggleCompanyDetailsPanel,
-                      onAddContact: handleAddContactFromPersonnel,
-                    }}
-                    contactData={{
-                      onToggleDetails: toggleContactDetailsPanel,
-                      selectedItemName: selectedContact,
-                      contactData: contactApiResponse,
-                      contactApiResponseKeyPersonnel:
-                        contactApiResponseKeyPersonnel,
-                      personalityInsightsData: personalityInsightsApiResponse,
-                      linkedInPostsData: linkedInPostsApiResponse,
-                      phone: selectedContactPhone || "",
-                      onAddContact: handleAddContactFromPersonnel,
-                      onRefreshContact: (refreshData, updatedContact) => {
+                  {selectedDashboard === "deal-workspace" ? (
+                    <DealWorkspaceView 
+                      deals={deals}
+                      selectedDeal={selectedDeal}
+                      onDealSelect={(deal) => {
+                        setSelectedDeal(deal);
+                        setSelectedDealId(deal.id);
+                      }}
+                      onCompanyClick={(id, name, website) => {
+                        setSelectedMenu("companies");
+                        setSelectedCompanyId(id);
+                        setSelectedCompany(name);
+                        setSelectedCompanyDomain(website || null);
+                      }}
+                      onOrgChartClick={(id, name, website) => {
+                        setSelectedMenu("companies");
+                        setSelectedCompanyId(id);
+                        setSelectedCompany(name);
+                        setSelectedCompanyDomain(website || null);
+                      }}
+                    />
+                  ) : selectedDashboard === "all-deals" ? (
+                    <AllDealsDashboard />
+                  ) : selectedDashboard ? (
+                    <div className="flex-1 flex flex-col items-center justify-center bg-background p-10 text-center">
+                      <div className="w-20 h-20 rounded-2xl bg-teams-accent/10 flex items-center justify-center mb-6">
+                        <Zap className="w-10 h-10 text-teams-accent" />
+                      </div>
+                      <h1 className="text-2xl font-bold mb-2">
+                        {selectedDashboard.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')} Dashboard
+                      </h1>
+                      <p className="text-muted-foreground max-w-md">
+                        This dashboard is currently under development. Content for this section will be added in future updates.
+                      </p>
+                    </div>
+                  ) : (
+                    <DealTabWrapper
+                      selectedDeal={selectedDeal}
+                      fetchCompanyData={fetchCompanyData}
+                      fetchContactData={fetchContactData}
+                      companyData={{
+                        companyApiResponse: companyApiResponse,
+                        companyApiResponseB: companyApiResponseB,
+                        companyApiResponseC: companyApiResponseC,
+                        companyApiResponseD: companyApiResponseD,
+                        companyApiResponseE: companyApiResponseE,
+                        companyApiResponseF: companyApiResponseF,
+                        stockGraphApiResponse: stockGraphApiResponse,
+                        tickerNewsResponse: tickerNewsResponse,
+                        companyApiResponseKeyPersonnel:
+                          companyApiResponseKeyPersonnel,
+                        companyApiResponsePeopleYouKnow:
+                          companyApiResponsePeopleYouKnow,
+                        selectedItemName: selectedItemName,
+                        selectedCompanyDomain: selectedCompanyDomain,
+                        selectedCompanyId: selectedCompanyId,
+                        currentInterval: currentInterval,
+                        onIntervalChange: async (interval) => {
+                          setCurrentInterval(interval);
+                          if (
+                            selectedCompany &&
+                            companyApiResponse?.data?.stock_symbol
+                          ) {
+                            const symbol = companyApiResponse?.data?.stock_symbol;
+                            const newData = await fetchStockData(symbol, interval);
+                            setStockGraphApiResponse(newData);
+                            await saveData(newData);
+                          }
+                        },
+                        onToggleDetails: toggleCompanyDetailsPanel,
+                        onAddContact: handleAddContactFromPersonnel,
+                      }}
+                      contactData={{
+                        onToggleDetails: toggleContactDetailsPanel,
+                        selectedItemName: selectedContact,
+                        contactData: contactApiResponse,
+                        contactApiResponseKeyPersonnel:
+                          contactApiResponseKeyPersonnel,
+                        personalityInsightsData: personalityInsightsApiResponse,
+                        linkedInPostsData: linkedInPostsApiResponse,
+                        phone: selectedContactPhone || "",
+                        onAddContact: handleAddContactFromPersonnel,
+                        onRefreshContact: (refreshData, updatedContact) => {
                         if (selectedContact) {
                           // Use updated contact data if provided, otherwise fall back to contacts list
                           let contactToUse;
@@ -9855,8 +10064,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       isContactEnriched: isContactEnriched,
                     }}
                   />
-                </div>
+                )}
               </div>
+            </div>
             ) : selectedMenu === "contacts" ? (
               <>
                 <ContactListSimple

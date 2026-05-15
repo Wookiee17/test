@@ -15,6 +15,7 @@ import MeetingsBetweenOrgAndContactsCard from "@/components/reports/cards/Meetin
 import VoiceNotesPerUserCard from "@/components/reports/cards/VoiceNotesPerUserCard";
 import VideoNotesPerUserCard from "@/components/reports/cards/VideoNotesPerUserCard";
 import PipelineIntelligenceCard from "@/components/reports/cards/PipelineIntelligenceCard";
+import PipelineDashboard from "@/components/reports/PipelineDashboard";
 
 const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "daily", label: "Daily" },
@@ -24,13 +25,14 @@ const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "custom", label: "Custom" },
 ];
 
-type ReportsTabKey = "DMs" | "Prospecting" | "OrgCharts" | "Deals";
+type ReportsTabKey = "DMs" | "Prospecting" | "OrgCharts" | "Deals" | "Pipeline";
 
 const reportTabs: Array<{ id: ReportsTabKey; label: string }> = [
   { id: "DMs", label: "DMs" },
   { id: "Prospecting", label: "Prospecting" },
   { id: "OrgCharts", label: "Org Charts" },
   { id: "Deals", label: "Deals" },
+  { id: "Pipeline", label: "Pipeline" },
 ];
 
 const ReportsPage: React.FC = () => {
@@ -344,6 +346,9 @@ const ReportsPage: React.FC = () => {
                 const filteredIds = baseIds.filter((id) => getTabsForCard(id).includes(activeTab));
                 if (activeTab === "Deals") {
                   filteredIds.unshift("PipelineIntelligence");
+                }
+                if (activeTab === "Pipeline") {
+                  return <PipelineDashboard userId={userIdParam} />;
                 }
                 if (filteredIds.length === 0) {
                   return (

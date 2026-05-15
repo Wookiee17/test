@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown, Filter, Check } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Search, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, ArrowUpDown, Filter, Check, Zap, Users, Briefcase, TrendingUp, BarChart2, LayoutDashboard } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc } from "date-fns";
 import { API_BASE_URL, cn } from "@/lib/utils";
@@ -65,6 +65,8 @@ type SecondaryNavProps = {
   teamMembers?: TeamMember[];
   selectedMemberUserIds?: string[];
   onMemberFilterChange?: (ids: string[]) => void;
+  onDashboardClick?: (dashboardId: string) => void;
+  selectedDashboard?: string | null;
 };
 
 export default function DealList({
@@ -89,6 +91,8 @@ export default function DealList({
   teamMembers = [],
   selectedMemberUserIds = [],
   onMemberFilterChange,
+  onDashboardClick,
+  selectedDashboard,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -242,6 +246,7 @@ export default function DealList({
 
   return (
     <div className={cn("w-100 h-full bg-teams border-r border-teams-divider flex flex-col", className)}>
+
       <div className="p-4 flex justify-between items-center">
         {!className?.includes('w-20') && <h2 className="text-[20px] font-semibold">Deals</h2>}
         <div className="flex gap-2">

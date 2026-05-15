@@ -138,6 +138,8 @@ export default function Sidebar({
         return "/a";
       case "deals":
         return "/d";
+      case "dashboards":
+        return "/dashboards";
       case "meetings":
         return "/m";
       case "success":
@@ -231,7 +233,7 @@ export default function Sidebar({
                 const IconComponent = getIconForLabel(item.name);
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
-                if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
+                if (normalizedKey === "home") normalizedKey = "dashboard";
                 if (normalizedKey === "playbook") normalizedKey = "playbooks";
                 if (normalizedKey === "handovers" || normalizedKey === "handover") normalizedKey = "handover";
 
@@ -270,7 +272,7 @@ export default function Sidebar({
                       onClick={() => {
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
-                        if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
+                        if (normalized === "home") normalized = "dashboard";
                         if (normalized === "playbook") normalized = "playbooks";
                         if (normalized === "handovers" || normalized === "handover") normalized = "handover";
 
@@ -339,6 +341,8 @@ export default function Sidebar({
                             navigate("/groups");
                           } else if (normalized === "icps" || normalized === "icp") {
                             navigate("/icp");
+                          } else if (normalized === "dashboards") {
+                            navigate("/dashboards");
                           }
                       }}
                     />

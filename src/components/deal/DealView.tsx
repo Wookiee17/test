@@ -54,6 +54,10 @@ import ActionItemsTab from "./action-items/ActionItemsTab";
 import AmitDealInfoTab from "./AmitDealInfoTab";
 import DealHealthV2Tab from "./DealHealthV2Tab";
 import WinProbabilityTab from "./WinProbabilityTab";
+import { StakeholderMapTab } from "./stakeholders/StakeholderMapTab";
+import DealJourneyTab from "./DealJourneyTab";
+import DealSummaryTab from "./DealSummaryTab";
+import ForecastTab from "./ForecastTab";
 import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
@@ -495,17 +499,19 @@ const DealView = ({
     deal?.companyId ||
     deal?.Companies?.[0]?.CompanyId ||
     deal?.companies?.[0]?.companyId ||
+    deal?.id ||
     null;
 
   const orgChartCompanyDomain =
     deal?.companyDomain ||
     deal?.Companies?.[0]?.CompanyDomain ||
     deal?.companies?.[0]?.companyDomain ||
-    null;
+    (deal?.name ? `${deal.name.split(' ')[0].toLowerCase()}.com` : null);
 
   const orgChartCompanyName =
     deal?.companies?.[0]?.companyName ||
     deal?.Companies?.[0]?.CompanyName ||
+    deal?.name?.split(' ')[0] ||
     null;
 
   const dealHealthCards = useFeatureCards("Deals");
@@ -576,6 +582,12 @@ const DealView = ({
           onCompanyClick={onCompanyClick}
           createDate={deal.createdate || (deal as any).createDate || (deal as any).createddate || (deal as any).CreatedDate || null}
           closeDate={deal.closeddate || (deal as any).closedDate || (deal as any).closeDate || (deal as any).CloseDate || (deal as any).closedate || null}
+          // New fields
+          ownerName={deal.ownerName || "Amit Aggarwal"}
+          healthScore={72} // Mocking for now, could be derived from diData.summary.score
+          daysOpen={Math.floor((new Date().getTime() - new Date(deal.createdate || Date.now()).getTime()) / (1000 * 60 * 60 * 24))}
+          lastActivityDate={activities[0]?.engagement?.createdAt ? new Date(activities[0].engagement.createdAt).toISOString() : new Date(Date.now() - 86400000 * 3).toISOString()}
+          riskLevel="Low"
         />
         <div className="border-b px-4 bg-background">
           <TabsList className="h-10 bg-transparent p-0 gap-6 overflow-x-auto">
@@ -586,6 +598,10 @@ const DealView = ({
             <TabsTrigger value="coaching" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Live Simulation</TabsTrigger>
             <TabsTrigger value="coaching-debrief" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Performance Debrief</TabsTrigger>
             <TabsTrigger value="action-items" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Action Items</TabsTrigger>
+            <TabsTrigger value="summary" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Deal Summary</TabsTrigger>
+            <TabsTrigger value="journey" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Deal Journey</TabsTrigger>
+            <TabsTrigger value="stakeholders" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Stakeholders</TabsTrigger>
+            <TabsTrigger value="forecast" className="h-10 rounded-none border-b-2 border-transparent data-[state=active]:border-teams-accent data-[state=active]:bg-transparent data-[state=active]:shadow-none px-0 text-xs font-medium whitespace-nowrap">Forecast</TabsTrigger>
           </TabsList>
         </div>
 
@@ -981,6 +997,22 @@ const DealView = ({
             people={peopleYouKnow} 
             upcomingEvents={upcomingEvents} 
           />
+        </TabsContent>
+        <TabsContent value="stakeholders" className="flex-1 overflow-auto p-0 mt-0 border-none">
+          <StakeholderMapTab
+            orgPeople={[...(suggestedPeopleFromOrg || []), ...(peopleYouShouldKnow || [])]}
+            companyName={(deal as any)?.companyName || (deal as any)?.company || deal?.name || ""}
+            dealId={dealId}
+          />
+        </TabsContent>
+        <TabsContent value="forecast" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
+          <ForecastTab deal={deal} />
+        </TabsContent>
+         <TabsContent value="summary" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
+          <DealSummaryTab deal={deal} availablePeople={[...(peopleYouKnow || []), ...(peopleYouShouldKnow || []), ...(suggestedPeopleFromOrg || [])]} />
+        </TabsContent>
+        <TabsContent value="journey" className="flex-1 overflow-auto p-0 mt-0 border-none h-full">
+          <DealJourneyTab deal={deal} availablePeople={[...(peopleYouKnow || []), ...(peopleYouShouldKnow || []), ...(suggestedPeopleFromOrg || [])]} />
         </TabsContent>
       </Tabs>
       <ActivityModal
