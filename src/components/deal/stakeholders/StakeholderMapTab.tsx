@@ -126,29 +126,29 @@ function buildStakeholderFromOrgPerson(p: OrgChartPerson, index: number): Stakeh
 // ─── Stakeholder Card ─────────────────────────────────────────────────────────
 
 const SENTIMENT_CONFIG: Record<SentimentStatus, { label: string; badgeClass: string; bar: string }> = {
-  "Positive":    { label: "Positive",    badgeClass: "bg-emerald-50 border-emerald-200 text-emerald-700", bar: "bg-emerald-400" },
-  "Neutral":     { label: "Neutral",     badgeClass: "bg-slate-50 border-slate-200 text-slate-700",       bar: "bg-slate-300"  },
-  "Cooling Off": { label: "Cooling Off", badgeClass: "bg-amber-50 border-amber-200 text-amber-700",       bar: "bg-amber-400"  },
-  "At Risk":     { label: "At Risk",     badgeClass: "bg-red-50 border-red-200 text-red-700",             bar: "bg-red-400"    },
-  "Unknown":     { label: "Unknown",     badgeClass: "bg-slate-50 border-slate-200 text-slate-500",       bar: "bg-slate-200"  },
+  "Positive": { label: "Positive", badgeClass: "bg-emerald-50 border-emerald-200 text-emerald-700", bar: "bg-emerald-400" },
+  "Neutral": { label: "Neutral", badgeClass: "bg-slate-50 border-slate-200 text-slate-700", bar: "bg-slate-300" },
+  "Cooling Off": { label: "Cooling Off", badgeClass: "bg-amber-50 border-amber-200 text-amber-700", bar: "bg-amber-400" },
+  "At Risk": { label: "At Risk", badgeClass: "bg-red-50 border-red-200 text-red-700", bar: "bg-red-400" },
+  "Unknown": { label: "Unknown", badgeClass: "bg-slate-50 border-slate-200 text-slate-500", bar: "bg-slate-200" },
 };
 
 function SentimentIcon({ sentiment, className = "w-3 h-3" }: { sentiment: SentimentStatus; className?: string }) {
   switch (sentiment) {
-    case "Positive":    return <ThumbsUp className={`${className} text-emerald-500`} />;
-    case "Neutral":     return <Minus className={`${className} text-slate-500`} />;
+    case "Positive": return <ThumbsUp className={`${className} text-emerald-500`} />;
+    case "Neutral": return <Minus className={`${className} text-slate-500`} />;
     case "Cooling Off": return <TrendingDown className={`${className} text-amber-500`} />;
-    case "At Risk":     return <AlertTriangle className={`${className} text-red-500`} />;
-    default:            return <Info className={`${className} text-slate-400`} />;
+    case "At Risk": return <AlertTriangle className={`${className} text-red-500`} />;
+    default: return <Info className={`${className} text-slate-400`} />;
   }
 }
 
 function InteractionIcon({ type }: { type: string }) {
   switch (type) {
-    case "Email":   return <Mail className="w-3 h-3" />;
+    case "Email": return <Mail className="w-3 h-3" />;
     case "Meeting": return <Users className="w-3 h-3" />;
-    case "Call":    return <Phone className="w-3 h-3" />;
-    default:        return <FileText className="w-3 h-3" />;
+    case "Call": return <Phone className="w-3 h-3" />;
+    default: return <FileText className="w-3 h-3" />;
   }
 }
 
@@ -367,9 +367,8 @@ function AddStakeholderDialog({ open, onClose, orgPeople, existing, onAdd }: Add
                 return (
                   <button
                     key={p.id || i}
-                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors text-xs ${
-                      isSelected ? "bg-indigo-50 border border-indigo-200" : "hover:bg-muted/50"
-                    }`}
+                    className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors text-xs ${isSelected ? "bg-indigo-50 border border-indigo-200" : "hover:bg-muted/50"
+                      }`}
                     onClick={() => setSelected(isSelected ? null : p)}
                   >
                     <Avatar className="h-6 w-6 flex-shrink-0">
@@ -443,7 +442,7 @@ export const StakeholderMapTab: React.FC<StakeholderMapTabProps> = ({
   return (
     <div className="flex flex-col h-full">
       {/* Compact header bar */}
-      <div className="px-4 py-2 border-b bg-background flex items-center justify-between gap-3 flex-shrink-0">
+      <div className="px-4 pb-2 border-b bg-background flex items-center justify-between gap-3 flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <span className="flex items-center gap-1.5 font-semibold text-sm whitespace-nowrap">
             <Users className="w-4 h-4 text-indigo-500" />

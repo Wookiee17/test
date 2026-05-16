@@ -159,7 +159,8 @@ export default function DealWorkspaceView({
               </TabsList>
             </div>
 
-            <TabsContent value="overview" className="mt-0 h-full flex flex-col outline-none">
+            <TabsContent value="overview" className="mt-0 h-full outline-none">
+              <div className="h-full flex flex-col">
               {/* AI Deal Narrative Section */}
               <div className="px-6 py-4 bg-gradient-to-r from-teams-accent/5 to-transparent border-b border-teams-divider shrink-0">
                 <div className="flex items-start gap-3 max-w-5xl">
@@ -420,16 +421,15 @@ export default function DealWorkspaceView({
                   </ScrollArea>
                 </div>
               </div>
+              </div>
             </TabsContent>
 
             <TabsContent value="stakeholders" className="mt-0 h-full outline-none">
-              <div className="h-full">
-                <StakeholderMapTab 
-                  orgPeople={orgPeople} 
-                  companyName={selectedDeal.companies?.[0]?.companyName || selectedDeal.Companies?.[0]?.CompanyName || selectedDeal.name}
-                  dealId={selectedDeal.id}
-                />
-              </div>
+              <StakeholderMapTab 
+                orgPeople={orgPeople} 
+                companyName={selectedDeal.companies?.[0]?.companyName || selectedDeal.Companies?.[0]?.CompanyName || selectedDeal.name}
+                dealId={selectedDeal.id}
+              />
             </TabsContent>
 
             <TabsContent value="intelligence" className="mt-0 h-full outline-none">

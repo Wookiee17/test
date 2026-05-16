@@ -243,6 +243,8 @@ import CompanyTabWrapper from "@/components/company/CompanyTabWrapper";
 import ReportsPage from "@/components/reports/ReportsPage";
 import FilesPageView from "@/components/files/FilesPageView";
 import AccessDenied from "@/components/common/AccessDenied";
+import ForecastCommitTab from "@/components/dashboard/ForecastCommitTab";
+import TeamPerformanceTab from "@/components/dashboard/TeamPerformanceTab";
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -9531,7 +9533,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         { id: "rep-command-center", label: "Rep Command Center", icon: <ShieldCheck className="w-4 h-4" /> },
                         { id: "all-deals", label: "All Deals", icon: <LayoutDashboard className="w-4 h-4" /> },
                         { id: "deal-workspace", label: "Deal Workspace", icon: <Briefcase className="w-4 h-4" /> },
-                        { id: "forecasting", label: "Forcasting", icon: <TrendingUp className="w-4 h-4" /> },
+                        { id: "forecast-commit", label: "Forecast & Commit", icon: <TrendingUp className="w-4 h-4" /> },
+
                         { id: "team-performance", label: "Team Performance", icon: <BarChart2 className="w-4 h-4" /> },
                         { id: "dojo", label: "Dojo", icon: <Zap className="w-4 h-4" /> },
                         { id: "growth-journey", label: "Growth Journey", icon: <Activity className="w-4 h-4" /> },
@@ -9707,6 +9710,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       </div>
                     ) : dashboardsSubTab === "all-deals" ? (
                       <AllDealsDashboard />
+                    ) : dashboardsSubTab === "forecast-commit" ? (
+                      <ForecastCommitTab />
+                    ) : dashboardsSubTab === "team-performance" ? (
+                      <TeamPerformanceTab />
                     ) : dashboardsSubTab === "deal-workspace" ? (
                      <DealWorkspaceView 
                        deals={deals}
