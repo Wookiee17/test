@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Zap, LayoutDashboard, Users, Briefcase, TrendingUp, BarChart2 } from "lucide-react";
+import { Zap, LayoutDashboard, Users, Briefcase, TrendingUp, BarChart2, ShieldCheck, Activity } from "lucide-react";
 import { handleAuthFailure } from "@/utils/authUtils";
 import { differenceInDays } from "date-fns";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
@@ -53,8 +53,16 @@ import {
   getDealListCache,
 } from "@/utils/indexedDB";
 import DashboardView from "@/components/dashboard/DashboardView";
-import DailyIntelMgr from "@/components/dashboard/DailyIntelMgr";
-import DailyIntelRep from "@/components/dashboard/DailyIntelRep";
+import DealIntelLeadership from "@/components/dashboard/DealIntelLeadership";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import CROCommandCenter from "@/components/dashboard/CROCommandCenter";
+import RepCommandCenter from "@/components/dashboard/RepCommandCenter";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -225,6 +233,8 @@ import SoundBiteDetailView from "@/components/soundbites/SoundBiteDetailView";
 import DealList from "@/components/deal/DealList";
 import DealView from "@/components/deal/DealView";
 import DealWorkspaceView from "@/components/deal/DealWorkspaceView";
+import DealCoachingTab from "@/components/deal/DealCoachingTab";
+import PerformanceDebriefTab from "@/components/deal/coaching-v2/PerformanceDebriefTab";
 import AllDealsDashboard from "@/components/deal/AllDealsDashboard";
 // DealTabWrapper imported below
 import DealTabWrapper from "@/components/deal/DealTabWrapper";
@@ -9508,7 +9518,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
           <AccessDenied />
         ) : (
           <>
-            {selectedMenu === "dashboards" ? (
+            {(selectedMenu === "dashboards" || selectedMenu === "dashboard") ? (
               <div className="flex w-full h-full">
                 <div className="w-[320px] min-w-[320px] h-full bg-teams border-r border-teams-divider flex flex-col flex-shrink-0">
                   <div className="p-4 flex justify-between items-center">
@@ -9517,12 +9527,14 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   <div className="px-2 mb-4 overflow-y-auto no-scrollbar">
                     <div className="space-y-0.5">
                       {[
-                        { id: "daily-intel-rep", label: "Daily Intel - Sales Rep", icon: <Zap className="w-4 h-4" /> },
-                        { id: "daily-intel-mgr", label: "Daily Intel - Mgr", icon: <Users className="w-4 h-4" /> },
+                        { id: "cro-command-center", label: "CRO Command Center", icon: <ShieldCheck className="w-4 h-4" /> },
+                        { id: "rep-command-center", label: "Rep Command Center", icon: <ShieldCheck className="w-4 h-4" /> },
                         { id: "all-deals", label: "All Deals", icon: <LayoutDashboard className="w-4 h-4" /> },
                         { id: "deal-workspace", label: "Deal Workspace", icon: <Briefcase className="w-4 h-4" /> },
                         { id: "forecasting", label: "Forcasting", icon: <TrendingUp className="w-4 h-4" /> },
                         { id: "team-performance", label: "Team Performance", icon: <BarChart2 className="w-4 h-4" /> },
+                        { id: "dojo", label: "Dojo", icon: <Zap className="w-4 h-4" /> },
+                        { id: "growth-journey", label: "Growth Journey", icon: <Activity className="w-4 h-4" /> },
                       ].map((db) => (
                         <button
                           key={db.id}
@@ -9547,20 +9559,154 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   </div>
                 </div>
                 <div className="flex-1 flex flex-col overflow-hidden bg-background">
-                    {dashboardsSubTab === "all-deals" ? (
+                    {dashboardsSubTab === "cro-command-center" ? (
+                      <CROCommandCenter />
+                    ) : dashboardsSubTab === "rep-command-center" ? (
+                      <RepCommandCenter />
+                    ) : dashboardsSubTab === "dojo" ? (
+                      <div className="flex-1 flex flex-col overflow-hidden">
+                        <div className="p-4 border-b border-teams-divider flex justify-between items-center bg-teams-hover/20">
+                          <div className="flex items-center gap-3">
+                            <Zap className="w-5 h-5 text-teams-accent" />
+                            <h2 className="text-lg font-bold">Dojo — Live Simulation</h2>
+                          </div>
+                          <div className="w-[300px]">
+                            <Select 
+                              value={selectedDealId || ""} 
+                              onValueChange={(val) => {
+                                const deal = deals.find(d => d.id === val);
+                                if (deal) {
+                                  setSelectedDeal(deal);
+                                  setSelectedDealId(deal.id);
+                                }
+                              }}
+                            >
+                              <SelectTrigger className="w-full bg-teams-hover border-teams-divider text-xs h-9">
+                                <SelectValue placeholder="Select a deal to simulate..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {deals.map((deal) => (
+                                  <SelectItem key={deal.id} value={deal.id}>
+                                    {deal.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <div className="flex-1 overflow-hidden p-0">
+                          {selectedDeal ? (
+                            <div className="h-full p-4 overflow-auto">
+                              <DealCoachingTab 
+                                dealId={selectedDeal.id} 
+                                availablePeople={(() => {
+                                  const contacts = (selectedDeal.Contacts || selectedDeal.contacts || []);
+                                  const companyName = selectedDeal.Companies?.[0]?.CompanyName || selectedDeal.companies?.[0]?.companyName || "Client";
+                                  
+                                  if (contacts.length > 0) {
+                                    return contacts.map(c => ({
+                                      id: 'ContactId' in c ? c.ContactId : c.contactId,
+                                      name: 'ContactName' in c ? c.ContactName : c.contactName,
+                                      email: 'ContactEmail' in c ? c.ContactEmail : c.contactEmail,
+                                      title: "Stakeholder",
+                                      avatar: `https://i.pravatar.cc/150?u=${('ContactEmail' in c ? c.ContactEmail : c.contactEmail) || Math.random()}`
+                                    }));
+                                  }
+                                  
+                                  // Fallback to synthetic personas if no contacts
+                                  return [
+                                    { id: 'syn1', name: `Sarah (CFO @ ${companyName})`, email: `sarah@${companyName.toLowerCase().replace(/\s+/g, '')}.com`, title: "CFO", avatar: "https://i.pravatar.cc/150?u=sarah" },
+                                    { id: 'syn2', name: `Alex (VP Eng @ ${companyName})`, email: `alex@${companyName.toLowerCase().replace(/\s+/g, '')}.com`, title: "VP Engineering", avatar: "https://i.pravatar.cc/150?u=alex" },
+                                    { id: 'syn3', name: `Marcus (Sponsor @ ${companyName})`, email: `marcus@${companyName.toLowerCase().replace(/\s+/g, '')}.com`, title: "Economic Buyer", avatar: "https://i.pravatar.cc/150?u=marcus" }
+                                  ];
+                                })()} 
+                                simulationConfig={null}
+                              />
+                            </div>
+                          ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-center p-10">
+                              <div className="w-20 h-20 rounded-2xl bg-teams-accent/10 flex items-center justify-center mb-6">
+                                <Zap className="w-10 h-10 text-teams-accent animate-pulse" />
+                              </div>
+                              <h3 className="text-xl font-bold mb-2 text-white">Choose Your Deal</h3>
+                              <p className="text-muted-foreground max-w-sm">
+                                To begin a live coaching simulation, select a deal from the dropdown above. We'll pull in the relevant stakeholders automatically.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : dashboardsSubTab === "growth-journey" ? (
+                      <div className="flex-1 flex flex-col overflow-hidden">
+                        <div className="p-4 border-b border-teams-divider flex justify-between items-center bg-teams-hover/20">
+                          <div className="flex items-center gap-3">
+                            <Activity className="w-5 h-5 text-indigo-400" />
+                            <h2 className="text-lg font-bold">Growth Journey</h2>
+                          </div>
+                          <div className="w-[300px]">
+                            <Select 
+                              value={selectedDealId || ""} 
+                              onValueChange={(val) => {
+                                const deal = deals.find(d => d.id === val);
+                                if (deal) {
+                                  setSelectedDeal(deal);
+                                  setSelectedDealId(deal.id);
+                                }
+                              }}
+                            >
+                              <SelectTrigger className="w-full bg-teams-hover border-teams-divider text-xs h-9">
+                                <SelectValue placeholder="Select a deal to review..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {deals.map((deal) => (
+                                  <SelectItem key={deal.id} value={deal.id}>
+                                    {deal.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <div className="flex-1 overflow-hidden">
+                          {selectedDeal ? (
+                            <PerformanceDebriefTab 
+                              onTryAgain={() => setDashboardsSubTab("dojo")}
+                              onBackToHub={() => setDashboardsSubTab("all-deals")}
+                              availablePeople={(() => {
+                                const contacts = (selectedDeal.Contacts || selectedDeal.contacts || []);
+                                const companyName = selectedDeal.Companies?.[0]?.CompanyName || selectedDeal.companies?.[0]?.companyName || "Client";
+                                
+                                if (contacts.length > 0) {
+                                  return contacts.map(c => ({
+                                    id: 'ContactId' in c ? c.ContactId : c.contactId,
+                                    name: 'ContactName' in c ? c.ContactName : c.contactName,
+                                    email: 'ContactEmail' in c ? c.ContactEmail : c.contactEmail,
+                                    title: "Stakeholder",
+                                    avatar: `https://i.pravatar.cc/150?u=${('ContactEmail' in c ? c.ContactEmail : c.contactEmail) || Math.random()}`
+                                  }));
+                                }
+                                
+                                return [
+                                  { id: 'syn1', name: `Sarah (CFO @ ${companyName})`, email: `sarah@${companyName.toLowerCase().replace(/\s+/g, '')}.com`, title: "CFO", avatar: "https://i.pravatar.cc/150?u=sarah" },
+                                  { id: 'syn2', name: `Alex (VP Eng @ ${companyName})`, email: `alex@${companyName.toLowerCase().replace(/\s+/g, '')}.com`, title: "VP Engineering", avatar: "https://i.pravatar.cc/150?u=alex" }
+                                ];
+                              })()}
+                            />
+                          ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-center p-10">
+                              <div className="w-20 h-20 rounded-2xl bg-indigo-500/10 flex items-center justify-center mb-6">
+                                <Activity className="w-10 h-10 text-indigo-400" />
+                              </div>
+                              <h3 className="text-xl font-bold mb-2 text-white">Review Performance</h3>
+                              <p className="text-muted-foreground max-w-sm">
+                                Select a deal to view your growth journey and performance debriefs across all simulation sessions.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : dashboardsSubTab === "all-deals" ? (
                       <AllDealsDashboard />
-                    ) : dashboardsSubTab === "daily-intel-mgr" ? (
-                      <DailyIntelMgr 
-                        deals={deals}
-                        companies={companies}
-                        contacts={contacts}
-                      />
-                    ) : dashboardsSubTab === "daily-intel-rep" ? (
-                      <DailyIntelRep 
-                        deals={deals}
-                        companies={companies}
-                        contacts={contacts}
-                      />
                     ) : dashboardsSubTab === "deal-workspace" ? (
                      <DealWorkspaceView 
                        deals={deals}
@@ -9590,7 +9736,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                          <Zap className="w-10 h-10 text-teams-accent" />
                        </div>
                        <h1 className="text-2xl font-bold mb-2">
-                         {dashboardsSubTab.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')} Dashboard
+                          {(dashboardsSubTab || "Dashboard").split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')} Dashboard
                        </h1>
                        <p className="text-muted-foreground max-w-md">
                          This dashboard is currently under development. Content for this section will be added in future updates.
@@ -11174,8 +11320,6 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   )}
                 </div>
               </>
-            ) : selectedMenu === "dashboard" ? (
-              <DashboardView />
             ) : selectedMenu === "reports" ? (
               <ReportsPage />
             ) : selectedMenu === "users" ? (

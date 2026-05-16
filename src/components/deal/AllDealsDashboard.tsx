@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { 
   ChevronDown, 
+  ChevronUp,
   Search, 
   Filter, 
   LayoutGrid, 
@@ -25,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DealHealthScoreCard } from "./DealHealthScoreCard";
 
 type Role = "salesperson" | "manager";
 
@@ -57,74 +59,46 @@ const STAGES = [
 
 const MOCK_DEALS: Deal[] = [
   {
-    id: "1",
-    company: "Horizon Financial",
-    value: "$450,000",
-    probability: 85,
-    healthScore: 92,
-    engagementScore: 88,
-    lastActivity: "2h ago",
-    expectedClose: "Jun 15, 2026",
-    stage: "Proposal",
-    risk: "highly-engaged",
-    nextAction: "Executive alignment call with CFO",
-    championStrength: 90
-  },
-  {
-    id: "2",
-    company: "ABC Healthcare",
-    value: "$1.2M",
-    probability: 45,
-    healthScore: 65,
-    engagementScore: 42,
-    lastActivity: "5d ago",
-    expectedClose: "Aug 30, 2026",
-    stage: "Security Review",
-    risk: "at-risk",
-    nextAction: "Resend security questionnaire",
-    championStrength: 60
-  },
-  {
-    id: "3",
-    company: "Global Logistics",
-    value: "$280,000",
+    id: "titan",
+    company: "Titan Manufacturing",
+    value: "$420,000",
     probability: 60,
-    healthScore: 78,
-    engagementScore: 75,
-    lastActivity: "1d ago",
-    expectedClose: "Jul 10, 2026",
-    stage: "Discovery",
-    risk: "accelerating",
-    nextAction: "Complete solution mapping",
-    championStrength: 75
+    healthScore: 52,
+    engagementScore: 61,
+    lastActivity: "2h ago",
+    expectedClose: "Jun 30, 2026",
+    stage: "Legal Review",
+    risk: "at-risk",
+    nextAction: "Push for CFO introduction",
+    championStrength: 48
   },
   {
-    id: "4",
-    company: "Apex Bank",
-    value: "$850,000",
-    probability: 70,
-    healthScore: 72,
-    engagementScore: 68,
-    lastActivity: "3d ago",
-    expectedClose: "Sep 20, 2026",
-    stage: "Qualification",
-    risk: "stalled",
-    nextAction: "Connect with Head of Operations",
-    championStrength: 55
-  },
-  {
-    id: "5",
-    company: "CloudScale Inc",
-    value: "$150,000",
-    probability: 95,
-    healthScore: 98,
-    engagementScore: 95,
+    id: "meridian",
+    company: "Meridian Health",
+    value: "$210,000",
+    probability: 85,
+    healthScore: 79,
+    engagementScore: 88,
     lastActivity: "1h ago",
-    expectedClose: "May 25, 2026",
-    stage: "Negotiation",
+    expectedClose: "Jul 5, 2026",
+    stage: "Business Review",
     risk: "highly-engaged",
-    nextAction: "Final contract signature",
-    championStrength: 95
+    nextAction: "Confirm final contract redlines",
+    championStrength: 82
+  },
+  {
+    id: "apex",
+    company: "Apex Bank",
+    value: "$380,000",
+    probability: 40,
+    healthScore: 38,
+    engagementScore: 44,
+    lastActivity: "3d ago",
+    expectedClose: "Jun 28, 2026",
+    stage: "Proposal",
+    risk: "at-risk",
+    nextAction: "Re-engage IT Lead on budget",
+    championStrength: 41
   }
 ];
 
@@ -234,10 +208,14 @@ export default function AllDealsDashboard() {
   const [role, setRole] = useState<Role>("salesperson");
   const [view, setView] = useState<"kanban" | "table" | "timeline" | "forecast">("table");
   const [dealFilter, setDealFilter] = useState<string | null>(null);
+  const [expandedDealId, setExpandedDealId] = useState<string | null>(null);
 
   const filteredDeals = useMemo(() => {
     if (!dealFilter) return MOCK_DEALS;
-    return MOCK_DEALS.filter(d => d.company === dealFilter);
+    return MOCK_DEALS.filter(d => 
+      d.company.toLowerCase().includes(dealFilter.toLowerCase()) ||
+      d.stage.toLowerCase().includes(dealFilter.toLowerCase())
+    );
   }, [dealFilter]);
 
   const summary = useMemo(() => {
@@ -248,7 +226,7 @@ export default function AllDealsDashboard() {
   }, [role]);
 
   return (
-    <div className="flex flex-col h-full bg-background/50 overflow-hidden font-sans">
+    <div className="flex flex-col h-full bg-background/50 overflow-hidden font-sans text-foreground">
       {/* Header */}
       <header className="h-16 flex items-center justify-between px-6 border-b bg-background shrink-0">
         <div className="flex items-center gap-4">
@@ -333,6 +311,7 @@ export default function AllDealsDashboard() {
             <input 
               type="text" 
               placeholder="Search pipeline..." 
+              onChange={(e) => setDealFilter(e.target.value)}
               className="pl-9 pr-4 py-1.5 rounded-lg border bg-muted/30 focus:bg-background focus:ring-2 focus:ring-teams-accent/20 outline-none transition-all w-64 text-sm"
             />
           </div>
@@ -381,7 +360,7 @@ export default function AllDealsDashboard() {
                         </Badge>
                       </div>
                       <div className="text-[10px] font-medium text-muted-foreground">
-                        ${filteredDeals.filter(d => d.stage === stage).reduce((acc, d) => acc + parseInt(d.value.replace(/[^0-9]/g, '')), 0).toLocaleString()}
+                        ${filteredDeals.filter(d => d.stage === stage).reduce((acc, d) => acc + parseInt(d.value.replace(/[^0-9]/g, '') || "0"), 0).toLocaleString()}
                       </div>
                     </div>
                     
@@ -417,46 +396,71 @@ export default function AllDealsDashboard() {
                     </thead>
                     <tbody className="divide-y">
                       {filteredDeals.map((deal) => (
-                        <tr key={deal.id} className="hover:bg-muted/30 transition-colors cursor-pointer group">
-                          <td className="px-4 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className={cn(
-                                "w-2 h-2 rounded-full shrink-0",
-                                deal.risk === "at-risk" ? "bg-rose-500" : 
-                                deal.risk === "accelerating" ? "bg-emerald-500" : 
-                                deal.risk === "highly-engaged" ? "bg-teams-accent" : "bg-amber-500"
-                              )} />
-                              <span className="font-bold text-sm">{deal.company}</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-4">
-                            <Badge variant="secondary" className="bg-muted/50 text-[10px] uppercase font-bold border-0">
-                              {deal.stage}
-                            </Badge>
-                          </td>
-                          <td className="px-4 py-4 font-medium text-sm">{deal.value}</td>
-                          <td className="px-4 py-4 text-sm">{deal.probability}%</td>
-                          <td className="px-4 py-4">
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 max-w-[60px] h-1.5 bg-muted rounded-full overflow-hidden">
-                                <div 
-                                  className={cn(
-                                    "h-full transition-all",
-                                    deal.healthScore > 80 ? "bg-emerald-500" : deal.healthScore > 60 ? "bg-amber-500" : "bg-rose-500"
-                                  )} 
-                                  style={{ width: `${deal.healthScore}%` }} 
-                                />
+                        <React.Fragment key={deal.id}>
+                          <tr 
+                            onClick={() => setExpandedDealId(expandedDealId === deal.id ? null : deal.id)}
+                            className={cn(
+                              "hover:bg-muted/30 transition-colors cursor-pointer group",
+                              expandedDealId === deal.id && "bg-muted/50 shadow-inner"
+                            )}
+                          >
+                            <td className="px-4 py-4">
+                              <div className="flex items-center gap-3">
+                                <div className={cn(
+                                  "w-2 h-2 rounded-full shrink-0",
+                                  deal.risk === "at-risk" ? "bg-rose-500" : 
+                                  deal.risk === "accelerating" ? "bg-emerald-500" : 
+                                  deal.risk === "highly-engaged" ? "bg-teams-accent" : "bg-amber-500"
+                                )} />
+                                <div className="flex items-center gap-2">
+                                  <span className="font-bold text-sm text-foreground group-hover:text-teams-accent transition-colors">
+                                    {deal.company}
+                                  </span>
+                                  {expandedDealId === deal.id ? <ChevronUp className="w-3 h-3 text-muted-foreground" /> : <ChevronDown className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />}
+                                </div>
                               </div>
-                              <span className="text-[10px] font-bold">{deal.healthScore}</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-4 text-xs font-medium text-muted-foreground">{deal.expectedClose}</td>
-                          <td className="px-4 py-4">
-                            <button className="p-1 hover:bg-muted rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 transition-all">
-                              <MoreVertical className="w-4 h-4" />
-                            </button>
-                          </td>
-                        </tr>
+                            </td>
+                            <td className="px-4 py-4">
+                              <Badge variant="secondary" className="bg-muted/50 text-[10px] uppercase font-bold border-0">
+                                {deal.stage}
+                              </Badge>
+                            </td>
+                            <td className="px-4 py-4 font-medium text-sm">{deal.value}</td>
+                            <td className="px-4 py-4 text-sm">{deal.probability}%</td>
+                            <td className="px-4 py-4">
+                              <div className="flex items-center gap-2">
+                                <div className="flex-1 max-w-[60px] h-1.5 bg-muted rounded-full overflow-hidden">
+                                  <div 
+                                    className={cn(
+                                      "h-full transition-all",
+                                      deal.healthScore > 80 ? "bg-emerald-500" : deal.healthScore > 60 ? "bg-amber-500" : "bg-rose-500"
+                                    )} 
+                                    style={{ width: `${deal.healthScore}%` }} 
+                                  />
+                                </div>
+                                <span className="text-[10px] font-bold">{deal.healthScore}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-4 text-xs font-medium text-muted-foreground">{deal.expectedClose}</td>
+                            <td className="px-4 py-4">
+                              <button className="p-1 hover:bg-muted rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 transition-all">
+                                <MoreVertical className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                          {expandedDealId === deal.id && (
+                            <tr className="bg-[#0A0F1E] border-x-4 border-l-teams-accent border-r-teams-accent animate-in fade-in slide-in-from-top-4 duration-300">
+                              <td colSpan={7} className="p-0">
+                                <div className="p-8">
+                                  <DealHealthScoreCard 
+                                    dealId={deal.id} 
+                                    onClose={() => setExpandedDealId(null)} 
+                                  />
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       ))}
                     </tbody>
                   </table>
@@ -547,7 +551,7 @@ export default function AllDealsDashboard() {
                       </div>
                       <div className="divide-y bg-background">
                         {filteredDeals.sort((a, b) => b.probability - a.probability).map((deal) => {
-                          const value = parseInt(deal.value.replace(/[^0-9]/g, ''));
+                          const value = parseInt(deal.value.replace(/[^0-9]/g, '') || "0");
                           const weighted = (value * deal.probability) / 100;
                           return (
                             <div key={deal.id} className="p-4 grid grid-cols-4 items-center hover:bg-muted/20 transition-colors">
@@ -591,12 +595,12 @@ export default function AllDealsDashboard() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-8 scrollbar-hide">
+          <div className="flex-1 overflow-y-auto p-5 space-y-8 no-scrollbar">
             {role === "salesperson" ? (
               <>
                 <IntelligenceSection 
                   title="Immediate Actions" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
+                  onItemClick={(deal) => setDealFilter(deal)}
                   items={[
                     { text: "Horizon Financial: Follow up with CFO", icon: <CheckCircle2 className="w-3.5 h-3.5 text-teams-accent" />, deal: "Horizon Financial" },
                     { text: "Apex Bank: Proposal unopened for 5 days", icon: <AlertCircle className="w-3.5 h-3.5 text-amber-500" />, deal: "Apex Bank" },
@@ -605,36 +609,10 @@ export default function AllDealsDashboard() {
                 />
                 <IntelligenceSection 
                   title="At-Risk Deals" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
+                  onItemClick={(deal) => setDealFilter(deal)}
                   items={[
                     { text: "ABC Healthcare: Declining engagement", icon: <AlertCircle className="w-3.5 h-3.5 text-rose-500" />, deal: "ABC Healthcare" },
-                    { text: "Apex Bank: Champion inactive for 12 days", icon: <Clock className="w-3.5 h-3.5 text-muted-foreground" />, deal: "Apex Bank" },
-                    { text: "ABC Healthcare: Security review stalled", icon: <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />, deal: "ABC Healthcare" }
-                  ]}
-                />
-                <IntelligenceSection 
-                  title="AI Recommendations" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
-                  items={[
-                    { text: "Global Logistics: Add executive sponsor", icon: <Users className="w-3.5 h-3.5 text-teams-accent" />, deal: "Global Logistics" },
-                    { text: "ABC Healthcare: Multi-thread into ops leadership", icon: <Zap className="w-3.5 h-3.5 text-teams-accent" />, deal: "ABC Healthcare" },
-                    { text: "Global Logistics: Bring SE into next call", icon: <Sparkles className="w-3.5 h-3.5 text-teams-accent" />, deal: "Global Logistics" }
-                  ]}
-                />
-                <IntelligenceSection 
-                  title="Hot Opportunities" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
-                  items={[
-                    { text: "Horizon Financial: New buying signals detected", icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />, deal: "Horizon Financial" },
-                    { text: "CloudScale Inc: Proposal viewed 7 times today", icon: <FileText className="w-3.5 h-3.5 text-teams-accent" />, deal: "CloudScale Inc" }
-                  ]}
-                />
-                <IntelligenceSection 
-                  title="Meeting Intelligence" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
-                  items={[
-                    { text: "Horizon Financial: Competitor mentioned in call", icon: <AlertCircle className="w-3.5 h-3.5 text-amber-500" />, deal: "Horizon Financial" },
-                    { text: "Global Logistics: Strong urgency signal detected", icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />, deal: "Global Logistics" }
+                    { text: "Apex Bank: Champion inactive for 12 days", icon: <Clock className="w-3.5 h-3.5 text-muted-foreground" />, deal: "Apex Bank" }
                   ]}
                 />
               </>
@@ -642,44 +620,10 @@ export default function AllDealsDashboard() {
               <>
                 <IntelligenceSection 
                   title="Team Pipeline Risks" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
+                  onItemClick={(deal) => setDealFilter(deal)}
                   items={[
                     { text: "Enterprise pipeline coverage below target", icon: <AlertCircle className="w-3.5 h-3.5 text-rose-500" /> },
-                    { text: "West region conversion rates declining", icon: <TrendingUp className="w-3.5 h-3.5 text-rose-500 rotate-180" /> },
-                    { text: "ABC Healthcare: Mid-market proposal stage slowing", icon: <Clock className="w-3.5 h-3.5 text-amber-500" />, deal: "ABC Healthcare" }
-                  ]}
-                />
-                <IntelligenceSection 
-                  title="Forecast Risks" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
-                  items={[
-                    { text: "32% of commit revenue lacks exec engagement", icon: <Users className="w-3.5 h-3.5 text-amber-500" /> },
-                    { text: "ABC Healthcare: Showing elevated slippage risk", icon: <AlertCircle className="w-3.5 h-3.5 text-rose-500" />, deal: "ABC Healthcare" }
-                  ]}
-                />
-                <IntelligenceSection 
-                  title="Coaching Opportunities" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
-                  items={[
-                    { text: "Global Logistics: Stage 2 qualification declining", icon: <BarChart3 className="w-3.5 h-3.5 text-teams-accent" />, deal: "Global Logistics" },
-                    { text: "Rep onboarding ramp slower than average", icon: <Clock className="w-3.5 h-3.5 text-muted-foreground" /> }
-                  ]}
-                />
-                <IntelligenceSection 
-                  title="Strategic Insights" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
-                  items={[
-                    { text: "Healthcare vertical accelerating", icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-500" /> },
-                    { text: "ABC Healthcare: Procurement cycles increasing", icon: <Clock className="w-3.5 h-3.5 text-amber-500" />, deal: "ABC Healthcare" }
-                  ]}
-                />
-                <IntelligenceSection 
-                  title="Executive Intervention Needed" 
-                  onItemClick={(deal) => { setDealFilter(deal); setView("table"); }}
-                  items={[
-                    { text: "Apex Bank: CEO alignment recommended", icon: <Users className="w-3.5 h-3.5 text-teams-accent" />, deal: "Apex Bank" },
-                    { text: "Horizon Financial: Pricing escalation required", icon: <Gavel className="w-3.5 h-3.5 text-rose-500" />, deal: "Horizon Financial" },
-                    { text: "ABC Healthcare: Legal review bottleneck detected", icon: <FileText className="w-3.5 h-3.5 text-amber-500" />, deal: "ABC Healthcare" }
+                    { text: "West region conversion rates declining", icon: <TrendingUp className="w-3.5 h-3.5 text-rose-500 rotate-180" /> }
                   ]}
                 />
               </>
