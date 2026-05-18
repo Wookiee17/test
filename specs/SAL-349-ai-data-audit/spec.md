@@ -189,20 +189,22 @@ Patterns searched: AI vendor SDKs (`openai`, `anthropic`, `langchain`, `genai`, 
 
 ## 9. Follow-up Jira sub-tasks (created under SAL-349)
 
-Each sub-task has Business Context, JTBD, and Acceptance Criteria sections. Assigned to Subir.
+Each umbrella sub-task has Business Context, JTBD, and Acceptance Criteria sections. Assigned to Subir.
 
-| Key | Scope | Severity |
-|---|---|---|
-| [SAL-357](https://saleslifejira.atlassian.net/browse/SAL-357) | Add Canada (PIPEDA + Quebec Law 25) to privacy-law list and Canada residency region across §3 / §4 / AI_FLOWS.md | High |
-| [SAL-358](https://saleslifejira.atlassian.net/browse/SAL-358) | R1 — Rotate leaked Gemini key, DB password, and admin auth tokens; purge `.claude/settings.local.json`; audit IAM/DB logs | **CRITICAL** |
-| [SAL-359](https://saleslifejira.atlassian.net/browse/SAL-359) | R2 — Fail-closed `RedactionGate` middleware on every AI call | High |
-| [SAL-360](https://saleslifejira.atlassian.net/browse/SAL-360) | R3 — Per-tenant AI vendor region pinning (EU / US / APAC / Canada) | High |
-| [SAL-361](https://saleslifejira.atlassian.net/browse/SAL-361) | R4 — Internal `ai_call_log` audit table replaces Langfuse as system of record | High |
-| [SAL-362](https://saleslifejira.atlassian.net/browse/SAL-362) | R5 — Move Gemini API key from URL query param to `x-goog-api-key` header | High |
-| [SAL-363](https://saleslifejira.atlassian.net/browse/SAL-363) | R6 — Per-call vendor data-retention / training opt-out flags | High |
-| [SAL-364](https://saleslifejira.atlassian.net/browse/SAL-364) | R7 — Verify RAG vector store tenant namespacing (adversarial test) | High |
-| [SAL-365](https://saleslifejira.atlassian.net/browse/SAL-365) | R8 — `AI_FLOWS.md` per repo (surface inventory + lawful basis + Canada column) | Medium |
-| [SAL-366](https://saleslifejira.atlassian.net/browse/SAL-366) | R9 — Tenant-level AI opt-out flag + Langfuse trace deletion + `ai_call_log` redaction | High |
-| [SAL-367](https://saleslifejira.atlassian.net/browse/SAL-367) | R10 — Per-attendee authorization check at meeting-AI call boundary | High |
-| [SAL-368](https://saleslifejira.atlassian.net/browse/SAL-368) | R11 — Security + QA sign-off gate for R1–R10 (CLAUDE.md §6 phase gate) | — |
+Each umbrella was further split into atomic, single-action child sub-tasks (60 children across the 12 umbrellas: SAL-369 → SAL-428). See each umbrella's `Split into (…)` section in Jira for the child list, or scan by tag prefix (`C.*`, `R1.*` … `R11.*`).
+
+| Key | Scope | Children | Severity |
+|---|---|---|---|
+| [SAL-357](https://saleslifejira.atlassian.net/browse/SAL-357) | Add Canada (PIPEDA + Quebec Law 25) to privacy-law list and Canada residency region across §3 / §4 / AI_FLOWS.md | C.1–C.4 (SAL-369..372) | High |
+| [SAL-358](https://saleslifejira.atlassian.net/browse/SAL-358) | R1 — Rotate leaked Gemini key, DB password, and admin auth tokens; purge `.claude/settings.local.json`; audit IAM/DB logs | R1.1–R1.6 (SAL-373..378) | **CRITICAL** |
+| [SAL-359](https://saleslifejira.atlassian.net/browse/SAL-359) | R2 — Fail-closed `RedactionGate` middleware on every AI call | R2.1–R2.5 (SAL-379..383) | High |
+| [SAL-360](https://saleslifejira.atlassian.net/browse/SAL-360) | R3 — Per-tenant AI vendor region pinning (EU / US / APAC / Canada) | R3.1–R3.6 (SAL-384..389) | High |
+| [SAL-361](https://saleslifejira.atlassian.net/browse/SAL-361) | R4 — Internal `ai_call_log` audit table replaces Langfuse as system of record | R4.1–R4.6 (SAL-390..395) | High |
+| [SAL-362](https://saleslifejira.atlassian.net/browse/SAL-362) | R5 — Move Gemini API key from URL query param to `x-goog-api-key` header | R5.1–R5.5 (SAL-396..400) | High |
+| [SAL-363](https://saleslifejira.atlassian.net/browse/SAL-363) | R6 — Per-call vendor data-retention / training opt-out flags | R6.1–R6.4 (SAL-401..404) | High |
+| [SAL-364](https://saleslifejira.atlassian.net/browse/SAL-364) | R7 — Verify RAG vector store tenant namespacing (adversarial test) | R7.1–R7.4 (SAL-405..408) | High |
+| [SAL-365](https://saleslifejira.atlassian.net/browse/SAL-365) | R8 — `AI_FLOWS.md` per repo (surface inventory + lawful basis + Canada column) | R8.1–R8.7 (SAL-409..415) | Medium |
+| [SAL-366](https://saleslifejira.atlassian.net/browse/SAL-366) | R9 — Tenant-level AI opt-out flag + Langfuse trace deletion + `ai_call_log` redaction | R9.1–R9.6 (SAL-416..421) | High |
+| [SAL-367](https://saleslifejira.atlassian.net/browse/SAL-367) | R10 — Per-attendee authorization check at meeting-AI call boundary | R10.1–R10.4 (SAL-422..425) | High |
+| [SAL-368](https://saleslifejira.atlassian.net/browse/SAL-368) | R11 — Security + QA sign-off gate for R1–R10 (CLAUDE.md §6 phase gate) | R11.1–R11.3 (SAL-426..428) | — |
 
