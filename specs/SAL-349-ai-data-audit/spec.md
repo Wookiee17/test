@@ -79,7 +79,7 @@ The SalesLife workspace sends user-generated content (meeting transcripts, deal 
 |---|---|---|---|---|
 | 1 | Multi-tenant leak | Tenant DI scoping at the service layer (per-customer DbContext in `v2.api.backend`). `transcript_agent.py` receives `tenant_id` explicitly. **But**: prompt templates in Langfuse are global — no per-tenant prompt namespace. Vector store namespace in RAG not confirmed in audit. | Need: prompt-level tenant tag, vector namespace audit, system-prompt collision test | High |
 | 2 | Non-attendee AI submission | `v2.api.saleslife-core` `AnalyzeTranscriptAfterCall(ctx, ..., authToken)` accepts `authToken` but the audit didn't see attendee-membership checks inside the AI call site itself — relies on upstream authorization | Need: assert attendee check at AI call boundary, not just upstream API | High |
-| 3 | Cross-region residency | `GCP_LOCATION` is set workspace-wide. `api.openai.com` / `api.anthropic.com` / `cloud.langfuse.com` are global endpoints. No per-tenant region pinning. | EU tenant data flows to US-hosted endpoints. Likely GDPR violation. | High |
+| 3 | Cross-region residency | `GCP_LOCATION` is set workspace-wide. `api.openai.com` / `api.anthropic.com` / `cloud.langfuse.com` are global endpoints. No per-tenant region pinning across **EU / US / APAC / Canada**. | EU and Canadian tenant data flows to US-hosted endpoints. Likely GDPR + PIPEDA (and Quebec Law 25) violation. | High |
 | 4 | Deleted / opted-out users | No opt-out flag observed in AI call paths. No purge of past prompt/response data from Langfuse Cloud on user deletion. | Need: AI-processing opt-out flag + Langfuse trace deletion job | High |
 | 5 | Retried summarization | `meetingsCall` retries up to 3× (`v2.api.saleslife-core/pkg/services/gemini/meetings.go:25-36`). Each attempt is a fresh outbound call — no idempotency key, no dedup. Triple-charged inference + triple Langfuse trace on transient failure. | Need: idempotency key, dedup at audit + billing layer | Medium |
 | 6 | Failed redaction | **No redaction code found** in any AI service path. PII/PHI/PCI flows raw. | Fail-open by default. Need fail-closed redaction gate. | **High** |
@@ -99,7 +99,7 @@ The SalesLife workspace sends user-generated content (meeting transcripts, deal 
 
 | SAL-348 area | Status |
 |---|---|
-| **1. Data privacy laws (GDPR/CCPA/HIPAA/PDPA)** | At risk — no per-tenant region pinning, no documented lawful basis at the AI call site, no PHI de-identification |
+| **1. Data privacy laws (GDPR / CCPA / HIPAA / PDPA / PIPEDA + Quebec Law 25)** | At risk — no per-tenant region pinning (EU / US / APAC / Canada), no documented lawful basis at the AI call site, no PHI de-identification |
 | **2. Data classification** | Implicit — payload classifications inferred but not documented anywhere in code |
 | **3. Data residency** | Not enforced per-tenant. Workspace-wide Vertex region; OpenAI/Anthropic global |
 | **4. Vendor / 3rd-party risk** | DPA status of OpenAI, Anthropic, Vertex AI, Langfuse Cloud **not documented in repo**. Recommended: link DPA URLs in CLAUDE.md per repo |
@@ -184,3 +184,25 @@ Read-only Grep + Read across:
 Patterns searched: AI vendor SDKs (`openai`, `anthropic`, `langchain`, `genai`, `vertexai`, `azureopenai`, `cohere`, `gemini`, `deepgram`, `assemblyai`, `bedrock`, `huggingface`, etc.); AI API hostnames; AI env-var key names; redaction/PII/anonymization patterns; tenant-id propagation in AI service paths; audit-log patterns. No source files were modified.
 
 **Out of scope** (would require additional passes): runtime config in production (key values, region settings), Langfuse project hosting, actual vendor DPA documents, Legal/Compliance review.
+
+---
+
+## 9. Follow-up Jira sub-tasks (created under SAL-349)
+
+Each sub-task has Business Context, JTBD, and Acceptance Criteria sections. Assigned to Subir.
+
+| Key | Scope | Severity |
+|---|---|---|
+| [SAL-357](https://saleslifejira.atlassian.net/browse/SAL-357) | Add Canada (PIPEDA + Quebec Law 25) to privacy-law list and Canada residency region across §3 / §4 / AI_FLOWS.md | High |
+| [SAL-358](https://saleslifejira.atlassian.net/browse/SAL-358) | R1 — Rotate leaked Gemini key, DB password, and admin auth tokens; purge `.claude/settings.local.json`; audit IAM/DB logs | **CRITICAL** |
+| [SAL-359](https://saleslifejira.atlassian.net/browse/SAL-359) | R2 — Fail-closed `RedactionGate` middleware on every AI call | High |
+| [SAL-360](https://saleslifejira.atlassian.net/browse/SAL-360) | R3 — Per-tenant AI vendor region pinning (EU / US / APAC / Canada) | High |
+| [SAL-361](https://saleslifejira.atlassian.net/browse/SAL-361) | R4 — Internal `ai_call_log` audit table replaces Langfuse as system of record | High |
+| [SAL-362](https://saleslifejira.atlassian.net/browse/SAL-362) | R5 — Move Gemini API key from URL query param to `x-goog-api-key` header | High |
+| [SAL-363](https://saleslifejira.atlassian.net/browse/SAL-363) | R6 — Per-call vendor data-retention / training opt-out flags | High |
+| [SAL-364](https://saleslifejira.atlassian.net/browse/SAL-364) | R7 — Verify RAG vector store tenant namespacing (adversarial test) | High |
+| [SAL-365](https://saleslifejira.atlassian.net/browse/SAL-365) | R8 — `AI_FLOWS.md` per repo (surface inventory + lawful basis + Canada column) | Medium |
+| [SAL-366](https://saleslifejira.atlassian.net/browse/SAL-366) | R9 — Tenant-level AI opt-out flag + Langfuse trace deletion + `ai_call_log` redaction | High |
+| [SAL-367](https://saleslifejira.atlassian.net/browse/SAL-367) | R10 — Per-attendee authorization check at meeting-AI call boundary | High |
+| [SAL-368](https://saleslifejira.atlassian.net/browse/SAL-368) | R11 — Security + QA sign-off gate for R1–R10 (CLAUDE.md §6 phase gate) | — |
+
