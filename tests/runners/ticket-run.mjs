@@ -3,6 +3,7 @@
  * ticket-run.mjs — Per-ticket test orchestrator.
  *
  * Accepts a natural-language mode OR flags:
+ *   node tests/runners/ticket-run.mjs                                # auto-discover all tickets in tests/tickets/
  *   node tests/runners/ticket-run.mjs SAL-332                        # all 3 pillars
  *   node tests/runners/ticket-run.mjs SAL-332 --only=unit            # unit pillar only
  *   node tests/runners/ticket-run.mjs SAL-332 --only=regression      # regression pillar only
@@ -25,6 +26,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { diagnose as diagnoseFailure } from './suggestedFix.mjs';
+import { renderTicketHtml, renderAggregateHtml } from './htmlReport.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -630,10 +633,16 @@ async function runUnitPillar(ticketId, opts) {
     try { results = JSON.parse(await readFile(outFile, 'utf-8')); } catch {}
   }
 
+  // Vitest reports load-time failures (suite couldn't even register tests) as
+  // numFailedTestSuites > 0 with numFailedTests = 0. Surface those so they don't get
+  // silently counted as a passing pillar.
+  const totalFailed = (results.numFailedTests ?? 0)
+    || (results.numFailedTestSuites ?? 0);
+
   return {
     pillar: 'unit',
     passed: results.numPassedTests,
-    failed: results.numFailedTests,
+    failed: totalFailed,
     skipped: results.numPendingTests,
     duration,
     exitCode,
@@ -669,10 +678,13 @@ async function runRegressionPillar(ticketId, opts) {
     try { results = JSON.parse(await readFile(outFile, 'utf-8')); } catch {}
   }
 
+  const totalFailed = (results.numFailedTests ?? 0)
+    || (results.numFailedTestSuites ?? 0);
+
   return {
     pillar: 'regression',
     passed: results.numPassedTests,
-    failed: results.numFailedTests,
+    failed: totalFailed,
     skipped: results.numPendingTests,
     duration,
     exitCode,
@@ -690,35 +702,50 @@ async function runAdversarialPillar(ticketId, opts) {
     return { pillar: 'adversarial', passed: 0, failed: 0, skipped: 0, duration: 0, noSpecs: true };
   }
 
-  const outFile = path.join(TICKETS_DIR, ticketId, 'results', 'adversarial.json');
+  const resultsDir = path.join(TICKETS_DIR, ticketId, 'results');
+  const outFile = path.join(resultsDir, 'adversarial.json');
+  const htmlDir = path.join(resultsDir, 'adversarial-html');
   const start = Date.now();
 
+  // Use a dedicated Playwright config that points testDir at the ticket's adversarial dir.
+  // The main playwright.config.ts pins testDir to tests/e2e/specs/, so without this we would
+  // get "No tests found" and silently report 0/0.
+  const ticketPwConfig = path.join(__dirname, 'ticketPlaywright.config.mjs');
   const pwArgs = [
     'playwright', 'test',
-    specsDir.replace(/\\/g, '/'),
-    '--reporter=json',
+    `--config=${ticketPwConfig.replace(/\\/g, '/')}`,
   ];
   if (opts.grep) pwArgs.push(`--grep=${opts.grep}`);
 
-  const env = { ...process.env, TEST_ENV: opts.env };
+  const env = {
+    ...process.env,
+    TEST_ENV: opts.env,
+    TICKET_SPECS_DIR: specsDir,
+    PLAYWRIGHT_HTML_REPORT: htmlDir,
+    PLAYWRIGHT_HTML_OPEN: 'never',
+    PLAYWRIGHT_JSON_OUTPUT_NAME: outFile,
+  };
 
   console.log(`\n[ticket-run] ▶ adversarial pillar`);
-  const { exitCode, stdout } = await spawnAndCollect('npx', pwArgs, { env });
+  await mkdir(resultsDir, { recursive: true });
+  const { exitCode } = await spawnAndCollect('npx', pwArgs, { env });
   const duration = Date.now() - start;
 
-  let results = { stats: { expected: 0, unexpected: 0, skipped: 0 }, suites: [] };
-  const jsonMatch = stdout.match(/(\{[\s\S]*"stats"[\s\S]*\})\s*$/);
-  if (jsonMatch) {
-    try {
-      results = JSON.parse(jsonMatch[1]);
-      await writeFile(outFile, jsonMatch[1], 'utf-8');
-    } catch {}
+  let results = { stats: { expected: 0, unexpected: 0, skipped: 0 }, suites: [], errors: [] };
+  if (existsSync(outFile)) {
+    try { results = JSON.parse(await readFile(outFile, 'utf-8')); } catch {}
   }
+
+  // Playwright reports spec-load failures (e.g. import errors) in `errors[]`. When the
+  // suite never registered any tests, `stats.unexpected` is 0 and the failure is hidden.
+  // Count load errors when no real tests ran so they don't silently pass.
+  const realFailed = results.stats?.unexpected ?? 0;
+  const loadErrors = realFailed === 0 ? (results.errors?.length ?? 0) : 0;
 
   return {
     pillar: 'adversarial',
     passed: results.stats?.expected ?? 0,
-    failed: results.stats?.unexpected ?? 0,
+    failed: realFailed + loadErrors,
     skipped: results.stats?.skipped ?? 0,
     duration,
     exitCode,
@@ -837,9 +864,43 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
   for (const result of pillarResults) {
     if (!result.failed || result.failed === 0) continue;
     const raw = result.raw ?? {};
+
+    // Playwright spec-load failures are at the top level in `errors[]`, not inside suites.
+    // Surface each one as a single failure so the diagnoser + reporters see them.
+    if (result.pillar === 'adversarial' && Array.isArray(raw.errors) && raw.errors.length > 0) {
+      for (const e of raw.errors) {
+        const msg = e?.message ?? 'unknown Playwright load error';
+        const fileMatch = msg.match(/imported from (.+\.(?:spec|test)\.[tj]sx?)/);
+        const detail = {
+          pillar: 'adversarial',
+          file: fileMatch ? fileMatch[1] : '',
+          test: '(spec failed to load)',
+          error: msg,
+          stack: e?.stack ?? msg,
+        };
+        detail.severity = classifySeverity(detail);
+        failureDetails.push(detail);
+      }
+      continue;
+    }
+
     const suites = raw.suites ?? raw.testResults ?? [];
     for (const suite of suites) {
       const specs = suite.specs ?? suite.assertionResults ?? [];
+      // Vitest suite-load failure: no per-test entries, but the suite itself is failed.
+      // Surface it as a single failure so the diagnoser + HTML/Jira reporters see it.
+      if (specs.length === 0 && suite.status === 'failed' && suite.message) {
+        const detail = {
+          pillar: result.pillar,
+          file: suite.name ?? suite.file ?? '',
+          test: '(suite failed to load)',
+          error: suite.message,
+          stack: suite.message,
+        };
+        detail.severity = classifySeverity(detail);
+        failureDetails.push(detail);
+        continue;
+      }
       for (const spec of specs) {
         if (spec.status === 'failed' || spec.status === 'unexpected') {
           const detail = {
@@ -881,12 +942,19 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
     failureDetails.length > 0
       ? '## Failures (sorted by severity)\n\n' + [...failureDetails]
           .sort((a, b) => (b.severity?.rank ?? 0) - (a.severity?.rank ?? 0))
-          .map((f) =>
-          `### ${f.severity?.emoji ?? ''} [${f.severity?.label ?? 'LOW'}] [${f.pillar.toUpperCase()}] ${f.file} › ${f.test}\n\n` +
-          `**Error:** ${f.error}\n\n` +
-          (f.stack ? `<details><summary>Stack trace</summary>\n\n\`\`\`\n${f.stack}\n\`\`\`\n\n</details>\n` : '') +
-          `**Repro:** \`npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"\`\n`
-        ).join('\n')
+          .map((f) => {
+            const dx = diagnoseFailure({ errorMessage: f.error, stackTrace: f.stack });
+            return (
+              `### ${f.severity?.emoji ?? ''} [${f.severity?.label ?? 'LOW'}] [${f.pillar.toUpperCase()}] ${f.file} › ${f.test}\n\n` +
+              `**Category:** ${dx.category}\n\n` +
+              `**Error:** ${f.error}\n\n` +
+              (f.stack ? `<details><summary>Stack trace</summary>\n\n\`\`\`\n${f.stack}\n\`\`\`\n\n</details>\n\n` : '') +
+              `**Root cause:** ${dx.rootCause}\n\n` +
+              `**Suggested fix:**\n\n${dx.suggestedFix}\n\n` +
+              (dx.references?.length ? `**Notes:** ${dx.references.join(' · ')}\n\n` : '') +
+              `**Repro:** \`npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"\`\n`
+            );
+          }).join('\n')
       : '',
     blastRadius
       ? `## 🔬 Blast-Radius\n\n` +
@@ -900,7 +968,25 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
   const summaryMd = summaryLines.filter((l) => l !== undefined).join('\n');
   await writeFile(path.join(resultsDir, 'summary.md'), summaryMd, 'utf-8');
 
-  return { overallPass, totalPassed, totalFailed, totalDuration, failureDetails, summaryMd };
+  const summaryObj = { overallPass, totalPassed, totalFailed, totalDuration, failureDetails, summaryMd };
+
+  // Always emit per-ticket HTML report. Saved feedback rule:
+  // "always emit HTML after every ticket run — don't ask".
+  try {
+    const html = renderTicketHtml({
+      ticketId,
+      summary: summaryObj,
+      pillarResults,
+      blastRadius,
+      subTaskKey: null,
+      jiraBaseUrl: process.env.JIRA_BASE_URL,
+    });
+    await writeFile(path.join(resultsDir, 'index.html'), html, 'utf-8');
+  } catch (e) {
+    console.warn(`[ticket-run] HTML report write failed: ${e.message}`);
+  }
+
+  return summaryObj;
 }
 
 // ── Jira helpers ──────────────────────────────────────────────────────────────
@@ -1002,11 +1088,18 @@ async function createFailureSubTask(ticketId, summary, pillarResults, blastRadiu
     ...summary.failureDetails.slice(0, 5).flatMap((f, i) => {
       const sevPrefix = `${f.severity?.emoji ?? ''} [${f.severity?.label ?? 'LOW'}] `;
       const secPrefix = f.pillar === 'adversarial' ? '[SECURITY] ' : '';
+      const dx = diagnoseFailure({ errorMessage: f.error, stackTrace: f.stack });
       return [
         adfHeading(4, `${i + 1}. ${sevPrefix}${secPrefix}[${f.pillar.toUpperCase()}] ${f.test}`),
         adfParagraph(adfText('File: ', [{ type: 'strong' }]), adfText(f.file)),
+        adfParagraph(adfText('Category: ', [{ type: 'strong' }]), adfText(dx.category)),
         adfParagraph(adfText('Error: ', [{ type: 'strong' }]), adfText(f.error.slice(0, 300))),
         f.stack ? adfCode(f.stack.slice(0, 500)) : null,
+        adfParagraph(adfText('Root cause: ', [{ type: 'strong' }]), adfText(dx.rootCause)),
+        adfParagraph(adfText('Suggested fix: ', [{ type: 'strong' }]), adfText(dx.suggestedFix)),
+        dx.references?.length
+          ? adfParagraph(adfText('Notes: ', [{ type: 'strong' }]), adfText(dx.references.join(' · ')))
+          : null,
         adfParagraph(
           adfText('Repro: ', [{ type: 'strong' }]),
           adfText(`npm run test:ticket -- ${ticketId} --only=${f.pillar} --grep "${f.test}"`, [{ type: 'code' }]),
@@ -1228,11 +1321,27 @@ async function main() {
   const args = parseArgs(process.argv);
 
   if (!args.ticketIds || args.ticketIds.length === 0) {
+    if (existsSync(TICKETS_DIR)) {
+      const entries = await readdir(TICKETS_DIR, { withFileTypes: true });
+      const discovered = entries
+        .filter((e) => e.isDirectory() && /^[A-Z]+-\d+$/.test(e.name))
+        .map((e) => e.name)
+        .sort();
+      if (discovered.length > 0) {
+        args.ticketIds = discovered;
+        args.ticketId = discovered[0];
+        console.log(`[ticket-run] No ticket IDs passed — discovered ${discovered.length} in tests/tickets/: ${discovered.join(', ')}`);
+      }
+    }
+  }
+
+  if (!args.ticketIds || args.ticketIds.length === 0) {
     console.error(
-      'Usage: node tests/runners/ticket-run.mjs SAL-XXX[,SAL-YYY,...] [--only=unit|regression|adversarial]\n' +
+      'Usage: node tests/runners/ticket-run.mjs [SAL-XXX[,SAL-YYY,...]] [--only=unit|regression|adversarial]\n' +
       '                                                                   [--skip=...] [--env=local|staging|prod]\n' +
       '                                                                   [--no-jira-sync] [--refresh-assets]\n' +
       '                                                                   [--grep "test name"]\n\n' +
+      'No ticket IDs:     auto-discover from tests/tickets/\n' +
       'Multiple tickets:  SAL-332,KAN-2738   or   SAL-332 KAN-2738\n' +
       'Each ticket runs through its full flow (fetch → scaffold → run → Jira sync) in sequence.'
     );
@@ -1276,6 +1385,20 @@ async function main() {
       console.log(`   ${icon} ${p.ticketId.padEnd(14)} ${stats}`);
     }
     console.log('═'.repeat(60));
+  }
+
+  // Always write the aggregate HTML index. Saved feedback rule:
+  // "always emit HTML after every ticket run — don't ask".
+  try {
+    const aggHtml = renderAggregateHtml(perTicket);
+    await writeFile(path.join(TICKETS_DIR, 'index.html'), aggHtml, 'utf-8');
+    console.log(`\n[ticket-run] HTML reports:`);
+    console.log(`   • Aggregate: tests/tickets/index.html`);
+    for (const p of perTicket) {
+      if (!p.error) console.log(`   • ${p.ticketId}:  tests/tickets/${p.ticketId}/results/index.html`);
+    }
+  } catch (e) {
+    console.warn(`[ticket-run] Aggregate HTML write failed: ${e.message}`);
   }
 
   const anyFailed = perTicket.some((p) => p.error || (p.summary?.totalFailed ?? 0) > 0);

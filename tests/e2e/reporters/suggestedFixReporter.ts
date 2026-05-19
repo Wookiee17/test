@@ -7,6 +7,8 @@ import type {
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+// @ts-expect-error — shared rules live in a sibling .mjs file (no TS types)
+import { diagnose } from '../../runners/suggestedFix.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,106 +29,6 @@ interface Diagnosis {
   rootCause: string;
   suggestedFix: string;
   references?: string[];
-}
-
-const RULES: Array<{ test: (f: Failure) => boolean; diagnose: (f: Failure) => Diagnosis }> = [
-  {
-    test: f =>
-      /intercepts pointer events/i.test(f.errorMessage) ||
-      /intercepts pointer events/i.test(f.stackTrace),
-    diagnose: f => {
-      const overlay = f.stackTrace.match(/<div class="([^"]+)"[^>]*>[^<]*intercepts pointer events/);
-      return {
-        category: 'Modal intercepts click',
-        rootCause:
-          'A modal/overlay element is layered above the target and absorbing the click. Most often a session-expired dialog, an in-app announcement, or an onboarding overlay that was not dismissed before the test action.',
-        suggestedFix: [
-          'Before the click, dismiss or wait out the overlay:',
-          '• `await page.locator(\'[role="dialog"] button[aria-label="Close"]\').click({ trial: true }).catch(() => {})`',
-          '• `await page.locator(\'.fixed.inset-0\').waitFor({ state: \'detached\', timeout: 5000 }).catch(() => {})`',
-          'If the overlay legitimately blocks this role every run, use `click({ force: true })` as a last resort and file a bug — the overlay belongs in production triage, not in the test.',
-        ].join('\n'),
-        references: overlay ? [`Overlay class: ${overlay[1]}`] : undefined,
-      };
-    },
-  },
-  {
-    test: f =>
-      /waiting for locator\('a\[href\^="\/d\/"\]'\)/i.test(f.stackTrace) ||
-      /waiting for locator\('a\[href\^="\/d\/"\]'\)/i.test(f.errorMessage),
-    diagnose: () => ({
-      category: 'Deals list never rendered',
-      rootCause:
-        'The `/d/` page mounted its skeleton/"Loading deals…" state but the deals listing never resolved within 15s. Either the deals API on staging stalled, the test account has zero deals, or a query-param mismatch returned an empty list.',
-      suggestedFix: [
-        '1. Wait on the network response, not just the DOM:',
-        "   `await page.waitForResponse(r => r.url().includes('/deal') && r.status() === 200, { timeout: 30000 });`",
-        '2. Raise the locator timeout for staging-bound list waits to 30–45s.',
-        '3. If the account has no deals on staging, switch to a seeded test fixture account or seed one in `beforeAll`.',
-      ].join('\n'),
-    }),
-  },
-  {
-    test: f => /Test timeout of \d+ms exceeded/i.test(f.errorMessage),
-    diagnose: () => ({
-      category: 'Test timeout (60s)',
-      rootCause:
-        'The whole test exceeded the 60s timeout. Usually one action got stuck retrying — a click that keeps missing because of an overlay, an unresolved network call, or an event that never fired.',
-      suggestedFix: [
-        'Open the trace and scroll the "Call log" panel to find the action that consumed the budget.',
-        '• If you see repeated "intercepts pointer events" — see "Modal intercepts click".',
-        '• If you see a `waitForLoadState(\'networkidle\')` hanging — switch to a precise `waitForResponse` against the API the page actually needs.',
-        '• If the timeout is on the very first action — auth state may be valid but the route is gated; assert the route loaded before acting.',
-      ].join('\n'),
-    }),
-  },
-  {
-    test: f => /element\(s\) not found/i.test(f.errorMessage),
-    diagnose: f => {
-      const loc = f.errorMessage.match(/Locator:\s*(.+)/);
-      return {
-        category: 'Locator not found',
-        rootCause:
-          'The expected element never appeared. Either the selector drifted after a refactor (renamed/removed `data-testid`), the precondition did not happen (route not loaded, data missing), or the feature is role-gated and not rendered for this account.',
-        suggestedFix: [
-          '1. Open the failure screenshot and inspect the DOM — selectors often drift after refactors.',
-          '2. If the test depends on text/class selectors, add a `data-testid` to the production component instead.',
-          '3. If the feature is role-gated, assert the precondition (e.g. permission, feature flag) before the locator wait so the failure mode is obvious.',
-        ].join('\n'),
-        references: loc ? [`Locator: ${loc[1].slice(0, 160)}`] : undefined,
-      };
-    },
-  },
-  {
-    test: f => /ReferenceError|TypeError|SyntaxError/i.test(f.errorMessage),
-    diagnose: f => ({
-      category: 'Spec-file error',
-      rootCause:
-        'The spec failed to parse or execute its top-level code. This is a bug in the test file itself, not in the application.',
-      suggestedFix: [
-        'Read the first stack frame — it points at the offending line in the spec.',
-        'Common cause in this repo: using `__dirname` directly in an ESM spec file. Add the shim:',
-        "  `import { fileURLToPath } from 'url';`",
-        "  `const __filename = fileURLToPath(import.meta.url);`",
-        "  `const __dirname = path.dirname(__filename);`",
-      ].join('\n'),
-      references: [f.errorMessage.split('\n')[0]],
-    }),
-  },
-];
-
-const FALLBACK: Diagnosis = {
-  category: 'Unclassified',
-  rootCause: 'No rule matched this failure pattern.',
-  suggestedFix:
-    'Open the trace (`npx playwright show-trace <trace.zip>`) to walk the action sequence and final DOM. If this pattern recurs, add a new rule to tests/e2e/reporters/suggestedFixReporter.ts so future runs auto-classify it.',
-};
-
-function diagnose(failure: Failure): Diagnosis {
-  for (const rule of RULES) {
-    if (rule.test(failure)) return rule.diagnose(failure);
-  }
-  return FALLBACK;
 }
 
 function escapeHtml(s: string): string {
