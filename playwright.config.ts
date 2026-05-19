@@ -22,6 +22,7 @@ export default defineConfig({
     ['html', { outputFolder: 'tests/e2e/reports', open: 'never' }],
     ['list'],
     ['json', { outputFile: 'tests/e2e/reports/test-results.json' }],
+    ['./tests/e2e/reporters/suggestedFixReporter.ts'],
   ],
 
   globalTeardown: './tests/e2e/globalTeardown.ts',
