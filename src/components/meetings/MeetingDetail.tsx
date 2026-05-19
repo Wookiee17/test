@@ -859,6 +859,8 @@ export function MeetingDetail({
   // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
   const [prepSummary, setPrepSummary] = useState<PrepSummary | null>(null);
   const [prepLoading, setPrepLoading] = useState(false);
+  const [prepRecordingInProgress, setPrepRecordingInProgress] = useState(false);
+  const [prepRecordingCompleted, setPrepRecordingCompleted] = useState(false);
   const [extraAgendaItems, setExtraAgendaItems] = useState<string[]>([]);
   const [agendaInput, setAgendaInput] = useState("");
   const [showAgendaInput, setShowAgendaInput] = useState(false);
@@ -2140,6 +2142,8 @@ export function MeetingDetail({
   useEffect(() => {
     if (isPastMeeting || !selectedDealId) {
       setPrepSummary(null);
+      setPrepRecordingInProgress(false);
+      setPrepRecordingCompleted(false);
       return;
     }
     const token = localStorage.getItem("authToken") || "";
@@ -2153,11 +2157,15 @@ export function MeetingDetail({
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
-        const summary = (res && res.data && res.data.summary) || null;
-        setPrepSummary(summary);
+        const d = (res && res.data) || null;
+        setPrepSummary((d && d.summary) || null);
+        setPrepRecordingInProgress(!!(d && d.recording_in_progress));
+        setPrepRecordingCompleted(!!(d && d.recording_completed));
       })
       .catch(() => {
         setPrepSummary(null);
+        setPrepRecordingInProgress(false);
+        setPrepRecordingCompleted(false);
       })
       .finally(() => setPrepLoading(false));
     return () => controller.abort();
@@ -3039,6 +3047,9 @@ export function MeetingDetail({
                     title="Meeting Preparation"
                     data={prepSummary}
                     loading={prepLoading}
+                    recordingInProgress={prepRecordingInProgress}
+                    recordingCompleted={prepRecordingCompleted}
+                    context="meeting"
                   />
                 )}
                 {/* Meeting Media Card (Summary) — only for past meetings */}
