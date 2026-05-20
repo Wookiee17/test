@@ -596,6 +596,9 @@ const DealView = ({
             loading={synthVm.isLoading}
             error={synthVm.error}
             meetingCount={synthVm.meetingCount}
+            recordingInProgress={synthVm.recordingInProgress}
+            recordingCompleted={synthVm.recordingCompleted}
+            context="deal"
             onModalOpen={() =>
               trackEvent("deal_meeting_intelligence_expanded", {
                 dealId: dealId ?? "",

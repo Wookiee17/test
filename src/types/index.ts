@@ -1743,6 +1743,15 @@ export interface DealMeetingSynthesisResponse {
     meeting_count?: number;
     summary: PrepSummary;
     created_at: string;
+    recording_in_progress?: boolean;
+    recording_completed?: boolean;
   };
 }
+
+export type RecordingDisplayState =
+  | "in_progress"
+  | "processing"
+  | "not_recorded_single"
+  | "not_recorded_aggregate"
+  | "ready";
 
