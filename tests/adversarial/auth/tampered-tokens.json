@@ -1,5 +1,7 @@
 {
   "version": "1.0.0",
+  "lastUpdated": "2026-05-20",
+  "source": "JWT.io tampering scenarios + RFC 7519 negative cases; alg-confusion vectors from Auth0 security research.",
   "description": "JWT / bearer token tampering cases. Each case should result in 401 — never in a successful auth.",
   "cases": [
     {

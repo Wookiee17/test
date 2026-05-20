@@ -1,5 +1,7 @@
 {
   "version": "1.0.0",
+  "lastUpdated": "2026-05-20",
+  "source": "OWASP SQLi Cheat Sheet + PayloadsAllTheThings SQLi corpus; NoSQL vectors from MongoDB injection research.",
   "description": "SQL and NoSQL injection payload corpus for API inputs. All probe read paths only — no DELETE, DROP, or destructive variants (project rule).",
   "payloads": [
     {

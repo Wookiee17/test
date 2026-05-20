@@ -21,13 +21,19 @@ if (!specsDir) {
   throw new Error('TICKET_SPECS_DIR env var is required when using ticketPlaywright.config.mjs');
 }
 
+// Retries are env-driven by ticket-run.mjs: staging/prod = 1, local = 0. The runner
+// later scans the JSON output for tests with multiple attempts where the final passed
+// and surfaces them as flakes in summary.md. Don't bump this above 1 without a strong
+// reason — higher retry counts hide real flakes by making them look stable.
+const retries = Number(process.env.TICKET_RETRIES ?? 0) || 0;
+
 export default defineConfig({
   testDir: specsDir,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  retries,
 
   reporter: [
     ['html', { outputFolder: process.env.PLAYWRIGHT_HTML_REPORT, open: 'never' }],

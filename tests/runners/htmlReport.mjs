@@ -159,8 +159,18 @@ function renderPillarCards(pillarResults) {
   const order = ['unit', 'regression', 'adversarial'];
   return order
     .map(name => {
-      const r = pillarResults.find(p => p.pillar === name) ?? { passed: 0, failed: 0, skipped: 0, duration: 0, noSpecs: true };
+      const r = pillarResults.find(p => p.pillar === name) ?? { passed: 0, failed: 0, skipped: 0, todo: 0, duration: 0, noSpecs: true };
       const cls = (r.failed ?? 0) > 0 ? 'fail' : 'pass';
+      // Regression-only headline: deliverable count = passed + failed + scaffolded.
+      // We show executed (passed/failed) as the primary number but call out scaffolded
+      // separately so reviewers see both axes per the project's reporting convention.
+      const isRegression = name === 'regression';
+      const scaffold = r.todo ?? 0;
+      const executed = (r.passed ?? 0) + (r.failed ?? 0);
+      const delivered = executed + scaffold;
+      const deliveredLine = isRegression && delivered > 0
+        ? `<div style="font-size: 11px; color: var(--muted); margin-top: 2px;">${delivered} delivered · ${executed} executed · ${scaffold} scaffolded</div>`
+        : '';
       return `<div class="pillar-card ${cls}">
         <h3>${esc(name)}</h3>
         <div class="totals">
@@ -168,7 +178,9 @@ function renderPillarCards(pillarResults) {
           <span style="color: var(--muted)"> / </span>
           <span class="fail">${r.failed ?? 0}</span>
           ${(r.skipped ?? 0) > 0 ? `<span style="color: var(--muted)"> / </span><span class="skip">${r.skipped}</span>` : ''}
+          ${!isRegression && scaffold > 0 ? `<span style="color: var(--muted)"> / </span><span style="color: var(--muted)">${scaffold} todo</span>` : ''}
         </div>
+        ${deliveredLine}
         <div class="dur">${r.noSpecs ? 'no specs' : `${fmtMs(r.duration ?? 0)}${r.blockedByProdGuard ? ' · prod-blocked' : ''}`}</div>
       </div>`;
     })
@@ -253,6 +265,15 @@ ${STYLES}
   ${subTaskKey
     ? `<section style="margin-bottom: 24px; font-size: 13px;">📎 Jira sub-task: <a href="${esc(jiraBaseUrl ?? '')}/browse/${esc(subTaskKey)}" target="_blank">${esc(subTaskKey)}</a> · <a href="summary.md">summary.md</a></section>`
     : `<section style="margin-bottom: 24px; font-size: 13px;">📎 <a href="summary.md">summary.md</a></section>`}
+
+  ${(summary.flakes?.length ?? 0) > 0
+    ? `<section style="margin-bottom: 24px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--warn); border-radius: 6px;">
+        <h3 style="margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--muted);">⚠ Flaky tests (passed on retry) — ${summary.flakes.length}</h3>
+        <ul style="margin: 4px 0 0; padding-left: 20px; font-size: 12.5px;">
+          ${summary.flakes.map(f => `<li><span class="pillar-pill ${esc(f.pillar)}" style="font-size: 9px; padding: 1px 5px; margin-right: 6px;">${esc(f.pillar)}</span> <code>${esc(f.file)}</code> › ${esc(f.test)} <span style="color: var(--muted);">(${f.attempts} attempts)</span></li>`).join('')}
+        </ul>
+      </section>`
+    : ''}
 
   <h2 class="section-h">Failures (sorted by severity)</h2>
   ${failureCards || `<div class="empty"><b>No failures.</b>All pillars green.</div>`}

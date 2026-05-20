@@ -1,5 +1,7 @@
 {
   "version": "1.0.0",
+  "lastUpdated": "2026-05-20",
+  "source": "OWASP CSRF Prevention Cheat Sheet + PortSwigger Web Security Academy session-fixation labs.",
   "description": "CSRF and session-fixation vectors. All probe state-mutating non-DELETE actions.",
   "vectors": [
     {

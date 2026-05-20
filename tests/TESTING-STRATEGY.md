@@ -183,7 +183,7 @@ Every `tickets/SAL-XXX/` pack contains specs across all three pillars when the t
 | `tests/runners/ticket-run.mjs` | `npm run test:ticket -- SAL-XXX` entry point (per-pillar scaffolding) |
 | `tests/runners/full-run.mjs` | `npm run test:full` entry point (all 3 pillars × all repos) |
 | `tests/runners/jira-fetch.mjs` | Pulls ticket fields + inline screenshots + attachments + comment media |
-| `tests/runners/repo-matrix.json` | Maps each repo → test command → artifact |
+| `tests/runners/repo-matrix.json` | Maps each repo → test command → artifact. **Consumed by `full-run.mjs` only** — `ticket-run.mjs` always operates on the frontend repo (the one containing `tests/tickets/`), since that's where the per-ticket scaffolds live. Backend test fan-out is a full-run concern. |
 | `tests/tickets/SAL-XXX/` | Per-ticket folder (ticket + description + assets + plan + per-pillar specs + results) |
 | `tests/fixtures/auth.ts` | Shared auth/storage mocks |
 | `tests/adversarial/` | Versioned payload corpora (injection, auth, prompt-injection, RBAC/IDOR, fuzz) |
@@ -488,10 +488,11 @@ Every failure is tagged with a severity. The runner classifies on two axes and t
 
 1. **Pillar baseline** — adversarial = HIGH, regression = MEDIUM, unit = LOW
 2. **Test-name override** — if the test name contains `[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, or `[LOW]` (case-insensitive), that wins
-3. **Heuristics on error message:**
-   - matches `/xss|sqli|sql injection|auth.?bypass|token.?leak|exfil|idor/i` → CRITICAL
-   - matches `/csrf|sanitiz|rbac|stack trace/i` → at least HIGH
-   - matches `/timeout|slow|>\\s*3\\s*s/i` → MEDIUM
+3. **Heuristics on error message** (word-boundary anchored to avoid false positives like `guidor` matching `idor`; stems use `\w*` so `sanitiz` also matches `sanitized`/`sanitization` and `exfil` matches `exfiltrate`/`exfiltration`):
+   - matches `/\b(?:xss|sqli|sql injection|auth.?bypass|token.?leak|credential.?leak|exfil\w*|idor)\b/` → CRITICAL
+   - matches `/\b(?:crash|data loss|payment|cannot load|core entity)\b/` → CRITICAL
+   - matches `/\b(?:csrf|sanitiz\w*|rbac|stack trace|navigation broken|wrong data)\b/` → HIGH
+   - matches `/\b(?:timeout|slow|>\s*3\s*s|verbose error|rate limit)\b/` → MEDIUM
 4. **Take the worst** of the three signals.
 
 ### How severity appears in Jira
@@ -548,11 +549,13 @@ When a ticket's regression specs are scaffolded as `it.todo()` placeholders (aut
 | `it(...)` passing | ✅ Passed |
 | `it(...)` failing | ❌ Failed |
 
-**Headline metric for regression**: count of scenarios *delivered*, not count of assertions *executed*. Example:
+**Headline metric for regression**: count of scenarios *delivered* (passed + failed + scaffolded), with executed (passed + failed) shown alongside so reviewers can tell at a glance how much of the plan is wired up. Example:
 
-> ✅ Regression specs delivered for all 3 tickets — 12 of 12 done.
+> _Regression: 12 scenario(s) delivered — 3 executed (3 pass, 0 fail), 9 scaffolded._
 
-This convention applies to **regression reports only**. Unit and adversarial pillars report on executed assertions (real pass/fail) — they don't use this scaffolded-done framing.
+Both numbers appear in `summary.md`, the per-ticket HTML report's pillar card, and the console pillar line (`✓ regression  3/3 + 9 scaffolded`). The pillar summary table also includes a `Todo` column. This dual-axis framing replaces the older "12 of 12 done" phrasing — it preserves the deliverable framing without hiding how much real execution has happened.
+
+This convention applies to **regression reports only**. Unit and adversarial pillars report on executed assertions (real pass/fail) — they don't use this scaffolded-done framing, and any `it.todo()` in those pillars shows up as a plain `todo` count in the summary table without inflating a "delivered" number.
 
 ---
 
@@ -680,7 +683,7 @@ When invoked with `--env=prod`, only this fixed list runs — no fan-out, no fuz
 1. Log in via OTP with the test account → assert dashboard renders
 2. Navigate to a known stable record (deal / contact / meeting) → assert no 404, no console errors
 3. Hit a small set of read-only API endpoints with the auth token → assert 200 + valid schema
-4. Log out → assert token cleared from localStorage
+4. Log out → assert token cleared from localStorage **⚠ this is the one state change in the suite** — logout mutates the bot account's server-side session table and emits an auth-out event. It's safe for the dedicated bot user, but it does mean prod-smoke is not strictly read-only and shouldn't be repointed at a real user's account.
 5. Report up/down + latency to Jira (no detailed pass/fail noise unless smoke actually fails)
 
 This is a **post-deploy health check**, not a test suite. Total runtime ~30–60 sec.
@@ -769,6 +772,24 @@ npm run test:ticket -- SAL-XXX --env=prod            # smoke only (see Multi-Env
 ```
 
 CI runs without `--only=` / `--skip=` flags (all pillars). Skip flags are local-dev only. `--env=` is honored everywhere.
+
+### Flake handling (retries + flake report)
+
+Tests against deployed environments (staging, prod-smoke) flake at ~1% per spec — transient network blips, slow auth handshakes, race conditions in the SignalR connection. To keep these from churning the run without hiding real bugs, the runner uses an env-keyed retry policy:
+
+| Env | Vitest `--retry` | Playwright `retries` |
+|---|---|---|
+| `local` | 0 | 0 |
+| `staging` | 1 | 1 |
+| `prod` | 1 | 1 |
+
+**One retry, not more.** A real bug fails both attempts; a flake passes the second. Bumping this to 2+ would hide real flakes by making them look stable.
+
+**Flaky-test report.** After every run the aggregator scans the JSON output for tests that failed at least once before passing — Playwright's `tests[].results[]` with multiple entries where the final passed, or Vitest assertions with non-empty `failureMessages` despite a `passed` status. Each such test is logged to `summary.md` under `## ⚠ Flaky Tests` with file, name, attempt count, and the first-attempt error. The HTML report renders the same list in a yellow-bordered panel.
+
+**Why this matters.** A test that's flaky once is noise. The same test flaky across three runs is the early warning for a real race condition or backend instability that will eventually fail both attempts and look like a regression — investigate it before it becomes a silent failure.
+
+**Local runs:** retries are off, so any flake surfaces as a plain failure. That's the right default — local environments should be deterministic; if a local test flakes, deflake it rather than paper over it.
 
 ### Updating regression baselines
 

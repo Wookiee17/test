@@ -13,7 +13,7 @@
  *   assets/manifest.json
  */
 
-import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, rm, readdir, copyFile } from 'node:fs/promises';
 import { existsSync, createWriteStream } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -222,6 +222,7 @@ export async function fetchTicket(ticketId, opts = {}) {
   const { base, authHeader } = loadJiraEnv();
   const ticketDir = path.join(TICKETS_DIR, ticketId);
   const assetsDir = path.join(ticketDir, 'assets');
+  const previousDir = path.join(assetsDir, '.previous');
   const ticketJsonPath = path.join(ticketDir, 'ticket.json');
   const descMdPath = path.join(ticketDir, 'description.md');
   const manifestPath = path.join(assetsDir, 'manifest.json');
@@ -232,6 +233,38 @@ export async function fetchTicket(ticketId, opts = {}) {
   if (!opts.refresh && existsSync(ticketJsonPath)) {
     console.log(`[jira-fetch] ${ticketId} already fetched — skipping (pass --refresh to re-download)`);
     return JSON.parse(await readFile(ticketJsonPath, 'utf-8'));
+  }
+
+  // --refresh path: snapshot current assets into .previous/ so a bad upload from a
+  // designer or a wrong-ticket re-fetch is recoverable without git archaeology.
+  // We move every top-level entry of assets/ (except .previous itself) into a freshly
+  // recreated .previous/. After download, we'll diff old vs new manifest and print a
+  // summary. The downloader treats assets/ as empty, so files are re-fetched in full.
+  let previousManifest = null;
+  if (opts.refresh && existsSync(manifestPath)) {
+    try {
+      previousManifest = JSON.parse(await readFile(manifestPath, 'utf-8'));
+    } catch { previousManifest = null; }
+
+    // wipe and recreate .previous/ then move everything else into it
+    if (existsSync(previousDir)) {
+      await rm(previousDir, { recursive: true, force: true });
+    }
+    await mkdir(previousDir, { recursive: true });
+
+    for (const entry of await readdir(assetsDir, { withFileTypes: true })) {
+      if (entry.name === '.previous') continue;
+      const src = path.join(assetsDir, entry.name);
+      const dst = path.join(previousDir, entry.name);
+      try {
+        await rename(src, dst);
+      } catch {
+        // cross-device or locked file — fall back to copy + remove
+        await copyFile(src, dst);
+        await rm(src, { force: true });
+      }
+    }
+    console.log(`[jira-fetch] [refresh] Snapshotted ${previousManifest?.length ?? 0} prior asset(s) → assets/.previous/`);
   }
 
   console.log(`[jira-fetch] Fetching ${ticketId}…`);
@@ -323,6 +356,25 @@ export async function fetchTicket(ticketId, opts = {}) {
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2), 'utf-8');
   console.log(`[jira-fetch] ✓ assets/manifest.json (${manifest.length} assets)`);
 
+  // After a --refresh, diff prev vs new and print a summary so the operator can spot
+  // a bad upload (e.g. a screenshot replaced with the wrong image) before tests rerun.
+  if (opts.refresh && Array.isArray(previousManifest)) {
+    const diff = diffManifests(previousManifest, manifest);
+    const total = diff.added.length + diff.removed.length + diff.changed.length;
+    if (total === 0) {
+      console.log(`[jira-fetch] [refresh] No asset changes vs prior manifest (${manifest.length} unchanged).`);
+    } else {
+      console.log(
+        `[jira-fetch] [refresh] Asset diff: ` +
+        `${diff.added.length} added, ${diff.removed.length} removed, ${diff.changed.length} changed, ${diff.unchanged.length} unchanged`
+      );
+      for (const a of diff.added)   console.log(`[jira-fetch]   + ${a}`);
+      for (const r of diff.removed) console.log(`[jira-fetch]   - ${r}`);
+      for (const c of diff.changed) console.log(`[jira-fetch]   ~ ${c}`);
+      console.log(`[jira-fetch] [refresh] Prior assets retained at assets/.previous/ — delete manually once verified.`);
+    }
+  }
+
   // 4. Convert description ADF → markdown
   const markdown = descAdf ? adfToMarkdown(descAdf, assetMap) : '_(no description)_';
   const header = `# ${issue.fields?.summary ?? ticketId}\n\n` +
@@ -332,6 +384,30 @@ export async function fetchTicket(ticketId, opts = {}) {
   console.log(`[jira-fetch] ✓ description.md`);
 
   return issue;
+}
+
+function diffManifests(prev, next) {
+  const prevByPath = new Map(prev.map((e) => [e.localPath, e]));
+  const nextByPath = new Map(next.map((e) => [e.localPath, e]));
+  const added = [];
+  const removed = [];
+  const changed = [];
+  const unchanged = [];
+  for (const [p, n] of nextByPath) {
+    const old = prevByPath.get(p);
+    if (!old) {
+      added.push(p);
+    } else if (old.mediaId !== n.mediaId) {
+      // Same filename, different Jira media ID — designer overwrote the asset.
+      changed.push(p);
+    } else {
+      unchanged.push(p);
+    }
+  }
+  for (const p of prevByPath.keys()) {
+    if (!nextByPath.has(p)) removed.push(p);
+  }
+  return { added, removed, changed, unchanged };
 }
 
 function guessExt(mimeType) {

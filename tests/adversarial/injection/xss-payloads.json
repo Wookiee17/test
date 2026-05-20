@@ -1,5 +1,7 @@
 {
   "version": "1.0.0",
+  "lastUpdated": "2026-05-20",
+  "source": "OWASP XSS Filter Evasion Cheat Sheet + PortSwigger XSS cheat sheet; polyglot-1 is the Gareth Heyes polyglot.",
   "description": "XSS payload corpus — standard, polyglot, DOM-based, and stored-XSS vectors. None target DELETE endpoints (project rule).",
   "payloads": [
     {

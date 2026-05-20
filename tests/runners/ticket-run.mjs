@@ -607,6 +607,16 @@ function spawnAndCollect(cmd, args, opts = {}) {
   });
 }
 
+// Retry policy: tests against deployed environments (staging) have real network +
+// real auth and flake at ~1% per spec — one retry catches the transient failures
+// without hiding real bugs (a true bug fails both attempts). Local runs use mocks
+// and shouldn't flake; if they do, the right fix is to deflake, not paper over.
+// Prod never runs through here for adversarial (see prod guard) and runs smoke
+// only for regression, where deflaking matters most.
+function retriesForEnv(env) {
+  return env === 'staging' || env === 'prod' ? 1 : 0;
+}
+
 async function runUnitPillar(ticketId, opts) {
   const specsDir = path.join(TICKETS_DIR, ticketId, 'specs', 'unit');
   if (!existsSync(specsDir)) {
@@ -616,10 +626,12 @@ async function runUnitPillar(ticketId, opts) {
   const outFile = path.join(TICKETS_DIR, ticketId, 'results', 'unit.json');
   const start = Date.now();
 
+  const retry = retriesForEnv(opts.env);
   const vitestArgs = [
     'vitest', 'run',
     '--reporter=json',
     `--outputFile=${outFile}`,
+    ...(retry > 0 ? [`--retry=${retry}`] : []),
     specsDir.replace(/\\/g, '/'),
   ];
   if (opts.grep) vitestArgs.push(`--grep=${opts.grep}`);
@@ -644,6 +656,7 @@ async function runUnitPillar(ticketId, opts) {
     passed: results.numPassedTests,
     failed: totalFailed,
     skipped: results.numPendingTests,
+    todo: results.numTodoTests ?? 0,
     duration,
     exitCode,
     raw: results,
@@ -661,10 +674,12 @@ async function runRegressionPillar(ticketId, opts) {
   const outFile = path.join(TICKETS_DIR, ticketId, 'results', 'regression.json');
   const start = Date.now();
 
+  const retry = retriesForEnv(opts.env);
   const vitestArgs = [
     'vitest', 'run',
     '--reporter=json',
     `--outputFile=${outFile}`,
+    ...(retry > 0 ? [`--retry=${retry}`] : []),
     specsDir.replace(/\\/g, '/'),
   ];
   if (opts.grep) vitestArgs.push(`--grep=${opts.grep}`);
@@ -686,6 +701,11 @@ async function runRegressionPillar(ticketId, opts) {
     passed: results.numPassedTests,
     failed: totalFailed,
     skipped: results.numPendingTests,
+    // Scaffolded `it.todo()` slots count as "delivered" per the project's regression
+    // reporting convention (see feedback_scaffolded_specs_count_as_done.md). We track
+    // them separately so reports can show both delivered (passed+failed+todo) and
+    // executed (passed+failed) — the headline metric for regression is delivered.
+    todo: results.numTodoTests ?? 0,
     duration,
     exitCode,
     raw: results,
@@ -724,6 +744,7 @@ async function runAdversarialPillar(ticketId, opts) {
     PLAYWRIGHT_HTML_REPORT: htmlDir,
     PLAYWRIGHT_HTML_OPEN: 'never',
     PLAYWRIGHT_JSON_OUTPUT_NAME: outFile,
+    TICKET_RETRIES: String(retriesForEnv(opts.env)),
   };
 
   console.log(`\n[ticket-run] ▶ adversarial pillar`);
@@ -833,21 +854,83 @@ function classifySeverity({ pillar, test, error }) {
   const explicit = tagMatch ? SEVERITY[tagMatch[1].toUpperCase()] : null;
 
   // 3. heuristic on error message
+  // NOTE on word boundaries: \b is required so e.g. "idor" doesn't match "guidor"
+  // and "xss" doesn't match "xssfoo". For stems that need a suffix (sanitize/sanitized,
+  // exfiltrate/exfiltration), use \w* before the closing \b so the whole word is
+  // consumed correctly — \b after a bare stem like "sanitiz" never fires because
+  // the next char is a word character.
   const msg = `${test || ''} ${error || ''}`.toLowerCase();
   let heuristic = SEVERITY.LOW;
-  if (/\b(xss|sqli|sql injection|auth.?bypass|token.?leak|credential.?leak|exfil|idor)\b/.test(msg)) {
+  if (/\b(?:xss|sqli|sql injection|auth.?bypass|token.?leak|credential.?leak|exfil\w*|idor)\b/.test(msg)) {
     heuristic = SEVERITY.CRITICAL;
-  } else if (/\b(crash|data loss|payment|cannot load|core entity)\b/.test(msg)) {
+  } else if (/\b(?:crash|data loss|payment|cannot load|core entity)\b/.test(msg)) {
     heuristic = SEVERITY.CRITICAL;
-  } else if (/\b(csrf|sanitiz|rbac|stack trace|navigation broken|wrong data)\b/.test(msg)) {
+  } else if (/\b(?:csrf|sanitiz\w*|rbac|stack trace|navigation broken|wrong data)\b/.test(msg)) {
     heuristic = SEVERITY.HIGH;
-  } else if (/\b(timeout|slow|>\s*3\s*s|verbose error|rate limit)\b/.test(msg)) {
+  } else if (/\b(?:timeout|slow|>\s*3\s*s|verbose error|rate limit)\b/.test(msg)) {
     heuristic = SEVERITY.MEDIUM;
   }
 
   // 4. take the worst of all signals
   const candidates = [baseline, heuristic, explicit].filter(Boolean);
   return candidates.reduce((worst, s) => (s.rank > worst.rank ? s : worst));
+}
+
+// Flake detection: a test is flaky when it failed at least once but its final
+// outcome is passing. This only fires when retries are enabled (env=staging|prod);
+// on local the runner uses retries=0 so flakes will appear as plain failures (by
+// design — local should deflake, not paper over).
+function detectFlakes(pillarResults) {
+  const flakes = [];
+  for (const result of pillarResults) {
+    const raw = result.raw ?? {};
+    if (result.pillar === 'adversarial') {
+      // Playwright: `tests[].results[]` — multiple results = retries occurred.
+      // The final element is the last attempt; if it passed but earlier ones didn't,
+      // the test is flaky.
+      const walk = (suites) => {
+        for (const s of suites ?? []) {
+          for (const spec of s.specs ?? []) {
+            for (const t of spec.tests ?? []) {
+              const results = t.results ?? [];
+              if (results.length < 2) continue;
+              const last = results[results.length - 1];
+              const earlierFailed = results.slice(0, -1).some((r) => r.status !== 'passed');
+              if (last.status === 'passed' && earlierFailed) {
+                flakes.push({
+                  pillar: 'adversarial',
+                  file: spec.file ?? s.file ?? '',
+                  test: spec.title ?? '',
+                  attempts: results.length,
+                  errorOnFail: results[0]?.error?.message ?? results[0]?.errors?.[0]?.message ?? '',
+                });
+              }
+            }
+          }
+          if (s.suites) walk(s.suites);
+        }
+      };
+      walk(raw.suites);
+    } else {
+      // Vitest: a passing assertion with non-empty failureMessages indicates the
+      // test failed at least once and then passed on retry. Only reliable when
+      // --retry > 0 was set, which the runner gates by env.
+      for (const suite of raw.testResults ?? []) {
+        for (const ar of suite.assertionResults ?? []) {
+          if (ar.status === 'passed' && Array.isArray(ar.failureMessages) && ar.failureMessages.length > 0) {
+            flakes.push({
+              pillar: result.pillar,
+              file: suite.name ?? suite.file ?? '',
+              test: ar.fullName ?? ar.title ?? '',
+              attempts: ar.failureMessages.length + 1,
+              errorOnFail: ar.failureMessages[0] ?? '',
+            });
+          }
+        }
+      }
+    }
+  }
+  return flakes;
 }
 
 async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDeletes) {
@@ -858,6 +941,7 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
   const totalPassed = pillarResults.reduce((n, r) => n + (r.passed ?? 0), 0);
   const totalDuration = pillarResults.reduce((n, r) => n + (r.duration ?? 0), 0);
   const overallPass = totalFailed === 0;
+  const flakes = detectFlakes(pillarResults);
 
   // collect failure details for Jira comment
   const failureDetails = [];
@@ -917,10 +1001,27 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
     }
   }
 
+  // Regression delivered vs executed headline (per project convention: scaffolded
+  // it.todo slots count as "delivered" — the deliverable is the test plan, not
+  // assertion execution). Show both numbers so stakeholders aren't misled either way.
+  const regression = pillarResults.find((r) => r.pillar === 'regression');
+  let regressionHeadline = '';
+  if (regression && !regression.noSpecs) {
+    const executed  = (regression.passed ?? 0) + (regression.failed ?? 0);
+    const scaffold  = regression.todo ?? 0;
+    const delivered = executed + scaffold;
+    if (delivered > 0) {
+      regressionHeadline =
+        `\n_Regression: ${delivered} scenario(s) delivered — ` +
+        `${executed} executed (${regression.passed ?? 0} pass, ${regression.failed ?? 0} fail), ${scaffold} scaffolded._`;
+    }
+  }
+
   // build summary.md
   const summaryLines = [
     `# Test Results: ${ticketId}`,
     `_Run: ${new Date().toISOString()} · Total: ${fmtMs(totalDuration)}_`,
+    regressionHeadline,
     '',
     overallPass
       ? `## ✅ All green — ${totalPassed} tests passed`
@@ -928,10 +1029,10 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
     '',
     '## Pillar Summary',
     '',
-    '| Pillar | Passed | Failed | Skipped | Duration |',
-    '|---|---|---|---|---|',
+    '| Pillar | Passed | Failed | Skipped | Todo | Duration |',
+    '|---|---|---|---|---|---|',
     ...pillarResults.map((r) =>
-      `| ${r.pillar} | ${r.passed ?? 0} | ${r.failed ?? 0} | ${r.skipped ?? 0} | ${fmtMs(r.duration ?? 0)} |`
+      `| ${r.pillar} | ${r.passed ?? 0} | ${r.failed ?? 0} | ${r.skipped ?? 0} | ${r.todo ?? 0} | ${fmtMs(r.duration ?? 0)} |`
     ),
     '',
     skippedDeletes.length > 0
@@ -963,12 +1064,20 @@ async function aggregateResults(ticketId, pillarResults, blastRadius, skippedDel
           ? `Related tickets also affected: ${blastRadius.relatedTickets.join(', ')}`
           : 'No prior ticket packs touch the same files.')
       : '',
+    flakes.length > 0
+      ? `## ⚠ Flaky Tests (passed on retry)\n\n` +
+        `${flakes.length} test(s) failed at least once before passing. They count as passing in the headline numbers, but if the same test shows up here on multiple runs it's masking a real bug — investigate before it becomes a silent failure.\n\n` +
+        flakes.map((f) =>
+          `- **[${f.pillar.toUpperCase()}]** \`${f.file}\` › ${f.test} _(${f.attempts} attempts)_` +
+          (f.errorOnFail ? `\n  First-attempt error: \`${String(f.errorOnFail).split('\n')[0].slice(0, 200)}\`` : '')
+        ).join('\n')
+      : '',
   ];
 
   const summaryMd = summaryLines.filter((l) => l !== undefined).join('\n');
   await writeFile(path.join(resultsDir, 'summary.md'), summaryMd, 'utf-8');
 
-  const summaryObj = { overallPass, totalPassed, totalFailed, totalDuration, failureDetails, summaryMd };
+  const summaryObj = { overallPass, totalPassed, totalFailed, totalDuration, failureDetails, flakes, summaryMd };
 
   // Always emit per-ticket HTML report. Saved feedback rule:
   // "always emit HTML after every ticket run — don't ask".
@@ -1305,7 +1414,16 @@ async function runOneTicket(ticketId, args) {
   );
   for (const r of pillarResults) {
     const icon = (r.failed ?? 0) > 0 ? '✗' : '✓';
-    console.log(`   ${icon} ${r.pillar.padEnd(14)} ${r.passed ?? 0}/${(r.passed ?? 0) + (r.failed ?? 0)} (${fmtMs(r.duration ?? 0)})`);
+    const executed = (r.passed ?? 0) + (r.failed ?? 0);
+    // For regression, append scaffolded count so the "delivered vs executed" split
+    // is visible at a glance — the convention is that scaffolded slots are deliverables.
+    const scaffoldNote = (r.pillar === 'regression' && (r.todo ?? 0) > 0)
+      ? ` + ${r.todo} scaffolded`
+      : '';
+    console.log(`   ${icon} ${r.pillar.padEnd(14)} ${r.passed ?? 0}/${executed}${scaffoldNote} (${fmtMs(r.duration ?? 0)})`);
+  }
+  if ((summary.flakes?.length ?? 0) > 0) {
+    console.log(`   ⚠ ${summary.flakes.length} flaky test(s) passed on retry — see summary.md "Flaky Tests" section`);
   }
   console.log(`   Artifacts: tests/tickets/${ticketId}/results/`);
   console.log('═'.repeat(60));

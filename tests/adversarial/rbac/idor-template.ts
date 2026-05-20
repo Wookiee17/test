@@ -4,6 +4,13 @@
  * No DELETE-path tests generated (project rule).
  */
 
+export const CORPUS_META = {
+  version: '1.0.0',
+  lastUpdated: '2026-05-20',
+  source: 'OWASP API Security Top 10 (API1 — BOLA / IDOR); PortSwigger BOLA labs; PayloadsAllTheThings access-control corpus.',
+  description: 'IDOR target generator — emits "user A → user B resource" cases. Read + write paths; no DELETE.',
+} as const;
+
 export interface IdorTarget {
   resource: string;
   path: string;
