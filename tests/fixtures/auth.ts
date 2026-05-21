@@ -74,15 +74,24 @@ function loadEnvFile(env: TestEnv): EnvVars {
  *   1. POST {API_BASE_URL}/{OTP_REQUEST_PATH} with email
  *   2. POST {API_BASE_URL}/{OTP_VERIFY_PATH} with email + OTP
  * Returns authToken + orgId + userId from the OTP-verify response.
+ *
+ * Pass emailOverride / otpOverride to authenticate as a specific role without
+ * changing the env file (e.g. admin, customer-admin).
  */
-export async function loginWithOtp(env: TestEnv = 'local'): Promise<TestCredentials> {
+export async function loginWithOtp(
+  env: TestEnv = 'local',
+  emailOverride?: string,
+  otpOverride?: string,
+): Promise<TestCredentials> {
   const vars = loadEnvFile(env);
-  const { TEST_USER_EMAIL, TEST_USER_OTP, API_BASE_URL, APP_BASE_URL } = vars;
+  const TEST_USER_EMAIL = emailOverride ?? vars.TEST_USER_EMAIL;
+  const TEST_USER_OTP   = otpOverride  ?? vars.TEST_USER_OTP;
+  const { API_BASE_URL, APP_BASE_URL } = vars;
   const otpRequestPath = vars.OTP_REQUEST_PATH ?? 'api/auth/otp/request';
   const otpVerifyPath = vars.OTP_VERIFY_PATH ?? 'api/auth/otp/verify';
 
   const requestUrl = `${API_BASE_URL.replace(/\/$/, '')}/${otpRequestPath}`;
-  const verifyUrl = `${API_BASE_URL.replace(/\/$/, '')}/${otpVerifyPath}`;
+  const verifyUrl  = `${API_BASE_URL.replace(/\/$/, '')}/${otpVerifyPath}`;
 
   // Step 1: request OTP
   const requestRes = await fetch(requestUrl, {
@@ -100,7 +109,7 @@ export async function loginWithOtp(env: TestEnv = 'local'): Promise<TestCredenti
   const verifyRes = await fetch(verifyUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: TEST_USER_EMAIL, otp: TEST_USER_OTP }),
+    body: JSON.stringify({ email: TEST_USER_EMAIL, otp: TEST_USER_OTP  }),
   });
 
   if (!verifyRes.ok) {

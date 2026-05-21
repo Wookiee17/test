@@ -1,35 +1,60 @@
 import { test as setup } from '@playwright/test';
+import { writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { loginWithOtp, playwrightStorageState } from '../../fixtures/auth';
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const authDir = path.resolve(__dirname, '../.auth');
+const __dirname  = path.dirname(__filename);
+const authDir    = path.resolve(__dirname, '../.auth');
+
+// Use TEST_BASE_URL so the localStorage origin always matches where tests run.
+const APP_BASE_URL = process.env.TEST_BASE_URL || 'https://staging.saleslife.ai';
+const TEST_ENV     = (process.env.TEST_ENV ?? 'local') as 'local' | 'staging' | 'prod';
 
 /**
- * Auth setup for E2E tests.
- * Auth tokens are pre-saved in tests/e2e/.auth/*.json via previous login sessions.
- * This file documents the expected storage state locations — no active login is performed here.
+ * Role definitions.
+ * Credentials are read from tests/.env.{env} (or process.env overrides).
+ * Each role needs its own email + OTP env vars.
  *
- * Storage state files:
- *   - SDR role:            tests/e2e/.auth/user.json
- *   - Admin role:          tests/e2e/.auth/admin.json
- *   - Customer Admin role: tests/e2e/.auth/customer-admin.json
+ * Required in tests/.env.*:
+ *   TEST_USER_EMAIL / TEST_USER_OTP           → user.json  (SDR)
+ *   TEST_ADMIN_EMAIL / TEST_ADMIN_OTP         → admin.json
+ *   TEST_CUSTOMER_ADMIN_EMAIL / TEST_CUSTOMER_ADMIN_OTP → customer-admin.json
  *
- * These are referenced in playwright.config.ts via the `storageState` option in each project.
- * If tokens expire, re-run login manually and save the new state.
+ * If a role's credentials are missing the setup step fails with a clear message
+ * telling you exactly which vars to add — so no test ever runs with a stale token.
  */
+const ROLES = [
+  { file: 'user.json',           emailVar: 'TEST_USER_EMAIL',           otpVar: 'TEST_USER_OTP'           },
+  { file: 'admin.json',          emailVar: 'TEST_ADMIN_EMAIL',          otpVar: 'TEST_ADMIN_OTP'          },
+  { file: 'customer-admin.json', emailVar: 'TEST_CUSTOMER_ADMIN_EMAIL', otpVar: 'TEST_CUSTOMER_ADMIN_OTP' },
+] as const;
 
-setup('verify auth state files exist', async () => {
-  const fs = await import('fs');
-  const files = ['user.json', 'admin.json', 'customer-admin.json'];
-  for (const file of files) {
-    const filePath = path.join(authDir, file);
-    if (!fs.existsSync(filePath)) {
-      throw new Error(
-        `Auth state file missing: ${filePath}\n` +
-        `Run a manual login for the corresponding role and save the storage state.`
-      );
+setup('refresh auth tokens for all roles', async () => {
+  mkdirSync(authDir, { recursive: true });
+
+  const missing: string[] = [];
+
+  for (const role of ROLES) {
+    const email = process.env[role.emailVar];
+    const otp   = process.env[role.otpVar];
+
+    if (!email || !otp) {
+      missing.push(`  ${role.file}: set ${role.emailVar} and ${role.otpVar} in tests/.env.${TEST_ENV}`);
+      continue;
     }
+
+    const creds = await loginWithOtp(TEST_ENV, email, otp);
+    const state = playwrightStorageState(creds, APP_BASE_URL);
+    writeFileSync(path.join(authDir, role.file), JSON.stringify(state, null, 2));
+    console.log(`[auth-setup] ✓ ${email} → ${role.file}`);
+  }
+
+  if (missing.length > 0) {
+    throw new Error(
+      `[auth-setup] Missing credentials — add these to tests/.env.${TEST_ENV}:\n` +
+      missing.join('\n'),
+    );
   }
 });
