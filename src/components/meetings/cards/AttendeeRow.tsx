@@ -55,7 +55,7 @@ export function AttendeeRow({ attendee, onClick, onEdit, isCurrentUser, keyHint 
           )}
           {isOtherAttendee && (
             <Badge className="h-5 text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal pointer-events-none">
-              Other
+              Other Attendee
             </Badge>
           )}
         </div>
