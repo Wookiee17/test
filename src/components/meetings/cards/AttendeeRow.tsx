@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { Mail, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { getInitials, getAvatarColor } from "@/components/deal/utils/contactCardUtils";
@@ -7,16 +7,18 @@ import type { MeetingAttendeeModel } from "@/types";
 interface AttendeeRowProps {
   attendee: MeetingAttendeeModel;
   onClick?: (attendee: MeetingAttendeeModel) => void;
+  onEdit?: (attendee: MeetingAttendeeModel) => void;
+  isCurrentUser?: boolean;
   keyHint?: string;
 }
 
-export function AttendeeRow({ attendee, onClick, keyHint }: AttendeeRowProps) {
+export function AttendeeRow({ attendee, onClick, onEdit, isCurrentUser, keyHint }: AttendeeRowProps) {
   const initials = getInitials(attendee.attendeeName);
   const avatarColor = getAvatarColor(attendee.attendeeName);
   const isOrganizer = attendee.attendeeRole?.toLowerCase() === "organizer";
   // Pill is per-attendee-link (per event), driven by attendeeType on the
   // attendee row — never inferred from the contact record. See SAL-435 FR-023.
-  const isOtherAttendee = attendee.attendeeType === "other";
+  const isOtherAttendee = attendee.attendeeType === "other" || attendee.otherAttendee === true;
 
   const displayName = attendee.attendeeName?.trim() ? attendee.attendeeName : "no name";
 
@@ -24,6 +26,8 @@ export function AttendeeRow({ attendee, onClick, keyHint }: AttendeeRowProps) {
   const handleKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") onClick?.(attendee);
   };
+
+  const canEdit = !isCurrentUser && !!attendee.contactId && !!onEdit;
 
   return (
     <div
@@ -36,7 +40,7 @@ export function AttendeeRow({ attendee, onClick, keyHint }: AttendeeRowProps) {
       tabIndex={onClick ? 0 : -1}
       onKeyDown={onClick ? handleKey : undefined}
     >
-      <div className={cn("w-10 h-10 rounded-full flex items-center justify-center text-white font-medium shadow-sm", avatarColor)}>
+      <div className={cn("w-10 h-10 rounded-full flex items-center justify-center text-white font-medium shadow-sm shrink-0", avatarColor)}>
         {initials}
       </div>
       <div className="flex-1 min-w-0">
@@ -50,7 +54,7 @@ export function AttendeeRow({ attendee, onClick, keyHint }: AttendeeRowProps) {
             </span>
           )}
           {isOtherAttendee && (
-            <Badge variant="secondary" className="h-5 text-[10px] px-2 py-0">
+            <Badge className="h-5 text-[10px] px-1.5 py-0 bg-blue-100 text-blue-700 border border-blue-200 font-normal pointer-events-none">
               Other Attendee
             </Badge>
           )}
@@ -62,6 +66,19 @@ export function AttendeeRow({ attendee, onClick, keyHint }: AttendeeRowProps) {
           </div>
         )}
       </div>
+      {canEdit && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(attendee);
+          }}
+          className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-icon-DEFAULT/10 shrink-0"
+          title="Edit contact"
+          aria-label="Edit contact"
+        >
+          <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+        </button>
+      )}
     </div>
   );
 }

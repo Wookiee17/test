@@ -661,6 +661,7 @@ export type MeetingAttendeeModel = {
   contactId?: string;
   linkedinUrl?: string;
   attendeeType?: AttendeeType;
+  otherAttendee?: boolean;
 };
 
 // SAL-435 — names from the transcript with no contact record on the event.
