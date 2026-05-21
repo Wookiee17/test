@@ -35,5 +35,5 @@
   1. UI placement → Attendees card with "+" icon top-right + inline surfaced names
   2. Search-scope toggle UX → persistent toggle AND zero-results contextual CTA
   3. Scope of WS/REST/poll summary-delivery flow → moved to a separate story (out of scope here)
-- Account-less event search scope is **deferred** to a follow-up story.
+- Account-less event search scope resolved → defaults to "My Contacts" with the persistent toggle offering "All contacts."
 - The spec keeps the `F4A3B8C2` endpoint reference in the FRs because it is the create-attendee contract surface this story must implement to. It is an input to the feature, not an implementation hint.

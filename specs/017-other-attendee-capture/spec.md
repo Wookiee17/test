@@ -16,7 +16,7 @@
 - Q: Where in the post-meeting view should the surfacing list and add-attendee entry point live? → A: Inside the existing event **Attendees card**; the card gets a **"+" icon on the top-right** that opens the add-Other-Attendee flow. Surfaced unknown names render inline within the same card.
 - Q: How does the rep expand search scope from "this account" to "all contacts"? → A: **Both** — a persistent toggle on the search bar (visible from the start) **and** a contextual "Search all contacts" CTA in the zero-results empty state.
 - Q: Does this story own the WebSocket subscribe / REST trigger / poll-fallback flow that delivers the meeting-summary payload? → A: **No.** The summary-delivery mechanism (WS subscribe, REST trigger, poll fallback, `job_id` matching, reconnect resubscribe) is owned by a **separate story** and tracked separately. This story consumes the already-delivered meeting/summary payload via whatever data layer the post-meeting view already uses; if surfaced unknown participants are present in that payload, they render inline in the Attendees card.
-- Q: For events with no account / deal association, what is the default search scope? → A: **Deferred** — out of scope for this story. The implementation may treat account-less events as either "default to org-wide search with a disabled 'This account' toggle option" or "fall back to the user's My Contacts," whichever is the lowest-risk fit for the codebase. This will be revisited in a follow-up story after the unknown-attendee feature ships.
+- Q: For events with no account / deal association, what is the default search scope? → A: **Default to "My Contacts"** (contacts owned by the current rep) with the persistent toggle offering "All contacts" as the expansion. The "This account" toggle option is hidden for account-less events (since there is no account to scope to).
 
 ---
 
@@ -113,7 +113,7 @@ Once the rep adds an other-attendee with only a first name, they may later learn
 - **LinkedIn enrichment service unavailable** — Suggestion section is hidden gracefully; the create flow continues to work without the optional enrichment.
 - **First name with whitespace or unusual characters** — Frontend trims leading/trailing whitespace; the backend accepts it as-is otherwise. (Aligns with the SAL-334 "no name" normalization treatment already shipped.)
 - **Search returns zero account-scoped matches** — Empty state shows two side-by-side actions: "Search all contacts" CTA (re-runs the search org-wide) and "Create new contact" (jumps to the create form prefilled with the typed name).
-- **Event has no account / deal association** — Behavior deferred to a follow-up story (see Clarifications). Implementation may choose the lowest-risk fallback (e.g. default to org-wide with the "This account" toggle option disabled).
+- **Event has no account / deal association** — Default search scope is **"My Contacts"** (current rep's contacts). The persistent toggle hides the "This account" option and offers only "My Contacts / All contacts." Zero-results CTA still works to expand to org-wide.
 - **Rep deletes or reassigns the event later** — Out of scope. The attendee-link follows whatever rules the existing attendee table enforces.
 
 ---
@@ -132,8 +132,8 @@ Once the rep adds an other-attendee with only a first name, they may later learn
 #### Add-contact flow — search first
 
 - **FR-005**: System MUST present a search bar as the first interaction when the rep opens the add-contact flow, before any create-contact form. The search bar MUST be prefilled with the surfaced name when the rep entered the flow from a surfaced unknown participant; empty otherwise (e.g. when the rep clicked the "+" icon).
-- **FR-006**: System MUST default the search scope to "contacts associated with this event's account / deal."
-- **FR-007**: System MUST expose two pathways to expand the search scope to "all contacts in the organization": (a) a **persistent scope toggle** on the search bar (e.g. "This account / All contacts") visible from the start; AND (b) a **contextual "Search all contacts" CTA** rendered in the zero-results empty state. Both pathways MUST result in the same expanded-scope search behavior.
+- **FR-006**: System MUST default the search scope to "contacts associated with this event's account / deal" when the event has an account/deal. For account-less events, System MUST default the scope to **"My Contacts"** (the current rep's contacts) instead.
+- **FR-007**: System MUST expose two pathways to expand the search scope to "all contacts in the organization": (a) a **persistent scope toggle** on the search bar (e.g. "This account / All contacts" — or "My Contacts / All contacts" for account-less events) visible from the start; AND (b) a **contextual "Search all contacts" CTA** rendered in the zero-results empty state. Both pathways MUST result in the same expanded-scope search behavior. For account-less events, the "This account" option MUST be hidden from the toggle (only "My Contacts / All contacts" is shown).
 - **FR-008**: System MUST display, for each search result, enough info (name, company / account, email if available) for the rep to disambiguate.
 - **FR-009**: System MUST offer a "Create new contact" action when zero matches are returned for a non-trivial query, prefilled with the typed name.
 
