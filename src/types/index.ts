@@ -627,6 +627,32 @@ export type MeetingModel = {
 // Absent value is treated as "invitee" for rendering (backwards compatible).
 export type AttendeeType = "invitee" | "host" | "organizer" | "other";
 
+// --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
+
+export type SummaryType = "meeting_summary" | "cumulative_summary"
+
+export type SummaryDeliveryStatus =
+  | "idle"
+  | "processing"
+  | "completed"
+  | "completed_payload_pending"
+  | "error"
+
+export interface SummaryDeliveryState {
+  status: SummaryDeliveryStatus
+  payload?: unknown
+  error?: string
+}
+
+export interface SummaryPushMessage {
+  type: SummaryType
+  call_id: string
+  status: "completed" | "error"
+  error: string | null
+}
+
+// --- End Meeting Summary Delivery ---
+
 export type MeetingAttendeeModel = {
   attendeeId: string;
   attendeeName: string;
