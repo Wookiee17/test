@@ -1319,28 +1319,44 @@ export function MeetingMediaCard({
           </div>
         ) : effectiveSummaryData ? (
           <div className="space-y-3">
-            {/* Meeting Overview */}
-            {effectiveSummaryData.overview && (
+            {/* Meeting Overview — prefers overview string, falls back to overview_points array */}
+            {(effectiveSummaryData.overview || (effectiveSummaryData as any).overview_points?.length > 0) && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <BarChart3 className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
                   <span className="text-xs font-semibold">Meeting Overview</span>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                  {effectiveSummaryData.overview}
-                </p>
+                {effectiveSummaryData.overview ? (
+                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
+                    {effectiveSummaryData.overview}
+                  </p>
+                ) : (
+                  <ul className="space-y-1">
+                    {((effectiveSummaryData as any).overview_points as string[]).slice(0, 2).map((pt: string, i: number) => (
+                      <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
+                        <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
 
-            {/* Key Takeaways preview */}
-            {effectiveSummaryData.key_takeaways?.length > 0 && (
+            {/* Key Takeaways preview — falls back to topics_discussed */}
+            {(effectiveSummaryData.key_takeaways?.length > 0 || effectiveSummaryData.topics_discussed?.length > 0) && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Lightbulb className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                  <span className="text-xs font-semibold">Key Takeaways</span>
+                  <span className="text-xs font-semibold">
+                    {effectiveSummaryData.key_takeaways?.length > 0 ? "Key Takeaways" : "Topics Discussed"}
+                  </span>
                 </div>
                 <ul className="space-y-1">
-                  {effectiveSummaryData.key_takeaways.slice(0, 2).map((item: string, i: number) => (
+                  {(effectiveSummaryData.key_takeaways?.length > 0
+                    ? effectiveSummaryData.key_takeaways
+                    : effectiveSummaryData.topics_discussed
+                  ).slice(0, 2).map((item: string, i: number) => (
                     <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
                       <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
                       <span>{item}</span>
@@ -1350,20 +1366,35 @@ export function MeetingMediaCard({
               </div>
             )}
 
-            {/* Action Items preview */}
-            {effectiveSummaryData.action_item?.length > 0 && (
+            {/* Action Items preview — falls back to next_steps */}
+            {(effectiveSummaryData.action_item?.length > 0 ||
+              effectiveSummaryData.next_steps?.my_actions?.length > 0 ||
+              effectiveSummaryData.next_steps?.customer_actions?.length > 0) && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <ListChecks className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                  <span className="text-xs font-semibold">Action Items</span>
+                  <span className="text-xs font-semibold">
+                    {effectiveSummaryData.action_item?.length > 0 ? "Action Items" : "Next Steps"}
+                  </span>
                 </div>
                 <ul className="space-y-1">
-                  {effectiveSummaryData.action_item.slice(0, 2).map((item: any, i: number) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>{item.task}</span>
-                    </li>
-                  ))}
+                  {effectiveSummaryData.action_item?.length > 0
+                    ? effectiveSummaryData.action_item.slice(0, 2).map((item: any, i: number) => (
+                        <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
+                          <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                          <span>{item.task}</span>
+                        </li>
+                      ))
+                    : [
+                        ...(effectiveSummaryData.next_steps?.my_actions ?? []),
+                        ...(effectiveSummaryData.next_steps?.customer_actions ?? []),
+                      ].slice(0, 2).map((item: any, i: number) => (
+                        <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
+                          <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                          <span>{item.description}</span>
+                        </li>
+                      ))
+                  }
                 </ul>
               </div>
             )}

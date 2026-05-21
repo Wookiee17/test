@@ -641,32 +641,9 @@ export interface SummaryDeliveryState {
 
 export interface SummaryPushMessage {
   type: SummaryType
-  job_id: string
   call_id: string
   status: "completed" | "error"
-  payload: unknown | null
   error: string | null
-}
-
-export interface SummaryPollResponse {
-  data: {
-    job_id: string
-    type: SummaryType
-    call_id: string
-    status: "processing" | "completed" | "error"
-    error?: string
-  }
-}
-
-export interface SummaryJobEntry {
-  job_id: string
-  call_id: string
-  type: SummaryType
-  consumerKey: string
-  pollingTimer: ReturnType<typeof setInterval> | null
-  pushTimeoutTimer: ReturnType<typeof setTimeout> | null
-  triggeredAt: number
-  _pollRetryCount: number
 }
 
 // --- End Meeting Summary Delivery ---

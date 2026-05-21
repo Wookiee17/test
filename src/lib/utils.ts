@@ -190,7 +190,7 @@ export const API_ENDPOINTS = {
   // Meeting Summary Delivery — 018-meeting-summary-delivery
   SUMMARY_TRIGGER_MEETING: "41CD5091",     // POST ?callID= (camelCase — backend contract)
   SUMMARY_TRIGGER_CUMULATIVE: "A7D3F901", // POST ?call_id= (snake_case — backend contract)
-  SUMMARY_POLL: "D4F29A01",               // GET ?job_id=
+  SUMMARY_CUMULATIVE_DEAL: "B2E4C812",    // GET ?deal_id= (cumulative summary by deal)
 } as const;
 
 export function getAppVersionParam(): string {
