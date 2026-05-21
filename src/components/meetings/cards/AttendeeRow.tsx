@@ -72,7 +72,7 @@ export function AttendeeRow({ attendee, onClick, onEdit, isCurrentUser, keyHint 
             e.stopPropagation();
             onEdit(attendee);
           }}
-          className="opacity-0 group-hover:opacity-100 transition-opacity w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-icon-DEFAULT/10 shrink-0"
+          className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover hover:bg-teams-icon-DEFAULT/10 shrink-0"
           title="Edit contact"
           aria-label="Edit contact"
         >
