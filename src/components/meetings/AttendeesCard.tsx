@@ -12,6 +12,7 @@ import CardActions from "@/components/ui/CardActions";
 import { AttendeeRow } from "@/components/meetings/cards/AttendeeRow";
 import { SurfacedUnknownParticipantRow } from "@/components/meetings/cards/SurfacedUnknownParticipantRow";
 import { AddOtherAttendeeDialog } from "@/components/meetings/cards/AddOtherAttendeeDialog";
+import { EditAttendeeContactModal } from "@/components/meetings/cards/EditAttendeeContactModal";
 import type { MeetingAttendeeModel, SurfacedUnknownParticipant } from "@/types";
 
 export interface AttendeesCardMeeting {
@@ -34,6 +35,9 @@ interface AttendeesCardProps {
 export function AttendeesCard({ meeting, onAttendeeClick, accountId, onAfterAdd }: AttendeesCardProps) {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [prefilledName, setPrefilledName] = useState<string | undefined>(undefined);
+  const [editingAttendee, setEditingAttendee] = useState<MeetingAttendeeModel | null>(null);
+
+  const currentUserEmail = localStorage.getItem("email") || "";
 
   const surfaced = (meeting.surfacedUnknownParticipants ?? []).filter(
     (p) => p.name && p.name.trim().length > 0
@@ -79,6 +83,8 @@ export function AttendeesCard({ meeting, onAttendeeClick, accountId, onAfterAdd 
               key={`list-${attendee.attendeeId}`}
               attendee={attendee}
               onClick={onAttendeeClick}
+              onEdit={setEditingAttendee}
+              isCurrentUser={!!currentUserEmail && attendee.attendeeEmail === currentUserEmail}
               keyHint="list"
             />
           ))}
@@ -117,6 +123,8 @@ export function AttendeesCard({ meeting, onAttendeeClick, accountId, onAfterAdd 
                       key={`dialog-${attendee.attendeeId}`}
                       attendee={attendee}
                       onClick={onAttendeeClick}
+                      onEdit={setEditingAttendee}
+                      isCurrentUser={!!currentUserEmail && attendee.attendeeEmail === currentUserEmail}
                       keyHint="dialog"
                     />
                   ))}
@@ -135,6 +143,15 @@ export function AttendeesCard({ meeting, onAttendeeClick, accountId, onAfterAdd 
         initialName={prefilledName}
         onAfterAdd={onAfterAdd}
       />
+
+      {editingAttendee && (
+        <EditAttendeeContactModal
+          open={!!editingAttendee}
+          onOpenChange={(open) => { if (!open) setEditingAttendee(null); }}
+          attendee={editingAttendee}
+          onSuccess={onAfterAdd}
+        />
+      )}
     </div>
   );
 }
