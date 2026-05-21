@@ -619,8 +619,13 @@ export type MeetingModel = {
     hasDeal?: boolean;
     isDealSyncedToCrm?: boolean;
   }[];
+  surfacedUnknownParticipants?: SurfacedUnknownParticipant[];
   // meetingSummary property removed - now handled directly in MeetingDetail component
 };
+
+// SAL-435 — per-attendee-link classification on the event-attendee table.
+// Absent value is treated as "invitee" for rendering (backwards compatible).
+export type AttendeeType = "invitee" | "host" | "organizer" | "other";
 
 // --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
 
@@ -655,6 +660,15 @@ export type MeetingAttendeeModel = {
   attendeeRole: string;
   contactId?: string;
   linkedinUrl?: string;
+  attendeeType?: AttendeeType;
+};
+
+// SAL-435 — names from the transcript with no contact record on the event.
+// Delivered upstream by the summary pipeline; consumed inline in AttendeesCard.
+export type SurfacedUnknownParticipant = {
+  name: string;
+  sourceJobId?: string;
+  firstSeenAt?: string;
 };
 
 export type SampleTemplateModel = {
