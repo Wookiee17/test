@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useMemo, useContext, useRef, Fragment } from "react";
 import { trackEvent } from "@/utils/analytics";
+import { useSummaryDelivery } from "./hooks/useSummaryDelivery";
 import {
   useMeetingCache,
   CompanyModel,
@@ -2100,6 +2101,22 @@ export function MeetingDetail({
     : meeting?.starttime
     ? new Date(meeting.starttime) < new Date()
     : false;
+
+  // Trigger summary delivery when a past meeting has no summary yet.
+  // Only fires after the initial cache/API load finishes (loading=false).
+  const summaryLoadDone = !meetingSummaryState.loading;
+  const needsDelivery = isPastMeeting && summaryLoadDone && !meetingSummaryData;
+  const { status: deliveryStatus, payload: deliveryPayload } = useSummaryDelivery(
+    needsDelivery ? meetingId : undefined,
+    "meeting_summary"
+  );
+  useEffect(() => {
+    if (deliveryStatus === "completed" && deliveryPayload) {
+      setSummaryData(deliveryPayload as MeetingSummaryData);
+    } else if (deliveryStatus === "completed_payload_pending") {
+      refreshSummary();
+    }
+  }, [deliveryStatus, deliveryPayload, setSummaryData, refreshSummary]);
 
   // Fetch meeting highlights (Agenda data) for past meetings only.
   // GET {CORE}/A3F72B01?callID={meetingId}
