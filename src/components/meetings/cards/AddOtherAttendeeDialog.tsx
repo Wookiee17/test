@@ -34,6 +34,9 @@ interface AddOtherAttendeeDialogProps {
   accountId?: string;
   /** Prefill the search bar with this name (e.g. from a surfaced unknown participant). */
   initialName?: string;
+  /** Called after a successful save so the parent can re-fetch attendees /
+   *  meeting summary / transcript. */
+  onAfterAdd?: () => void;
 }
 
 type Mode = "search" | "create";
@@ -44,6 +47,7 @@ export function AddOtherAttendeeDialog({
   eventId,
   accountId,
   initialName,
+  onAfterAdd,
 }: AddOtherAttendeeDialogProps) {
   const [mode, setMode] = useState<Mode>("search");
   const [searchValue, setSearchValue] = useState("");
@@ -94,6 +98,11 @@ export function AddOtherAttendeeDialog({
       }
       toast({ title: "Other Attendee added", description: message });
       onOpenChange(false);
+      // Tell the parent to re-fetch attendees + summary + transcript so the
+      // new attendee shows up and any summary content that references them
+      // (e.g. surfaced unknown participants list) reflects the latest server
+      // state.
+      onAfterAdd?.();
     },
     onError: (err) => {
       let description = err.message;
@@ -106,6 +115,9 @@ export function AddOtherAttendeeDialog({
         // Treat conflict as soft-success: close the dialog after notifying.
         toast({ title: "Already linked", description });
         onOpenChange(false);
+        // Still re-fetch — the existing attendee row should show up if it
+        // wasn't already cached.
+        onAfterAdd?.();
         return;
       } else if (err.kind === "rate_limited") {
         description = "Too many requests — please try again in a moment.";
@@ -201,22 +213,25 @@ export function AddOtherAttendeeDialog({
                   aria-label="Search contacts"
                 />
               </div>
-              <ToggleGroup
-                type="single"
-                value={scope}
-                onValueChange={(v) => v && setScope(v as SearchScope)}
-                size="sm"
-                aria-label="Search scope"
-              >
-                {accountId && <ToggleGroupItem value="account">This account</ToggleGroupItem>}
-                {/*
-                  "My Contacts" hidden — search endpoint returns the same payload
-                  as "All contacts" until backend supports an ownerId filter.
-                  Re-enable here once useContactSearch can scope by owner.
+              {/*
+                Scope toggle hidden — the search endpoint currently ignores
+                account/owner scoping; "This account", "My Contacts", and
+                "All contacts" all return the same payload. Re-enable once
+                backend supports accountId + ownerId filters on the contacts
+                search endpoint, and remove the matching client-side filter
+                in useContactSearch.
+                <ToggleGroup
+                  type="single"
+                  value={scope}
+                  onValueChange={(v) => v && setScope(v as SearchScope)}
+                  size="sm"
+                  aria-label="Search scope"
+                >
+                  {accountId && <ToggleGroupItem value="account">This account</ToggleGroupItem>}
                   {!accountId && <ToggleGroupItem value="my">My Contacts</ToggleGroupItem>}
-                */}
-                <ToggleGroupItem value="all">All contacts</ToggleGroupItem>
-              </ToggleGroup>
+                  <ToggleGroupItem value="all">All contacts</ToggleGroupItem>
+                </ToggleGroup>
+              */}
             </div>
 
             {/* Results list */}
@@ -265,18 +280,10 @@ export function AddOtherAttendeeDialog({
                   <p className="text-sm text-muted-foreground">
                     No contacts found for "{searchValue.trim()}".
                   </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {scope !== "all" && (
-                      <Button variant="outline" size="sm" onClick={() => setScope("all")}>
-                        <Search className="w-3 h-3 mr-1" />
-                        Search all contacts
-                      </Button>
-                    )}
-                    <Button size="sm" onClick={handleSwitchToCreate}>
-                      <UserPlus className="w-3 h-3 mr-1" />
-                      Create new contact
-                    </Button>
-                  </div>
+                  <Button size="sm" onClick={handleSwitchToCreate}>
+                    <UserPlus className="w-3 h-3 mr-1" />
+                    Create new contact
+                  </Button>
                 </div>
               )}
             </div>

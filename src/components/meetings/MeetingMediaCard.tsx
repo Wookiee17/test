@@ -84,6 +84,9 @@ interface MeetingMediaCardProps {
   onSummaryUpdate?: (data: MeetingSummaryData) => void;
   highlights?: HighlightsData | null;
   highlightsLoading?: boolean;
+  /** SAL-435 — bump this nonce to force a transcript re-fetch (e.g. after
+   *  adding an Other Attendee). */
+  transcriptRefreshKey?: number;
 }
 
 interface MeetingMediaApiResponse {
@@ -950,6 +953,7 @@ export function MeetingMediaCard({
   onSummaryUpdate,
   highlights,
   highlightsLoading,
+  transcriptRefreshKey,
 }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
@@ -1066,7 +1070,11 @@ export function MeetingMediaCard({
 
   useEffect(() => {
     void fetchTranscript();
-  }, [fetchTranscript]);
+    // transcriptRefreshKey is intentionally part of the deps so bumping it
+    // from the parent (e.g. after adding an Other Attendee) re-runs the
+    // fetch. fetchTranscript is itself memoized on meetingId, so the lint
+    // rule is satisfied.
+  }, [fetchTranscript, transcriptRefreshKey]);
 
   // ── Update speaker label via C5A73F28 API, then refetch ───────────────────
   const [speakerSaving, setSpeakerSaving] = useState(false);

@@ -629,8 +629,23 @@ export function MeetingDetail({
     isCachedVisit,
     refreshMeetingSection,
     refreshSummary,
+    refreshAll,
     setSummaryData,
   } = useMeetingCache(meetingId, selectedMeeting);
+
+  // SAL-435 — bumped after an Other-Attendee add to force MeetingMediaCard
+  // to re-fetch the transcript (its fetch is encapsulated; passing this as
+  // a prop and including it in the effect deps is the lightest re-trigger).
+  const [transcriptRefreshKey, setTranscriptRefreshKey] = useState(0);
+
+  // Re-fetch attendees + meeting summary + transcript after adding an Other
+  // Attendee, so the new attendee row and any summary content referencing
+  // them propagate without a manual refresh.
+  const handleAfterOtherAttendeeAdd = useCallback(() => {
+    refreshAll();
+    refreshSummary().catch(() => { /* surface via existing summary error state */ });
+    setTranscriptRefreshKey((k) => k + 1);
+  }, [refreshAll, refreshSummary]);
 
   // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
   const meetingData = meetingDetailsState.data;
@@ -2860,6 +2875,7 @@ export function MeetingDetail({
                       meeting={meeting}
                       onAttendeeClick={handleAttendeeClick}
                       accountId={companies[0]?.id}
+                      onAfterAdd={handleAfterOtherAttendeeAdd}
                     />
                   )}
                 {/* Domain-based Past Meetings Card — moved here to sit below Attendees */}
@@ -2991,6 +3007,7 @@ export function MeetingDetail({
                       onSummaryUpdate={setSummaryData}
                       highlights={apiHighlights}
                       highlightsLoading={apiAgendaLoading}
+                      transcriptRefreshKey={transcriptRefreshKey}
                     />
                   </div>
                 )}

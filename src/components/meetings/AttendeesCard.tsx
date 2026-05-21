@@ -26,9 +26,12 @@ interface AttendeesCardProps {
   onAttendeeClick?: (attendee: MeetingAttendeeModel) => void;
   /** Account/Deal ID associated with the event. Used to scope the search default. */
   accountId?: string;
+  /** Called after a successful Other-Attendee add. The parent re-fetches
+   *  attendees, summary, and transcript so the new state propagates. */
+  onAfterAdd?: () => void;
 }
 
-export function AttendeesCard({ meeting, onAttendeeClick, accountId }: AttendeesCardProps) {
+export function AttendeesCard({ meeting, onAttendeeClick, accountId, onAfterAdd }: AttendeesCardProps) {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [prefilledName, setPrefilledName] = useState<string | undefined>(undefined);
 
@@ -55,7 +58,7 @@ export function AttendeesCard({ meeting, onAttendeeClick, accountId }: Attendees
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 -mr-1"
+          className="h-6 w-6 -mr-1 text-[#444791] hover:text-[#444791] hover:bg-[#444791]/10"
           onClick={() => openAddDialog()}
           aria-label="Add Other Attendee"
           title="Add Other Attendee"
@@ -130,6 +133,7 @@ export function AttendeesCard({ meeting, onAttendeeClick, accountId }: Attendees
         eventId={eventId}
         accountId={accountId}
         initialName={prefilledName}
+        onAfterAdd={onAfterAdd}
       />
     </div>
   );
