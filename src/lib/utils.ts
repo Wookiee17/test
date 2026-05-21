@@ -186,6 +186,9 @@ export const API_ENDPOINTS = {
 
   DI_SIMILAR_LOST_DEALS: "4E04F717",
   DI_SIMILAR_WON_DEALS: "A08485E3",
+
+  // SAL-435 — create Other Attendee on an event (Path A/B/C body shapes)
+  CREATE_OTHER_ATTENDEE: "F4A3B8C2",
 } as const;
 
 export function getAppVersionParam(): string {
