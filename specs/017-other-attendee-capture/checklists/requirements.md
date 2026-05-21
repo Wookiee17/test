@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — _5 Open Questions deliberately left for `/speckit.clarify`; no `[NEEDS CLARIFICATION:]` inline markers in FRs._
+- [x] No [NEEDS CLARIFICATION] markers remain — _All in-scope clarifications resolved in session 2026-05-21. Account-less event search scope deferred to a follow-up story (recorded in Clarifications)._
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable (numeric thresholds, observable outcomes)
 - [x] Success criteria are technology-agnostic — _phrased as user/business outcomes, not framework-specific metrics._
@@ -31,11 +31,9 @@
 
 ## Notes
 
-- Five Open Questions are routed to `/speckit.clarify`:
-  1. UI placement of surfaced unknown participants
-  2. Polling-only payload access (WS-blocked clients)
-  3. "Search all contacts" toggle UX
-  4. Cumulative-summary surfacing behavior
-  5. Account-less event search scope
-- The spec deliberately keeps the F4A3B8C2 / 41CD5091 / D4F29A01 / WS endpoint references in the FRs because they are the contract surface that the frontend must implement to. They are not implementation hints — they are inputs to the feature.
-- No `[NEEDS CLARIFICATION:]` inline markers were added because the 5 questions are scoped at the section level and listed explicitly for `/clarify` to walk through.
+- `/speckit.clarify` session 2026-05-21 resolved the in-scope ambiguities:
+  1. UI placement → Attendees card with "+" icon top-right + inline surfaced names
+  2. Search-scope toggle UX → persistent toggle AND zero-results contextual CTA
+  3. Scope of WS/REST/poll summary-delivery flow → moved to a separate story (out of scope here)
+- Account-less event search scope is **deferred** to a follow-up story.
+- The spec keeps the `F4A3B8C2` endpoint reference in the FRs because it is the create-attendee contract surface this story must implement to. It is an input to the feature, not an implementation hint.
