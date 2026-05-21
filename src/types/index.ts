@@ -622,6 +622,55 @@ export type MeetingModel = {
   // meetingSummary property removed - now handled directly in MeetingDetail component
 };
 
+// --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
+
+export type SummaryType = "meeting_summary" | "cumulative_summary"
+
+export type SummaryDeliveryStatus =
+  | "idle"
+  | "processing"
+  | "completed"
+  | "completed_payload_pending"
+  | "error"
+
+export interface SummaryDeliveryState {
+  status: SummaryDeliveryStatus
+  payload?: unknown
+  error?: string
+}
+
+export interface SummaryPushMessage {
+  type: SummaryType
+  job_id: string
+  call_id: string
+  status: "completed" | "error"
+  payload: unknown | null
+  error: string | null
+}
+
+export interface SummaryPollResponse {
+  data: {
+    job_id: string
+    type: SummaryType
+    call_id: string
+    status: "processing" | "completed" | "error"
+    error?: string
+  }
+}
+
+export interface SummaryJobEntry {
+  job_id: string
+  call_id: string
+  type: SummaryType
+  consumerKey: string
+  pollingTimer: ReturnType<typeof setInterval> | null
+  pushTimeoutTimer: ReturnType<typeof setTimeout> | null
+  triggeredAt: number
+  _pollRetryCount: number
+}
+
+// --- End Meeting Summary Delivery ---
+
 export type MeetingAttendeeModel = {
   attendeeId: string;
   attendeeName: string;

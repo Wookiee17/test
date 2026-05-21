@@ -70,9 +70,9 @@ If the WebSocket connection drops while a job is in flight (network blip, server
 
 **Acceptance Scenarios**:
 
-1. **Given** the WS connection closes unexpectedly (`onclose` fires) while jobs are tracked, **When** the layer detects the close, **Then** it attempts to reconnect with exponential backoff (e.g. 1s → 2s → 4s, capped).
+1. **Given** the WS connection closes unexpectedly (`onclose` fires) while jobs are tracked, **When** the layer detects the close, **Then** it attempts to reconnect with exponential backoff (1 s → 2 s → 4 s → 8 s, max 4 attempts, total ≤ 15 s).
 2. **Given** the reconnect succeeds, **When** `onopen` fires on the new socket, **Then** the layer immediately resends `{ action: "subscribe", call_id }` for every tracked `call_id`.
-3. **Given** reconnect attempts exhaust the retry budget without success (e.g. 5 attempts), **When** the layer gives up, **Then** consumers tracked on this WS fall through to the 60s polling fallback path described in Story 3.
+3. **Given** reconnect attempts exhaust the retry budget without success (4 attempts, ~15 s elapsed), **When** the layer gives up, **Then** consumers tracked on this WS fall through to the 60 s polling fallback path described in Story 3.
 
 ---
 
@@ -111,7 +111,7 @@ If the summary job fails server-side (out-of-memory, transcript parsing failure,
 ### Edge Cases
 
 - **Consumer unmount before subscription completes** — Layer aborts any pending REST trigger, cancels the polling timer, and unsubscribes the consumer callback. No setState on unmounted consumer.
-- **Multiple consumers for the same `call_id` + same `type`** — Layer multiplexes: one underlying subscription, one stored `job_id`, but both consumers receive the same push. (Or: layer rejects with an explicit error — choice to be made at /clarify.)
+- **Multiple consumers for the same `call_id` + same `type`** — Layer multiplexes (fan-out): one underlying subscription, one stored `job_id`, one REST trigger. All registered consumers for that `(call_id, type)` receive the same completed payload when the push arrives. No rejection.
 - **Push arrives BEFORE the REST trigger's 202 returns** — Layer must buffer the push briefly (e.g. by `call_id` + `type` + earliest `job_id` match deferred until trigger returns). Implementation guard against backend completing before the trigger's response.
 - **REST trigger returns a non-202 response** — Layer surfaces the error to the consumer immediately, no WS wait, no polling.
 - **Polling endpoint returns a non-200 response** — Layer treats it as a polling failure: if 401, surface as auth error; if 4xx, surface as error and stop polling; if 5xx, retry once with backoff, then surface as error.
@@ -123,13 +123,23 @@ If the summary job fails server-side (out-of-memory, transcript parsing failure,
 
 ---
 
+## Clarifications
+
+### Session 2026-05-21
+
+- Q: Multiple consumers for the same `(call_id, type)` — multiplex or reject? → A: Multiplex (fan-out). One underlying subscription and one REST trigger per `(call_id, type)`; all registered consumers receive the same push payload.
+- Q: WS connection lifetime — per-call or app-wide shared? → A: App-wide shared WS. One WebSocket for the entire app session; all `call_id` subscriptions multiplexed over it with one reconnect loop.
+- Q: Auto-trigger on mount vs explicit `start()` method? → A: Auto-trigger. Hook fires the REST trigger automatically when `call_id` is non-empty, consistent with TanStack Query patterns used project-wide. No `start()` method exposed.
+
+---
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 #### Subscription + trigger sequence
 
-- **FR-001**: System MUST open a WebSocket connection (lazy / shared) before triggering the summary REST endpoint for a given `call_id`.
+- **FR-001**: System MUST maintain a single app-wide shared WebSocket connection (lazy-initialized, reopened on first consumer mount if not already open). All `call_id` subscriptions are multiplexed over this one connection.
 - **FR-002**: System MUST wait for `onopen` (or equivalent ready signal) before sending the subscribe message. The REST trigger MUST NOT fire until the subscribe message has been sent.
 - **FR-003**: System MUST send the subscribe payload as `{ "action": "subscribe", "call_id": "<call_id>" }`.
 - **FR-004**: System MUST issue the REST trigger only after subscription has been registered, to prevent missed pushes.
@@ -155,7 +165,7 @@ If the summary job fails server-side (out-of-memory, transcript parsing failure,
 
 #### Reconnect & resubscribe
 
-- **FR-018**: When `onclose` fires unexpectedly while jobs are tracked, System MUST attempt to reconnect with exponential backoff (1 s → 2 s → 4 s → 8 s → 16 s, capped). Maximum 5 attempts.
+- **FR-018**: When `onclose` fires unexpectedly while jobs are tracked, System MUST attempt to reconnect with exponential backoff (1 s → 2 s → 4 s → 8 s, capped). Maximum 4 attempts (total max wait: 15 s — within the SC-005 30 s bound).
 - **FR-019**: After a successful reconnect, System MUST resend the subscribe message for every tracked `call_id` immediately (before any new triggers).
 - **FR-020**: If reconnection exhausts the retry budget, System MUST transition all in-flight tracked jobs into the polling fallback path defined by FR-013–FR-017.
 
@@ -166,7 +176,7 @@ If the summary job fails server-side (out-of-memory, transcript parsing failure,
 
 #### Consumer interface
 
-- **FR-023**: System MUST expose a consumer-facing hook / API that takes `{ call_id, type }` and returns observable state: `{ status: "idle" | "processing" | "completed" | "completed_payload_pending" | "error", payload?, error? }`.
+- **FR-023**: System MUST expose a consumer-facing hook that takes `{ call_id, type }` and auto-triggers the full delivery flow (WS subscribe → REST trigger) as soon as `call_id` is non-empty. Returns observable state: `{ status: "idle" | "processing" | "completed" | "completed_payload_pending" | "error", payload?, error? }`. No explicit `start()` method is exposed.
 - **FR-024**: The consumer state MUST be reactive — consumer components re-render automatically as state changes without manual subscription management beyond what the framework provides.
 - **FR-025**: The consumer MUST be able to call a `retry()` method to re-run the full flow from a `completed_payload_pending` or `error` state. Retry MUST reset state to `"processing"` and re-trigger the REST endpoint (and re-subscribe to WS if available).
 - **FR-026**: When a consumer unmounts, System MUST cancel any pending REST trigger (`AbortController`), clear polling timers tied to that consumer, and remove the consumer's callback registration. No stale `setState` on the unmounted consumer.
@@ -225,10 +235,3 @@ If the summary job fails server-side (out-of-memory, transcript parsing failure,
 
 ---
 
-## Open Questions for /clarify
-
-The following decisions need confirmation before planning:
-
-1. **Multiplexing two consumers for the same `(call_id, type)`** — what should happen if two components mount simultaneously asking for the same summary type on the same call? (Multiplex with one underlying job, OR reject the second consumer with an explicit error?)
-2. **WS connection lifetime** — one WS per active `call_id` (open/close per post-meeting view), or a single app-wide shared WS multiplexed across all `call_id`s while the user has any post-meeting view open?
-3. **Auto-trigger vs. manual** — should the consumer hook auto-fire the REST trigger on mount, or expose a `start()` method the consumer must call explicitly? (Auto on mount is simpler; explicit is safer for views that mount briefly without intending to trigger work.)
