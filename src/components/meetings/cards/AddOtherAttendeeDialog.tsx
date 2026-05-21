@@ -47,7 +47,10 @@ export function AddOtherAttendeeDialog({
 }: AddOtherAttendeeDialogProps) {
   const [mode, setMode] = useState<Mode>("search");
   const [searchValue, setSearchValue] = useState("");
-  const [scope, setScope] = useState<SearchScope>(accountId ? "account" : "my");
+  // "My Contacts" hidden until the search endpoint supports an ownerId filter —
+  // it currently returns the same payload as "All contacts," so we'd show two
+  // identical options. Default account-less events to "all" instead.
+  const [scope, setScope] = useState<SearchScope>(accountId ? "account" : "all");
   const [selectedContact, setSelectedContact] = useState<ContactSearchResult | null>(null);
 
   // Create-form fields
@@ -61,7 +64,8 @@ export function AddOtherAttendeeDialog({
     if (open) {
       setMode("search");
       setSearchValue(initialName?.trim() ?? "");
-      setScope(accountId ? "account" : "my");
+      // See scope state comment above re: "my" being suppressed.
+      setScope(accountId ? "account" : "all");
       setSelectedContact(null);
       setFirstName(initialName?.trim() ?? "");
       setLastName("");
@@ -205,7 +209,12 @@ export function AddOtherAttendeeDialog({
                 aria-label="Search scope"
               >
                 {accountId && <ToggleGroupItem value="account">This account</ToggleGroupItem>}
-                {!accountId && <ToggleGroupItem value="my">My Contacts</ToggleGroupItem>}
+                {/*
+                  "My Contacts" hidden — search endpoint returns the same payload
+                  as "All contacts" until backend supports an ownerId filter.
+                  Re-enable here once useContactSearch can scope by owner.
+                  {!accountId && <ToggleGroupItem value="my">My Contacts</ToggleGroupItem>}
+                */}
                 <ToggleGroupItem value="all">All contacts</ToggleGroupItem>
               </ToggleGroup>
             </div>

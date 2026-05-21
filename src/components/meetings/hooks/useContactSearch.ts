@@ -102,8 +102,11 @@ export function useContactSearch({
       if (scope === "account" && accountId) {
         return normalized.filter((c) => c.companyId === accountId);
       }
-      // "my" scope filter (ownerId) is not enforceable client-side without owner info;
-      // returns full set until the search endpoint surfaces ownership.
+      // "my" scope returns the same payload as "all" right now — the search
+      // endpoint doesn't surface contact ownership. The dialog hides the
+      // "My Contacts" toggle option for this reason; this branch stays here
+      // so the type is exhaustive and re-enabling is a one-line change once
+      // backend adds ownerId.
       return normalized;
     },
   });
