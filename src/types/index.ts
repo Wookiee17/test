@@ -748,6 +748,7 @@ export interface ScorecardQuestion {
   question_asked: boolean;
   answer_state: number; // 0=Not Answered, 1=Partially Answered, 2=Good to Go
   sentiment: string;
+  suggested_question?: string;
 }
 
 export interface ScorecardHeading {
@@ -771,6 +772,7 @@ export interface PlaybookScorecardResponse {
   status_code: number;
   message: string;
   data: {
+    completion_percentage: number;
     stages: ScorecardStage[];
   } | null;
 }
