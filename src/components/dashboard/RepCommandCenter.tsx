@@ -35,18 +35,32 @@ const HealthArcMini: React.FC<{ score: number; color: string }> = ({ score, colo
   );
 };
 
-const QuotaMini: React.FC<{ pct: number }> = ({ pct }) => {
-  const radius = 30;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (pct / 100) * circumference;
+const QuotaMini: React.FC<{ 
+  quarterlyPct: number; 
+  annualPct: number;
+  quarterlyVal: string;
+  quarterlyTarget: string;
+  annualVal: string;
+  annualTarget: string;
+}> = ({ quarterlyPct, annualPct, quarterlyVal, quarterlyTarget, annualVal, annualTarget }) => {
+  const outerRadius = 30;
+  const innerRadius = 22;
+  const outerCircumference = 2 * Math.PI * outerRadius;
+  const innerCircumference = 2 * Math.PI * innerRadius;
+  const outerOffset = outerCircumference - (quarterlyPct / 100) * outerCircumference;
+  const innerOffset = innerCircumference - (annualPct / 100) * innerCircumference;
   return (
-    <div className="relative w-16 h-16 flex-shrink-0">
+    <div className="relative w-16 h-16 flex-shrink-0" title={`Quarterly: ${quarterlyPct}% (${quarterlyVal} / ${quarterlyTarget})\nAnnual: ${annualPct}% (${annualVal} / ${annualTarget})`}>
       <svg viewBox="0 0 80 80" className="w-full h-full transform -rotate-90">
-        <circle cx="40" cy="40" r={radius} fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="6" />
-        <circle cx="40" cy="40" r={radius} fill="none" stroke="var(--rep-sky)" strokeWidth="6" strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round" />
+        <circle cx="40" cy="40" r={outerRadius} fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="5" />
+        <circle cx="40" cy="40" r={outerRadius} fill="none" stroke="var(--rep-sky, #38bdf8)" strokeWidth="5" strokeDasharray={outerCircumference} strokeDashoffset={outerOffset} strokeLinecap="round" />
+        
+        <circle cx="40" cy="40" r={innerRadius} fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="5" />
+        <circle cx="40" cy="40" r={innerRadius} fill="none" stroke="var(--rep-indigo, #818cf8)" strokeWidth="5" strokeDasharray={innerCircumference} strokeDashoffset={innerOffset} strokeLinecap="round" />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[12px] font-black mono-font">{pct}%</span>
+      <div className="absolute inset-0 flex flex-col items-center justify-center -space-y-0.5">
+        <span className="text-[10px] font-black mono-font text-sky-400">{quarterlyPct}%</span>
+        <span className="text-[8px] font-bold mono-font text-indigo-400">{annualPct}%</span>
       </div>
     </div>
   );
@@ -123,14 +137,29 @@ const RepCommandCenter: React.FC = () => {
             <span className="section-title">My Number</span>
             <div className="quota-mini-card">
               <div className="flex items-center gap-4 w-full">
-                <QuotaMini pct={59} />
-                <div className="quota-stats-row flex-1">
-                  <div className="quota-stat-item"><span className="quota-stat-label">Won</span><span className="quota-stat-val">$247K</span></div>
-                  <div className="quota-stat-item"><span className="quota-stat-label">Commit</span><span className="quota-stat-val">$138K</span></div>
-                  <div className="quota-stat-item"><span className="quota-stat-label border-none">Gap</span><span className="quota-stat-val text-rose-500">$173K</span></div>
+                <QuotaMini 
+                  quarterlyPct={59} 
+                  annualPct={32} 
+                  quarterlyVal="$247K" 
+                  quarterlyTarget="$420K"
+                  annualVal="$512K"
+                  annualTarget="$1.6M"
+                />
+                <div className="flex-1 flex flex-col gap-2 justify-center">
+                  <div className="quota-stats-row w-full">
+                    <div className="quota-stat-item"><span className="quota-stat-label">Quota (Q)</span><span className="quota-stat-val text-white">$420K</span></div>
+                    <div className="quota-stat-item"><span className="quota-stat-label">Won (Q)</span><span className="quota-stat-val text-sky-400">$247K</span></div>
+                    <div className="quota-stat-item"><span className="quota-stat-label border-none">Gap (Q)</span><span className="quota-stat-val text-rose-500">$173K</span></div>
+                  </div>
+                  <div className="quota-stats-row w-full mt-1">
+                    <div className="quota-stat-item"><span className="quota-stat-label">Quota (Y)</span><span className="quota-stat-val text-white">$1.6M</span></div>
+                    <div className="quota-stat-item"><span className="quota-stat-label">Won (Y)</span><span className="quota-stat-val text-indigo-400">$512K</span></div>
+                    <div className="quota-stat-item"><span className="quota-stat-label border-none">Gap (Y)</span><span className="quota-stat-val text-rose-500">$1.1M</span></div>
+                  </div>
                 </div>
               </div>
               <p className="projection-mini">Land at <span className="text-white">$387K</span>. Apex gets you to <span className="text-emerald-400">$767K</span>.</p>
+              <p className="projection-mini mt-1 opacity-80"><span className="text-indigo-300 font-bold">$1.48M</span> away from President's Club ($2.0M).</p>
             </div>
           </div>
 
