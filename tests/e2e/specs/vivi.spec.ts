@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { assertNotLoginPage } from '../../fixtures/auth';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'https://staging.saleslife.ai';
 const VIVI_URL = `${BASE_URL}/vivi`;
@@ -35,6 +36,7 @@ test.describe('BUG-V-001: Chat history date label (all roles)', () => {
       const ctx = await browser.newContext(withRole(role));
       const page = await ctx.newPage();
       await page.goto(VIVI_URL, { waitUntil: 'networkidle' });
+      await assertNotLoginPage(page);
 
       // Use scoped testid — will NOT match session buttons
       const dateLabels = page.locator('[data-testid="chat-date-group"]');
@@ -67,6 +69,7 @@ test.describe('BUG-V-002: Files panel toggle and search input (all roles)', () =
       const ctx = await browser.newContext(withRole(role));
       const page = await ctx.newPage();
       await page.goto(VIVI_URL, { waitUntil: 'networkidle' });
+      await assertNotLoginPage(page);
 
       // Files panel is closed by default — use testid to open it (strict-mode safe)
       const toggle = page.locator('[data-testid="files-panel-toggle"]').first();
@@ -143,6 +146,7 @@ test.describe('BUG-V-004: Prompt chip click (all roles)', () => {
       const ctx = await browser.newContext(withRole(role));
       const page = await ctx.newPage();
       await page.goto(VIVI_URL, { waitUntil: 'networkidle' });
+      await assertNotLoginPage(page);
 
       // Chips are only shown on Vivi home (no active session)
       // If user is in a session, navigate to home state
@@ -177,6 +181,7 @@ test.describe('BUG-V-005: CRM card rows found via scoped testid locators (all ro
       const ctx = await browser.newContext(withRole(role));
       const page = await ctx.newPage();
       await page.goto(VIVI_URL, { waitUntil: 'networkidle' });
+      await assertNotLoginPage(page);
 
       // Wait for Vivi home to render
       await page.waitForTimeout(3000);

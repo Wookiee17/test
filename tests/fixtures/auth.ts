@@ -156,6 +156,31 @@ export function authHeaders(creds: TestCredentials): Record<string, string> {
   };
 }
 
+/**
+ * Call immediately after page.goto() to fail fast when auth redirected to login.
+ * Without this, tests sit on the login page until the 60s timeout with no useful error.
+ */
+export async function assertNotLoginPage(
+  page: import('@playwright/test').Page,
+  role?: string,
+): Promise<void> {
+  const url = page.url();
+  const onLogin = url.includes('/auth/login') || url.includes('/auth/verify');
+  if (!onLogin) return;
+
+  const roleFile =
+    role === 'admin' ? 'admin.json'
+    : role === 'customerAdmin' ? 'customer-admin.json'
+    : 'user.json';
+
+  throw new Error(
+    `[auth] Redirected to login page${role ? ` (role: ${role})` : ''}.\n` +
+    `  Token in tests/e2e/.auth/${roleFile} is expired or invalid.\n` +
+    `  Fix: npx playwright test --project=setup\n` +
+    `  If admin/customerAdmin OTP fails: update TEST_ADMIN_OTP / TEST_CUSTOMER_ADMIN_OTP in tests/.env.local`,
+  );
+}
+
 /** Playwright-compatible storage state for localStorage-based auth */
 export function playwrightStorageState(creds: TestCredentials, appBaseUrl?: string): object {
   const origin = appBaseUrl ?? creds.appBaseUrl;
