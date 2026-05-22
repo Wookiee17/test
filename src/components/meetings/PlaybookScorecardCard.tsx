@@ -198,6 +198,15 @@ function QuestionRow({
           {answerState === 0 ? "Not answered" : "Not answered?"}
         </button>
       </div>
+
+      {question.suggested_question && (
+        <div className="mt-2 ml-6 flex items-start gap-1.5">
+          <HelpCircle className="w-3 h-3 text-muted-foreground/50 mt-0.5 flex-shrink-0" />
+          <p className="text-[10px] text-muted-foreground/60 italic leading-snug">
+            <span className="not-italic font-medium">Suggested question:</span> {question.suggested_question}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -455,11 +464,14 @@ export function PlaybookScorecardCard({
   return (
     <div className="bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors">
       {/* Header */}
-      <div className="flex items-center px-4 py-3 border-b border-input">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-input">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <Book className="w-4 h-4 text-teams-icon-DEFAULT" />
           Playbook Answers
         </h2>
+        <span className="text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30 rounded-full px-2 py-0.5">
+          {scorecardData.completion_percentage ?? 0}% complete
+        </span>
       </div>
 
       {/* Status summary bar */}

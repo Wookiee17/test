@@ -1,13 +1,16 @@
 import { useState } from "react";
-import type { PrepSummary } from "@/types";
+import type { PrepSummary, RecordingDisplayState } from "@/types";
 import {
   AlertTriangle,
   BookOpen,
   FileText,
   HelpCircle,
   ListChecks,
+  Loader2,
   Maximize2,
   MessageSquare,
+  Mic,
+  MicOff,
   Plus,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,6 +28,9 @@ interface MeetingPreparationCardProps {
   loading: boolean;
   error?: Error | null;
   meetingCount?: number | null;
+  recordingInProgress?: boolean;
+  recordingCompleted?: boolean;
+  context?: "deal" | "meeting";
   onModalOpen?: () => void;
   emptyAction?: { label: string; onClick: () => void };
 }
@@ -35,6 +41,9 @@ export function MeetingPreparationCard({
   loading,
   error,
   meetingCount,
+  recordingInProgress = false,
+  recordingCompleted = false,
+  context = "meeting",
   onModalOpen,
   emptyAction,
 }: MeetingPreparationCardProps) {
@@ -59,6 +68,35 @@ export function MeetingPreparationCard({
     unansweredQuestions.length > 0 ||
     talkingPoints.length > 0 ||
     watchOuts.length > 0;
+
+  const recordingState: RecordingDisplayState = recordingInProgress
+    ? "in_progress"
+    : recordingCompleted && !hasPrep
+    ? "processing"
+    : !recordingInProgress && !recordingCompleted
+    ? context === "deal"
+      ? "not_recorded_aggregate"
+      : "not_recorded_single"
+    : "ready";
+
+  const recordingMessage: Record<Exclude<RecordingDisplayState, "ready">, { icon: JSX.Element; text: string }> = {
+    in_progress: {
+      icon: <Mic className="w-6 h-6 text-green-500" />,
+      text: "This meeting is being recorded. You will see summary after the meeting.",
+    },
+    processing: {
+      icon: <Loader2 className="w-6 h-6 text-teams-icon-DEFAULT animate-spin" />,
+      text: "This meeting recording is being processed",
+    },
+    not_recorded_single: {
+      icon: <MicOff className="w-6 h-6 opacity-40" />,
+      text: "This meeting was not recorded",
+    },
+    not_recorded_aggregate: {
+      icon: <MicOff className="w-6 h-6 opacity-40" />,
+      text: "None of the meetings were recorded",
+    },
+  };
 
   const handleOpenModal = () => {
     onModalOpen?.();
@@ -188,7 +226,7 @@ export function MeetingPreparationCard({
               {meetingCount}
             </span>
           )}
-          {hasPrep && !error && (
+          {hasPrep && !error && recordingState === "ready" && (
             <button
               onClick={handleOpenModal}
               className="p-1 rounded-md hover:bg-muted transition-colors"
@@ -203,7 +241,7 @@ export function MeetingPreparationCard({
         {error ? (
           <div className="flex flex-col items-center justify-center py-4 gap-2 text-muted-foreground">
             <FileText className="w-6 h-6 opacity-40" />
-            <p className="text-xs italic">None of the meetings were recorded</p>
+            <p className="text-xs italic">Failed to load meeting intelligence</p>
           </div>
         ) : loading && !data ? (
           <div className="space-y-2">
@@ -212,6 +250,11 @@ export function MeetingPreparationCard({
             <Skeleton className="h-3 w-5/6 rounded" />
             <Skeleton className="h-3 w-1/4 rounded mt-3" />
             <Skeleton className="h-3 w-3/4 rounded" />
+          </div>
+        ) : recordingState !== "ready" ? (
+          <div className="flex flex-col items-center justify-center py-4 gap-2 text-muted-foreground">
+            {recordingMessage[recordingState].icon}
+            <p className="text-xs italic text-center">{recordingMessage[recordingState].text}</p>
           </div>
         ) : hasPrep ? (
           <div className="space-y-3">

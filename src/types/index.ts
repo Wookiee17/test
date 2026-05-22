@@ -619,8 +619,39 @@ export type MeetingModel = {
     hasDeal?: boolean;
     isDealSyncedToCrm?: boolean;
   }[];
+  surfacedUnknownParticipants?: SurfacedUnknownParticipant[];
   // meetingSummary property removed - now handled directly in MeetingDetail component
 };
+
+// SAL-435 — per-attendee-link classification on the event-attendee table.
+// Absent value is treated as "invitee" for rendering (backwards compatible).
+export type AttendeeType = "invitee" | "host" | "organizer" | "other";
+
+// --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
+
+export type SummaryType = "meeting_summary" | "cumulative_summary"
+
+export type SummaryDeliveryStatus =
+  | "idle"
+  | "processing"
+  | "completed"
+  | "completed_payload_pending"
+  | "error"
+
+export interface SummaryDeliveryState {
+  status: SummaryDeliveryStatus
+  payload?: unknown
+  error?: string
+}
+
+export interface SummaryPushMessage {
+  type: SummaryType
+  call_id: string
+  status: "completed" | "error"
+  error: string | null
+}
+
+// --- End Meeting Summary Delivery ---
 
 export type MeetingAttendeeModel = {
   attendeeId: string;
@@ -629,6 +660,16 @@ export type MeetingAttendeeModel = {
   attendeeRole: string;
   contactId?: string;
   linkedinUrl?: string;
+  attendeeType?: AttendeeType;
+  otherAttendee?: boolean;
+};
+
+// SAL-435 — names from the transcript with no contact record on the event.
+// Delivered upstream by the summary pipeline; consumed inline in AttendeesCard.
+export type SurfacedUnknownParticipant = {
+  name: string;
+  sourceJobId?: string;
+  firstSeenAt?: string;
 };
 
 export type SampleTemplateModel = {
@@ -707,6 +748,7 @@ export interface ScorecardQuestion {
   question_asked: boolean;
   answer_state: number; // 0=Not Answered, 1=Partially Answered, 2=Good to Go
   sentiment: string;
+  suggested_question?: string;
 }
 
 export interface ScorecardHeading {
@@ -730,6 +772,7 @@ export interface PlaybookScorecardResponse {
   status_code: number;
   message: string;
   data: {
+    completion_percentage: number;
     stages: ScorecardStage[];
   } | null;
 }
@@ -1743,6 +1786,15 @@ export interface DealMeetingSynthesisResponse {
     meeting_count?: number;
     summary: PrepSummary;
     created_at: string;
+    recording_in_progress?: boolean;
+    recording_completed?: boolean;
   };
 }
+
+export type RecordingDisplayState =
+  | "in_progress"
+  | "processing"
+  | "not_recorded_single"
+  | "not_recorded_aggregate"
+  | "ready";
 
