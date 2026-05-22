@@ -489,14 +489,15 @@ async function scaffoldSpecs(ticketId, planMeta, assets) {
 }
 
 function buildAdversarialSpec(ticketId, title, surface, corpus) {
+  // Paths are relative from tests/tickets/<TICKET>/specs/adversarial/ — need 4 levels up to reach tests/
   const corpusMap = {
-    injection: `../../adversarial/injection/xss-payloads.json`,
-    auth: `../../adversarial/auth/tampered-tokens.json`,
-    rbac: `../../adversarial/rbac/idor-template`,
-    fuzz: `../../adversarial/fuzz/oversized-payloads`,
-    'prompt-injection': `../../adversarial/prompt-injection/direct.json`,
+    injection: `../../../../adversarial/injection/xss-payloads.json`,
+    auth: `../../../../adversarial/auth/tampered-tokens.json`,
+    rbac: `../../../../adversarial/rbac/idor-template`,
+    fuzz: `../../../../adversarial/fuzz/oversized-payloads`,
+    'prompt-injection': `../../../../adversarial/prompt-injection/direct.json`,
   };
-  const corpusPath = corpusMap[corpus] ?? `../../adversarial/${corpus}`;
+  const corpusPath = corpusMap[corpus] ?? `../../../../adversarial/${corpus}`;
 
   return [
     `/**`,
@@ -505,8 +506,8 @@ function buildAdversarialSpec(ticketId, title, surface, corpus) {
     ` * A test FAILS if the payload succeeded, leaked data, or crashed the service.`,
     ` */`,
     `import { test, expect } from '@playwright/test';`,
-    `import { loginWithOtp, authHeaders } from '../../fixtures/auth';`,
-    corpus.endsWith('.json')
+    `import { loginWithOtp, authHeaders } from '../../../../fixtures/auth';`,
+    corpusPath.endsWith('.json')
       ? `import payloads from '${corpusPath}' assert { type: 'json' };`
       : `import * as corpus from '${corpusPath}';`,
     ``,
