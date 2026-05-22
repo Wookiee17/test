@@ -35,6 +35,8 @@ setup('refresh auth tokens for all roles', async () => {
   mkdirSync(authDir, { recursive: true });
 
   const missing: string[] = [];
+  const failed: string[] = [];
+  let userRoleFailed = false;
 
   for (const role of ROLES) {
     const email = process.env[role.emailVar];
@@ -42,19 +44,41 @@ setup('refresh auth tokens for all roles', async () => {
 
     if (!email || !otp) {
       missing.push(`  ${role.file}: set ${role.emailVar} and ${role.otpVar} in tests/.env.${TEST_ENV}`);
+      if (role.file === 'user.json') userRoleFailed = true;
       continue;
     }
 
-    const creds = await loginWithOtp(TEST_ENV, email, otp);
-    const state = playwrightStorageState(creds, APP_BASE_URL);
-    writeFileSync(path.join(authDir, role.file), JSON.stringify(state, null, 2));
-    console.log(`[auth-setup] ✓ ${email} → ${role.file}`);
+    try {
+      const creds = await loginWithOtp(TEST_ENV, email, otp);
+      const state = playwrightStorageState(creds, APP_BASE_URL);
+      writeFileSync(path.join(authDir, role.file), JSON.stringify(state, null, 2));
+      console.log(`[auth-setup] ✓ ${email} → ${role.file}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[auth-setup] ⚠ ${email} → ${role.file} FAILED: ${msg}`);
+      console.warn(`[auth-setup]   Keeping existing ${role.file} — update ${role.otpVar} in tests/.env.${TEST_ENV} to fix`);
+      failed.push(`  ${role.file} (${email}): ${msg}`);
+      if (role.file === 'user.json') userRoleFailed = true;
+    }
   }
 
   if (missing.length > 0) {
+    console.warn(`[auth-setup] ⚠ Missing credentials:\n${missing.join('\n')}`);
+  }
+
+  // Only hard-fail if the primary user role couldn't be refreshed — other roles
+  // degrade gracefully (tests that need them will fail individually).
+  if (userRoleFailed) {
     throw new Error(
-      `[auth-setup] Missing credentials — add these to tests/.env.${TEST_ENV}:\n` +
-      missing.join('\n'),
+      `[auth-setup] Primary user role failed — tests cannot run.\n` +
+      [...missing, ...failed].join('\n'),
+    );
+  }
+
+  if (failed.length > 0 || missing.length > 0) {
+    console.warn(
+      `[auth-setup] ⚠ Some roles have stale tokens — tests using admin/customer-admin may fail.\n` +
+      `   To fix: update OTP vars in tests/.env.${TEST_ENV} and re-run auth setup.`,
     );
   }
 });

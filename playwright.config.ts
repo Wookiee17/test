@@ -6,8 +6,8 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load .env.local credentials
-dotenv.config({ path: path.resolve(__dirname, '.env.local') });
+// Load test credentials from tests/.env.local (contains TEST_USER_EMAIL, TEST_*_OTP, etc.)
+dotenv.config({ path: path.resolve(__dirname, 'tests', '.env.local') });
 
 export default defineConfig({
   testDir: './tests/e2e/specs',

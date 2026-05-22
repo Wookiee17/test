@@ -6,9 +6,13 @@
  */
 
 import { readFileSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export type TestEnv = 'local' | 'staging' | 'prod';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 export interface TestCredentials {
   token: string;
@@ -118,15 +122,17 @@ export async function loginWithOtp(
   }
 
   const data = await verifyRes.json() as {
-    token?: string;
-    authToken?: string;
+    token?: string | { id: string };
+    authToken?: string | { id: string; userId?: string };
     orgId?: string;
     userId?: string;
   };
 
-  const token = data.token ?? data.authToken;
+  // API returns authToken as either a plain string or an object { id, userId, ... }
+  const rawToken = data.token ?? data.authToken;
+  const token = rawToken && typeof rawToken === 'object' ? (rawToken as { id: string }).id : rawToken as string | undefined;
   const orgId = data.orgId ?? '';
-  const userId = data.userId ?? '';
+  const userId = data.userId ?? (rawToken && typeof rawToken === 'object' ? (rawToken as { userId?: string }).userId ?? '' : '');
 
   if (!token) {
     throw new Error(`[auth] OTP verify succeeded but no token in response: ${JSON.stringify(data)}`);
@@ -162,6 +168,10 @@ export function playwrightStorageState(creds: TestCredentials, appBaseUrl?: stri
           { name: 'authToken', value: creds.token },
           { name: 'orgId', value: creds.orgId },
           { name: 'userId', value: creds.userId },
+          { name: 'email', value: creds.email },
+          // Required to skip onboarding/enrichment redirects on app load
+          { name: 'isOnboardingDone', value: 'true' },
+          { name: 'isEnrichmentDone', value: 'true' },
         ],
       },
     ],
