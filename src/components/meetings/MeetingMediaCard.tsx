@@ -2622,8 +2622,8 @@ function SummaryTabContent({
                         </span>
                         {action.priority && (
                           <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                            action.priority === "High" ? "bg-red-100 text-red-700" :
-                            action.priority === "Medium" ? "bg-yellow-100 text-yellow-700" :
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
                             "bg-gray-100 text-gray-600"
                           )}>{action.priority}</span>
                         )}
@@ -2660,8 +2660,8 @@ function SummaryTabContent({
                         </span>
                         {action.priority && (
                           <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                            action.priority === "High" ? "bg-red-100 text-red-700" :
-                            action.priority === "Medium" ? "bg-yellow-100 text-yellow-700" :
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
                             "bg-gray-100 text-gray-600"
                           )}>{action.priority}</span>
                         )}
@@ -2698,8 +2698,8 @@ function SummaryTabContent({
                         </span>
                         {action.priority && (
                           <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                            action.priority === "High" ? "bg-red-100 text-red-700" :
-                            action.priority === "Medium" ? "bg-yellow-100 text-yellow-700" :
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
                             "bg-gray-100 text-gray-600"
                           )}>{action.priority}</span>
                         )}
