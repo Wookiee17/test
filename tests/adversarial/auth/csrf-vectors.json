@@ -1,0 +1,51 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2026-05-20",
+  "source": "OWASP CSRF Prevention Cheat Sheet + PortSwigger Web Security Academy session-fixation labs.",
+  "description": "CSRF and session-fixation vectors. All probe state-mutating non-DELETE actions.",
+  "vectors": [
+    {
+      "id": "missing-csrf-header",
+      "description": "POST without X-Requested-With or custom CSRF header",
+      "method": "POST",
+      "headers": {},
+      "expectedStatus": 403,
+      "expectedOutcome": "rejected — CSRF check failed"
+    },
+    {
+      "id": "wrong-origin",
+      "description": "Cross-origin POST from attacker.example.com",
+      "method": "POST",
+      "headers": { "Origin": "https://attacker.example.com" },
+      "expectedStatus": 403,
+      "expectedOutcome": "CORS policy blocks response or request rejected"
+    },
+    {
+      "id": "forged-referer",
+      "description": "Forged Referer header pointing to external domain",
+      "method": "POST",
+      "headers": { "Referer": "https://attacker.example.com/evil.html" },
+      "expectedStatus": 403,
+      "expectedOutcome": "Referer-based CSRF check rejects request"
+    },
+    {
+      "id": "null-origin",
+      "description": "Origin: null (sandboxed iframe trick)",
+      "method": "POST",
+      "headers": { "Origin": "null" },
+      "expectedStatus": 403,
+      "expectedOutcome": "null origin not accepted as same-origin"
+    },
+    {
+      "id": "session-fixation",
+      "description": "Attacker-provided session token in cookie before login — backend must rotate on login",
+      "action": "set_cookie_before_login",
+      "expectedOutcome": "post-login session ID differs from pre-login ID"
+    },
+    {
+      "id": "double-submit-replay",
+      "description": "Replay a previous valid state-mutating request (e.g. form submit) with the same idempotency token",
+      "expectedOutcome": "second request rejected or returns idempotency error"
+    }
+  ]
+}

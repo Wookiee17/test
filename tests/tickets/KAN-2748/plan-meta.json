@@ -1,0 +1,26 @@
+{
+  "title": "Integrate with Meeting Recording Service (Zoom / Teams / Meet)",
+  "impactedFiles": [
+    "src/components/reports/cards/MeetingsBetweenOrgAndContactsCard.tsx",
+    "src/components/modals/MeetingsModal.tsx",
+    "src/components/meetings/MeetingDetail.tsx",
+    "src/services/downloadService.test.ts",
+    "src/services/downloadService.ts",
+    "src/services/versionService.ts",
+    "src/hooks/useTeamsTheme.ts",
+    "src/components/reports/cards/ProspectingStatusPerAccountCard.tsx",
+    "src/components/meetings/utils/meetingStatus.ts",
+    "src/components/icp/hooks/useIcpGenerateStatus.ts",
+    "src/contexts/SoundbitesTypes.ts",
+    "src/contexts/TagsTypes.ts",
+    "src/components/myintegrations/MyIntegrationTypeList.tsx"
+  ],
+  "adversarialSurfaces": [
+    {
+      "surface": "rbac",
+      "specs": [
+        "rbac"
+      ]
+    }
+  ]
+}

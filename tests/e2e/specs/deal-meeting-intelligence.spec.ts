@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { assertNotLoginPage } from '../../fixtures/auth';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'https://staging.saleslife.ai';
 
@@ -25,6 +26,7 @@ function withRole(role: 'sdr' | 'admin') {
 
 async function openFirstDeal(page) {
   await page.goto(`${BASE_URL}/d/`);
+  await assertNotLoginPage(page);
   const dealLink = page.locator('a[href^="/d/"]').first();
   await dealLink.waitFor({ state: 'visible', timeout: 15000 });
   await dealLink.click();

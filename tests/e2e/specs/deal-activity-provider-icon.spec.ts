@@ -1,8 +1,12 @@
 import { test, expect } from '@playwright/test';
 import path from 'path';
+import { fileURLToPath } from 'url';
+import { assertNotLoginPage } from '../../fixtures/auth';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'https://staging.saleslife.ai';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const authDir = path.resolve(__dirname, '../.auth');
 
 function withRole(role: 'sdr' | 'admin') {
@@ -28,6 +32,7 @@ test.describe('001-activity-provider-icon: Provider icon badge on hover', () => 
   test.describe('US1 — Badge visible on hover (activities with providerId)', () => {
     test('provider icon badge is hidden by default', async ({ page }) => {
       await page.goto(`${BASE_URL}/d/`, withRole('sdr'));
+      await assertNotLoginPage(page, 'sdr');
 
       // Navigate to any deal detail page
       const dealLink = page.locator('a[href^="/d/"]').first();
@@ -48,6 +53,7 @@ test.describe('001-activity-provider-icon: Provider icon badge on hover', () => 
 
     test('provider icon badge appears on row hover for Event activities', async ({ page }) => {
       await page.goto(`${BASE_URL}/d/`, withRole('sdr'));
+      await assertNotLoginPage(page, 'sdr');
 
       const dealLink = page.locator('a[href^="/d/"]').first();
       await dealLink.waitFor({ state: 'visible', timeout: 15000 });
@@ -73,6 +79,7 @@ test.describe('001-activity-provider-icon: Provider icon badge on hover', () => 
 
     test('provider icon badge disappears after hover ends', async ({ page }) => {
       await page.goto(`${BASE_URL}/d/`, withRole('sdr'));
+      await assertNotLoginPage(page, 'sdr');
 
       const dealLink = page.locator('a[href^="/d/"]').first();
       await dealLink.waitFor({ state: 'visible', timeout: 15000 });
@@ -102,6 +109,7 @@ test.describe('001-activity-provider-icon: Provider icon badge on hover', () => 
   test.describe('US2 — No badge for activities without providerId', () => {
     test('CRM activities show no provider icon badge on hover', async ({ page }) => {
       await page.goto(`${BASE_URL}/d/`, withRole('sdr'));
+      await assertNotLoginPage(page, 'sdr');
 
       const dealLink = page.locator('a[href^="/d/"]').first();
       await dealLink.waitFor({ state: 'visible', timeout: 15000 });
@@ -136,6 +144,7 @@ test.describe('001-activity-provider-icon: Provider icon badge on hover', () => 
   test.describe('US3 — Provider badge in full modal', () => {
     test('provider icon badge appears on hover inside the full activities modal', async ({ page }) => {
       await page.goto(`${BASE_URL}/d/`, withRole('sdr'));
+      await assertNotLoginPage(page, 'sdr');
 
       const dealLink = page.locator('a[href^="/d/"]').first();
       await dealLink.waitFor({ state: 'visible', timeout: 15000 });

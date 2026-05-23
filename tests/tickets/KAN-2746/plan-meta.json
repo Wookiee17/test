@@ -1,0 +1,40 @@
+{
+  "title": "Design Meeting Data Model & Session Record Schema",
+  "impactedFiles": [
+    "src/components/reports/cards/MeetingsBetweenOrgAndContactsCard.tsx",
+    "src/components/modals/MeetingsModal.tsx",
+    "src/components/meetings/MeetingDetail.tsx",
+    "src/components/roles/roles.data.ts",
+    "src/components/role-config/role-config.data.ts",
+    "src/components/role-config/tabs/DataScopeTab.tsx",
+    "src/api/agendaSession.ts",
+    "src/components/reports/cards/ProspectingStatusPerAccountCard.tsx",
+    "src/components/meetings/utils/meetingStatus.ts",
+    "src/components/icp/hooks/useIcpGenerateStatus.ts",
+    "src/contexts/SoundbitesTypes.ts",
+    "src/contexts/TagsTypes.ts",
+    "src/components/myintegrations/MyIntegrationTypeList.tsx"
+  ],
+  "adversarialSurfaces": [
+    {
+      "surface": "api",
+      "specs": [
+        "injection",
+        "auth",
+        "fuzz"
+      ]
+    },
+    {
+      "surface": "rbac",
+      "specs": [
+        "rbac"
+      ]
+    },
+    {
+      "surface": "llm",
+      "specs": [
+        "prompt-injection"
+      ]
+    }
+  ]
+}
