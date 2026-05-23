@@ -2606,7 +2606,7 @@ function SummaryTabContent({
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mb-1.5">My Actions</span>
                 <ul className="space-y-2.5">
                   {myActions.map((action, i) => (
-                    <li key={i} className="text-xs leading-relaxed space-y-0.5">
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
                       <div className="flex items-start gap-2">
                         {action.completed != null && (
                           <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
@@ -2629,10 +2629,10 @@ function SummaryTabContent({
                         )}
                       </div>
                       {action.rationale && (
-                        <p className="text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
                       )}
                       {action.evidence && (
-                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2">{action.evidence}</p>
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
                       )}
                     </li>
                   ))}
@@ -2644,7 +2644,7 @@ function SummaryTabContent({
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 mb-1.5">Customer Actions</span>
                 <ul className="space-y-2.5">
                   {customerActions.map((action, i) => (
-                    <li key={i} className="text-xs leading-relaxed space-y-0.5">
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
                       <div className="flex items-start gap-2">
                         {action.completed != null && (
                           <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
@@ -2667,10 +2667,10 @@ function SummaryTabContent({
                         )}
                       </div>
                       {action.rationale && (
-                        <p className="text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
                       )}
                       {action.evidence && (
-                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2">{action.evidence}</p>
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
                       )}
                     </li>
                   ))}
@@ -2682,7 +2682,7 @@ function SummaryTabContent({
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground mb-1.5">Other Actions</span>
                 <ul className="space-y-2.5">
                   {unknownActions.map((action, i) => (
-                    <li key={i} className="text-xs leading-relaxed space-y-0.5">
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
                       <div className="flex items-start gap-2">
                         {action.completed != null && (
                           <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
@@ -2705,10 +2705,10 @@ function SummaryTabContent({
                         )}
                       </div>
                       {action.rationale && (
-                        <p className="text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
                       )}
                       {action.evidence && (
-                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2">{action.evidence}</p>
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
                       )}
                     </li>
                   ))}
