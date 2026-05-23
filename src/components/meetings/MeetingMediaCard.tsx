@@ -2604,16 +2604,36 @@ function SummaryTabContent({
             {myActions.length > 0 && (
               <div>
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mb-1.5">My Actions</span>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {myActions.map((action, i) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>
-                        {action.description}
-                        {action.due_date && (
-                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
+                      <div className="flex items-start gap-2">
+                        {action.completed != null && (
+                          <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
+                            <Check className="w-3 h-3" />
+                          </span>
                         )}
-                      </span>
+                        {action.completed == null && <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>}
+                        <span className={cn("flex-1", action.completed && "line-through text-muted-foreground/60")}>
+                          {action.description}
+                          {action.due_date && (
+                            <span className="text-muted-foreground/70 ml-1 no-underline" style={{textDecoration:"none"}}>· {action.due_date}</span>
+                          )}
+                        </span>
+                        {action.priority && (
+                          <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
+                            "bg-gray-100 text-gray-600"
+                          )}>{action.priority}</span>
+                        )}
+                      </div>
+                      {action.rationale && (
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                      )}
+                      {action.evidence && (
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -2622,16 +2642,36 @@ function SummaryTabContent({
             {customerActions.length > 0 && (
               <div>
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 mb-1.5">Customer Actions</span>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {customerActions.map((action, i) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>
-                        {action.description}
-                        {action.due_date && (
-                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
+                      <div className="flex items-start gap-2">
+                        {action.completed != null && (
+                          <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
+                            <Check className="w-3 h-3" />
+                          </span>
                         )}
-                      </span>
+                        {action.completed == null && <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>}
+                        <span className={cn("flex-1", action.completed && "line-through text-muted-foreground/60")}>
+                          {action.description}
+                          {action.due_date && (
+                            <span className="text-muted-foreground/70 ml-1 no-underline" style={{textDecoration:"none"}}>· {action.due_date}</span>
+                          )}
+                        </span>
+                        {action.priority && (
+                          <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
+                            "bg-gray-100 text-gray-600"
+                          )}>{action.priority}</span>
+                        )}
+                      </div>
+                      {action.rationale && (
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                      )}
+                      {action.evidence && (
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -2640,16 +2680,36 @@ function SummaryTabContent({
             {unknownActions.length > 0 && (
               <div>
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground mb-1.5">Other Actions</span>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {unknownActions.map((action, i) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>
-                        {action.description}
-                        {action.due_date && (
-                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
+                      <div className="flex items-start gap-2">
+                        {action.completed != null && (
+                          <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
+                            <Check className="w-3 h-3" />
+                          </span>
                         )}
-                      </span>
+                        {action.completed == null && <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>}
+                        <span className={cn("flex-1", action.completed && "line-through text-muted-foreground/60")}>
+                          {action.description}
+                          {action.due_date && (
+                            <span className="text-muted-foreground/70 ml-1 no-underline" style={{textDecoration:"none"}}>· {action.due_date}</span>
+                          )}
+                        </span>
+                        {action.priority && (
+                          <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
+                            "bg-gray-100 text-gray-600"
+                          )}>{action.priority}</span>
+                        )}
+                      </div>
+                      {action.rationale && (
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                      )}
+                      {action.evidence && (
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
