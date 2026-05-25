@@ -6,8 +6,8 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load .env.local credentials
-dotenv.config({ path: path.resolve(__dirname, '.env.local') });
+// Load test credentials from tests/.env.local (contains TEST_USER_EMAIL, TEST_*_OTP, etc.)
+dotenv.config({ path: path.resolve(__dirname, 'tests', '.env.local') });
 
 export default defineConfig({
   testDir: './tests/e2e/specs',
@@ -22,6 +22,7 @@ export default defineConfig({
     ['html', { outputFolder: 'tests/e2e/reports', open: 'never' }],
     ['list'],
     ['json', { outputFile: 'tests/e2e/reports/test-results.json' }],
+    ['./tests/e2e/reporters/suggestedFixReporter.ts'],
   ],
 
   globalTeardown: './tests/e2e/globalTeardown.ts',

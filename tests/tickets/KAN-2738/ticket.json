@@ -1,0 +1,794 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "20115",
+  "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20115",
+  "key": "KAN-2738",
+  "renderedFields": {
+    "statuscategorychangedate": "Today 4:00 PM",
+    "issuetype": null,
+    "timespent": null,
+    "project": null,
+    "fixVersions": null,
+    "aggregatetimespent": null,
+    "statusCategory": null,
+    "customfield_10035": null,
+    "resolution": null,
+    "resolutiondate": null,
+    "workratio": null,
+    "issuerestriction": null,
+    "watches": null,
+    "lastViewed": "Today 4:00 PM",
+    "created": "Today 4:00 PM",
+    "customfield_10020": null,
+    "customfield_10021": null,
+    "priority": null,
+    "labels": null,
+    "customfield_10016": null,
+    "customfield_10019": null,
+    "timeestimate": null,
+    "aggregatetimeoriginalestimate": null,
+    "versions": null,
+    "issuelinks": null,
+    "assignee": null,
+    "updated": "Today 4:00 PM",
+    "status": null,
+    "components": null,
+    "timeoriginalestimate": null,
+    "description": "<p><b>USER STORY</b></p>\n\n<p>As a <b>sales representative</b></p>\n\n<p>I want <b>a synthesized summary of all meetings associated with a deal displayed on the Deal Detail page</b></p>\n\n<p>So that <b>I can instantly understand the full conversation history and key themes across all interactions without reviewing each meeting individually</b></p>\n\n\n\n<p><b>BUSINESS CONTEXT</b></p>\n\n<p>Sales reps managing active deals often lose context across multiple touchpoints. By surfacing a single synthesized view of all meeting intelligence on the Deal page — reusing the same aggregation logic already built for meeting preparation — reps can walk into any conversation fully briefed, improving deal velocity and reducing the risk of missed commitments or repeated discovery.</p>\n\n\n\n<p><b>ACCEPTANCE CRITERIA</b></p>\n\n<ul>\n\t<li>Note: This is a full reuse of the logic used for meeting preparation. Please let Amit know if there is anything that requires change</li>\n\t<li>A 'Meeting Intelligence' section is displayed on the Deal Detail page for any deal that has one or more associated meetings.</li>\n\t<li>The section renders a synthesized summary across all meetings linked to the deal, covering key themes, pain points, next steps, and stakeholder sentiment — using the same aggregation logic as the existing meeting preparation feature.</li>\n\t<li>The synthesis updates dynamically as new meetings are added or existing meeting summaries are updated.</li>\n\t<li>If no meetings are associated with the deal, the section displays an empty state with a prompt to link or record a meeting.</li>\n\t<li>The synthesis is clearly labelled with the number of meetings it covers (e.g. 'Based on 4 meetings').</li>\n\t<li>The feature is accessible to any user with read access to the deal.</li>\n</ul>\n\n\n\n\n<p><b>UX / EXPERIENCE NOTES</b></p>\n\n<p>The Meeting Intelligence section should appear prominently on the Deal Detail page — recommended placement below deal metadata and above the activity timeline. Reuse the existing synthesis component from meeting preparation exactly as-is to ensure visual and functional consistency. No new UI patterns should be introduced for this story.</p>\n\n\n\n<p><b>TECHNICAL NOTES</b></p>\n\n<p>Reuse the existing meeting aggregation and synthesis service already implemented for the meeting preparation flow. The Deal Detail page should pass the list of associated meeting IDs to this service and render the returned synthesis payload. No new AI prompts or summarization logic are required for this story. This is a display integration, not a new AI feature.</p>",
+    "timetracking": {},
+    "customfield_10015": null,
+    "security": null,
+    "attachment": [],
+    "aggregatetimeestimate": null,
+    "summary": null,
+    "creator": null,
+    "subtasks": null,
+    "reporter": null,
+    "aggregateprogress": null,
+    "customfield_10000": null,
+    "customfield_10001": null,
+    "environment": "",
+    "duedate": null,
+    "progress": null,
+    "votes": null,
+    "comment": {
+      "comments": [
+        {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20115/comment/17480",
+          "id": "17480",
+          "author": {
+            "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+            "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+            "emailAddress": "subir@saleslife.ai",
+            "avatarUrls": {
+              "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+            },
+            "displayName": "Subir",
+            "active": true,
+            "timeZone": "Asia/Calcutta",
+            "accountType": "atlassian"
+          },
+          "body": "<ul>\n\t<li>Added a <b>Meeting Intelligence</b> card on the Deal page that summarises insights across all meetings linked to the deal — overview, action items, unanswered questions, talking points and watch-outs. Sits as a wide section below Deal Health and People You Know. Refreshes automatically when meetings update. Empty state prompts reps to schedule a meeting. Also swapped \"People You Should Know\" and \"Past Activities\" positions for better flow.<br/>\nReady for QA on the \n    <span class=\"jira-issue-macro\" data-jira-key=\"SAL-317\" >\n                <a href=\"https://saleslifejira.atlassian.net/browse/SAL-317\" class=\"jira-issue-macro-key issue-link\"  title=\"Deal Intelligence - Aggregated Meeting Synthesis on Deal Page\" >\n            <img class=\"icon\" src=\"https://saleslifejira.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10315?size=medium\" />\n            SAL-317\n        </a>\n                                                    <span class=\"aui-lozenge aui-lozenge-subtle aui-lozenge-current jira-macro-single-issue-export-pdf\">Test in Staging</span>\n            </span>\n branch.\n\t<ul>\n\t\t<li></li>\n\t</ul>\n\t</li>\n</ul>\n",
+          "updateAuthor": {
+            "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+            "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+            "emailAddress": "subir@saleslife.ai",
+            "avatarUrls": {
+              "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+            },
+            "displayName": "Subir",
+            "active": true,
+            "timeZone": "Asia/Calcutta",
+            "accountType": "atlassian"
+          },
+          "created": "Today 4:00 PM",
+          "updated": "Today 4:00 PM",
+          "jsdPublic": true
+        }
+      ],
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20115/comment",
+      "maxResults": 1,
+      "total": 1,
+      "startAt": 0
+    },
+    "worklog": {
+      "startAt": 0,
+      "maxResults": 20,
+      "total": 0,
+      "worklogs": []
+    }
+  },
+  "fields": {
+    "statuscategorychangedate": "2026-05-13T16:00:01.292+0530",
+    "issuetype": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issuetype/10001",
+      "id": "10001",
+      "description": "Tasks track small, distinct pieces of work.",
+      "iconUrl": "https://saleslifejira.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10318?size=medium",
+      "name": "Task",
+      "subtask": false,
+      "avatarId": 10318,
+      "entityId": "6ada1d17-d5b4-47b0-bfd1-93ba7d7dc8ec",
+      "hierarchyLevel": 0
+    },
+    "parent": {
+      "id": "10346",
+      "key": "KAN-318",
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/10346",
+      "fields": {
+        "summary": "Meeting Recorder - During Meeting",
+        "status": {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/status/10000",
+          "description": "",
+          "iconUrl": "https://saleslifejira.atlassian.net/",
+          "name": "To Do",
+          "id": "10000",
+          "statusCategory": {
+            "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+            "id": 2,
+            "key": "new",
+            "colorName": "blue-gray",
+            "name": "To Do"
+          }
+        },
+        "priority": {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/priority/3",
+          "iconUrl": "https://saleslifejira.atlassian.net/images/icons/priorities/medium_new.svg",
+          "name": "Medium",
+          "id": "3"
+        },
+        "issuetype": {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/issuetype/10002",
+          "id": "10002",
+          "description": "Epics track collections of related bugs, stories, and tasks.",
+          "iconUrl": "https://saleslifejira.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10307?size=medium",
+          "name": "Epic",
+          "subtask": false,
+          "avatarId": 10307,
+          "entityId": "037f910c-baa5-4088-b393-6afe4578e1c4",
+          "hierarchyLevel": 1
+        }
+      }
+    },
+    "timespent": null,
+    "project": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/project/10000",
+      "id": "10000",
+      "key": "KAN",
+      "name": "Progress",
+      "projectTypeKey": "software",
+      "simplified": true,
+      "avatarUrls": {
+        "48x48": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407",
+        "24x24": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=small",
+        "16x16": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=xsmall",
+        "32x32": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=medium"
+      }
+    },
+    "fixVersions": [],
+    "aggregatetimespent": null,
+    "statusCategory": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+      "id": 2,
+      "key": "new",
+      "colorName": "blue-gray",
+      "name": "To Do"
+    },
+    "customfield_10035": null,
+    "resolution": null,
+    "resolutiondate": null,
+    "workratio": -1,
+    "issuerestriction": {
+      "issuerestrictions": {},
+      "shouldDisplay": true
+    },
+    "watches": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/KAN-2738/watchers",
+      "watchCount": 1,
+      "isWatching": true
+    },
+    "lastViewed": "2026-05-13T16:00:57.775+0530",
+    "created": "2026-05-13T16:00:00.920+0530",
+    "customfield_10020": null,
+    "customfield_10021": null,
+    "priority": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/priority/3",
+      "iconUrl": "https://saleslifejira.atlassian.net/images/icons/priorities/medium_new.svg",
+      "name": "Medium",
+      "id": "3"
+    },
+    "labels": [],
+    "customfield_10016": null,
+    "customfield_10019": "0|i00j1r:",
+    "timeestimate": null,
+    "aggregatetimeoriginalestimate": null,
+    "versions": [],
+    "issuelinks": [],
+    "assignee": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "updated": "2026-05-13T16:00:48.672+0530",
+    "status": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/status/10000",
+      "description": "",
+      "iconUrl": "https://saleslifejira.atlassian.net/",
+      "name": "To Do",
+      "id": "10000",
+      "statusCategory": {
+        "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+        "id": 2,
+        "key": "new",
+        "colorName": "blue-gray",
+        "name": "To Do"
+      }
+    },
+    "components": [],
+    "timeoriginalestimate": null,
+    "description": {
+      "type": "doc",
+      "version": 1,
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "USER STORY",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "e3ca62287c77"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "As a "
+            },
+            {
+              "type": "text",
+              "text": "sales representative",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "a5f35e1b1f18"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "I want "
+            },
+            {
+              "type": "text",
+              "text": "a synthesized summary of all meetings associated with a deal displayed on the Deal Detail page",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "4fb77f226b52"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "So that "
+            },
+            {
+              "type": "text",
+              "text": "I can instantly understand the full conversation history and key themes across all interactions without reviewing each meeting individually",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "2595a421f022"
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "localId": "3acc83c504a2"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "BUSINESS CONTEXT",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "869bf5fb7d57"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Sales reps managing active deals often lose context across multiple touchpoints. By surfacing a single synthesized view of all meeting intelligence on the Deal page — reusing the same aggregation logic already built for meeting preparation — reps can walk into any conversation fully briefed, improving deal velocity and reducing the risk of missed commitments or repeated discovery."
+            }
+          ],
+          "attrs": {
+            "localId": "c82ed369accb"
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "localId": "907efe4c440e"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "ACCEPTANCE CRITERIA",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "64435557ca25"
+          }
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "42800147c89c"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Note: This is a full reuse of the logic used for meeting preparation. Please let Amit know if there is anything that requires change"
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "ae84f1ba0b4e"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "13786d8445ef"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "A 'Meeting Intelligence' section is displayed on the Deal Detail page for any deal that has one or more associated meetings."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "e1f1eb411737"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "8a904956212d"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The section renders a synthesized summary across all meetings linked to the deal, covering key themes, pain points, next steps, and stakeholder sentiment — using the same aggregation logic as the existing meeting preparation feature."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "719a1e3af0e2"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "f6fcbfd28829"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The synthesis updates dynamically as new meetings are added or existing meeting summaries are updated."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "29cf4e83eaef"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "c0a930f49c55"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If no meetings are associated with the deal, the section displays an empty state with a prompt to link or record a meeting."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "aa5274653b6b"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "98e832848b67"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The synthesis is clearly labelled with the number of meetings it covers (e.g. 'Based on 4 meetings')."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "1e4e7448c5b1"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "0548970f8aa7"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The feature is accessible to any user with read access to the deal."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "bb0d08245f77"
+                  }
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "0fc2aabf30a0"
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "localId": "47edd41e9a05"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "UX / EXPERIENCE NOTES",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "8d34b62983b9"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "The Meeting Intelligence section should appear prominently on the Deal Detail page — recommended placement below deal metadata and above the activity timeline. Reuse the existing synthesis component from meeting preparation exactly as-is to ensure visual and functional consistency. No new UI patterns should be introduced for this story."
+            }
+          ],
+          "attrs": {
+            "localId": "c5ff557ed869"
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {
+            "localId": "d83f6f4a0e10"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "TECHNICAL NOTES",
+              "marks": [
+                {
+                  "type": "strong"
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "332facf1d5d3"
+          }
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Reuse the existing meeting aggregation and synthesis service already implemented for the meeting preparation flow. The Deal Detail page should pass the list of associated meeting IDs to this service and render the returned synthesis payload. No new AI prompts or summarization logic are required for this story. This is a display integration, not a new AI feature."
+            }
+          ],
+          "attrs": {
+            "localId": "e5164f147cb4"
+          }
+        }
+      ]
+    },
+    "timetracking": {},
+    "customfield_10015": null,
+    "security": null,
+    "attachment": [],
+    "aggregatetimeestimate": null,
+    "summary": "Deal Intelligence - Aggregated Meeting Synthesis on Deal Page",
+    "creator": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "subtasks": [],
+    "reporter": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "aggregateprogress": {
+      "progress": 0,
+      "total": 0
+    },
+    "customfield_10000": "{}",
+    "customfield_10001": null,
+    "environment": null,
+    "duedate": null,
+    "progress": {
+      "progress": 0,
+      "total": 0
+    },
+    "votes": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/KAN-2738/votes",
+      "votes": 0,
+      "hasVoted": false
+    },
+    "comment": {
+      "comments": [
+        {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20115/comment/17480",
+          "id": "17480",
+          "author": {
+            "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+            "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+            "emailAddress": "subir@saleslife.ai",
+            "avatarUrls": {
+              "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+            },
+            "displayName": "Subir",
+            "active": true,
+            "timeZone": "Asia/Calcutta",
+            "accountType": "atlassian"
+          },
+          "body": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "attrs": {
+                      "localId": "12b3c3f10815"
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Added a "
+                          },
+                          {
+                            "type": "text",
+                            "text": "Meeting Intelligence",
+                            "marks": [
+                              {
+                                "type": "strong"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " card on the Deal page that summarises insights across all meetings linked to the deal — overview, action items, unanswered questions, talking points and watch-outs. Sits as a wide section below Deal Health and People You Know. Refreshes automatically when meetings update. Empty state prompts reps to schedule a meeting. Also swapped \"People You Should Know\" and \"Past Activities\" positions for better flow."
+                          }
+                        ],
+                        "attrs": {
+                          "localId": "ec45a6f0e16f"
+                        }
+                      },
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Ready for QA on the SAL-317 branch."
+                          }
+                        ],
+                        "attrs": {
+                          "localId": "c48681d30fd2"
+                        }
+                      },
+                      {
+                        "type": "bulletList",
+                        "content": [
+                          {
+                            "type": "listItem",
+                            "attrs": {
+                              "localId": "550f1e210acb"
+                            },
+                            "content": [
+                              {
+                                "type": "paragraph",
+                                "attrs": {
+                                  "localId": "d31059829efe"
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "attrs": {
+                          "localId": "51fa91bd36f3"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "attrs": {
+                  "localId": "1bdf38493a21"
+                }
+              }
+            ]
+          },
+          "updateAuthor": {
+            "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+            "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+            "emailAddress": "subir@saleslife.ai",
+            "avatarUrls": {
+              "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+              "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+            },
+            "displayName": "Subir",
+            "active": true,
+            "timeZone": "Asia/Calcutta",
+            "accountType": "atlassian"
+          },
+          "created": "2026-05-13T16:00:18.548+0530",
+          "updated": "2026-05-13T16:00:18.548+0530",
+          "jsdPublic": true
+        }
+      ],
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20115/comment",
+      "maxResults": 1,
+      "total": 1,
+      "startAt": 0
+    },
+    "worklog": {
+      "startAt": 0,
+      "maxResults": 20,
+      "total": 0,
+      "worklogs": []
+    }
+  }
+}
