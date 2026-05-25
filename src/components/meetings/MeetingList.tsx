@@ -1,18 +1,24 @@
 ﻿import { useState, useEffect, useCallback, useRef } from "react";
-import { Search, Filter, Plus, FileEdit, Calendar, RefreshCw } from "lucide-react";
+import { Plus, FileEdit, Calendar, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
 import { cn } from "@/lib/utils";
 import { getEventsApiUrl } from "@/lib/eventCache";
-import { MeetingModel, PlaybookModel, SampleTemplateModel, MeetingSummaryData } from "@/types";
+import { MeetingModel, PlaybookModel, SampleTemplateModel, MeetingSummaryData, MeetingSearchQuery } from "@/types";
 import { MeetingDetail } from "./MeetingDetail";
 import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getMeetingListCache, saveMeetingListCache, enforceLRU } from "@/utils/indexedDB";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { WebhookUpdatePayload } from "@/types";
+import { MeetingSearchBar } from "./MeetingSearchBar";
+import { MeetingSearchResultCard } from "./MeetingSearchResultCard";
+import { useMeetingSearch } from "./hooks/useMeetingSearch";
 
 interface MeetingSummaryResponse {
   success: boolean;
@@ -146,7 +152,27 @@ export function MeetingList({
 }: MeetingListProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchValue, setSearchValue] = useState("");
+
+  // ── Server-side search state (SAL-451) ──────────────────────────────────
+  const [searchQuery, setSearchQuery] = useState<MeetingSearchQuery>({
+    text: "",
+    page: 1,
+    limit: 20,
+  });
+
+  const {
+    allResults: searchResults,
+    isLoading: isSearchLoading,
+    isError: isSearchError,
+    hasMore,
+    loadMore,
+    refetch: refetchSearch,
+  } = useMeetingSearch(searchQuery);
+
+  // Search is active when ≥2 chars typed
+  const isSearchActive = searchQuery.text.trim().length >= 2;
+  // ─────────────────────────────────────────────────────────────────────────
+
   const [localUpcomingMeetings, setLocalUpcomingMeetings] = useState<MeetingModel[]>(meetings);
   const [localPastMeetings, setLocalPastMeetings] = useState<MeetingModel[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -495,33 +521,10 @@ export function MeetingList({
 
 
 
-  // Filter meetings based on search value
-  const filterMeetings = (list: MeetingModel[]) =>
-    list.filter((meeting) => {
-      const searchLower = searchValue.toLowerCase();
-      return (
-        meeting.subject.toLowerCase().includes(searchLower) ||
-        meeting.description.toLowerCase().includes(searchLower)
-      );
-    });
-
-  const filteredUpcomingMeetings = filterMeetings(localUpcomingMeetings);
-  const filteredPastMeetings = filterMeetings(localPastMeetings);
-
-  const filteredMeetings = [...filteredUpcomingMeetings, ...filteredPastMeetings];
-
-  const hasUpcomingMeetings = filteredUpcomingMeetings.length > 0;
-  const hasPastMeetings = filteredPastMeetings.length > 0;
-
+  // Accordion view uses full unfiltered lists (client-side filter removed — SAL-451)
+  const hasUpcomingMeetings = localUpcomingMeetings.length > 0;
+  const hasPastMeetings = localPastMeetings.length > 0;
   const hasAnyMeetings = localUpcomingMeetings.length > 0 || localPastMeetings.length > 0;
-
-  const hasFilteredMeetings = filteredMeetings.length > 0;
-  const isSearching = searchValue.trim() !== "";
-
-  const _deprecatedFilteredMeetings = filteredMeetings;
-  {
-    void _deprecatedFilteredMeetings;
-  }
 
   // Helper function to format date
   const formatDate = (dateString: string) => {
@@ -631,9 +634,6 @@ export function MeetingList({
             >
               <RefreshCw className={cn("w-5 h-5 text-muted-foreground", isLoading && "animate-spin")} />
             </button>
-            {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
-              <Filter className="w-5 h-5 text-muted-foreground" />
-            </button> */}
             {/* <button
               onClick={() => setSelectedSecondaryItem("add")}
               className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -643,56 +643,113 @@ export function MeetingList({
           </div>
         </div>
 
-        <div className="px-4 py-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search meetings..."
-              value={searchValue}
-              onChange={(e) => {
-                setSearchValue(e.target.value);
-                // Track search after a short delay
-                if (e.target.value.length > 2) {
-                  setTimeout(async () => {
-                    await trackEvent({
-                      page: 'Meeting',
-                      element: 'MeetingSearch',
-                      pageAction: 'Searched',
-                      searchTerm: e.target.value,
-                      resultsCount: filteredMeetings.length
-                    });
-                  }, 500);
-                }
-              }}
-              className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-        </div>
+        {/* Server-side search bar — SAL-451 */}
+        <MeetingSearchBar
+          query={searchQuery}
+          onChange={setSearchQuery}
+        />
 
         <div className="flex-1 overflow-y-auto">
-          {isLoading ? (
+          {/* ── Default list loading (initial meetings fetch) ── */}
+          {isLoading && !isSearchActive ? (
             <div className="flex flex-col justify-center items-center h-32">
-              <SyncLoader
-                color="#4F46E5"
-                size={10}
-                margin={2}
-              />
+              <SyncLoader color="#4F46E5" size={10} margin={2} />
               <p className="text-xs text-muted-foreground mt-2">Loading meetings...</p>
             </div>
-          ) : error ? (
-            <div className="p-4 text-sm text-red-500">
-              {error}
+          ) : error && !isSearchActive ? (
+            <div className="p-4 text-sm text-red-500">{error}</div>
+
+          ) : isSearchActive ? (
+            /* ── Server-side search results view (SAL-451) ── */
+            <div className="flex flex-col gap-0">
+              {/* Inline loading spinner when refreshing existing results */}
+              {isSearchLoading && searchResults.length > 0 && (
+                <div className="flex items-center gap-2 px-4 py-2 text-xs text-muted-foreground border-b border-border">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Searching…</span>
+                </div>
+              )}
+
+              {/* Error state */}
+              {isSearchError && (
+                <div className="p-3">
+                  <Alert variant="destructive" className="py-2">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="text-xs ml-2 inline">
+                      Something went wrong. Please try again.
+                    </AlertDescription>
+                  </Alert>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 w-full text-xs"
+                    onClick={() => refetchSearch()}
+                  >
+                    Retry
+                  </Button>
+                </div>
+              )}
+
+              {/* Loading skeletons — first load only */}
+              {isSearchLoading && searchResults.length === 0 && (
+                <>
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="px-4 py-3 border-b border-teams-divider flex items-start gap-3">
+                      <Skeleton className="w-8 h-8 rounded-md flex-shrink-0" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-3.5 w-3/4 rounded" />
+                        <Skeleton className="h-3 w-1/2 rounded" />
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+
+              {/* Result cards — same compact style as normal meeting list items */}
+              {searchResults.length > 0 && searchResults.map((result) => (
+                <MeetingSearchResultCard
+                  key={result.id}
+                  result={result}
+                />
+              ))}
+
+              {/* Empty state */}
+              {!isSearchLoading && !isSearchError && searchResults.length === 0 && (
+                <div className="flex flex-col justify-center items-center h-32 px-4 text-center">
+                  <p className="text-xs text-muted-foreground">
+                    No meetings found for your search. Try a different keyword or filter.
+                  </p>
+                </div>
+              )}
+
+              {/* Load more */}
+              {hasMore && !isSearchLoading && (
+                <div className="px-3 pb-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full text-xs"
+                    onClick={loadMore}
+                  >
+                    Load more
+                  </Button>
+                </div>
+              )}
+              {!hasMore && searchResults.length > 0 && !isSearchLoading && (
+                <p className="text-xs text-muted-foreground text-center py-3">
+                  All results loaded
+                </p>
+              )}
             </div>
-          ) : isSearching && !hasFilteredMeetings ? (
-            <div className="flex flex-col justify-center items-center h-32">
-              <p className="text-xs text-muted-foreground">No meetings found matching "{searchValue}"</p>
-            </div>
+
           ) : !hasAnyMeetings ? (
+            /* ── Default empty state ── */
             <div className="flex flex-col justify-center items-center h-32">
               <p className="text-xs text-muted-foreground">No meetings available</p>
             </div>
+
           ) : (
+            /* ── Default accordion view ── */
             <div className="mb-4">
               <Accordion type="multiple" defaultValue={["upcoming", "past"]} className="w-full">
                 <AccordionItem value="upcoming" className="border-0">
@@ -703,7 +760,7 @@ export function MeetingList({
                   </div>
                   <AccordionContent className="pb-0">
                     {hasUpcomingMeetings ? (
-                      filteredUpcomingMeetings.map((meeting) => renderMeetingItem(meeting))
+                      localUpcomingMeetings.map((meeting) => renderMeetingItem(meeting))
                     ) : (
                       <div className="flex flex-col justify-center items-center h-20">
                         <p className="text-sm text-muted-foreground">No upcoming meetings available</p>
@@ -720,7 +777,7 @@ export function MeetingList({
                   </div>
                   <AccordionContent className="pb-0">
                     {hasPastMeetings ? (
-                      filteredPastMeetings.map((meeting) => renderMeetingItem(meeting))
+                      localPastMeetings.map((meeting) => renderMeetingItem(meeting))
                     ) : (
                       <div className="flex flex-col justify-center items-center h-20">
                         <p className="text-sm text-muted-foreground">No past meetings available</p>
