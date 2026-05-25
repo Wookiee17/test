@@ -5156,7 +5156,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/d/') || path === '/d' || path.startsWith('/deals')) return 'Deals';
       if (path.startsWith('/m/') || path === '/m' || path.startsWith('/meetings')) return 'Meetings';
       if (path.startsWith('/s/') || path === '/s' || path.startsWith('/success')) return 'Success';
-      if (path.startsWith('/sb/') || path === '/sb' || path.startsWith('/soundbites')) return 'SoundBites'; // Note casing from API
+      if (path.startsWith('/sb/') || path === '/sb' || path.startsWith('/soundbites')) return 'Objections'; // API name changed from SoundBites to Objections
       if (path.startsWith('/integrations')) return 'Integrations';
       if (path.startsWith('/myintegrations')) return 'My Integrations';
       if (path.startsWith('/dms') || path.startsWith('/dm-templates')) return 'DM';
