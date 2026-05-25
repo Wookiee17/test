@@ -166,15 +166,15 @@
 
 **Purpose**: End-to-end validation of all 6 user stories.
 
-- [ ] T044 [P] Write Playwright test: Meetings page loads → search bar with type selector and filter visible at top of list → default meetings list rendered below (no search active state)
-- [ ] T045 [P] Write Playwright test: Select "Keyword" → type "review" (≥ 2 chars) → results list replaces accordion → each card shows title, date, contacts, account; type 1 char only → results do NOT appear
-- [ ] T046 [P] Write Playwright test: Type keyword matching a description → `descriptionSnippet` in result card shows highlighted match (`<mark>` element present in DOM)
-- [ ] T047 [P] Write Playwright test: Clear search input → accordion view restores; select "All Meetings" filter after Past → accordion restores
-- [ ] T048 [P] Write Playwright test: Select "Contact Name" → type known contact → network request has `contact_name=` param (not `q=`); select "Account Name" → type known account → network request has `account_name=` param
-- [ ] T049 [P] Write Playwright test: Select "Past Meetings" with empty search bar → API fires with `filter=past` → all result cards have status "past"; select "Upcoming Meetings" → all cards have status "upcoming"
-- [ ] T050 [P] Write Playwright test: Search returning > 20 results → "Load more" button visible → click → result count increases, previous results still present
-- [ ] T051 [P] Write Playwright test: Search returns no results → empty state message "No meetings found for your search. Try a different keyword or filter." visible
-- [ ] T052 [P] Write Playwright test: Click a search result card → navigation occurs to `/m/{meetingId}` route
+- [x] T044 [P] Write Playwright test: Meetings page loads → search bar with type selector and filter visible at top of list → default meetings list rendered below (no search active state)
+- [x] T045 [P] Write Playwright test: Select "Keyword" → type "review" (≥ 2 chars) → results list replaces accordion → each card shows title, date, contacts, account; type 1 char only → results do NOT appear
+- [x] T046 [P] Write Playwright test: Type keyword matching a description → `descriptionSnippet` in result card shows highlighted match (`<mark>` element present in DOM)
+- [x] T047 [P] Write Playwright test: Clear search input → accordion view restores; select "All Meetings" filter after Past → accordion restores
+- [x] T048 [P] Write Playwright test: Select "Contact Name" → type known contact → network request has `contact_name=` param (not `q=`); select "Account Name" → type known account → network request has `account_name=` param
+- [x] T049 [P] Write Playwright test: Select "Past Meetings" with empty search bar → API fires with `filter=past` → all result cards have status "past"; select "Upcoming Meetings" → all cards have status "upcoming"
+- [x] T050 [P] Write Playwright test: Search returning > 20 results → "Load more" button visible → click → result count increases, previous results still present
+- [x] T051 [P] Write Playwright test: Search returns no results → empty state message "No meetings found for your search. Try a different keyword or filter." visible
+- [x] T052 [P] Write Playwright test: Click a search result card → navigation occurs to `/m/{meetingId}` route
 - [ ] T053 Run full Playwright suite — all tests green before merge
 
 **Checkpoint**: All E2E tests passing — feature ready for QA sign-off ✅
