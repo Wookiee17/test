@@ -26,7 +26,7 @@ export function MeetingSearchBar({ query, onChange }: MeetingSearchBarProps) {
   };
 
   return (
-    <div className="px-4 mb-3">
+    <div className="px-4 mt-3 mb-3">
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
         <input
