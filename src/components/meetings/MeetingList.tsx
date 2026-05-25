@@ -161,6 +161,7 @@ export function MeetingList({
     page: 1,
     limit: 20,
   });
+  const [showSearchFilters, setShowSearchFilters] = useState(false);
 
   const {
     allResults: searchResults,
@@ -637,9 +638,20 @@ export function MeetingList({
             >
               <RefreshCw className={cn("w-5 h-5 text-muted-foreground", isLoading && "animate-spin")} />
             </button>
-            {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
-              <Filter className="w-5 h-5 text-muted-foreground" />
-            </button> */}
+            <button
+              onClick={() => setShowSearchFilters((v) => !v)}
+              className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${
+                (searchQuery.type !== "keyword" || searchQuery.filter !== "all")
+                  ? "bg-teams-icon-hover text-white"
+                  : "hover:bg-teams-hover"
+              }`}
+              title="Filter meetings"
+            >
+              <Filter className="w-5 h-5" />
+              {(searchQuery.type !== "keyword" || searchQuery.filter !== "all") && (
+                <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border border-white" />
+              )}
+            </button>
             {/* <button
               onClick={() => setSelectedSecondaryItem("add")}
               className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -650,7 +662,12 @@ export function MeetingList({
         </div>
 
         {/* Server-side search bar — SAL-451 */}
-        <MeetingSearchBar query={searchQuery} onChange={setSearchQuery} />
+        <MeetingSearchBar
+          query={searchQuery}
+          onChange={setSearchQuery}
+          showFilters={showSearchFilters}
+          onToggleFilters={() => setShowSearchFilters((v) => !v)}
+        />
 
         <div className="flex-1 overflow-y-auto">
           {/* ── Default list loading (initial meetings fetch) ── */}
@@ -695,25 +712,26 @@ export function MeetingList({
 
               {/* Loading skeletons — first load only */}
               {isSearchLoading && searchResults.length === 0 && (
-                <div className="flex flex-col gap-2 p-3">
+                <>
                   {[0, 1, 2].map((i) => (
-                    <Skeleton key={i} className="h-[72px] w-full rounded-lg" />
+                    <div key={i} className="px-4 py-3 border-b border-teams-divider flex items-start gap-3">
+                      <Skeleton className="w-8 h-8 rounded-md flex-shrink-0" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-3.5 w-3/4 rounded" />
+                        <Skeleton className="h-3 w-1/2 rounded" />
+                      </div>
+                    </div>
                   ))}
-                </div>
+                </>
               )}
 
-              {/* Result cards */}
-              {searchResults.length > 0 && (
-                <div className="flex flex-col gap-2 p-3">
-                  {searchResults.map((result) => (
-                    <MeetingSearchResultCard
-                      key={result.id}
-                      result={result}
-                      highlightTerm={searchQuery.text}
-                    />
-                  ))}
-                </div>
-              )}
+              {/* Result cards — same compact style as normal meeting list items */}
+              {searchResults.length > 0 && searchResults.map((result) => (
+                <MeetingSearchResultCard
+                  key={result.id}
+                  result={result}
+                />
+              ))}
 
               {/* Empty state */}
               {!isSearchLoading && !isSearchError && searchResults.length === 0 && (
