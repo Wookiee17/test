@@ -709,25 +709,38 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     const data = contactApiResponse?.data;
     if (!data) return;
-    const apiContactId = data.id || selectedContactId;
     const enrichedName =
       `${data.first_name || ""} ${data.last_name || ""}`.trim() || data.display_name || "";
     if (!enrichedName) return;
 
-    const looksLikeFallback =
-      !selectedContact || /^Contact\s+[0-9a-f-]{8,}$/i.test(selectedContact);
-    if (looksLikeFallback || selectedContact !== enrichedName) {
+    // Treat empty, whitespace-only, "no name" (any case/repetition), or legacy "Contact <uuid>" as placeholders
+    const isPlaceholderName = (s: string) => {
+      const t = (s || "").trim();
+      return !t || /^(no\s+name\s*)+$/i.test(t) || /^Contact\s+[0-9a-f-]{8,}$/i.test(t);
+    };
+
+    if (isPlaceholderName(selectedContact || "") || selectedContact !== enrichedName) {
       setSelectedContact(enrichedName);
     }
 
-    if (!apiContactId) return;
+    if (!selectedContactId && !data.id) return;
     setContacts((prev) => {
-      const idx = prev.findIndex((c) => c.id === apiContactId);
+      let idx = selectedContactId ? prev.findIndex((c) => c.id === selectedContactId) : -1;
+      if (idx === -1 && data.id) idx = prev.findIndex((c) => c.id === data.id);
       if (idx === -1) return prev;
       const existing = prev[idx];
-      const nextFirstName = existing.firstName || data.first_name || "";
-      const nextLastName = existing.lastName || data.last_name || "";
-      const nextDisplayName = existing.displayName || data.display_name || enrichedName;
+      const existingFullName =
+        `${existing.firstName || ""} ${existing.lastName || ""}`.trim() || existing.displayName || "";
+      const replaceName = isPlaceholderName(existingFullName);
+      const nextFirstName = replaceName
+        ? data.first_name || existing.firstName || ""
+        : existing.firstName || data.first_name || "";
+      const nextLastName = replaceName
+        ? data.last_name || existing.lastName || ""
+        : existing.lastName || data.last_name || "";
+      const nextDisplayName = replaceName
+        ? data.display_name || enrichedName
+        : existing.displayName || data.display_name || enrichedName;
       const nextDesignation =
         existing.designation || data.current_work?.position || data.current_work?.role || "";
       const nextCompanyName =
@@ -5143,7 +5156,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       if (path.startsWith('/d/') || path === '/d' || path.startsWith('/deals')) return 'Deals';
       if (path.startsWith('/m/') || path === '/m' || path.startsWith('/meetings')) return 'Meetings';
       if (path.startsWith('/s/') || path === '/s' || path.startsWith('/success')) return 'Success';
-      if (path.startsWith('/sb/') || path === '/sb' || path.startsWith('/soundbites')) return 'SoundBites'; // Note casing from API
+      if (path.startsWith('/sb/') || path === '/sb' || path.startsWith('/soundbites')) return 'Objections'; // API name changed from SoundBites to Objections
       if (path.startsWith('/integrations')) return 'Integrations';
       if (path.startsWith('/myintegrations')) return 'My Integrations';
       if (path.startsWith('/dms') || path.startsWith('/dm-templates')) return 'DM';

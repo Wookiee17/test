@@ -186,6 +186,14 @@ export const API_ENDPOINTS = {
 
   DI_SIMILAR_LOST_DEALS: "4E04F717",
   DI_SIMILAR_WON_DEALS: "A08485E3",
+
+  // Meeting Summary Delivery — 018-meeting-summary-delivery
+  SUMMARY_TRIGGER_MEETING: "41CD5091",     // POST ?callID= (camelCase — backend contract)
+  SUMMARY_TRIGGER_CUMULATIVE: "A7D3F901", // POST ?call_id= (snake_case — backend contract)
+  SUMMARY_CUMULATIVE_DEAL: "B2E4C812",    // GET ?deal_id= (cumulative summary by deal)
+
+  // SAL-435 — create Other Attendee on an event (Path A/B/C body shapes)
+  CREATE_OTHER_ATTENDEE: "F4A3B8C2",
 } as const;
 
 export function getAppVersionParam(): string {

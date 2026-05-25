@@ -40,6 +40,7 @@ interface EnvConfig {
   VITE_API_ENDPOINT_GET_CONTACTS: string;
   VITE_API_ENDPOINT_GET_COMPANIES: string;
   VITE_API_ENDPOINT_SEARCH_COMPANIES: string;
+  VITE_API_ENDPOINT_CREATE_OTHER_ATTENDEE: string;
 }
 
 const env = (import.meta.env as unknown) as EnvConfig;
@@ -118,6 +119,9 @@ export const config = {
         create: env.VITE_API_ENDPOINT_CREATE_CONTACT,
         edit: env.VITE_API_ENDPOINT_EDIT_CONTACT,
         delete: env.VITE_API_ENDPOINT_DELETE_CONTACT,
+      },
+      attendees: {
+        createOther: env.VITE_API_ENDPOINT_CREATE_OTHER_ATTENDEE,
       },
     },
   },

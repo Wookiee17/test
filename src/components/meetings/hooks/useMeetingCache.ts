@@ -213,6 +213,10 @@ export interface UseMeetingCacheReturn {
     data: unknown
   ) => Promise<void>;
   refreshSummary: () => Promise<void>;
+  // SAL-435 — bump to re-run the full meeting-details + summary + deals fetch
+  // sequence (e.g. after adding an Other Attendee). Cheaper than rewiring each
+  // fetch into its own external callback.
+  refreshAll: () => void;
   setSummaryData: (data: MeetingSummaryData) => void;
 }
 
@@ -289,6 +293,13 @@ export function useMeetingCache(
   meetingId: string | undefined,
   selectedMeeting?: ExtendedMeetingModel | null
 ): UseMeetingCacheReturn {
+  // SAL-435 — incrementing nonce that callers bump via refreshAll() to force
+  // a complete re-fetch of details + summary + deals.
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  const refreshAll = useCallback(() => {
+    setRefreshNonce((n) => n + 1);
+  }, []);
+
   // Per-section state
   const [meetingDetails, setMeetingDetails] = useState<SectionState<ExtendedMeetingModel>>({
     data: selectedMeeting || null,
@@ -635,6 +646,7 @@ export function useMeetingCache(
                   attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
                   contactId: a.contactid || undefined,
                   linkedinUrl: a.linkedinurl || undefined,
+                  otherAttendee: a.otherAttendee === true,
                 };
               }) || [],
               eventid: eventData.eventid,
@@ -1001,7 +1013,7 @@ export function useMeetingCache(
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meetingId]);
+  }, [meetingId, refreshNonce]);
 
   return {
     meetingDetails,
@@ -1017,6 +1029,7 @@ export function useMeetingCache(
     isCachedVisit,
     refreshMeetingSection,
     refreshSummary,
+    refreshAll,
     setSummaryData,
   };
 }

@@ -1259,7 +1259,10 @@ export default function ContactListSimple({
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2 flex-1 min-w-0">
                       <h3 className={cn("text-sm font-medium truncate")}>
-                        {toTitleCase(contact.firstName)} {toTitleCase(contact.lastName)}
+                        {(() => {
+                          const full = `${contact.firstName || ''} ${contact.lastName || ''}`.trim();
+                          return /^(no\s+name\s*)+$/i.test(full) || !full ? 'no name' : `${toTitleCase(contact.firstName)} ${toTitleCase(contact.lastName)}`;
+                        })()}
                       </h3>
                       {contact.linkedin && (
                         <button

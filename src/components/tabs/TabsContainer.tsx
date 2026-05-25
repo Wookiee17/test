@@ -96,7 +96,7 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
           
           {/* Tab title */}
           <span className={`truncate max-w-[120px] text-sm font-medium ${activeTabId === tab.id ? 'dark:text-white text-black' : (tab.type === 'deal' ? 'text-teams-primary font-semibold' : 'text-teams-foreground dark:hover:text-white hover:text-teams-foreground')}`}>
-            {tab.title}
+            {/^(no\s+name\s*)+$/i.test((tab.title || '').trim()) ? 'no name' : tab.title}
           </span>
           
           {/* Close button - Hide for deal type tabs */}

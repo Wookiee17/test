@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import SRTParser2 from "srt-parser-2";
 import {
   AlertCircle,
@@ -6,6 +6,8 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   ClipboardCopy,
   Clock3,
   ExternalLink,
@@ -40,6 +42,8 @@ import {
 import { cn, MEETINGS_DATA_API_BASE_URL, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { toast } from "@/components/ui/use-toast";
 import type { MeetingMediaData, MeetingSummaryData } from "@/types/index";
 import { useMeetingSummaryEdit } from "@/components/meetings/hooks/useMeetingSummaryEdit";
 import { SummaryEditForm } from "@/components/meetings/cards/SummaryEditForm";
@@ -80,6 +84,9 @@ interface MeetingMediaCardProps {
   onSummaryUpdate?: (data: MeetingSummaryData) => void;
   highlights?: HighlightsData | null;
   highlightsLoading?: boolean;
+  /** SAL-435 — bump this nonce to force a transcript re-fetch (e.g. after
+   *  adding an Other Attendee). */
+  transcriptRefreshKey?: number;
 }
 
 interface MeetingMediaApiResponse {
@@ -157,24 +164,95 @@ const SPEAKER_BAR_COLORS = [
   "#eab308",
 ];
 
-function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; displayText: string } {
+function parseSpeaker(text: string): { role: "you" | "speaker"; name: string; speakerLabel: string; displayText: string } {
   const youMatch = text.match(/^\[You\]\s*/i);
-  if (youMatch) return { role: "you", name: "You", displayText: text.slice(youMatch[0].length) };
+  if (youMatch) return { role: "you", name: "You", speakerLabel: "You", displayText: text.slice(youMatch[0].length) };
 
   const speakerMatch = text.match(/^\[Speaker\]\s*/i);
-  if (speakerMatch) return { role: "speaker", name: "Speaker", displayText: text.slice(speakerMatch[0].length) };
+  if (speakerMatch) return { role: "speaker", name: "Speaker", speakerLabel: "Speaker", displayText: text.slice(speakerMatch[0].length) };
 
   const repMatch = text.match(/^Rep:\s*/i);
-  if (repMatch) return { role: "you", name: "You", displayText: text.slice(repMatch[0].length) };
+  if (repMatch) return { role: "you", name: "You", speakerLabel: "Rep", displayText: text.slice(repMatch[0].length) };
 
-  const participantMatch = text.match(/^Participant\s+\d+:\s*/i);
+  const participantMatch = text.match(/^(Participant\s+\d+):\s*/i);
   if (participantMatch) {
-    return { role: "speaker", name: "Attendee", displayText: text.slice(participantMatch[0].length) };
+    return { role: "speaker", name: participantMatch[1], speakerLabel: participantMatch[1], displayText: text.slice(participantMatch[0].length) };
   }
 
-  // Strip any remaining "Name: text" prefix and label as Attendee
-  const nameColonMatch = text.match(/^[^:\n]{1,80}:\s+/);
-  return { role: "speaker", name: "Attendee", displayText: nameColonMatch ? text.slice(nameColonMatch[0].length) : text };
+  // "Name: text" — keep the original label as both displayed name and PATCH speaker_label
+  const nameColonMatch = text.match(/^([^:\n]{1,80}):\s+/);
+  if (nameColonMatch) {
+    const label = nameColonMatch[1].trim();
+    return { role: "speaker", name: label, speakerLabel: label, displayText: text.slice(nameColonMatch[0].length) };
+  }
+  return { role: "speaker", name: "Attendee", speakerLabel: "Attendee", displayText: text };
+}
+
+interface SpeakerLabelPickerProps {
+  label: string;
+  speakerLabel: string;
+  attendees: MeetingAttendee[];
+  saving: boolean;
+  className?: string;
+  onSelect: (speakerLabel: string, assignedName: string) => void;
+}
+
+function SpeakerLabelPicker({ label, speakerLabel, attendees, saving, className, onSelect }: SpeakerLabelPickerProps) {
+  const [open, setOpen] = useState(false);
+  const currentLower = label.trim().toLowerCase();
+  const others = attendees.filter(
+    (a) => a.attendeeName.trim().toLowerCase() !== currentLower
+  );
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <span
+        className={cn(
+          "group inline-flex items-center gap-1 text-[11px] font-semibold rounded px-1 -mx-1",
+          className
+        )}
+      >
+        <span>{label}</span>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+            }}
+            className="focus:outline-none cursor-pointer"
+            title="Click to reassign speaker"
+            aria-label="Reassign speaker"
+          >
+            <ChevronDown className="w-3 h-3" aria-hidden="true" />
+          </button>
+        </PopoverTrigger>
+      </span>
+      <PopoverContent align="start" className="w-56 p-1" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-col">
+          <div className="flex items-center justify-between gap-2 text-xs px-2 py-2 rounded">
+            <span className="truncate text-foreground">{label}</span>
+            <Check className="w-3.5 h-3.5 flex-shrink-0 text-foreground" />
+          </div>
+          {others.map((att) => (
+            <button
+              key={att.attendeeId}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen(false);
+                onSelect(speakerLabel, att.attendeeName);
+              }}
+              disabled={saving}
+              className="flex items-center justify-between gap-2 text-xs text-left px-2 py-2 rounded hover:bg-muted disabled:opacity-50"
+            >
+              <span className="truncate">{att.attendeeName}</span>
+              <ChevronRight className="w-3.5 h-3.5 flex-shrink-0 opacity-60" />
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 function getInitials(name: string): string {
@@ -875,6 +953,7 @@ export function MeetingMediaCard({
   onSummaryUpdate,
   highlights,
   highlightsLoading,
+  transcriptRefreshKey,
 }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
@@ -936,59 +1015,120 @@ export function MeetingMediaCard({
     return () => { cancelled = true; };
   }, [meetingId]);
 
-  // ── Fetch + parse SRT transcript ───────────────────────────────────────────
-  useEffect(() => {
-    const url = data?.transcript?.url;
-    if (!url || transcriptSegments.length > 0 || transcriptLoading) return;
+  // ── Fetch + parse SRT transcript (from D2B84E17 API) ───────────────────────
+  const fetchTranscript = useCallback(async (): Promise<void> => {
+    if (!meetingId) return;
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) return;
 
-    let cancelled = false;
     setTranscriptLoading(true);
     setTranscriptFetchError(null);
+    setTranscriptSegments([]);
 
-    (async () => {
-      try {
-        const fetchUrl = import.meta.env.DEV
-          ? `/api/cors-proxy?url=${encodeURIComponent(url)}`
-          : url;
-        const res = await fetch(fetchUrl);
-        if (cancelled) return;
-        if (!res.ok) {
-          const msg = `HTTP ${res.status}`;
-          console.error("[MeetingMediaCard] Transcript fetch failed:", msg, url);
-          setTranscriptFetchError(msg);
-          return;
-        }
-        const text = await res.text();
-        if (cancelled) return;
-
-        const parser = new SRTParser2();
-        const parsed = parser.fromSrt(text);
-
-        if (!parsed || parsed.length === 0) {
-          console.error("[MeetingMediaCard] SRT parsed 0 segments. First 200 chars:", text.slice(0, 200));
-          setTranscriptFetchError("parse");
-          return;
-        }
-
-        const segments: SrtSegment[] = parsed.map((seg) => ({
-          index: parseInt(seg.id, 10) || 0,
-          start: seg.startSeconds,
-          end: seg.endSeconds,
-          text: seg.text,
-        }));
-
-        setTranscriptSegments(segments);
-      } catch (err) {
-        if (!cancelled) {
-          console.error("[MeetingMediaCard] Transcript fetch error:", err);
-          setTranscriptFetchError("network");
-        }
-      } finally {
-        if (!cancelled) setTranscriptLoading(false);
+    try {
+      const res = await fetch(
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/D2B84E17?callId=${meetingId}`,
+        { method: "GET", headers: { accept: "application/json", authToken } }
+      );
+      if (!res.ok) {
+        const msg = `HTTP ${res.status}`;
+        console.error("[MeetingMediaCard] Transcript fetch failed:", msg);
+        setTranscriptFetchError(msg);
+        return;
       }
-    })();
-    return () => { cancelled = true; };
-  }, [data?.transcript?.url]);
+      const json = await res.json();
+      const srtText: string | undefined = json?.data?.srt;
+      if (!srtText) {
+        // API succeeded but no transcript yet — fall through to "No transcript available"
+        return;
+      }
+
+      const parser = new SRTParser2();
+      const parsed = parser.fromSrt(srtText);
+
+      if (!parsed || parsed.length === 0) {
+        console.error("[MeetingMediaCard] SRT parsed 0 segments. First 200 chars:", srtText.slice(0, 200));
+        setTranscriptFetchError("parse");
+        return;
+      }
+
+      const segments: SrtSegment[] = parsed.map((seg) => ({
+        index: parseInt(seg.id, 10) || 0,
+        start: seg.startSeconds,
+        end: seg.endSeconds,
+        text: seg.text,
+      }));
+
+      setTranscriptSegments(segments);
+    } catch (err) {
+      console.error("[MeetingMediaCard] Transcript fetch error:", err);
+      setTranscriptFetchError("network");
+    } finally {
+      setTranscriptLoading(false);
+    }
+  }, [meetingId]);
+
+  useEffect(() => {
+    void fetchTranscript();
+    // transcriptRefreshKey is intentionally part of the deps so bumping it
+    // from the parent (e.g. after adding an Other Attendee) re-runs the
+    // fetch. fetchTranscript is itself memoized on meetingId, so the lint
+    // rule is satisfied.
+  }, [fetchTranscript, transcriptRefreshKey]);
+
+  // ── Update speaker label via C5A73F28 API, then refetch ───────────────────
+  const [speakerSaving, setSpeakerSaving] = useState(false);
+  const updateSpeakerLabel = useCallback(async (speakerLabel: string, assignedName: string): Promise<void> => {
+    if (!meetingId || speakerSaving) return;
+    const authToken = localStorage.getItem("authToken");
+    if (!authToken) return;
+
+    const updatedCount = transcriptSegments.filter(
+      (seg) => parseSpeaker(seg.text).speakerLabel === speakerLabel
+    ).length;
+
+    setSpeakerSaving(true);
+    setTranscriptLoading(true);
+    setTranscriptSegments([]);
+
+    let patchOk = false;
+    try {
+      const res = await fetch(
+        `${MEETINGS_DATA_API_BASE_URL}/api/v1/C5A73F28?callId=${meetingId}`,
+        {
+          method: "PATCH",
+          headers: {
+            accept: "application/json",
+            authToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ speaker_label: speakerLabel, assigned_name: assignedName }),
+        }
+      );
+      patchOk = res.ok;
+      if (!res.ok) {
+        console.error("[MeetingMediaCard] Speaker update failed:", `HTTP ${res.status}`);
+      }
+    } catch (err) {
+      console.error("[MeetingMediaCard] Speaker update error:", err);
+    } finally {
+      setSpeakerSaving(false);
+      await fetchTranscript();
+      if (patchOk) {
+        toast({
+          title: "Speaker updated",
+          description: updatedCount === 1
+            ? `1 instance renamed to ${assignedName}`
+            : `All ${updatedCount} instances renamed to ${assignedName}`,
+        });
+      } else {
+        toast({
+          title: "Couldn't update speaker",
+          variant: "destructive",
+        });
+      }
+    }
+  }, [meetingId, speakerSaving, fetchTranscript, transcriptSegments]);
 
   // ── Fetch current user profile picture ─────────────────────────────────────
   useEffect(() => {
@@ -1187,28 +1327,44 @@ export function MeetingMediaCard({
           </div>
         ) : effectiveSummaryData ? (
           <div className="space-y-3">
-            {/* Meeting Overview */}
-            {effectiveSummaryData.overview && (
+            {/* Meeting Overview — prefers overview string, falls back to overview_points array */}
+            {(effectiveSummaryData.overview || (effectiveSummaryData as any).overview_points?.length > 0) && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <BarChart3 className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
                   <span className="text-xs font-semibold">Meeting Overview</span>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                  {effectiveSummaryData.overview}
-                </p>
+                {effectiveSummaryData.overview ? (
+                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
+                    {effectiveSummaryData.overview}
+                  </p>
+                ) : (
+                  <ul className="space-y-1">
+                    {((effectiveSummaryData as any).overview_points as string[]).slice(0, 2).map((pt: string, i: number) => (
+                      <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
+                        <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
 
-            {/* Key Takeaways preview */}
-            {effectiveSummaryData.key_takeaways?.length > 0 && (
+            {/* Key Takeaways preview — falls back to topics_discussed */}
+            {(effectiveSummaryData.key_takeaways?.length > 0 || effectiveSummaryData.topics_discussed?.length > 0) && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <Lightbulb className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                  <span className="text-xs font-semibold">Key Takeaways</span>
+                  <span className="text-xs font-semibold">
+                    {effectiveSummaryData.key_takeaways?.length > 0 ? "Key Takeaways" : "Topics Discussed"}
+                  </span>
                 </div>
                 <ul className="space-y-1">
-                  {effectiveSummaryData.key_takeaways.slice(0, 2).map((item: string, i: number) => (
+                  {(effectiveSummaryData.key_takeaways?.length > 0
+                    ? effectiveSummaryData.key_takeaways
+                    : effectiveSummaryData.topics_discussed
+                  ).slice(0, 2).map((item: string, i: number) => (
                     <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
                       <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
                       <span>{item}</span>
@@ -1218,20 +1374,35 @@ export function MeetingMediaCard({
               </div>
             )}
 
-            {/* Action Items preview */}
-            {effectiveSummaryData.action_item?.length > 0 && (
+            {/* Action Items preview — falls back to next_steps */}
+            {(effectiveSummaryData.action_item?.length > 0 ||
+              effectiveSummaryData.next_steps?.my_actions?.length > 0 ||
+              effectiveSummaryData.next_steps?.customer_actions?.length > 0) && (
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <ListChecks className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                  <span className="text-xs font-semibold">Action Items</span>
+                  <span className="text-xs font-semibold">
+                    {effectiveSummaryData.action_item?.length > 0 ? "Action Items" : "Next Steps"}
+                  </span>
                 </div>
                 <ul className="space-y-1">
-                  {effectiveSummaryData.action_item.slice(0, 2).map((item: any, i: number) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>{item.task}</span>
-                    </li>
-                  ))}
+                  {effectiveSummaryData.action_item?.length > 0
+                    ? effectiveSummaryData.action_item.slice(0, 2).map((item: any, i: number) => (
+                        <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
+                          <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                          <span>{item.task}</span>
+                        </li>
+                      ))
+                    : [
+                        ...(effectiveSummaryData.next_steps?.my_actions ?? []),
+                        ...(effectiveSummaryData.next_steps?.customer_actions ?? []),
+                      ].slice(0, 2).map((item: any, i: number) => (
+                        <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
+                          <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
+                          <span>{item.description}</span>
+                        </li>
+                      ))
+                  }
                 </ul>
               </div>
             )}
@@ -1253,7 +1424,7 @@ export function MeetingMediaCard({
         ) : (
           <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
             <FileText className="w-6 h-6 opacity-40" />
-            <p className="text-xs italic">No notes yet — add meeting notes above</p>
+            <p className="text-xs italic">This meeting was not recorded</p>
           </div>
         )}
       </div>
@@ -1300,6 +1471,8 @@ export function MeetingMediaCard({
           onSummaryUpdate={handleSummaryUpdate}
           highlights={highlights}
           highlightsLoading={highlightsLoading}
+          speakerSaving={speakerSaving}
+          updateSpeakerLabel={updateSpeakerLabel}
         />
       )}
     </>
@@ -1402,8 +1575,42 @@ function ModalContent({
   onSummaryUpdate,
   highlights,
   highlightsLoading,
+  speakerSaving,
+  updateSpeakerLabel,
 }: any) {
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
+
+  // Include the current user in the picker list (in case they aren't already an attendee)
+  const attendeesWithSelf = useMemo<MeetingAttendee[]>(() => {
+    const list: MeetingAttendee[] = Array.isArray(attendees) ? [...attendees] : [];
+    const selfName = (typeof window !== "undefined" ? localStorage.getItem("userName") : "") || "";
+    const selfEmail = (typeof window !== "undefined" ? localStorage.getItem("email") : "") || "";
+    if (!selfName && !selfEmail) return list;
+    const alreadyPresent = list.some(
+      (a) => selfEmail && a.attendeeEmail && a.attendeeEmail.toLowerCase() === selfEmail.toLowerCase()
+    );
+    if (alreadyPresent) return list;
+    return [
+      {
+        attendeeId: "__self__",
+        attendeeName: selfName || selfEmail || "You",
+        attendeeEmail: selfEmail,
+        attendeeRole: "self",
+      },
+      ...list,
+    ];
+  }, [attendees]);
+
+  // Stable colour index per unique speaker label (order of first appearance)
+  const speakerColorMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const seg of allTranscriptSegments as SrtSegment[]) {
+      const { role, speakerLabel } = parseSpeaker(seg.text);
+      const key = role === "you" ? "__you__" : speakerLabel;
+      if (!map.has(key)) map.set(key, map.size);
+    }
+    return map;
+  }, [allTranscriptSegments]);
 
   // Replace "Rep" → "You" and "Participant N" → "Attendee" in AI-generated text
   const replaceParticipantRefs = (text: string): string =>
@@ -1792,18 +1999,30 @@ function ModalContent({
               <TabsContent value="transcript" className="data-[state=active]:flex flex-1 min-h-0 mt-0">
               <div className="flex-1 overflow-y-auto">
                 {transcriptLoading ? (
-                  <div className="flex items-center gap-2 p-4">
-                    <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Loading transcript…</span>
+                  <div className="p-4 space-y-3">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} className="flex gap-3 items-start">
+                        <Skeleton className="w-7 h-7 rounded-full shrink-0" />
+                        <div className="flex-1 space-y-1.5">
+                          <div className="flex gap-2">
+                            <Skeleton className="h-3 w-16" />
+                            <Skeleton className="h-3 w-10" />
+                          </div>
+                          <Skeleton className="h-3 w-full" />
+                          <Skeleton className="h-3 w-4/5" />
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ) : transcriptSegments.length > 0 ? (
                   transcriptSegments.map((seg: SrtSegment, i: number) => {
                     const realIdx = allTranscriptSegments.indexOf(seg);
                     const isActive = realIdx === activeIndex;
-                    const { role, name: parsedName, displayText } = parseSpeaker(seg.text);
+                    const { role, name: parsedName, speakerLabel: rawSpeakerLabel, displayText } = parseSpeaker(seg.text);
                     const speakerLabel = role === "you" ? "You" : (parsedName || "Attendee");
                     const avatarSrc = role === "you" ? currentUserProfilePic : null;
-                    const speakerColorIndex = 0;
+                    const colorKey = role === "you" ? "__you__" : rawSpeakerLabel;
+                    const speakerColorIndex = speakerColorMap.get(colorKey) ?? 0;
                     return (
                       <button
                         key={seg.index}
@@ -1824,12 +2043,16 @@ function ModalContent({
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
-                            <span className={cn(
-                              "text-[11px] font-semibold",
-                              role === "you" ? "text-teams-icon-DEFAULT" : SPEAKER_LABEL_COLORS[speakerColorIndex % SPEAKER_LABEL_COLORS.length]
-                            )}>
-                              {speakerLabel}
-                            </span>
+                            <SpeakerLabelPicker
+                              label={speakerLabel}
+                              speakerLabel={rawSpeakerLabel}
+                              attendees={attendeesWithSelf}
+                              saving={speakerSaving}
+                              onSelect={(sl, name) => void updateSpeakerLabel(sl, name)}
+                              className={role === "you"
+                                ? "text-teams-icon-DEFAULT"
+                                : SPEAKER_LABEL_COLORS[speakerColorIndex % SPEAKER_LABEL_COLORS.length]}
+                            />
                             <span className="text-[10px] text-muted-foreground font-mono">
                               {formatTime(seg.start)}
                             </span>
@@ -2381,16 +2604,36 @@ function SummaryTabContent({
             {myActions.length > 0 && (
               <div>
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mb-1.5">My Actions</span>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {myActions.map((action, i) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>
-                        {action.description}
-                        {action.due_date && (
-                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
+                      <div className="flex items-start gap-2">
+                        {action.completed != null && (
+                          <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
+                            <Check className="w-3 h-3" />
+                          </span>
                         )}
-                      </span>
+                        {action.completed == null && <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>}
+                        <span className={cn("flex-1", action.completed && "line-through text-muted-foreground/60")}>
+                          {action.description}
+                          {action.due_date && (
+                            <span className="text-muted-foreground/70 ml-1 no-underline" style={{textDecoration:"none"}}>· {action.due_date}</span>
+                          )}
+                        </span>
+                        {action.priority && (
+                          <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
+                            "bg-gray-100 text-gray-600"
+                          )}>{action.priority}</span>
+                        )}
+                      </div>
+                      {action.rationale && (
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                      )}
+                      {action.evidence && (
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -2399,16 +2642,36 @@ function SummaryTabContent({
             {customerActions.length > 0 && (
               <div>
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 mb-1.5">Customer Actions</span>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {customerActions.map((action, i) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>
-                        {action.description}
-                        {action.due_date && (
-                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
+                      <div className="flex items-start gap-2">
+                        {action.completed != null && (
+                          <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
+                            <Check className="w-3 h-3" />
+                          </span>
                         )}
-                      </span>
+                        {action.completed == null && <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>}
+                        <span className={cn("flex-1", action.completed && "line-through text-muted-foreground/60")}>
+                          {action.description}
+                          {action.due_date && (
+                            <span className="text-muted-foreground/70 ml-1 no-underline" style={{textDecoration:"none"}}>· {action.due_date}</span>
+                          )}
+                        </span>
+                        {action.priority && (
+                          <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
+                            "bg-gray-100 text-gray-600"
+                          )}>{action.priority}</span>
+                        )}
+                      </div>
+                      {action.rationale && (
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                      )}
+                      {action.evidence && (
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -2417,16 +2680,36 @@ function SummaryTabContent({
             {unknownActions.length > 0 && (
               <div>
                 <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground mb-1.5">Other Actions</span>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {unknownActions.map((action, i) => (
-                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                      <span>
-                        {action.description}
-                        {action.due_date && (
-                          <span className="text-muted-foreground/70 ml-1">· {action.due_date}</span>
+                    <li key={i} className="group text-xs leading-relaxed space-y-0.5">
+                      <div className="flex items-start gap-2">
+                        {action.completed != null && (
+                          <span className={cn("mt-0.5 shrink-0", action.completed ? "text-green-500" : "text-muted-foreground/40")}>
+                            <Check className="w-3 h-3" />
+                          </span>
                         )}
-                      </span>
+                        {action.completed == null && <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>}
+                        <span className={cn("flex-1", action.completed && "line-through text-muted-foreground/60")}>
+                          {action.description}
+                          {action.due_date && (
+                            <span className="text-muted-foreground/70 ml-1 no-underline" style={{textDecoration:"none"}}>· {action.due_date}</span>
+                          )}
+                        </span>
+                        {action.priority && (
+                          <span className={cn("shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            action.priority === "Urgent" ? "bg-red-100 text-red-700" :
+                            action.priority === "High" ? "bg-orange-100 text-orange-700" :
+                            "bg-gray-100 text-gray-600"
+                          )}>{action.priority}</span>
+                        )}
+                      </div>
+                      {action.rationale && (
+                        <p className="hidden group-hover:block text-[11px] text-muted-foreground ml-5 italic">{action.rationale}</p>
+                      )}
+                      {action.evidence && (
+                        <p className="text-[11px] text-muted-foreground/80 ml-5 border-l-2 border-muted pl-2 italic">{action.evidence}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
