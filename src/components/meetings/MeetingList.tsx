@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useRef } from "react";
-import { Filter, Plus, FileEdit, Calendar, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
+import { Plus, FileEdit, Calendar, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { trackEvent } from "@/utils/tracking";
 import { cn } from "@/lib/utils";
@@ -156,12 +156,9 @@ export function MeetingList({
   // ── Server-side search state (SAL-451) ──────────────────────────────────
   const [searchQuery, setSearchQuery] = useState<MeetingSearchQuery>({
     text: "",
-    type: "keyword",
-    filter: "all",
     page: 1,
     limit: 20,
   });
-  const [showSearchFilters, setShowSearchFilters] = useState(false);
 
   const {
     allResults: searchResults,
@@ -172,9 +169,8 @@ export function MeetingList({
     refetch: refetchSearch,
   } = useMeetingSearch(searchQuery);
 
-  // Search is active when ≥2 chars typed OR a status filter is selected
-  const isSearchActive =
-    searchQuery.text.trim().length >= 2 || searchQuery.filter !== "all";
+  // Search is active when ≥2 chars typed
+  const isSearchActive = searchQuery.text.trim().length >= 2;
   // ─────────────────────────────────────────────────────────────────────────
 
   const [localUpcomingMeetings, setLocalUpcomingMeetings] = useState<MeetingModel[]>(meetings);
@@ -638,20 +634,6 @@ export function MeetingList({
             >
               <RefreshCw className={cn("w-5 h-5 text-muted-foreground", isLoading && "animate-spin")} />
             </button>
-            <button
-              onClick={() => setShowSearchFilters((v) => !v)}
-              className={`relative w-8 h-8 rounded-md flex items-center justify-center teams-transition ${
-                (searchQuery.type !== "keyword" || searchQuery.filter !== "all")
-                  ? "bg-teams-icon-hover text-white"
-                  : "hover:bg-teams-hover"
-              }`}
-              title="Filter meetings"
-            >
-              <Filter className="w-5 h-5" />
-              {(searchQuery.type !== "keyword" || searchQuery.filter !== "all") && (
-                <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border border-white" />
-              )}
-            </button>
             {/* <button
               onClick={() => setSelectedSecondaryItem("add")}
               className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -665,8 +647,6 @@ export function MeetingList({
         <MeetingSearchBar
           query={searchQuery}
           onChange={setSearchQuery}
-          showFilters={showSearchFilters}
-          onToggleFilters={() => setShowSearchFilters((v) => !v)}
         />
 
         <div className="flex-1 overflow-y-auto">

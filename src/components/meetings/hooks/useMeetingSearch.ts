@@ -23,17 +23,7 @@ function buildSearchParams(query: MeetingSearchQuery, debouncedText: string): UR
   const params = new URLSearchParams();
 
   if (debouncedText.length >= 2) {
-    if (query.type === "contact_name") {
-      params.set("contact_name", debouncedText);
-    } else if (query.type === "account_name") {
-      params.set("account_name", debouncedText);
-    } else {
-      params.set("q", debouncedText);
-    }
-  }
-
-  if (query.filter !== "all") {
-    params.set("filter", query.filter);
+    params.set("q", debouncedText);
   }
 
   params.set("page", String(query.page));
@@ -58,39 +48,33 @@ export interface UseMeetingSearchReturn {
  * SAL-451 — Debounced server-side meeting search backed by endpoint C9D3A7F1.
  *
  * - 300 ms debounce on text input
- * - ≥ 2 character minimum for text-based searches (bypassed for filter-only calls)
- * - Accumulates pages into `allResults`; resets on query/type/filter change
+ * - ≥ 2 character minimum before any API call fires
+ * - Accumulates pages into `allResults`; resets on text change
  * - Exposes `loadMore()` to fetch the next page
  */
 export function useMeetingSearch(query: MeetingSearchQuery): UseMeetingSearchReturn {
   const debouncedText = useDebounce(query.text.trim(), 300);
 
-  // Determine whether a search call should fire:
-  // - text ≥ 2 chars  → fire with text (+ optional filter)
-  // - text < 2 chars AND filter active → fire filter-only (no text param)
-  // - text < 2 chars AND filter = "all" → do NOT fire (show default list)
-  const hasText = debouncedText.length >= 2;
-  const hasFilter = query.filter !== "all";
-  const shouldSearch = hasText || hasFilter;
+  // Only fire when ≥ 2 chars typed — empty input shows the default accordion list
+  const shouldSearch = debouncedText.length >= 2;
 
   // Accumulated results across pages
   const [allResults, setAllResults] = useState<MeetingSearchResult[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Reset accumulation when the meaningful search dimensions change
-  const searchKey = `${debouncedText}|${query.type}|${query.filter}`;
-  const [lastSearchKey, setLastSearchKey] = useState(searchKey);
+  // Reset accumulation when the search text changes
+  const [lastSearchKey, setLastSearchKey] = useState(debouncedText);
 
-  if (searchKey !== lastSearchKey) {
-    setLastSearchKey(searchKey);
+  if (debouncedText !== lastSearchKey) {
+    setLastSearchKey(debouncedText);
     setCurrentPage(1);
     setAllResults([]);
   }
 
-  const effectivePage = searchKey === lastSearchKey ? currentPage : 1;
+  const effectivePage = debouncedText === lastSearchKey ? currentPage : 1;
 
   const queryResult = useQuery<MeetingSearchResponse>({
-    queryKey: ["meeting-search", debouncedText, query.type, query.filter, effectivePage, query.limit],
+    queryKey: ["meeting-search", debouncedText, effectivePage, query.limit],
     enabled: shouldSearch,
     queryFn: async () => {
       const authToken = localStorage.getItem("authToken") || "";

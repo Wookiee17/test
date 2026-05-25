@@ -1800,12 +1800,6 @@ export type RecordingDisplayState =
 
 // ─── Meeting Search (SAL-451) ────────────────────────────────────────────────
 
-/** Temporal status filter sent as the `filter` query param to endpoint C9D3A7F1. */
-export type MeetingSearchFilter = "all" | "past" | "upcoming";
-
-/** Controls which API query parameter the search input is mapped to. */
-export type MeetingSearchType = "keyword" | "contact_name" | "account_name";
-
 /** A single meeting returned by the search API (endpoint C9D3A7F1). */
 export type MeetingSearchResult = {
   id: string;
@@ -1829,8 +1823,6 @@ export type MeetingSearchPagination = {
 /** Complete state of an active search request — used as the TanStack Query key. */
 export type MeetingSearchQuery = {
   text: string;
-  type: MeetingSearchType;
-  filter: MeetingSearchFilter;
   page: number;
   limit: number;
 };
