@@ -71,7 +71,7 @@ export default function SoundBiteList({
   return (
     <div className="w-80 h-full bg-teams border-r border-teams-divider flex flex-col">
       <div className="p-4 flex justify-between items-center">
-        <h2 className="font-semibold">Sound Bites</h2>
+        <h2 className="font-semibold">Objections</h2>
         <div className="flex gap-2">
           {/* <button className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition">
             <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
@@ -93,7 +93,7 @@ export default function SoundBiteList({
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Search sound bites"
+            placeholder="Search objections"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             className="w-full h-9 pl-9 pr-4 rounded-md bg-teams-input text-sm border-0 focus:outline-none focus:ring-1 focus:ring-primary"
@@ -105,7 +105,7 @@ export default function SoundBiteList({
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-full">
             <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
-            <p className="text-xs text-muted-foreground">Loading sound bites...</p>
+            <p className="text-xs text-muted-foreground">Loading objections...</p>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-full p-4 text-center">
@@ -149,9 +149,9 @@ export default function SoundBiteList({
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-sm p-4 text-center">
             {searchValue ? (
-              <p>No sound bites found matching "{searchValue}"</p>
+              <p>No objections found matching "{searchValue}"</p>
             ) : (
-              <p>No sound bites found. Add your first sound bite using the + button above.</p>
+              <p>No objections found. Add your first objection using the + button above.</p>
             )}
           </div>
         )}
