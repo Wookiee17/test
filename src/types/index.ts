@@ -660,6 +660,9 @@ export type MeetingAttendeeModel = {
   attendeeRole: string;
   contactId?: string;
   linkedinUrl?: string;
+  phone?: string;
+  designation?: string;
+  industry?: string;
   attendeeType?: AttendeeType;
   otherAttendee?: boolean;
 };

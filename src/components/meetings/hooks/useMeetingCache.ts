@@ -646,6 +646,9 @@ export function useMeetingCache(
                   attendeeRole: a.isorganizer ? "Organizer" : "Attendee",
                   contactId: a.contactid || undefined,
                   linkedinUrl: a.linkedinurl || undefined,
+                  phone: a.phone || undefined,
+                  designation: a.designation || undefined,
+                  industry: a.industry || undefined,
                   otherAttendee: a.otherAttendee === true,
                 };
               }) || [],
