@@ -68,8 +68,8 @@ export function AddOtherAttendeeDialog({
     if (open) {
       setMode("search");
       setSearchValue(initialName?.trim() ?? "");
-      // See scope state comment above re: "my" being suppressed.
-      setScope(accountId ? "account" : "all");
+      // Always "all" — client-side companyId===accountId filter is wrong (different ID spaces)
+      setScope("all");
       setSelectedContact(null);
       setFirstName(initialName?.trim() ?? "");
       setLastName("");
