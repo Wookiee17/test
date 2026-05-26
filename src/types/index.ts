@@ -629,7 +629,7 @@ export type AttendeeType = "invitee" | "host" | "organizer" | "other";
 
 // --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
 
-export type SummaryType = "meeting_summary" | "cumulative_summary"
+export type SummaryType = "meeting_summary" | "cumulative_summary" | "unhandled_events"
 
 export type SummaryDeliveryStatus =
   | "idle"
@@ -652,6 +652,60 @@ export interface SummaryPushMessage {
 }
 
 // --- End Meeting Summary Delivery ---
+
+// --- Unhandled Events (SAL-130) ---
+
+/** Event type: competitor mention or objection detected during a meeting */
+export type UnhandledEventType = "competitor" | "objection"
+
+/** A single detected competitor mention or objection from a completed meeting */
+export interface UnhandledEvent {
+  id: string
+  call_id: string
+  org_id: string
+  user_id: string
+  event_type: UnhandledEventType
+  event_id: string
+  category_name: string
+  dialogue: string
+  handled: boolean
+  created_at: string
+  updated_at: string
+}
+
+/** Paginated API response envelope for GET /api/v1/C9A14F2B */
+export interface UnhandledEventsPage {
+  items: UnhandledEvent[]
+  total_count: number
+  page: number
+  page_size: number
+}
+
+/** Query parameters for the unhandled events list endpoint */
+export interface UnhandledEventsFilter {
+  call_id?: string
+  event_type?: UnhandledEventType
+  category_name?: string
+  handled?: boolean
+  start_date?: string
+  end_date?: string
+  page?: number
+  page_size?: number
+}
+
+// --- End Unhandled Events ---
+
+// --- Post-Meeting Summary Tabs (SAL-131 + SAL-130) ---
+
+/** Tab IDs for the post-meeting summary page (SAL-131 defines tabs; SAL-130 adds "signals") */
+export type PostMeetingTabId =
+  | "summary"
+  | "highlights"
+  | "next-steps"
+  | "methodology"
+  | "signals"
+
+// --- End Post-Meeting Summary Tabs ---
 
 export type MeetingAttendeeModel = {
   attendeeId: string;
