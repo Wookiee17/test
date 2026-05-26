@@ -120,7 +120,7 @@ A sales manager or rep can export the unhandled event log — filtered or unfilt
 - **FR-007**: The system MUST display a processing/loading state while event generation is in progress.
 - **FR-008**: The system MUST display an error state (with retry) if event generation fails.
 - **FR-009**: The system MUST display an empty state when no events were detected for a meeting.
-- **FR-010**: The log MUST reference transcript timestamps only — not raw transcript text.
+- **FR-010**: Each event in the log MUST display the `dialogue` excerpt (verbatim text from the backend) — this is the primary context that makes the event actionable for the rep. *(FR-010 revised 2026-05-26: original "timestamps only" requirement conflicted with FR-002 and the backend API contract, which explicitly returns a `dialogue` field. Dialogue display is intentional.)*
 - **FR-011**: The log MUST support pagination (page size: 20 by default); all events must be reachable.
 - **FR-012**: The log MUST be filterable by: event type (competitor / objection), category name (partial match), handled status, and date range.
 - **FR-013**: Managers MUST see only events from their direct reports when viewing team logs.
@@ -145,7 +145,7 @@ A sales manager or rep can export the unhandled event log — filtered or unfilt
 - **SC-001**: A rep can view the full event log for a completed meeting within 30 seconds of the async generation completing, without refreshing the page. If no signal arrives within 60 seconds, an error state with retry is shown.
 - **SC-002**: Reps can mark or unmark an event as Handled in under 5 seconds from a single interaction (tap/click).
 - **SC-003**: The event log is accessible from the post-meeting summary page in no more than 2 navigation steps from the meetings list.
-- **SC-004**: Managers can view aggregate trend summaries without navigating past the main team log view (summary cards appear above the raw log).
+- **SC-004**: Managers can access the team event log in no more than 2 navigation steps from the main navigation area. *(Aggregate trend summary cards are deferred to a follow-on ticket — see Clarifications 2026-05-26.)*
 - **SC-005**: The export action is reachable in no more than 1 click from the log view.
 - **SC-006**: Role-based scoping is enforced 100% of the time — managers never see events outside their direct report chain; reps never see other reps' events.
 - **SC-007**: The log handles meetings with 0–100+ events correctly without UI degradation (pagination ensures this).

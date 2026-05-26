@@ -144,6 +144,7 @@
 - [ ] T045 [P] [US4] Write Playwright test: Rep sees only own events — use rep auth token, navigate to team log, verify no events from other users
 - [ ] T046 [P] [US5] Write Playwright test: Export CSV download triggers — click Export button, verify file download initiated
 - [ ] T047 [P] [US1] Write Playwright test: Access denied on 403 — mock GET returning 403, verify AccessDenied component renders
+- [ ] T048 [P] [US4] Write Playwright test: Admin sees all-org events — use admin auth token, navigate to team log, verify events from users outside any single manager's direct report chain are visible (covers FR-014)
 
 **Checkpoint**: All E2E tests pass on staging environment.
 
@@ -226,8 +227,8 @@ Phase 5 (US4) parallel with Phase 3 (US1+US3):
 | Phase 5: US4 | 4 | US4 |
 | Phase 6: US5 | 3 | US5 |
 | Phase 7: Polish | 7 | — |
-| Phase 8: E2E | 11 | US1–US5 |
-| **Total** | **47** | |
+| Phase 8: E2E | 12 | US1–US5 |
+| **Total** | **48** | |
 
 ## Notes
 
