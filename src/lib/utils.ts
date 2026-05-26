@@ -194,6 +194,10 @@ export const API_ENDPOINTS = {
 
   // SAL-435 — create Other Attendee on an event (Path A/B/C body shapes)
   CREATE_OTHER_ATTENDEE: "F4A3B8C2",
+
+  // SAL-130 — Unhandled Events (competitor mentions + objections)
+  FETCH_UNHANDLED_EVENTS: "C9A14F2B",   // GET  — paginated, filterable events list
+  MARK_UNHANDLED_EVENT:   "D7B25E3C",   // PATCH — update handled status (owner only)
 } as const;
 
 export function getAppVersionParam(): string {

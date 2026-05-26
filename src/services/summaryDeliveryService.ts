@@ -306,3 +306,50 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
   _dispatchToConsumers(consumerKey, { status: 'error', error: `Trigger failed (HTTP ${httpStatus || 'network error'})` })
   _activeDeliveries.delete(consumerKey)
 }
+
+/**
+ * SAL-130: Passive subscription — no REST trigger step.
+ * Used for event types (e.g. "unhandled_events") that are generated as a backend
+ * side-effect and only need a WS signal, not an explicit client trigger.
+ *
+ * Inserts directly into _activeDeliveries so _handleWsMessage can dispatch to consumers,
+ * then ensures the WS is open and the call_id is subscribed.
+ *
+ * Returns an unsubscribe function that removes the consumer and active delivery.
+ */
+export function subscribePassive(
+  call_id: string,
+  type: SummaryType,
+  cb: ConsumerCallback
+): () => void {
+  const consumerKey = `${call_id}:${type}`
+
+  // Register consumer callback
+  const unregister = registerConsumer(consumerKey, cb)
+
+  // Insert into active deliveries so _handleWsMessage can route the push
+  if (!_activeDeliveries.has(consumerKey)) {
+    _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now() })
+    console.debug(`[SummaryDelivery] subscribePassive: registered ${consumerKey}`)
+  } else {
+    console.debug(`[SummaryDelivery] subscribePassive: fan-out join for ${consumerKey}`)
+  }
+
+  // Ensure WS open and subscribed
+  _subscribedCallIds.add(call_id)
+  _ensureWsOpen()
+  if (_ws && _ws.readyState === WebSocket.OPEN) {
+    _sendSubscribe(call_id)
+  }
+  // If WS not yet open, _handleWsOpen will flush _subscribedCallIds on connect
+
+  return () => {
+    unregister()
+    // Only delete the active delivery if no other consumers remain
+    const remaining = _consumers.get(consumerKey)
+    if (!remaining || remaining.size === 0) {
+      _activeDeliveries.delete(consumerKey)
+      console.debug(`[SummaryDelivery] subscribePassive: cleaned up ${consumerKey}`)
+    }
+  }
+}
