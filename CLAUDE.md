@@ -230,3 +230,4 @@ PR merges follow: `Merged in {branch-name} (pull request #{number})`
 
 ## Recent Changes
 - 001-deal-indexdb-cache: Added TypeScript 5 (strict: false), React 18 + React (useState, useEffect, useCallback, useRef), IndexedDB (custom wrapper at `src/utils/indexedDB.ts`), shadcn/ui toast system
+- SAL-130-unhandled-events-log: TypeScript 5, React 18, TanStack Query v5 (useQuery + useMutation), summaryDeliveryService extension (subscribePassive), native fetch, shadcn/ui Switch + Badge, Lucide React, CSV export utility
