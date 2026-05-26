@@ -1,7 +1,7 @@
 ﻿import React, { useEffect, useMemo, useState } from "react";
 import { type DateRange, type DateRangePreset } from "@/lib/reportsApi";
 import { API_BASE_URL } from "@/lib/utils";
-import { MessageSquare, BookCheck, Group, Handshake, ShieldAlert } from "lucide-react";
+import { MessageSquare, BookCheck, Group, Handshake } from "lucide-react";
 import UserFilterSelect from "@/components/reports/UserFilterSelect";
 import { trackEvent } from "@/utils/tracking";
 import TotalDMsCard from "@/components/reports/cards/TotalDMsCard";
@@ -14,8 +14,6 @@ import ProspectingStatusPerAccountCard from "@/components/reports/cards/Prospect
 import MeetingsBetweenOrgAndContactsCard from "@/components/reports/cards/MeetingsBetweenOrgAndContactsCard";
 import VoiceNotesPerUserCard from "@/components/reports/cards/VoiceNotesPerUserCard";
 import VideoNotesPerUserCard from "@/components/reports/cards/VideoNotesPerUserCard";
-// SAL-130: Team-wide competitor & objection signal log
-import { TeamSignalsLog } from "@/components/reports/TeamSignalsLog";
 
 const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "daily", label: "Daily" },
@@ -25,15 +23,13 @@ const presetOptions: Array<{ value: DateRangePreset; label: string }> = [
   { value: "custom", label: "Custom" },
 ];
 
-type ReportsTabKey = "DMs" | "Prospecting" | "OrgCharts" | "Deals" | "Signals";
+type ReportsTabKey = "DMs" | "Prospecting" | "OrgCharts" | "Deals";
 
 const reportTabs: Array<{ id: ReportsTabKey; label: string }> = [
   { id: "DMs", label: "DMs" },
   { id: "Prospecting", label: "Prospecting" },
   { id: "OrgCharts", label: "Org Charts" },
   { id: "Deals", label: "Deals" },
-  // SAL-130: Team-wide competitor & objection signal log
-  { id: "Signals", label: "Signals" },
 ];
 
 const ReportsPage: React.FC = () => {
@@ -228,8 +224,6 @@ const ReportsPage: React.FC = () => {
         return <BookCheck className="h-3.5 w-3.5 text-teams-accent" />;
       case "OrgCharts":
         return <Group className="h-3.5 w-3.5 text-teams-accent" />;
-      case "Signals":
-        return <ShieldAlert className="h-3.5 w-3.5 text-teams-accent" />;
       case "Deals":
       default:
         return <Handshake className="h-3.5 w-3.5 text-teams-accent" />;
@@ -332,19 +326,7 @@ const ReportsPage: React.FC = () => {
               </div>
             </div>
           </div>
-          {/* SAL-130: Signals tab renders full-width team log — skip the analytics card grid */}
-          {activeTab === "Signals" && (
-            <div className="rounded-xl border border-teams-border/50 bg-teams-surface/60 p-5 shadow-sm">
-              <div className="mb-4">
-                <div className="text-xs font-bold text-teams-foreground">Team Signals Log</div>
-                <div className="text-xs text-teams-muted mt-0.5">
-                  Competitor mentions and objections across all meetings — filtered to your scope
-                </div>
-              </div>
-              <TeamSignalsLog currentUserId={localStorage.getItem("userId") ?? undefined} />
-            </div>
-          )}
-          <div className={`grid gap-6 md:grid-cols-2 xl:grid-cols-3 ${activeTab === "Signals" ? "hidden" : ""}`}>
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {isLoadingCards ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <div key={`s-${i}`} className="group relative rounded-xl border border-teams-border/50 bg-teams-surface/60 p-5 shadow-sm">
