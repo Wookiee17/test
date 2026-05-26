@@ -91,6 +91,37 @@ export function EditAttendeeContactModal({
     setError(null);
   }, [attendee]);
 
+  // Fetch full contact details to pre-fill phone / designation / industry
+  useEffect(() => {
+    if (!open || !attendee.contactId) return;
+    const fetchContact = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/${EditContact}/${attendee.contactId}`, {
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            accept: "application/json",
+          },
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        // Handle both wrapped { data: {...} } and unwrapped responses
+        const c = json?.data || json;
+        if (c.phone)       setPhone(c.phone);
+        if (c.designation) setDesignation(c.designation);
+        if (c.industry) {
+          setIndustry(c.industry);
+          // Pre-select in the industry dropdown if industries are loaded
+          setSelectedIndustry((prev) =>
+            prev ? prev : { id: `prefill-${c.industry}`, name: c.industry }
+          );
+        }
+      } catch {
+        // Non-fatal — form still works with empty phone/designation/industry
+      }
+    };
+    fetchContact();
+  }, [open, attendee.contactId]);
+
   // Fetch industries on open
   useEffect(() => {
     if (!open) return;
