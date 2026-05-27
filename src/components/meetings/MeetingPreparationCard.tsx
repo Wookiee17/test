@@ -71,13 +71,13 @@ export function MeetingPreparationCard({
 
   const recordingState: RecordingDisplayState = recordingInProgress
     ? "in_progress"
-    : recordingCompleted && !hasPrep
+    : hasPrep
+    ? "ready"
+    : recordingCompleted
     ? "processing"
-    : !recordingInProgress && !recordingCompleted
-    ? context === "deal"
-      ? "not_recorded_aggregate"
-      : "not_recorded_single"
-    : "ready";
+    : context === "deal"
+    ? "not_recorded_aggregate"
+    : "not_recorded_single";
 
   const recordingMessage: Record<Exclude<RecordingDisplayState, "ready">, { icon: JSX.Element; text: string }> = {
     in_progress: {
