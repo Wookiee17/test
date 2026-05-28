@@ -109,7 +109,7 @@ export function AttendeesCard({ meeting, onAttendeeClick, accountId, onAfterAdd 
                 className="text-teams-icon-DEFAULT hover:text-teams-icon-hover h-7 text-xs"
               >
                 <MoreHorizontal className="w-4 h-4 mr-1" />
-                Show more ({meeting.attendees.length})
+                Show more ({meeting.attendees.length - 2})
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
