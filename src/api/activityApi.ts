@@ -1,5 +1,6 @@
 import { config } from '@/config/env';
 import appVersion from '@/version';
+import { captureApiError } from '@/utils/errorTracking';
 
 const BASE = config.apis.main;
 
@@ -97,6 +98,7 @@ export const activityApi = {
   // POST F3A1B290 — log manual activity
   logActivity: async (data: LogActivityRequest): Promise<LogActivityResponse> => {
     const versionParam = `appVersion=${encodeURIComponent(appVersion.version)}`;
+    const startTime = Date.now();
     const res = await fetch(
       `${BASE}/F3A1B290?${versionParam}`,
       {
@@ -105,7 +107,10 @@ export const activityApi = {
         body: JSON.stringify(data),
       }
     );
-    if (!res.ok) throw new Error(`${res.status}`);
+    if (!res.ok) {
+      captureApiError({ endpoint: '/F3A1B290', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      throw new Error(`${res.status}`);
+    }
     return res.json();
   },
 
@@ -114,10 +119,14 @@ export const activityApi = {
     const query = new URLSearchParams(
       Object.fromEntries(Object.entries(params).filter(([, v]) => v !== ''))
     ).toString();
+    const startTime = Date.now();
     const res = await fetch(`${BASE}/D4E5F6A7${query ? `?${query}` : ''}`, {
       headers: { authToken: localStorage.getItem('authToken') || '' },
     });
-    if (!res.ok) throw new Error(`${res.status}`);
+    if (!res.ok) {
+      captureApiError({ endpoint: '/D4E5F6A7', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      throw new Error(`${res.status}`);
+    }
     return res.json();
   },
 };

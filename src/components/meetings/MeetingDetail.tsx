@@ -1,4 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useMemo, useContext, useRef, Fragment } from "react";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { setEntityTag, clearEntityTag } from "@/utils/errorTracking";
 import { trackEvent } from "@/utils/analytics";
 import { useSummaryDelivery } from "./hooks/useSummaryDelivery";
 import {
@@ -614,6 +616,11 @@ export function MeetingDetail({
   const navigate = useNavigate();
   const { meetingId: routeMeetingId } = useParams();
   const meetingId = meetingIdOverride || routeMeetingId;
+
+  useEffect(() => {
+    if (meetingId) setEntityTag('meetingId', meetingId);
+    return () => clearEntityTag('meetingId');
+  }, [meetingId]);
 
   // ===== Cache hook =====
   const {
@@ -2577,6 +2584,7 @@ export function MeetingDetail({
   }
 
   return (
+    <ErrorBoundary componentName="MeetingDetail" entityType="meeting" entityId={meetingId ?? undefined}>
     <>
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
@@ -5383,6 +5391,7 @@ export function MeetingDetail({
       </Dialog>
 
     </>
+    </ErrorBoundary>
   );
 }
 

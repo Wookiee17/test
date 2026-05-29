@@ -1,4 +1,5 @@
 import { clearAllUserData } from '@/utils/indexedDB';
+import { clearUser, addBreadcrumb } from '@/utils/errorTracking';
 
 let isRedirecting = false;
 
@@ -12,6 +13,8 @@ export function handleAuthFailure(): void {
   // the login page loads while authToken is still present and redirects back to the app.
   localStorage.removeItem('authToken');
   localStorage.removeItem('orgId');
+  addBreadcrumb('auth', 'Auth failure — redirecting to login');
+  clearUser();
   clearAllUserData(); // async: clears IndexedDB + full localStorage in background
   // NOTE: stopConnection() is intentionally NOT called here. The beforeunload handler
   // registered by useWebSocket already calls stopConnection() when the page navigates
