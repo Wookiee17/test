@@ -9,7 +9,6 @@ import {
   Loader2,
   Maximize2,
   MessageSquare,
-  Mic,
   MicOff,
   Plus,
 } from "lucide-react";
@@ -28,8 +27,7 @@ interface MeetingPreparationCardProps {
   loading: boolean;
   error?: Error | null;
   meetingCount?: number | null;
-  recordingInProgress?: boolean;
-  recordingCompleted?: boolean;
+  processing?: boolean;
   context?: "deal" | "meeting";
   onModalOpen?: () => void;
   emptyAction?: { label: string; onClick: () => void };
@@ -41,8 +39,7 @@ export function MeetingPreparationCard({
   loading,
   error,
   meetingCount,
-  recordingInProgress = false,
-  recordingCompleted = false,
+  processing = false,
   context = "meeting",
   onModalOpen,
   emptyAction,
@@ -69,21 +66,15 @@ export function MeetingPreparationCard({
     talkingPoints.length > 0 ||
     watchOuts.length > 0;
 
-  const recordingState: RecordingDisplayState = recordingInProgress
-    ? "in_progress"
-    : hasPrep
+  const recordingState: RecordingDisplayState = hasPrep
     ? "ready"
-    : recordingCompleted
+    : processing
     ? "processing"
     : context === "deal"
     ? "not_recorded_aggregate"
     : "not_recorded_single";
 
   const recordingMessage: Record<Exclude<RecordingDisplayState, "ready">, { icon: JSX.Element; text: string }> = {
-    in_progress: {
-      icon: <Mic className="w-6 h-6 text-green-500" />,
-      text: "This meeting is being recorded. You will see summary after the meeting.",
-    },
     processing: {
       icon: <Loader2 className="w-6 h-6 text-teams-icon-DEFAULT animate-spin" />,
       text: "This meeting recording is being processed",
