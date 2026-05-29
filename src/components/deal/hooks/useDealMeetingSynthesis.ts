@@ -7,8 +7,7 @@ export interface DealMeetingSynthesisViewModel {
   // data.source shape: confirmed as string[] of meeting IDs during T014 (see B2E4C812 contract).
   // Array → .length; finite number → as-is; otherwise → null (label omitted per FR-004).
   meetingCount: number | null;
-  recordingInProgress: boolean;
-  recordingCompleted: boolean;
+  processing: boolean;
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
@@ -51,8 +50,7 @@ export function useDealMeetingSynthesis(dealId: string | undefined): DealMeeting
   return {
     data: query.data?.data?.summary ?? null,
     meetingCount,
-    recordingInProgress: query.data?.data?.recording_in_progress ?? false,
-    recordingCompleted: query.data?.data?.recording_completed ?? false,
+    processing: query.data?.data?.processing ?? false,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     error: query.error,
