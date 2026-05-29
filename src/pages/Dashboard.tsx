@@ -1356,13 +1356,25 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
             setSelectedSecondaryItem(id!);
             fetchContactData(minimalContact, false);
           } else {
-            // No fallback data — reset state since contact truly doesn't exist
-            console.log(`All attempts to find contact ${id} failed, resetting state`);
-            setSelectedContact(null);
-            setSelectedContactId(null);
-            setSelectedContactEmail(null);
-            setSelectedContactPhone(null);
-            setSelectedSecondaryItem(null);
+            // Contact not in paginated list but ID is valid — don't reset state.
+            // First try IndexedDB cache (populated on previous visits) to recover email/linkedin
+            // so fetchContactData can make the enrichment API call.
+            console.log(`Contact ${id} not in paginated list, checking IndexedDB cache`);
+            const cachedContact = await getContactObject(id!);
+            if (cachedContact && (cachedContact.email || cachedContact.linkedin)) {
+              console.log(`Found contact ${id} in IndexedDB cache, fetching contact data`);
+              setSelectedContact(
+                cachedContact.displayName ||
+                [cachedContact.firstName, cachedContact.lastName].filter(Boolean).join(" ")
+              );
+              setSelectedContactEmail(cachedContact.email);
+              setSelectedContactPhone(cachedContact.phone);
+              fetchContactData(cachedContact, false);
+            } else {
+              // No cached data — attempt direct ID-based fetch (B49DF23F, or minimalContact fallback)
+              console.log(`Contact ${id} not in cache, attempting fetchContactById`);
+              await fetchContactById(id!, undefined, undefined, undefined);
+            }
           }
         }
       } else if (meetingId || isNewMeetingRoute) {
