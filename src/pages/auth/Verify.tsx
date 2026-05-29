@@ -7,6 +7,7 @@ import { API_BASE_URL } from "@/lib/utils";
 import { trackEvent } from "@/utils/tracking";
 import { useToast } from "@/hooks/use-toast";
 import { resetFetchOnlineFlag } from "@/api/agendaSession";
+import { setUser, addBreadcrumb } from "@/utils/errorTracking";
 
 export function Verify() {
   const navigate = useNavigate();
@@ -63,6 +64,7 @@ export function Verify() {
     if (otpValue.length !== 6) return;
 
     setIsLoading(true);
+    addBreadcrumb('auth', 'OTP verification attempt');
 
     // Track verification attempt
     trackEvent({
@@ -92,6 +94,8 @@ export function Verify() {
       } else {
         localStorage.setItem('authToken', data.token.id);
         resetFetchOnlineFlag();
+        setUser(data.userId);
+        addBreadcrumb('auth', 'Login success', { userId: data.userId });
         localStorage.setItem('orgId', data.orgId);
         localStorage.setItem('email', data.userEmail);
         localStorage.setItem('userId', data.userId);
@@ -211,6 +215,7 @@ export function Verify() {
       }
     } catch (error) {
       console.error("Verification error:", error);
+      addBreadcrumb('auth', 'Login failed', { error: error instanceof Error ? error.message : String(error) });
 
       // Track verification error
       trackEvent({
