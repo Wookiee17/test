@@ -62,10 +62,10 @@ export function EditAttendeeContactModal({
   const [firstName, setFirstName] = useState(nameParts.firstName);
   const [lastName, setLastName] = useState(nameParts.lastName);
   const [email, setEmail] = useState(attendee.attendeeEmail || "");
-  const [phone, setPhone] = useState("");
-  const [designation, setDesignation] = useState("");
+  const [phone, setPhone] = useState(attendee.phone || "");
+  const [designation, setDesignation] = useState(attendee.designation || "");
   const [linkedin, setLinkedin] = useState(attendee.linkedinUrl || "");
-  const [industry, setIndustry] = useState("");
+  const [industry, setIndustry] = useState(attendee.industry || "");
   const [originalLinkedin] = useState(attendee.linkedinUrl || "");
 
   const [industries, setIndustries] = useState<Industry[]>([]);
@@ -84,14 +84,45 @@ export function EditAttendeeContactModal({
     setLastName(parts.slice(1).join(" "));
     setEmail(attendee.attendeeEmail || "");
     setLinkedin(attendee.linkedinUrl || "");
-    setPhone("");
-    setDesignation("");
-    setIndustry("");
+    setPhone(attendee.phone || "");
+    setDesignation(attendee.designation || "");
+    setIndustry(attendee.industry || "");
     setSelectedIndustry(null);
     setError(null);
   }, [attendee]);
 
-  // Fetch industries on open
+  // Fetch full contact details to pre-fill phone / designation / industry
+  useEffect(() => {
+    if (!open || !attendee.contactId) return;
+    const fetchContact = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/${EditContact}/${attendee.contactId}`, {
+          headers: {
+            authToken: localStorage.getItem("authToken") || "",
+            accept: "application/json",
+          },
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        // Handle both wrapped { data: {...} } and unwrapped responses
+        const c = json?.data || json;
+        if (c.phone)       setPhone(c.phone);
+        if (c.designation) setDesignation(c.designation);
+        if (c.industry) {
+          setIndustry(c.industry);
+          // Pre-select in the industry dropdown if industries are loaded
+          setSelectedIndustry((prev) =>
+            prev ? prev : { id: `prefill-${c.industry}`, name: c.industry }
+          );
+        }
+      } catch {
+        // Non-fatal — form still works with empty phone/designation/industry
+      }
+    };
+    fetchContact();
+  }, [open, attendee.contactId]);
+
+  // Fetch industries on open, then pre-select if attendee already has one
   useEffect(() => {
     if (!open) return;
     const fetchIndustries = async () => {
@@ -108,6 +139,16 @@ export function EditAttendeeContactModal({
             }));
             setIndustries(formatted);
             setFilteredIndustries(formatted);
+            // Pre-select industry if attendee already has one
+            const existingIndustry = attendee.industry?.trim();
+            if (existingIndustry) {
+              const match = formatted.find(
+                (ind: Industry) => ind.name.toLowerCase() === existingIndustry.toLowerCase()
+              );
+              if (match) {
+                setSelectedIndustry(match);
+              }
+            }
           }
         }
       } catch {
@@ -115,7 +156,7 @@ export function EditAttendeeContactModal({
       }
     };
     fetchIndustries();
-  }, [open]);
+  }, [open, attendee.industry]);
 
   const handleIndustrySearch = (value: string) => {
     setIndustrySearch(value);

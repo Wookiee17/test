@@ -1190,7 +1190,7 @@ export function MeetingMediaCard({
 
   // Speaker stats (memoized)
   const transcriptDuration = transcriptSegments.length > 0 ? transcriptSegments[transcriptSegments.length - 1].end : 0;
-  const effectiveDuration = Math.max(mediaDuration, transcriptDuration);
+  const effectiveDuration = mediaDuration;
   const speakerStats = useMemo(
     () => computeSpeakerStats(transcriptSegments, effectiveDuration),
     [transcriptSegments, effectiveDuration]

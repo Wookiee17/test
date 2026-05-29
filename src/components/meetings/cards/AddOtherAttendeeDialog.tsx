@@ -51,10 +51,10 @@ export function AddOtherAttendeeDialog({
 }: AddOtherAttendeeDialogProps) {
   const [mode, setMode] = useState<Mode>("search");
   const [searchValue, setSearchValue] = useState("");
-  // "My Contacts" hidden until the search endpoint supports an ownerId filter —
-  // it currently returns the same payload as "All contacts," so we'd show two
-  // identical options. Default account-less events to "all" instead.
-  const [scope, setScope] = useState<SearchScope>(accountId ? "account" : "all");
+  // Scope toggle is hidden — the search endpoint returns the same payload
+  // regardless of scope; client-side filtering by companyId === accountId
+  // is wrong (different ID spaces). Always use "all" so results show.
+  const [scope, setScope] = useState<SearchScope>("all");
   const [selectedContact, setSelectedContact] = useState<ContactSearchResult | null>(null);
 
   // Create-form fields
@@ -68,8 +68,8 @@ export function AddOtherAttendeeDialog({
     if (open) {
       setMode("search");
       setSearchValue(initialName?.trim() ?? "");
-      // See scope state comment above re: "my" being suppressed.
-      setScope(accountId ? "account" : "all");
+      // Always "all" — client-side companyId===accountId filter is wrong (different ID spaces)
+      setScope("all");
       setSelectedContact(null);
       setFirstName(initialName?.trim() ?? "");
       setLastName("");
