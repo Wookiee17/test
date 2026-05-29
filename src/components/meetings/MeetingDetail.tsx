@@ -873,11 +873,10 @@ export function MeetingDetail({
   const [dealAssocSaving, setDealAssocSaving] = useState(false);
 
   // Meeting Preparation summary (AI-generated). Source: GET {CORE}/B2E4C812?deal_id={dealId}
-  // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
+  // Response: { success, status_code, message, data: { id, processing, version, source, summary: PrepSummary, created_at } }
   const [prepSummary, setPrepSummary] = useState<PrepSummary | null>(null);
   const [prepLoading, setPrepLoading] = useState(false);
-  const [prepRecordingInProgress, setPrepRecordingInProgress] = useState(false);
-  const [prepRecordingCompleted, setPrepRecordingCompleted] = useState(false);
+  const [prepProcessing, setPrepProcessing] = useState(false);
   const [extraAgendaItems, setExtraAgendaItems] = useState<string[]>([]);
   const [agendaInput, setAgendaInput] = useState("");
   const [showAgendaInput, setShowAgendaInput] = useState(false);
@@ -2171,12 +2170,11 @@ export function MeetingDetail({
 
   // Fetch AI Meeting Preparation summary for upcoming/in-progress meetings.
   // GET {CORE}/B2E4C812?deal_id={selectedDealId}
-  // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
+  // Response: { success, status_code, message, data: { id, processing, version, source, summary: PrepSummary, created_at } }
   useEffect(() => {
     if (isPastMeeting || !selectedDealId) {
       setPrepSummary(null);
-      setPrepRecordingInProgress(false);
-      setPrepRecordingCompleted(false);
+      setPrepProcessing(false);
       return;
     }
     const token = localStorage.getItem("authToken") || "";
@@ -2192,13 +2190,11 @@ export function MeetingDetail({
       .then((res) => {
         const d = (res && res.data) || null;
         setPrepSummary((d && d.summary) || null);
-        setPrepRecordingInProgress(!!(d && d.recording_in_progress));
-        setPrepRecordingCompleted(!!(d && d.recording_completed));
+        setPrepProcessing(!!(d && d.processing));
       })
       .catch(() => {
         setPrepSummary(null);
-        setPrepRecordingInProgress(false);
-        setPrepRecordingCompleted(false);
+        setPrepProcessing(false);
       })
       .finally(() => setPrepLoading(false));
     return () => controller.abort();
@@ -3004,8 +3000,7 @@ export function MeetingDetail({
                     title="Meeting Preparation"
                     data={prepSummary}
                     loading={prepLoading}
-                    recordingInProgress={prepRecordingInProgress}
-                    recordingCompleted={prepRecordingCompleted}
+                    processing={prepProcessing}
                     context="meeting"
                   />
                 )}
