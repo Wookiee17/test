@@ -3033,6 +3033,7 @@ export function MeetingDetail({
                       highlights={apiHighlights}
                       highlightsLoading={apiAgendaLoading}
                       transcriptRefreshKey={transcriptRefreshKey}
+                      onTranscriptReady={refreshSummary}
                     />
                   </div>
                 )}
