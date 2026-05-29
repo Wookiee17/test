@@ -1,4 +1,6 @@
 ﻿import React, { useState, useRef, useEffect, useCallback } from "react";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { setEntityTag, clearEntityTag } from "@/utils/errorTracking";
 import {
   Loader2,
   GripVertical,
@@ -122,8 +124,10 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
 
   // Log component unmount
   useEffect(() => {
+    setEntityTag('contactId', contactId);
     return () => {
       console.log(`ContactDetailPanel UNMOUNTED with contact ID: ${contactId}`);
+      clearEntityTag('contactId');
     };
   }, [contactId]);
   // ... existing state and functions ...
@@ -3825,7 +3829,13 @@ const ContactDetailPanel: React.FC<ContactDetailPanelProps> = ({
   );
 };
 
-// Export the component as both named and default export
-export { ContactDetailPanel };
-export default ContactDetailPanel;
+// Wrap with ErrorBoundary so crashes show a fallback instead of a blank screen
+const ContactDetailPanelWithBoundary: React.FC<ContactDetailPanelProps> = (props) => (
+  <ErrorBoundary componentName="ContactDetail" entityType="contact" entityId={props.contactId}>
+    <ContactDetailPanel {...props} />
+  </ErrorBoundary>
+);
+
+export { ContactDetailPanelWithBoundary as ContactDetailPanel };
+export default ContactDetailPanelWithBoundary;
 

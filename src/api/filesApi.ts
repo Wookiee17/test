@@ -1,3 +1,5 @@
+import { captureApiError } from '@/utils/errorTracking';
+
 // Simple ApiError class definition
 export class ApiError extends Error {
     status?: number;
@@ -54,6 +56,7 @@ export const uploadFile = async (file: File, myFiles: boolean): Promise<void> =>
     const url = `${getBaseUrl()}/AEE22A80?my_files=${myFiles}`;
 
     try {
+        const startTime = Date.now();
         const response = await fetch(url, {
             method: "POST",
             headers: {
@@ -72,6 +75,7 @@ export const uploadFile = async (file: File, myFiles: boolean): Promise<void> =>
             } catch (e) {
                 // Ignore JSON parsing error
             }
+            captureApiError({ endpoint: "/AEE22A80", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
             throw new ApiError(errorMessage, { status: response.status });
         }
     } catch (error) {
@@ -93,6 +97,7 @@ export const deleteFile = async (fileId: string): Promise<void> => {
     const url = `${getBaseUrl()}/0D2EE8A1/${fileId}`;
 
     try {
+        const startTime = Date.now();
         const response = await fetch(url, {
             method: "DELETE",
             headers: {
@@ -109,6 +114,7 @@ export const deleteFile = async (fileId: string): Promise<void> => {
             } catch (e) {
                 // Ignore JSON parsing error
             }
+            captureApiError({ endpoint: `/0D2EE8A1/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
             throw new ApiError(errorMessage, { status: response.status });
         }
     } catch (error) {
@@ -192,6 +198,7 @@ export const getFiles = async (
 
 
     try {
+        const startTime = Date.now();
         const response = await fetch(url, {
             method: "GET",
             headers: {
@@ -208,6 +215,7 @@ export const getFiles = async (
             } catch (e) {
                 // Ignore JSON parsing error
             }
+            captureApiError({ endpoint: "/1BBE34A2", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
             throw new ApiError(errorMessage, { status: response.status });
         }
 
@@ -238,6 +246,7 @@ export const getFileProgress = async (fileIds: string[]): Promise<FileProgress[]
     const url = `${getBaseUrl()}/C2F0D6A9?file_ids=${encodeURIComponent(fileIdsParam)}`;
 
     try {
+        const startTime = Date.now();
         const response = await fetch(url, {
             method: "GET",
             headers: {
@@ -254,6 +263,7 @@ export const getFileProgress = async (fileIds: string[]): Promise<FileProgress[]
             } catch (e) {
                 // Ignore JSON parsing error
             }
+            captureApiError({ endpoint: "/C2F0D6A9", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
             throw new ApiError(errorMessage, { status: response.status });
         }
 
@@ -280,6 +290,7 @@ export const getFileDownloadUrl = async (fileId: string): Promise<string> => {
     const url = `${getBaseUrl()}/D4E5F6A7/${fileId}`;
 
     try {
+        const startTime = Date.now();
         const response = await fetch(url, {
             method: "GET",
             headers: {
@@ -296,6 +307,7 @@ export const getFileDownloadUrl = async (fileId: string): Promise<string> => {
             } catch (e) {
                 // Ignore JSON parsing error
             }
+            captureApiError({ endpoint: `/D4E5F6A7/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
             throw new ApiError(errorMessage, { status: response.status });
         }
 
@@ -321,6 +333,7 @@ export const retryFileProcessing = async (fileId: string): Promise<void> => {
     const url = `${getBaseUrl()}/F3A7B9C2/${fileId}`;
 
     try {
+        const startTime = Date.now();
         const response = await fetch(url, {
             method: "POST",
             headers: {
@@ -337,6 +350,7 @@ export const retryFileProcessing = async (fileId: string): Promise<void> => {
             } catch (e) {
                 // Ignore JSON parsing error
             }
+            captureApiError({ endpoint: `/F3A7B9C2/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
             throw new ApiError(errorMessage, { status: response.status });
         }
     } catch (error) {

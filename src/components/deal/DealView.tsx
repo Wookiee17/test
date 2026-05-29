@@ -1,4 +1,6 @@
 ﻿import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { setEntityTag, clearEntityTag } from "@/utils/errorTracking";
 import { useParams, useNavigate } from "react-router-dom";
 import { format, parse, parseISO, isValid } from "date-fns";
 import {
@@ -196,6 +198,11 @@ const DealView = ({
   const { dealId: paramDealId } = useParams<{ dealId: string }>();
   const navigate = useNavigate();
   const dealId = propDealId || paramDealId;
+
+  useEffect(() => {
+    if (dealId) setEntityTag('dealId', dealId);
+    return () => clearEntityTag('dealId');
+  }, [dealId]);
 
   // ===== Deal Cache Hook =====
   const {
@@ -1216,5 +1223,11 @@ const DealView = ({
   );
 };
 
-export default DealView;
+const DealViewWithBoundary: React.FC<DealViewProps> = (props) => (
+  <ErrorBoundary componentName="DealView" entityType="deal" entityId={props.dealId}>
+    <DealView {...props} />
+  </ErrorBoundary>
+);
+
+export default DealViewWithBoundary;
 

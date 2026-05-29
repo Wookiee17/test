@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils"
+import { CORE_API_BASE_URL, API_ENDPOINTS } from "@/lib/utils"
 import { useToast } from "@/components/ui/use-toast"
 import type { UnhandledEventsFilter, UnhandledEventsPage } from "@/types"
 
@@ -25,7 +25,7 @@ export function useMarkEventHandled(filter: UnhandledEventsFilter) {
   return useMutation<void, Error & { status?: number }, MarkEventHandledVariables, { prev: unknown }>({
     mutationFn: async ({ id, handled }) => {
       const authToken = localStorage.getItem("authToken") ?? ""
-      const url = `${API_BASE_URL}/${API_ENDPOINTS.MARK_UNHANDLED_EVENT}?id=${encodeURIComponent(id)}&handled=${handled}`
+      const url = `${CORE_API_BASE_URL}/${API_ENDPOINTS.MARK_UNHANDLED_EVENT}?id=${encodeURIComponent(id)}&handled=${handled}`
 
       const response = await fetch(url, {
         method: "PATCH",

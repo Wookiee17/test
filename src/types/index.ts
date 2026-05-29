@@ -627,6 +627,10 @@ export type MeetingModel = {
 // Absent value is treated as "invitee" for rendering (backwards compatible).
 export type AttendeeType = "invitee" | "host" | "organizer" | "other";
 
+// --- Post-Meeting Summary Page (SAL-131) ---
+
+export type PostMeetingTabId = "summary" | "highlights" | "next-steps" | "methodology";
+
 // --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
 
 export type SummaryType = "meeting_summary" | "cumulative_summary" | "unhandled_events"

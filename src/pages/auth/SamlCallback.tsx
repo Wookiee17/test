@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 import { resetFetchOnlineFlag } from '@/api/agendaSession';
+import { setUser, addBreadcrumb } from '@/utils/errorTracking';
 
 export function SamlCallback() {
   const navigate = useNavigate();
@@ -53,6 +54,10 @@ export function SamlCallback() {
           // Store authentication data
           localStorage.setItem('authToken', token);
           resetFetchOnlineFlag();
+          if (userId) {
+            setUser(userId);
+            addBreadcrumb('auth', 'SAML login success', { userId });
+          }
 
           // Store additional required data
           localStorage.setItem('orgId', orgId || '');
@@ -99,6 +104,11 @@ export function SamlCallback() {
             // Store authentication data
             localStorage.setItem('authToken', token);
             resetFetchOnlineFlag();
+            const samlUserId = user?.id as string | undefined;
+            if (samlUserId) {
+              setUser(samlUserId);
+              addBreadcrumb('auth', 'SAML login success', { userId: samlUserId });
+            }
             localStorage.setItem('user', JSON.stringify(user));
             
             // Verify data was stored correctly
