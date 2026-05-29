@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils"
+import { CORE_API_BASE_URL, API_ENDPOINTS } from "@/lib/utils"
 import type { UnhandledEventsFilter, UnhandledEventsPage } from "@/types"
 
 /**
@@ -31,7 +31,7 @@ export function useUnhandledEvents(
       params.set("page",      String(filter.page      ?? 1))
       params.set("page_size", String(filter.page_size ?? 20))
 
-      const url = `${API_BASE_URL}/${API_ENDPOINTS.FETCH_UNHANDLED_EVENTS}?${params.toString()}`
+      const url = `${CORE_API_BASE_URL}/${API_ENDPOINTS.FETCH_UNHANDLED_EVENTS}?${params.toString()}`
 
       const response = await fetch(url, {
         method: "GET",
