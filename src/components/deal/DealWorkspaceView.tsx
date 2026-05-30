@@ -38,14 +38,33 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 interface DealWorkspaceViewProps {
   deals: Deal[];
   selectedDeal: Deal | null;
+  users?: any[];
   onDealSelect: (deal: Deal) => void;
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
   onOrgChartClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
 }
 
+interface CustomTask {
+  id: string;
+  text: string;
+  completed: boolean;
+  priority: "High" | "Medium" | "Low";
+  dueDate: string;
+  owner: string;
+}
+
+const TEAM_MEMBERS = [
+  "Amit Aggarwal",
+  "Riddhi Aggarwal",
+  "Sarah Jenkins",
+  "Alex Mercer",
+  "Priya Shah"
+];
+
 export default function DealWorkspaceView({ 
   deals, 
   selectedDeal, 
+  users,
   onDealSelect,
   onCompanyClick,
   onOrgChartClick
@@ -55,6 +74,141 @@ export default function DealWorkspaceView({
   const { suggestedPeopleFromOrg, peopleYouKnow } = useDealCache(selectedDeal?.id || "", selectedDeal || undefined);
   const { data: diData, isLoading: isDiLoading } = useDiDealData(selectedDeal?.id || "");
   const orgPeople = suggestedPeopleFromOrg.data || peopleYouKnow.data || [];
+
+  // Build the dynamic list of available owners
+  const availableOwners = React.useMemo(() => {
+    const names = new Set<string>();
+
+    // 1. Current logged-in user or fallback
+    const localUser = localStorage.getItem("userName") || "Amit Aggarwal";
+    if (localUser) names.add(localUser);
+
+    // 2. Organization users from the database
+    if (users && users.length > 0) {
+      users.forEach(u => {
+        const name = u.displayName || `${u.firstName || u.FirstName || ""} ${u.lastName || u.LastName || ""}`.trim() || u.email || u.Email;
+        if (name) names.add(name);
+      });
+    }
+
+    // 3. Contacts / Stakeholders for this specific deal
+    if (selectedDeal) {
+      const dealContacts = selectedDeal.Contacts || selectedDeal.contacts || [];
+      dealContacts.forEach((c: any) => {
+        const name = c.ContactName || c.contactName || `${c.first_name || ""} ${c.last_name || ""}`.trim() || c.email;
+        if (name) names.add(name);
+      });
+    }
+
+    // 4. Cache org people
+    if (orgPeople && orgPeople.length > 0) {
+      orgPeople.forEach((p: any) => {
+        const name = p.name || p.ContactName || p.contactName || `${p.first_name || ""} ${p.last_name || ""}`.trim();
+        if (name) names.add(name);
+      });
+    }
+
+    // Default fallbacks if the set is empty
+    if (names.size === 0) {
+      TEAM_MEMBERS.forEach(m => names.add(m));
+    }
+
+    return Array.from(names);
+  }, [users, selectedDeal, orgPeople]);
+
+  const [dealTasks, setDealTasks] = useState<Record<string, CustomTask[]>>({
+    titan: [
+      { id: "t1", text: "Push for CFO introduction", completed: false, priority: "High", dueDate: "2026-06-15", owner: "Amit Aggarwal" },
+      { id: "t2", text: "Prepare security architecture deck", completed: false, priority: "Medium", dueDate: "2026-06-20", owner: "Alex Mercer" },
+      { id: "t3", text: "Send updated pricing proposal", completed: true, priority: "Low", dueDate: "2026-06-10", owner: "Amit Aggarwal" }
+    ],
+    meridian: [
+      { id: "m1", text: "Confirm final contract redlines", completed: false, priority: "High", dueDate: "2026-07-02", owner: "Amit Aggarwal" },
+      { id: "m2", text: "Schedule technical walkthrough", completed: true, priority: "Medium", dueDate: "2026-06-25", owner: "Sarah Jenkins" }
+    ],
+    apex: [
+      { id: "a1", text: "Re-engage IT Lead on budget", completed: false, priority: "High", dueDate: "2026-06-22", owner: "Riddhi Aggarwal" },
+      { id: "a2", text: "Send business case study", completed: false, priority: "Low", dueDate: "2026-06-28", owner: "Amit Aggarwal" }
+    ]
+  });
+
+  // Form state for adding new task
+  const [newTaskText, setNewTaskText] = useState("");
+  const [newTaskPriority, setNewTaskPriority] = useState<"High" | "Medium" | "Low">("Medium");
+  const [newTaskDueDate, setNewTaskDueDate] = useState("");
+  const [newTaskOwner, setNewTaskOwner] = useState(availableOwners[0]);
+
+  // Keep newTaskOwner in sync with changes in availableOwners
+  React.useEffect(() => {
+    if (availableOwners.length > 0 && !availableOwners.includes(newTaskOwner)) {
+      setNewTaskOwner(availableOwners[0]);
+    }
+  }, [availableOwners]);
+
+  const activeDealId = selectedDeal?.id || "";
+
+  // Get tasks for the current deal, initializing if not present
+  const currentTasks = React.useMemo(() => {
+    if (!activeDealId) return [];
+    if (dealTasks[activeDealId]) return dealTasks[activeDealId];
+    
+    // Default fallback tasks
+    return [
+      { id: "d1", text: "Schedule introductory discovery session", completed: false, priority: "High", dueDate: "2026-06-05", owner: "Amit Aggarwal" },
+      { id: "d2", text: "Request NDAs and mutual agreement forms", completed: false, priority: "Medium", dueDate: "2026-06-12", owner: "Riddhi Aggarwal" }
+    ];
+  }, [dealTasks, activeDealId]);
+
+  const updateTasksState = (updated: CustomTask[]) => {
+    setDealTasks(prev => ({
+      ...prev,
+      [activeDealId]: updated
+    }));
+  };
+
+  const handleAddTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTaskText.trim()) return;
+
+    const newTask: CustomTask = {
+      id: Math.random().toString(36).substring(2, 9),
+      text: newTaskText.trim(),
+      completed: false,
+      priority: newTaskPriority,
+      dueDate: newTaskDueDate || new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0], // Default 7 days from now
+      owner: newTaskOwner
+    };
+
+    updateTasksState([...currentTasks, newTask]);
+    setNewTaskText("");
+    setNewTaskDueDate("");
+  };
+
+  const handleToggleTask = (taskId: string) => {
+    const updated = currentTasks.map(t => t.id === taskId ? { ...t, completed: !t.completed } : t);
+    updateTasksState(updated);
+  };
+
+  const handleUpdateTaskPriority = (taskId: string, priority: "High" | "Medium" | "Low") => {
+    const updated = currentTasks.map(t => t.id === taskId ? { ...t, priority } : t);
+    updateTasksState(updated);
+  };
+
+  const handleUpdateTaskDueDate = (taskId: string, dueDate: string) => {
+    const updated = currentTasks.map(t => t.id === taskId ? { ...t, dueDate } : t);
+    updateTasksState(updated);
+  };
+
+  const handleUpdateTaskOwner = (taskId: string, owner: string) => {
+    const updated = currentTasks.map(t => t.id === taskId ? { ...t, owner } : t);
+    updateTasksState(updated);
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    const updated = currentTasks.filter(t => t.id !== taskId);
+    updateTasksState(updated);
+  };
+
 
   return (
     <div className="flex flex-col h-full bg-teams-bg">
@@ -230,22 +384,121 @@ export default function DealWorkspaceView({
                       </CardContent>
                     </Card>
 
-                    {/* Upcoming Milestones */}
-                    <Card className="bg-[#121212] border-white/5 shadow-xl">
-                      <CardHeader className="pb-2">
+                    {/* Interactive Tasks & Milestones Card */}
+                    <Card className="bg-[#121212] border-white/5 shadow-xl md:col-span-2">
+                      <CardHeader className="pb-2 flex flex-row items-center justify-between">
                         <CardTitle className="text-[10px] font-bold text-white/40 uppercase tracking-wider flex items-center gap-2">
-                          <CheckCircle className="w-3 h-3" />
-                          Upcoming Milestones
+                          <CheckCircle className="w-3 h-3 text-teams-accent" />
+                          Deal Tasks & Action Items
                         </CardTitle>
+                        <span className="text-[9px] font-bold text-muted-foreground uppercase">{currentTasks.filter(t => !t.completed).length} pending</span>
                       </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] text-white/80">Security Review Completion</span>
-                          <Badge className="bg-teams-accent/20 text-teams-accent text-[9px] h-4">May 18</Badge>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] text-white/80">Legal Draft Approval</span>
-                          <Badge className="bg-white/5 text-white/40 text-[9px] h-4">May 24</Badge>
+                      <CardContent className="space-y-4">
+                        <form onSubmit={handleAddTask} className="grid grid-cols-1 md:grid-cols-4 gap-2 pb-3 border-b border-white/5">
+                          <input
+                            type="text"
+                            placeholder="Add new task description..."
+                            value={newTaskText}
+                            onChange={(e) => setNewTaskText(e.target.value)}
+                            className="md:col-span-2 bg-white/5 border border-white/10 rounded px-2.5 py-1 text-xs text-white placeholder-white/30 outline-none focus:border-teams-accent/50 transition-colors"
+                          />
+                          <div className="grid grid-cols-3 gap-1">
+                            <select
+                              value={newTaskPriority}
+                              onChange={(e) => setNewTaskPriority(e.target.value as any)}
+                              className="bg-white/5 border border-white/10 rounded px-1.5 py-1 text-xs text-white outline-none cursor-pointer"
+                            >
+                              <option value="High" className="bg-[#121212]">High</option>
+                              <option value="Medium" className="bg-[#121212]">Medium</option>
+                              <option value="Low" className="bg-[#121212]">Low</option>
+                            </select>
+                            <select
+                              value={newTaskOwner}
+                              onChange={(e) => setNewTaskOwner(e.target.value)}
+                              className="bg-white/5 border border-white/10 rounded px-1.5 py-1 text-xs text-white outline-none cursor-pointer max-w-[120px]"
+                            >
+                              {availableOwners.map(owner => (
+                                <option key={owner} value={owner} className="bg-[#121212]">{owner.split('@')[0].split(' ')[0]}</option>
+                              ))}
+                            </select>
+                            <input
+                              type="date"
+                              value={newTaskDueDate}
+                              onChange={(e) => setNewTaskDueDate(e.target.value)}
+                              className="bg-white/5 border border-white/10 rounded px-1.5 py-1 text-xs text-white outline-none"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            className="bg-teams-accent hover:bg-teams-accent/90 text-white font-medium text-xs rounded py-1 transition-colors"
+                          >
+                            Add Task
+                          </button>
+                        </form>
+
+                        <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+                          {currentTasks.length === 0 ? (
+                            <div className="text-center text-xs text-white/30 py-4">No tasks found. Add one above.</div>
+                          ) : (
+                            currentTasks.map((task) => (
+                              <div key={task.id} className="flex items-center justify-between gap-3 p-2 rounded bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-colors">
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={task.completed}
+                                    onChange={() => handleToggleTask(task.id)}
+                                    className="w-3.5 h-3.5 accent-teams-accent cursor-pointer"
+                                  />
+                                  <span className={`text-xs truncate font-medium ${task.completed ? "line-through text-white/30" : "text-white"}`}>
+                                    {task.text}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {/* Priority Dropdown */}
+                                  <select
+                                    value={task.priority}
+                                    onChange={(e) => handleUpdateTaskPriority(task.id, e.target.value as any)}
+                                    className={`text-[10px] font-bold uppercase rounded border-0 px-1 py-0.5 outline-none cursor-pointer bg-transparent ${
+                                      task.priority === "High" ? "text-rose-400" :
+                                      task.priority === "Medium" ? "text-amber-400" : "text-emerald-400"
+                                    }`}
+                                  >
+                                    <option value="High" className="bg-[#121212] text-rose-400">High</option>
+                                    <option value="Medium" className="bg-[#121212] text-amber-400">Med</option>
+                                    <option value="Low" className="bg-[#121212] text-emerald-400">Low</option>
+                                  </select>
+
+                                  {/* Owner Select */}
+                                  <select
+                                    value={task.owner}
+                                    onChange={(e) => handleUpdateTaskOwner(task.id, e.target.value)}
+                                    className="bg-transparent text-[10px] text-white/60 border-0 outline-none cursor-pointer px-1 py-0.5 hover:text-white max-w-[80px]"
+                                  >
+                                    {availableOwners.map(owner => (
+                                      <option key={owner} value={owner} className="bg-[#121212] text-white">{owner.split('@')[0].split(' ')[0]}</option>
+                                    ))}
+                                  </select>
+
+                                  {/* Due Date picker */}
+                                  <input
+                                    type="date"
+                                    value={task.dueDate}
+                                    onChange={(e) => handleUpdateTaskDueDate(task.id, e.target.value)}
+                                    className="bg-transparent text-[10px] text-white/50 border-0 outline-none cursor-pointer w-24 hover:text-white"
+                                  />
+
+                                  {/* Delete Button */}
+                                  <button
+                                    onClick={() => handleDeleteTask(task.id)}
+                                    className="text-white/20 hover:text-red-400 text-xs px-1.5 transition-colors"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            ))
+                          )}
                         </div>
                       </CardContent>
                     </Card>

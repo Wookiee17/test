@@ -2426,7 +2426,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         const dealsMemberParam = dealsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${dealsMemberUserIdsRef.current.join(",")}` : "";
-        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical${dealsMemberParam}`;
+        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=250&filter=alphabetical${dealsMemberParam}`;
         const searchUrl = dealsSearchValue
           ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
           : apiUrl;
@@ -2656,10 +2656,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const dealsLoadedRef = useRef(false);
 
   useEffect(() => {
-    if (selectedMenu === "deals" && !dealsLoadedRef.current) {
+    const isDealsTab = selectedMenu === "deals" || selectedMenu === "dashboards" || selectedMenu === "dashboard";
+    if (isDealsTab && !dealsLoadedRef.current) {
       fetchDeals();
       dealsLoadedRef.current = true;
-    } else if (selectedMenu !== "deals") {
+    } else if (!isDealsTab) {
       // Reset the ref when menu changes away from deals
       dealsLoadedRef.current = false;
     }
@@ -9709,7 +9710,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         </div>
                       </div>
                     ) : dashboardsSubTab === "all-deals" ? (
-                      <AllDealsDashboard />
+                      <AllDealsDashboard deals={deals} />
                     ) : dashboardsSubTab === "forecast-commit" ? (
                       <ForecastCommitTab />
                     ) : dashboardsSubTab === "team-performance" ? (
@@ -9718,6 +9719,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                      <DealWorkspaceView 
                        deals={deals}
                        selectedDeal={selectedDeal}
+                       users={users}
                        onDealSelect={(deal) => {
                          setSelectedDeal(deal);
                          setSelectedDealId(deal.id);
@@ -10049,7 +10051,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       }}
                     />
                   ) : selectedDashboard === "all-deals" ? (
-                    <AllDealsDashboard />
+                    <AllDealsDashboard deals={deals} />
                   ) : selectedDashboard ? (
                     <div className="flex-1 flex flex-col items-center justify-center bg-background p-10 text-center">
                       <div className="w-20 h-20 rounded-2xl bg-teams-accent/10 flex items-center justify-center mb-6">

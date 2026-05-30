@@ -135,7 +135,7 @@ function DealCard({ deal }: { deal: Deal }) {
               <div 
                 className={cn(
                   "h-full transition-all",
-                  deal.healthScore > 80 ? "bg-emerald-500" : deal.healthScore > 60 ? "bg-amber-500" : "bg-rose-500"
+                  deal.healthScore >= 75 ? "bg-emerald-500" : deal.healthScore >= 50 ? "bg-amber-500" : "bg-rose-500"
                 )} 
                 style={{ width: `${deal.healthScore}%` }} 
               />
@@ -150,7 +150,7 @@ function DealCard({ deal }: { deal: Deal }) {
               <div 
                 className={cn(
                   "h-full transition-all",
-                  deal.engagementScore > 80 ? "bg-emerald-500" : deal.engagementScore > 60 ? "bg-amber-500" : "bg-rose-500"
+                  deal.engagementScore >= 75 ? "bg-emerald-500" : deal.engagementScore >= 50 ? "bg-amber-500" : "bg-rose-500"
                 )} 
                 style={{ width: `${deal.engagementScore}%` }} 
               />
@@ -204,19 +204,163 @@ function DealCard({ deal }: { deal: Deal }) {
   );
 }
 
-export default function AllDealsDashboard() {
+interface AllDealsDashboardProps {
+  deals?: any[];
+}
+
+type MetricFilter =
+  | "healthy"
+  | "at-risk"
+  | "critical"
+  | "closing-this-month"
+  | "past-due"
+  | null;
+
+export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
   const [role, setRole] = useState<Role>("salesperson");
   const [view, setView] = useState<"kanban" | "table" | "timeline" | "forecast">("table");
   const [dealFilter, setDealFilter] = useState<string | null>(null);
+  const [metricFilter, setMetricFilter] = useState<MetricFilter>(null);
   const [expandedDealId, setExpandedDealId] = useState<string | null>(null);
 
+  const toggleMetricFilter = (filter: NonNullable<MetricFilter>) => {
+    setMetricFilter(prev => (prev === filter ? null : filter));
+  };
+
+  const processedDeals = useMemo(() => {
+    if (!deals || deals.length === 0) {
+      return MOCK_DEALS;
+    }
+
+    return deals.map((d: any) => {
+      // Resolve company name
+      let companyName = "Unknown Company";
+      if (d.companies && d.companies.length > 0) {
+        companyName = d.companies[0].companyName;
+      } else if (d.Companies && d.Companies.length > 0) {
+        companyName = d.Companies[0].CompanyName;
+      } else if (d.name) {
+        companyName = d.name.split("-")[0].trim();
+      }
+
+      // Resolve value
+      let formattedValue = "$0";
+      if (d.amount !== undefined && d.amount !== null) {
+        const numeric = typeof d.amount === "number" ? d.amount : parseFloat(String(d.amount).replace(/[^0-9.]/g, ''));
+        if (!isNaN(numeric)) {
+          formattedValue = `$${numeric.toLocaleString()}`;
+        } else {
+          formattedValue = String(d.amount);
+        }
+      }
+
+      // Generate deterministic metrics based on deal id/hash
+      let hash = 0;
+      const idStr = String(d.id || d.crmdealid || companyName);
+      for (let i = 0; i < idStr.length; i++) {
+        hash = idStr.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const getDeterministicScore = (min: number, max: number, offset: number) => {
+        const range = max - min;
+        const val = Math.abs((hash + offset) % range);
+        return min + val;
+      };
+
+      const healthScore = getDeterministicScore(40, 95, 1);
+      const engagementScore = getDeterministicScore(45, 95, 2);
+      const probability = d.probability !== undefined ? d.probability : getDeterministicScore(30, 90, 3);
+      const championStrength = getDeterministicScore(40, 90, 4);
+
+      // Determine risk level based on health score
+      let risk: "at-risk" | "stalled" | "accelerating" | "highly-engaged" = "stalled";
+      if (healthScore > 80 && engagementScore > 80) {
+        risk = "highly-engaged";
+      } else if (healthScore > 70) {
+        risk = "accelerating";
+      } else if (healthScore < 50) {
+        risk = "at-risk";
+      }
+
+      // Format expected close date
+      let expectedClose = "Next 30 Days";
+      if (d.closeddate) {
+        try {
+          const dateObj = new Date(d.closeddate);
+          if (!isNaN(dateObj.getTime())) {
+            expectedClose = dateObj.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric"
+            });
+          }
+        } catch (e) {}
+      } else if (d.closedDate) {
+        expectedClose = d.closedDate;
+      }
+
+      // Stage lookup/cleanup (capitalize first letter)
+      let stage = d.stage || "Prospecting";
+      // Match one of the STAGES if possible, otherwise clean it
+      const matchedStage = STAGES.find(s => s.toLowerCase() === stage.toLowerCase()) || stage;
+
+      const nextAction = healthScore < 50 
+        ? "Re-engage executive stakeholders immediately" 
+        : "Schedule final technical review and contract review";
+
+      return {
+        id: d.id,
+        company: companyName,
+        value: formattedValue,
+        probability,
+        healthScore,
+        engagementScore,
+        lastActivity: "1d ago",
+        expectedClose,
+        stage: matchedStage,
+        risk,
+        nextAction,
+        championStrength
+      };
+    });
+  }, [deals]);
+
   const filteredDeals = useMemo(() => {
-    if (!dealFilter) return MOCK_DEALS;
-    return MOCK_DEALS.filter(d => 
-      d.company.toLowerCase().includes(dealFilter.toLowerCase()) ||
-      d.stage.toLowerCase().includes(dealFilter.toLowerCase())
-    );
-  }, [dealFilter]);
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+
+    return processedDeals.filter(d => {
+      // Text search filter
+      if (dealFilter) {
+        const q = dealFilter.toLowerCase();
+        if (!d.company.toLowerCase().includes(q) && !d.stage.toLowerCase().includes(q)) {
+          return false;
+        }
+      }
+
+      // Metric filter
+      if (metricFilter === "healthy" && d.healthScore < 75) return false;
+      if (metricFilter === "at-risk" && (d.healthScore < 50 || d.healthScore >= 75)) return false;
+      if (metricFilter === "critical" && d.healthScore >= 50) return false;
+      if (metricFilter === "closing-this-month") {
+        if (!d.expectedClose || d.expectedClose === "Next 30 Days") return true;
+        try {
+          const cd = new Date(d.expectedClose);
+          if (isNaN(cd.getTime())) return false;
+          if (cd.getMonth() !== currentMonth || cd.getFullYear() !== currentYear) return false;
+        } catch { return false; }
+      }
+      if (metricFilter === "past-due") {
+        if (!d.expectedClose || d.expectedClose === "Next 30 Days") return false;
+        try {
+          const cd = new Date(d.expectedClose);
+          if (isNaN(cd.getTime()) || cd >= today) return false;
+        } catch { return false; }
+      }
+
+      return true;
+    });
+  }, [processedDeals, dealFilter, metricFilter]);
 
   const summary = useMemo(() => {
     if (role === "salesperson") {
@@ -224,6 +368,116 @@ export default function AllDealsDashboard() {
     }
     return "North America enterprise pipeline creation increased 14% week-over-week, though late-stage conversion rates declined slightly in financial services. Forecast confidence remains moderate due to elevated dependency on five strategic accounts representing 38% of committed revenue.";
   }, [role]);
+
+  // Dynamic metrics calculation
+  const metrics = useMemo(() => {
+    const parseAmount = (valStr: string) => {
+      const num = parseFloat(valStr.replace(/[^0-9.]/g, ""));
+      return isNaN(num) ? 0 : num;
+    };
+
+    let totalPipeline = 0;
+    let weightedForecast = 0;
+    
+    let healthyCount = 0;
+    let healthyValue = 0;
+    let atRiskCount = 0;
+    let atRiskValue = 0;
+    let criticalCount = 0;
+    let criticalValue = 0;
+
+    let totalDaysToClose = 0;
+    let dealsWithCloseDateCount = 0;
+    let closingThisMonthCount = 0;
+    let closingThisMonthValue = 0;
+    let pastDueCount = 0;
+
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+
+    processedDeals.forEach((d) => {
+      const amt = parseAmount(d.value);
+      totalPipeline += amt;
+      weightedForecast += (amt * d.probability) / 100;
+
+      // Health categorisation
+      if (d.healthScore >= 75) {
+        healthyCount++;
+        healthyValue += amt;
+      } else if (d.healthScore >= 50) {
+        atRiskCount++;
+        atRiskValue += amt;
+      } else {
+        criticalCount++;
+        criticalValue += amt;
+      }
+
+      // Close date logic
+      if (d.expectedClose && d.expectedClose !== "Next 30 Days") {
+        try {
+          const closeDateObj = new Date(d.expectedClose);
+          if (!isNaN(closeDateObj.getTime())) {
+            // Days to close
+            const diffTime = closeDateObj.getTime() - today.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            totalDaysToClose += diffDays;
+            dealsWithCloseDateCount++;
+
+            // Closing this month
+            if (closeDateObj.getMonth() === currentMonth && closeDateObj.getFullYear() === currentYear) {
+              closingThisMonthCount++;
+              closingThisMonthValue += amt;
+            }
+
+            // Past due
+            if (closeDateObj < today) {
+              pastDueCount++;
+            }
+          }
+        } catch (e) {}
+      } else {
+        totalDaysToClose += 30;
+        dealsWithCloseDateCount++;
+        closingThisMonthCount++;
+        closingThisMonthValue += amt;
+      }
+    });
+
+    const avgDaysToClose = dealsWithCloseDateCount > 0 
+      ? Math.max(1, Math.round(totalDaysToClose / dealsWithCloseDateCount)) 
+      : 30;
+
+    // Quota attainment against $2.5M target
+    const quotaTarget = 2500000;
+    const quotaAttainment = Math.round((weightedForecast / quotaTarget) * 100);
+
+    return {
+      totalPipeline,
+      weightedForecast,
+      quotaAttainment,
+      healthyCount,
+      healthyValue,
+      atRiskCount,
+      atRiskValue,
+      criticalCount,
+      criticalValue,
+      avgDaysToClose,
+      closingThisMonthCount,
+      closingThisMonthValue,
+      pastDueCount
+    };
+  }, [processedDeals]);
+
+  const formatCompactVal = (num: number) => {
+    if (num >= 1000000) {
+      return `$${(num / 1000000).toFixed(2).replace(/\.00$/, '')}M`;
+    }
+    if (num >= 1000) {
+      return `$${(num / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+    }
+    return `$${num.toLocaleString()}`;
+  };
 
   return (
     <div className="flex flex-col h-full bg-background/50 overflow-hidden font-sans text-foreground">
@@ -265,10 +519,35 @@ export default function AllDealsDashboard() {
               variant="secondary" 
               className="bg-teams-accent/10 text-teams-accent border-teams-accent/20 flex items-center gap-1 pl-2 pr-1 h-7"
             >
-              Filter: {dealFilter}
+              Search: {dealFilter}
               <button 
                 onClick={() => setDealFilter(null)}
                 className="hover:bg-teams-accent/20 rounded-full p-0.5"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+              </button>
+            </Badge>
+          )}
+          {metricFilter && (
+            <Badge
+              variant="secondary"
+              className={cn(
+                "flex items-center gap-1 pl-2 pr-1 h-7 border",
+                metricFilter === "healthy" && "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+                metricFilter === "at-risk" && "bg-amber-500/10 text-amber-600 border-amber-500/20",
+                metricFilter === "critical" && "bg-rose-500/10 text-rose-600 border-rose-500/20",
+                metricFilter === "closing-this-month" && "bg-indigo-500/10 text-indigo-600 border-indigo-500/20",
+                metricFilter === "past-due" && "bg-rose-500/10 text-rose-600 border-rose-500/20"
+              )}
+            >
+              {metricFilter === "healthy" && "🟢 Healthy"}
+              {metricFilter === "at-risk" && "🟡 At Risk"}
+              {metricFilter === "critical" && "🔴 Critical"}
+              {metricFilter === "closing-this-month" && "📅 Closing This Month"}
+              {metricFilter === "past-due" && "⚠️ Past Due"}
+              <button
+                onClick={() => setMetricFilter(null)}
+                className="hover:bg-black/10 rounded-full p-0.5"
               >
                 <XCircle className="w-3.5 h-3.5" />
               </button>
@@ -343,6 +622,150 @@ export default function AllDealsDashboard() {
               <p className="text-base leading-relaxed text-foreground/90 font-medium">
                 {summary}
               </p>
+            </div>
+          </div>
+
+          {/* Summary Metrics Bar */}
+          <div className="px-6 py-4 border-b bg-background/30 backdrop-blur-sm shrink-0">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              
+              {/* CORE GROUP */}
+              <div className="space-y-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-sans border-b border-border/40 pb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-teams-accent animate-pulse" />
+                  Pipeline Core
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs py-1 hover:bg-muted/10 px-1 rounded transition-colors cursor-default">
+                    <span className="text-muted-foreground font-medium">Total Pipeline</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-foreground tracking-tight">{formatCompactVal(metrics.totalPipeline)}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">
+                        {(dealFilter || metricFilter)
+                          ? `${filteredDeals.length} / ${processedDeals.length} deals`
+                          : `${processedDeals.length} deals`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-xs py-1 hover:bg-muted/10 px-1 rounded transition-colors cursor-default">
+                    <span className="text-muted-foreground font-medium">Weighted Forecast</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-teams-accent tracking-tight">{formatCompactVal(metrics.weightedForecast)}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">(Adjusted)</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-xs py-1 hover:bg-muted/10 px-1 rounded transition-colors cursor-default">
+                    <span className="text-muted-foreground font-medium">Quota Attainment</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-foreground tracking-tight">{metrics.quotaAttainment}%</span>
+                      <span className="text-[10px] text-emerald-500 font-bold">(Target $2.5M)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* HEALTH GROUP */}
+              <div className="space-y-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-sans border-b border-border/40 pb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Deal Health
+                </div>
+                <div className="space-y-2">
+                  <div
+                    onClick={() => toggleMetricFilter("healthy")}
+                    className={cn(
+                      "flex items-center justify-between text-xs py-1 px-1 rounded transition-all cursor-pointer",
+                      metricFilter === "healthy"
+                        ? "bg-emerald-500/10 ring-1 ring-emerald-500/30"
+                        : "hover:bg-emerald-500/5"
+                    )}
+                  >
+                    <span className={cn("font-medium", metricFilter === "healthy" ? "text-emerald-600" : "text-muted-foreground")}>🟢 Healthy Deals</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-emerald-500 tracking-tight">{metrics.healthyCount}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">({formatCompactVal(metrics.healthyValue)})</span>
+                    </div>
+                  </div>
+                  <div
+                    onClick={() => toggleMetricFilter("at-risk")}
+                    className={cn(
+                      "flex items-center justify-between text-xs py-1 px-1 rounded transition-all cursor-pointer",
+                      metricFilter === "at-risk"
+                        ? "bg-amber-500/10 ring-1 ring-amber-500/30"
+                        : "hover:bg-amber-500/5"
+                    )}
+                  >
+                    <span className={cn("font-medium", metricFilter === "at-risk" ? "text-amber-600" : "text-muted-foreground")}>🟡 At Risk</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-amber-500 tracking-tight">{metrics.atRiskCount}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">({formatCompactVal(metrics.atRiskValue)})</span>
+                    </div>
+                  </div>
+                  <div
+                    onClick={() => toggleMetricFilter("critical")}
+                    className={cn(
+                      "flex items-center justify-between text-xs py-1 px-1 rounded transition-all cursor-pointer",
+                      metricFilter === "critical"
+                        ? "bg-rose-500/10 ring-1 ring-rose-500/30"
+                        : "hover:bg-rose-500/5"
+                    )}
+                  >
+                    <span className={cn("font-medium", metricFilter === "critical" ? "text-rose-600" : "text-muted-foreground")}>🔴 Critical</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-rose-500 tracking-tight">{metrics.criticalCount}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">({formatCompactVal(metrics.criticalValue)})</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* VELOCITY GROUP */}
+              <div className="space-y-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-sans border-b border-border/40 pb-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
+                  Velocity
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs py-1 hover:bg-muted/10 px-1 rounded transition-colors cursor-default">
+                    <span className="text-muted-foreground font-medium">Avg Days to Close</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-foreground tracking-tight">{metrics.avgDaysToClose} days</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">(Baseline)</span>
+                    </div>
+                  </div>
+                  <div
+                    onClick={() => toggleMetricFilter("closing-this-month")}
+                    className={cn(
+                      "flex items-center justify-between text-xs py-1 px-1 rounded transition-all cursor-pointer",
+                      metricFilter === "closing-this-month"
+                        ? "bg-indigo-500/10 ring-1 ring-indigo-500/30"
+                        : "hover:bg-indigo-500/5"
+                    )}
+                  >
+                    <span className={cn("font-medium", metricFilter === "closing-this-month" ? "text-indigo-600" : "text-muted-foreground")}>Closing This Month</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-foreground tracking-tight">{metrics.closingThisMonthCount}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">({formatCompactVal(metrics.closingThisMonthValue)})</span>
+                    </div>
+                  </div>
+                  <div
+                    onClick={() => toggleMetricFilter("past-due")}
+                    className={cn(
+                      "flex items-center justify-between text-xs py-1 px-1 rounded transition-all cursor-pointer",
+                      metricFilter === "past-due"
+                        ? "bg-rose-500/10 ring-1 ring-rose-500/30"
+                        : "hover:bg-rose-500/5"
+                    )}
+                  >
+                    <span className={cn("font-medium", metricFilter === "past-due" ? "text-rose-600" : "text-muted-foreground")}>Past Due Deals</span>
+                    <div className="text-right flex items-center gap-2">
+                      <span className="font-extrabold text-rose-500 tracking-tight">{metrics.pastDueCount}</span>
+                      <span className="text-[10px] text-muted-foreground font-medium">(Action req.)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
 
@@ -433,7 +856,7 @@ export default function AllDealsDashboard() {
                                   <div 
                                     className={cn(
                                       "h-full transition-all",
-                                      deal.healthScore > 80 ? "bg-emerald-500" : deal.healthScore > 60 ? "bg-amber-500" : "bg-rose-500"
+                                      deal.healthScore >= 75 ? "bg-emerald-500" : deal.healthScore >= 50 ? "bg-amber-500" : "bg-rose-500"
                                     )} 
                                     style={{ width: `${deal.healthScore}%` }} 
                                   />
@@ -454,6 +877,10 @@ export default function AllDealsDashboard() {
                                 <div className="p-8">
                                   <DealHealthScoreCard 
                                     dealId={deal.id} 
+                                    dealName={deal.company}
+                                    dealValue={deal.value}
+                                    dealStage={deal.stage}
+                                    dealCloseDate={deal.expectedClose}
                                     onClose={() => setExpandedDealId(null)} 
                                   />
                                 </div>
@@ -584,7 +1011,7 @@ export default function AllDealsDashboard() {
         </div>
 
         {/* Dynamic Intelligence Panel */}
-        <aside className="w-80 border-l bg-background shrink-0 flex flex-col overflow-hidden shadow-2xl">
+        <aside className="w-64 border-l bg-background shrink-0 flex flex-col overflow-hidden shadow-2xl">
           <div className="p-6 border-b shrink-0 flex items-center justify-between">
             <h2 className="text-base font-bold flex items-center gap-2">
               <Zap className="w-4 h-4 text-teams-accent fill-teams-accent" />

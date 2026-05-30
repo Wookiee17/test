@@ -347,14 +347,164 @@ const DEALS: DealHealthData[] = [
   }
 ];
 
+// Helper to generate dynamic synthetic health details for database deals
+export const getSyntheticDealHealth = (
+  dealId: string,
+  companyName: string,
+  value: string,
+  stage: string,
+  closeDate?: string
+): DealHealthData => {
+  // Check if it's one of the original mock IDs
+  const existing = DEALS.find(d => d.id === dealId);
+  if (existing) return existing;
+
+  // Create deterministic scores based on a hash of the dealId
+  let hash = 0;
+  const idStr = String(dealId || companyName);
+  for (let i = 0; i < idStr.length; i++) {
+    hash = idStr.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const getDeterministicScore = (min: number, max: number, offset: number) => {
+    const range = max - min;
+    const val = Math.abs((hash + offset) % range);
+    return min + val;
+  };
+
+  const championScore = getDeterministicScore(45, 90, 1);
+  const ebScore = getDeterministicScore(40, 85, 2);
+  const momentumScore = getDeterministicScore(50, 95, 3);
+  const eventScore = getDeterministicScore(45, 90, 4);
+  const mapScore = getDeterministicScore(35, 85, 5);
+
+  const cleanCompanyName = companyName || "Client Company";
+  const cleanValue = value || "$150K";
+  const cleanStage = stage || "Prospecting";
+
+  return {
+    id: dealId,
+    company: cleanCompanyName,
+    value: cleanValue,
+    closeDate: closeDate || "Next 30 Days",
+    stage: cleanStage,
+    dimensions: [
+      {
+        name: "Champion Strength",
+        weight: 30,
+        score: championScore,
+        description: "The degree to which an internal advocate is actively selling on your behalf.",
+        evidence: [
+          {
+            type: "Call Transcript",
+            date: "2d ago",
+            participants: ["Derek Moss", "Sarah (Rep)"],
+            detail: `${cleanCompanyName} team is responsive, but next steps require validation from the broader team. The champion is supportive of the proposal.`,
+            aiInterpretation: championScore > 75 
+              ? "Champion is highly committed, multi-threading the opportunity internally."
+              : "Champion is cooperative but acting more as a point of contact than an active seller."
+          }
+        ]
+      },
+      {
+        name: "Economic Buyer Access",
+        weight: 25,
+        score: ebScore,
+        description: "Engagement with the person who controls budget and final sign-off.",
+        evidence: [
+          {
+            type: "CRM Log",
+            date: "3d ago",
+            participants: ["David Reyes"],
+            detail: `CFO has been briefed on the project. Direct alignment on pricing options is pending the next review meeting.`,
+            aiInterpretation: ebScore > 70
+              ? "Direct line of communication established with budget owner."
+              : "Access to the economic buyer is limited; validation of budget remains critical."
+          }
+        ]
+      },
+      {
+        name: "Buyer-Initiated Engagement Momentum",
+        weight: 20,
+        score: momentumScore,
+        description: "Whether the buyer is proactively driving the evaluation process.",
+        evidence: [
+          {
+            type: "Email Thread",
+            date: "1d ago",
+            participants: ["Procurement Lead"],
+            detail: `Requested detailed technical documentation. Prompt replies from the customer side indicate active evaluation.`,
+            aiInterpretation: momentumScore > 75
+              ? "Strong momentum: buyer is actively chasing next steps."
+              : "Moderate momentum: communications are responsive but process is standard."
+          }
+        ]
+      },
+      {
+        name: "Compelling Event Validity",
+        weight: 15,
+        score: eventScore,
+        description: "Verifiable external deadline creating genuine urgency.",
+        evidence: [
+          {
+            type: "Call Transcript",
+            date: "5d ago",
+            participants: ["Champion"],
+            detail: `Target completion set. Alignment with fiscal year-end or vendor contract expiration is currently being leveraged.`,
+            aiInterpretation: eventScore > 70
+              ? "Verifiable compelling event exists creating genuine urgency."
+              : "Urgency is largely vendor-driven and needs stronger alignment with customer goals."
+          }
+        ]
+      },
+      {
+        name: "Mutual Action Plan Integrity",
+        weight: 10,
+        score: mapScore,
+        description: "Co-created path to close with shared ownership and dates.",
+        evidence: [
+          {
+            type: "Meeting Notes",
+            date: "Recent",
+            participants: ["Legal Lead", "Rep"],
+            detail: `Shared mutual action plan outline. Key milestones are drafted, awaiting official customer sign-off.`,
+            aiInterpretation: mapScore > 70
+              ? "Shared ownership of implementation milestones."
+              : "Mutual action plan drafted but requires customer written commitment."
+          }
+        ]
+      }
+    ]
+  };
+};
+
 // --- COMPONENT ---
 
 export const DealHealthScoreCard: React.FC<{ 
   dealId?: string; 
+  dealName?: string;
+  dealValue?: string;
+  dealStage?: string;
+  dealCloseDate?: string;
   onClose?: () => void 
-}> = ({ dealId = "titan", onClose }) => {
+}> = ({ 
+  dealId = "titan", 
+  dealName, 
+  dealValue, 
+  dealStage, 
+  dealCloseDate, 
+  onClose 
+}) => {
   const [selectedEvidence, setSelectedEvidence] = useState<Evidence | null>(null);
-  const deal = DEALS.find(d => d.id === dealId) || DEALS[0];
+  
+  const deal = React.useMemo(() => {
+    return getSyntheticDealHealth(
+      dealId,
+      dealName || "",
+      dealValue || "",
+      dealStage || "",
+      dealCloseDate || ""
+    );
+  }, [dealId, dealName, dealValue, dealStage, dealCloseDate]);
 
   // Calculate composite score
   const rawScore = deal.dimensions.reduce((acc, dim) => acc + (dim.score * dim.weight / 100), 0);
