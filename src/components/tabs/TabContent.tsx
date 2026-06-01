@@ -75,9 +75,10 @@ interface TabContentProps {
   };
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
+  onTabTitleUpdate?: (tabId: string, title: string) => void;
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed, onTabTitleUpdate }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -223,6 +224,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             meetingIdOverride={meetingId}
             onCompanyClick={onCompanyClick}
             onContactClick={onContactClick}
+            onSubjectResolved={onTabTitleUpdate && tab ? (subject) => onTabTitleUpdate(tab.id, subject) : undefined}
           />
         </div>
       );

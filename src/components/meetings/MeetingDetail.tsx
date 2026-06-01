@@ -176,6 +176,7 @@ interface MeetingDetailProps {
   meetingIdOverride?: string;
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
   onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
+  onSubjectResolved?: (subject: string) => void;
 }
 
 // Helper function to get initials from a name
@@ -611,6 +612,7 @@ export function MeetingDetail({
   meetingIdOverride,
   onCompanyClick,
   onContactClick,
+  onSubjectResolved,
 }: MeetingDetailProps): JSX.Element {
   const [meetingCards, setMeetingCards] = useState<Card[]>([]);
   const navigate = useNavigate();
@@ -658,6 +660,13 @@ export function MeetingDetail({
   // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
   const meetingData = meetingDetailsState.data;
   const loading = meetingDetailsState.loading && !meetingDetailsState.data;
+
+  useEffect(() => {
+    const subject = meetingData?.subject || selectedMeeting?.subject;
+    if (subject && onSubjectResolved) {
+      onSubjectResolved(subject);
+    }
+  }, [meetingData?.subject, selectedMeeting?.subject, onSubjectResolved]);
   const companies = useMemo(() => companiesState.data || [], [companiesState.data]);
   const meetingSummaryData = meetingSummaryState.data;
   const summaryLoading = meetingSummaryState.loading && !meetingSummaryState.data;

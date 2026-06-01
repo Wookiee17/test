@@ -888,6 +888,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           contactData={contactData || undefined}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
+          onTabTitleUpdate={(tabId, title) =>
+            setTabs(prev => prev.map(t => t.id === tabId ? { ...t, title } : t))
+          }
         />
       ) : (
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">
