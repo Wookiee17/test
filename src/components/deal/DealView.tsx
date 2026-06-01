@@ -42,6 +42,9 @@ import { useDiDealData } from "@/components/deal-health/hooks/useDiDealData";
 import { useFeatureCards } from "@/hooks/useFeatureCards";
 import { COLORS, getStatusBadgeClasses } from "@/lib/colors";
 import { ContactCard, NormalizedContact } from "./cards/ContactCard";
+import MeetingPreparationCard from "@/components/meetings/MeetingPreparationCard";
+import { useDealMeetingSynthesis } from "./hooks/useDealMeetingSynthesis";
+import { trackEvent } from "@/utils/analytics";
 
 
 
@@ -232,6 +235,35 @@ const DealView = ({
 
   // Always fetch DI deal data (0942556A) on page load
   useDiDealData(dealId);
+
+  const synthVm = useDealMeetingSynthesis(dealId);
+
+  // Fire deal_meeting_intelligence_viewed once per page session when synthesis first populates
+  const synthViewedRef = useRef(false);
+  const synthHasPrep = !!(
+    synthVm.data &&
+    (
+      (synthVm.data.overview?.length ?? 0) > 0 ||
+      (synthVm.data.open_action_items?.length ?? 0) > 0 ||
+      (synthVm.data.unanswered_questions?.length ?? 0) > 0 ||
+      (synthVm.data.talking_points?.length ?? 0) > 0 ||
+      (synthVm.data.watch_outs?.length ?? 0) > 0
+    )
+  );
+  useEffect(() => {
+    if (synthHasPrep && !synthViewedRef.current) {
+      synthViewedRef.current = true;
+      trackEvent("deal_meeting_intelligence_viewed", {
+        dealId: dealId ?? "",
+        meetingCount: synthVm.meetingCount ?? undefined,
+      });
+    }
+  }, [synthHasPrep, dealId, synthVm.meetingCount]);
+
+  // Reset the viewed flag when the dealId changes (user navigates to a different deal)
+  useEffect(() => {
+    synthViewedRef.current = false;
+  }, [dealId]);
 
   const upcomingEvents = upcomingEventsState.data || [];
   const isUpcomingEventsLoading = upcomingEventsState.loading && !upcomingEventsState.data;
@@ -554,27 +586,46 @@ const DealView = ({
       <div className="p-4 overflow-auto flex-1">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
 
-          {/* ── Column 1: Deal Health + Meeting Summary ── */}
-          <div className="flex flex-col gap-4">
+          {/* ── Left section (cols 1+2): Meeting Intelligence on top, then top row, then bottom row ── */}
+          <div className="md:col-span-2 flex flex-col gap-4">
 
-          <DealHealthCardComponent
-            dealId={dealId}
+          {/* Meeting Intelligence — wide, top of the page across cols 1+2 */}
+          <MeetingPreparationCard
+            title="Meeting Intelligence"
+            data={synthVm.data}
+            loading={synthVm.isLoading}
+            error={synthVm.error}
+            meetingCount={synthVm.meetingCount}
+            processing={synthVm.processing}
+            context="deal"
+            onModalOpen={() =>
+              trackEvent("deal_meeting_intelligence_expanded", {
+                dealId: dealId ?? "",
+                meetingCount: synthVm.meetingCount ?? undefined,
+              })
+            }
+            emptyAction={{
+              label: "Schedule a meeting",
+              onClick: () => navigate("/m/"),
+            }}
           />
 
-          <DealIntelligencePanel
-            dealId={dealId}
-            isOpen={isDealIntelligenceOpen}
-            onClose={() => setIsDealIntelligenceOpen(false)}
-          />
+          {/* Inner sub-grid: two independent flex-col columns for masonry behaviour */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
 
-          {/* Deal Summary */}
-          <DealNarrative dealId={dealId} />
-
-          </div>{/* end col 1 */}
-
-          {/* ── Column 2: People You Know + Past Activities ── */}
+          {/* Inner col 1: Deal Health + Deal Summary (stacks independently) */}
           <div className="flex flex-col gap-4">
+            <DealHealthCardComponent dealId={dealId} />
+            <DealIntelligencePanel
+              dealId={dealId}
+              isOpen={isDealIntelligenceOpen}
+              onClose={() => setIsDealIntelligenceOpen(false)}
+            />
+            <DealNarrative dealId={dealId} />
+          </div>
 
+          {/* Inner col 2: People You Know + People You Should Know (stacks independently) */}
+          <div className="flex flex-col gap-4">
 
           {/* People You Know */}
           <Card className="relative">
@@ -665,33 +716,72 @@ const DealView = ({
                 </CardContent>
               </Card>
 
-          {/* Past Activities */}
-          {dealCards.some((card) => card.name === "Deal Activities") && (
-            <div className="deal-activity-card w-full">
-              <PastActivitiesCard
-                dealId={dealId}
-                contacts={pastActivitiesContacts}
-                filter={pastActivitiesFilter}
-                onFilterChange={setPastActivitiesFilter}
-                onShowMore={() => setShowPastActivitiesModal(true)}
-                onItemClick={(item) => {
-                  if (item.type === "meetings") {
-                    if (item.id?.startsWith("CRM:")) return;
-                    if (onMeetingClick) {
-                      onMeetingClick({ id: item.id, subject: item.subject });
-                    } else {
-                      navigate(`/m/${item.id}`);
-                    }
-                  } else {
-                    setPastActivitySelectedItem(item);
-                  }
-                }}
-                enabled={!showPastActivitiesModal}
-              />
-            </div>
-          )}
+          {/* People You Should Know - Suggested from Org */}
+          <Card className="relative">
+              {suggestedPeopleFromOrg.length > 0 && (
+                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
+                  {suggestedPeopleFromOrg.length}
+                </span>
+              )}
+              <CardHeader className="p-2 pb-4">
+                <h3 className="text-14px font-medium flex items-center">
+                  <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
+                </h3>
+              </CardHeader>
+              <CardContent>
+                {isSuggestedPeopleFromOrgLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                  </div>
+                ) : suggestedPeopleFromOrgError ? (
+                  <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
+                    <XCircle className="w-4 h-4 mr-2 text-destructive" />
+                    Unable to load suggested people. Please try again later.
+                  </div>
+                ) : suggestedPeopleFromOrg.length > 0 ? (
+                  <div className="space-y-3">
+                    {suggestedPeopleFromOrg.slice(0, 2).map((person, index) => (
+                      <ContactCard
+                        key={person.id || index}
+                        contact={{
+                          id: person.id,
+                          name: person.name,
+                          email: person.email,
+                          title: person.title,
+                          profile_pic: person.profile_pic,
+                          linked_in: person.linked_in,
+                          role: person.role,
+                          persona: person.persona,
+                        }}
+                        variant="pysk"
+                        onClick={() => handlePersonClick(person)}
+                      />
+                    ))}
+                    {suggestedPeopleFromOrg.length > 2 && (
+                      <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowSuggestedPeopleModal(true)}>
+                        View {suggestedPeopleFromOrg.length - 2} more
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center p-6 text-center">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {suggestedPeopleFromOrgHasContacts
+                        ? "All identified contacts have been engaged"
+                        : "No buying committee members identified yet"}
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-          </div>{/* end col 2 */}
+          </div>{/* end inner col 2 */}
+
+          </div>{/* end inner sub-grid */}
+
+          </div>{/* end left section */}
 
           {/* ── Column 3: Future Events + ELT + People You Should Know ── */}
           <div className="flex flex-col gap-4">
@@ -839,66 +929,31 @@ const DealView = ({
               </CardContent>
             </Card>
 
-          {/* People You Should Know - Suggested from Org */}
-          <Card className="relative">
-              {suggestedPeopleFromOrg.length > 0 && (
-                <span className="absolute top-2 right-2 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teams-accent/10 text-teams-accent border border-teams-accent/30">
-                  {suggestedPeopleFromOrg.length}
-                </span>
-              )}
-              <CardHeader className="p-2 pb-4">
-                <h3 className="text-14px font-medium flex items-center">
-                  <User className="w-4 h-4 mr-2 text-teams-accent" /> People You Should Know
-                </h3>
-              </CardHeader>
-              <CardContent>
-                {isSuggestedPeopleFromOrgLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                ) : suggestedPeopleFromOrgError ? (
-                  <div className="p-3 text-sm text-muted-foreground bg-muted/30 rounded-md flex items-center">
-                    <XCircle className="w-4 h-4 mr-2 text-destructive" />
-                    Unable to load suggested people. Please try again later.
-                  </div>
-                ) : suggestedPeopleFromOrg.length > 0 ? (
-                  <div className="space-y-3">
-                    {suggestedPeopleFromOrg.slice(0, 2).map((person, index) => (
-                      <ContactCard
-                        key={person.id || index}
-                        contact={{
-                          id: person.id,
-                          name: person.name,
-                          email: person.email,
-                          title: person.title,
-                          profile_pic: person.profile_pic,
-                          linked_in: person.linked_in,
-                          role: person.role,
-                          persona: person.persona,
-                        }}
-                        variant="pysk"
-                        onClick={() => handlePersonClick(person)}
-                      />
-                    ))}
-                    {suggestedPeopleFromOrg.length > 2 && (
-                      <Button variant="ghost" size="sm" className="w-full text-xs text-teams-link hover:text-teams-link-hover" onClick={() => setShowSuggestedPeopleModal(true)}>
-                        View {suggestedPeopleFromOrg.length - 2} more
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center p-6 text-center">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {suggestedPeopleFromOrgHasContacts
-                        ? "All identified contacts have been engaged"
-                        : "No buying committee members identified yet"}
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+          {/* Past Activities */}
+          {dealCards.some((card) => card.name === "Deal Activities") && (
+            <div className="deal-activity-card w-full">
+              <PastActivitiesCard
+                dealId={dealId}
+                contacts={pastActivitiesContacts}
+                filter={pastActivitiesFilter}
+                onFilterChange={setPastActivitiesFilter}
+                onShowMore={() => setShowPastActivitiesModal(true)}
+                onItemClick={(item) => {
+                  if (item.type === "meetings") {
+                    if (item.id?.startsWith("CRM:")) return;
+                    if (onMeetingClick) {
+                      onMeetingClick({ id: item.id, subject: item.subject });
+                    } else {
+                      navigate(`/m/${item.id}`);
+                    }
+                  } else {
+                    setPastActivitySelectedItem(item);
+                  }
+                }}
+                enabled={!showPastActivitiesModal}
+              />
+            </div>
+          )}
 
           </div>{/* end col 3 */}
 

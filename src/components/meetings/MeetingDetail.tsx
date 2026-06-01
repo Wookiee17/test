@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useMemo, useContext, useRef, Fragment } from "react";
 import { trackEvent } from "@/utils/analytics";
+import { useSummaryDelivery } from "./hooks/useSummaryDelivery";
 import {
   useMeetingCache,
   CompanyModel,
@@ -59,7 +60,9 @@ import {
   PlaybookResponseModel,
   RecordingStatusUpdatePayload,
   Personnel,
+  PrepSummary,
 } from "@/types/index";
+import MeetingPreparationCard from "./MeetingPreparationCard";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import ChatHeader from "../ChatHeader";
 import { API_BASE_URL, API_ENDPOINTS, MEETINGS_DATA_API_BASE_URL, GoLang_API_BASE_URL, CORE_API_BASE_URL } from "@/lib/utils";
@@ -90,6 +93,7 @@ import { SuccessStoriesCard } from "./SuccessStoriesCard";
 import { SimilarLostDealsCard } from "./SimilarLostDealsCard";
 import { SoundBitesCard } from "./SoundBitesCard";
 import { MeetingMediaCard, type MeetingAttendee } from "./MeetingMediaCard";
+import { AttendeesCard } from "./AttendeesCard";
 import PastMeetingsCard from "@/components/cards/PastMeetingsCard";
 import PeopleYouKnowCard from "@/components/cards/PeopleYouKnowCard";
 import { PlaybookAnswersCard } from "./PlaybookAnswersCard";
@@ -626,8 +630,23 @@ export function MeetingDetail({
     isCachedVisit,
     refreshMeetingSection,
     refreshSummary,
+    refreshAll,
     setSummaryData,
   } = useMeetingCache(meetingId, selectedMeeting);
+
+  // SAL-435 — bumped after an Other-Attendee add to force MeetingMediaCard
+  // to re-fetch the transcript (its fetch is encapsulated; passing this as
+  // a prop and including it in the effect deps is the lightest re-trigger).
+  const [transcriptRefreshKey, setTranscriptRefreshKey] = useState(0);
+
+  // Re-fetch attendees + meeting summary + transcript after adding an Other
+  // Attendee, so the new attendee row and any summary content referencing
+  // them propagate without a manual refresh.
+  const handleAfterOtherAttendeeAdd = useCallback(() => {
+    refreshAll();
+    refreshSummary().catch(() => { /* surface via existing summary error state */ });
+    setTranscriptRefreshKey((k) => k + 1);
+  }, [refreshAll, refreshSummary]);
 
   // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
   const meetingData = meetingDetailsState.data;
@@ -844,7 +863,6 @@ export function MeetingDetail({
   // State for deal creation modal
   const [showDealModal, setShowDealModal] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
-  const [prepModalOpen, setPrepModalOpen] = useState(false);
 
   // Deal-association (multi-deal meetings): user must pick which deal scopes the prep summary.
   // Persisted to localStorage so the choice survives reloads. "Cannot be undone" — once
@@ -855,17 +873,10 @@ export function MeetingDetail({
   const [dealAssocSaving, setDealAssocSaving] = useState(false);
 
   // Meeting Preparation summary (AI-generated). Source: GET {CORE}/B2E4C812?deal_id={dealId}
-  // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
-  type PrepActionItem = { text: string; owner: "rep" | "customer"; due_date: string | null };
-  type PrepSummary = {
-    overview?: string[];
-    open_action_items?: PrepActionItem[];
-    unanswered_questions?: string[];
-    talking_points?: string[];
-    watch_outs?: string[];
-  };
+  // Response: { success, status_code, message, data: { id, processing, version, source, summary: PrepSummary, created_at } }
   const [prepSummary, setPrepSummary] = useState<PrepSummary | null>(null);
   const [prepLoading, setPrepLoading] = useState(false);
+  const [prepProcessing, setPrepProcessing] = useState(false);
   const [extraAgendaItems, setExtraAgendaItems] = useState<string[]>([]);
   const [agendaInput, setAgendaInput] = useState("");
   const [showAgendaInput, setShowAgendaInput] = useState(false);
@@ -2106,6 +2117,22 @@ export function MeetingDetail({
     ? new Date(meeting.starttime) < new Date()
     : false;
 
+  // Trigger summary delivery when a past meeting has no summary yet.
+  // Only fires after the initial cache/API load finishes (loading=false).
+  const summaryLoadDone = !meetingSummaryState.loading;
+  const needsDelivery = isPastMeeting && summaryLoadDone && !meetingSummaryData;
+  const { status: deliveryStatus, payload: deliveryPayload } = useSummaryDelivery(
+    needsDelivery ? meetingId : undefined,
+    "meeting_summary"
+  );
+  useEffect(() => {
+    if (deliveryStatus === "completed" && deliveryPayload) {
+      setSummaryData(deliveryPayload as MeetingSummaryData);
+    } else if (deliveryStatus === "completed_payload_pending") {
+      refreshSummary();
+    }
+  }, [deliveryStatus, deliveryPayload, setSummaryData, refreshSummary]);
+
   // Fetch meeting highlights (Agenda data) for past meetings only.
   // GET {CORE}/A3F72B01?callID={meetingId}
   // Response: { success, status_code, message, data: { decisions_made, customer_requirements, pricing_discussed, risks_and_objections, other_key_signals } }
@@ -2143,10 +2170,11 @@ export function MeetingDetail({
 
   // Fetch AI Meeting Preparation summary for upcoming/in-progress meetings.
   // GET {CORE}/B2E4C812?deal_id={selectedDealId}
-  // Response: { status, message, data: { id, version, source, summary: PrepSummary, created_at } }
+  // Response: { success, status_code, message, data: { id, processing, version, source, summary: PrepSummary, created_at } }
   useEffect(() => {
     if (isPastMeeting || !selectedDealId) {
       setPrepSummary(null);
+      setPrepProcessing(false);
       return;
     }
     const token = localStorage.getItem("authToken") || "";
@@ -2160,11 +2188,13 @@ export function MeetingDetail({
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
-        const summary = (res && res.data && res.data.summary) || null;
-        setPrepSummary(summary);
+        const d = (res && res.data) || null;
+        setPrepSummary((d && d.summary) || null);
+        setPrepProcessing(!!(d && d.processing));
       })
       .catch(() => {
         setPrepSummary(null);
+        setPrepProcessing(false);
       })
       .finally(() => setPrepLoading(false));
     return () => controller.abort();
@@ -2853,90 +2883,14 @@ export function MeetingDetail({
                 })()}
                 {/* Attendees Card (moved up — left col, below Agenda) */}
                 {meetingCards &&
-                  meetingCards.some((card) => card.name === "Attendees") && (() => {
-                    const renderAttendeeRow = (attendee: typeof meeting.attendees[number], keyPrefix: string) => {
-                      const initials = getInitials(attendee.attendeeName);
-                      const avatarColor = getAvatarColor(attendee.attendeeName);
-                      const isOrganizer = attendee.attendeeRole.toLowerCase() === "organizer";
-                      return (
-                        <div
-                          key={`${keyPrefix}-${attendee.attendeeId}`}
-                          className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-input hover:border-teams-icon-DEFAULT transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          onClick={() => handleAttendeeClick(attendee)}
-                          tabIndex={0}
-                          onKeyDown={(e) => e.key === "Enter" && handleAttendeeClick(attendee)}
-                        >
-                          <div className={`w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-medium shadow-sm`}>
-                            {initials}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1">
-                              <p className="text-xs font-medium leading-none group-hover:text-teams-icon-DEFAULT transition-colors truncate">
-                                {attendee.attendeeName?.trim() ? attendee.attendeeName : "no name"}
-                              </p>
-                              {isOrganizer && (
-                                <span className="text-xs bg-teams-icon-DEFAULT/10 text-teams-icon-DEFAULT px-2 py-0.5 rounded-full">
-                                  Organizer
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                              <Mail className="w-3 h-3" />
-                              <span className="truncate">{attendee.attendeeEmail}</span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    };
-                    return (
-                      <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Users className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h2 className="text-xs font-semibold">Attendees</h2>
-                          <span className="text-xs text-muted-foreground ml-auto">
-                            {meeting.attendees.length} {meeting.attendees.length === 1 ? "person" : "people"}
-                          </span>
-                        </div>
-                        {meeting.attendees.length === 0 ? (
-                          <div className="flex flex-col items-center py-4 gap-2 text-muted-foreground">
-                            <Users className="w-6 h-6 opacity-40" />
-                            <p className="text-xs italic">No attendees found</p>
-                          </div>
-                        ) : (
-                          <div className="flex flex-col gap-2">
-                            {meeting.attendees.slice(0, 2).map((attendee) => renderAttendeeRow(attendee, "list"))}
-                          </div>
-                        )}
-                        <div className="mt-3 flex justify-between items-center">
-                          <CardActions cardName="Attendees" />
-                          {meeting.attendees.length > 2 && (
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-teams-icon-DEFAULT hover:text-teams-icon-hover h-7 text-xs"
-                                >
-                                  <MoreHorizontal className="w-4 h-4 mr-1" />
-                                  Show more ({meeting.attendees.length})
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent className="max-w-md">
-                                <DialogHeader>
-                                  <DialogTitle>Attendees</DialogTitle>
-                                </DialogHeader>
-                                <div className="max-h-[60vh] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-teams-scrollbar scrollbar-track-transparent">
-                                  <div className="flex flex-col gap-2">
-                                    {meeting.attendees.map((attendee) => renderAttendeeRow(attendee, "dialog"))}
-                                  </div>
-                                </div>
-                              </DialogContent>
-                            </Dialog>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })()}
+                  meetingCards.some((card) => card.name === "Attendees") && (
+                    <AttendeesCard
+                      meeting={meeting}
+                      onAttendeeClick={handleAttendeeClick}
+                      accountId={companies[0]?.id}
+                      onAfterAdd={handleAfterOtherAttendeeAdd}
+                    />
+                  )}
                 {/* Domain-based Past Meetings Card — moved here to sit below Attendees */}
                 {companies[0]?.domain && (
                   <div className="break-inside-avoid w-full min-w-0">
@@ -3040,228 +2994,16 @@ export function MeetingDetail({
               </div>
               {/* Middle column — Meeting Prep (upcoming) or Summary (past) + Playbook Answers */}
               <div className="lg:flex-1 lg:min-w-0 w-full flex flex-col gap-4">
-                {/* Meeting Preparation Card — only for upcoming/in-progress meetings.
-                    Card body stays compact (preview); the full AI prep summary lives
-                    behind a Maximize2 expand icon, opened in a Dialog. Source of truth:
-                    `prepSummary` state — null until the API is wired. */}
-                {!isPastMeeting && (() => {
-                  const overview = prepSummary?.overview ?? [];
-                  const openActionItems = prepSummary?.open_action_items ?? [];
-                  const unansweredQuestions = prepSummary?.unanswered_questions ?? [];
-                  const talkingPoints = prepSummary?.talking_points ?? [];
-                  const watchOuts = prepSummary?.watch_outs ?? [];
-                  const formatDue = (iso: string | null) => {
-                    if (!iso) return null;
-                    const d = new Date(iso);
-                    if (isNaN(d.getTime())) return iso;
-                    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-                  };
-                  const hasPrep =
-                    overview.length > 0 ||
-                    openActionItems.length > 0 ||
-                    unansweredQuestions.length > 0 ||
-                    talkingPoints.length > 0 ||
-                    watchOuts.length > 0;
-
-                  const PrepSummarySections = () => (
-                    <div className="space-y-4">
-                      {overview.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-1.5 mb-1.5">
-                            <BookOpen className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                            <span className="text-xs font-semibold">Overview</span>
-                          </div>
-                          <ul className="space-y-1">
-                            {overview.map((item, i) => (
-                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                                <span>{item}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {openActionItems.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-1.5 mb-1.5">
-                            <ListChecks className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                            <span className="text-xs font-semibold">Open Action Items</span>
-                          </div>
-                          <ul className="space-y-2">
-                            {openActionItems.map((it, i) => (
-                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex flex-wrap items-start gap-2 px-3 py-2 rounded-md border border-input/50 bg-muted/30">
-                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                                <span className="flex-1 min-w-0 break-words">{it.text}</span>
-                                <span
-                                  className={cn(
-                                    "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                                    it.owner === "rep"
-                                      ? "bg-[#6264A7]/15 text-[#6264A7]"
-                                      : "bg-muted text-muted-foreground"
-                                  )}
-                                >
-                                  {it.owner === "rep"
-                                    ? (typeof window !== "undefined" && localStorage.getItem("userName")) || "Rep"
-                                    : "Customer"}
-                                </span>
-                                {it.due_date && (
-                                  <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                                    Due {formatDue(it.due_date)}
-                                  </span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {unansweredQuestions.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-1.5 mb-1.5">
-                            <HelpCircle className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                            <span className="text-xs font-semibold">Unanswered Questions</span>
-                          </div>
-                          <ul className="space-y-1">
-                            {unansweredQuestions.map((q, i) => (
-                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                                <span>{q}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {talkingPoints.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-1.5 mb-1.5">
-                            <MessageSquare className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                            <span className="text-xs font-semibold">Talking Points</span>
-                          </div>
-                          <ul className="space-y-1">
-                            {talkingPoints.map((p, i) => (
-                              <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2">
-                                <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                                <span>{p}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {watchOuts.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-1.5 mb-1.5">
-                            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                            <span className="text-xs font-semibold">Watch Outs</span>
-                          </div>
-                          <ul className="space-y-1.5">
-                            {watchOuts.map((w, i) => (
-                              <li
-                                key={i}
-                                className="text-xs leading-relaxed flex gap-2 px-3 py-2 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-                              >
-                                <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-500" />
-                                <span className="flex-1 break-words">{w}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  );
-
-                  return (
-                    <>
-                      <div className="mb-0 w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
-                        <div className="flex items-center gap-2 mb-3">
-                          <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                          <h2 className="text-xs font-semibold flex-1">Meeting Preparation</h2>
-                          {hasPrep && (
-                            <button
-                              onClick={() => setPrepModalOpen(true)}
-                              className="p-1 rounded-md hover:bg-muted transition-colors"
-                              aria-label="Open meeting preparation"
-                              title="Open full preparation summary"
-                            >
-                              <Maximize2 className="w-4 h-4 text-teams-icon-DEFAULT" />
-                            </button>
-                          )}
-                        </div>
-                        {prepLoading ? (
-                          <div className="space-y-2">
-                            <Skeleton className="h-3 w-1/3 rounded" />
-                            <Skeleton className="h-3 w-full rounded" />
-                            <Skeleton className="h-3 w-5/6 rounded" />
-                            <Skeleton className="h-3 w-1/4 rounded mt-3" />
-                            <Skeleton className="h-3 w-3/4 rounded" />
-                          </div>
-                        ) : hasPrep ? (
-                          <div className="space-y-3">
-                            {overview.length > 0 && (
-                              <div>
-                                <div className="flex items-center gap-1.5 mb-1.5">
-                                  <BookOpen className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                                  <span className="text-xs font-semibold">Overview</span>
-                                </div>
-                                <ul className="space-y-1">
-                                  {overview.slice(0, 2).map((item, i) => (
-                                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-2">
-                                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                                      <span>{item}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            {openActionItems.length > 0 && (
-                              <div>
-                                <div className="flex items-center gap-1.5 mb-1.5">
-                                  <ListChecks className="w-3.5 h-3.5 text-teams-icon-DEFAULT" />
-                                  <span className="text-xs font-semibold">Action Items</span>
-                                </div>
-                                <ul className="space-y-1">
-                                  {openActionItems.slice(0, 2).map((it, i) => (
-                                    <li key={i} className="text-xs text-muted-foreground leading-relaxed flex gap-2 line-clamp-1">
-                                      <span className="text-teams-icon-DEFAULT mt-0.5 shrink-0">•</span>
-                                      <span>{it.text}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            <button
-                              onClick={() => setPrepModalOpen(true)}
-                              className="text-xs text-teams-icon-DEFAULT hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                            >
-                              View full preparation summary…
-                            </button>
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground italic">
-                            No preparation summary available yet.
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Full prep summary modal */}
-                      <Dialog open={prepModalOpen} onOpenChange={setPrepModalOpen}>
-                        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
-                          <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
-                              <FileText className="w-4 h-4 text-teams-icon-DEFAULT" />
-                              Meeting Preparation
-                            </DialogTitle>
-                          </DialogHeader>
-                          <div className="pt-2">
-                            <PrepSummarySections />
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-                    </>
-                  );
-                })()}
+                {/* Meeting Preparation Card — only for upcoming/in-progress meetings. */}
+                {!isPastMeeting && (
+                  <MeetingPreparationCard
+                    title="Meeting Preparation"
+                    data={prepSummary}
+                    loading={prepLoading}
+                    processing={prepProcessing}
+                    context="meeting"
+                  />
+                )}
                 {/* Meeting Media Card (Summary) — only for past meetings */}
                 {isPastMeeting && (
                   <div className="mb-0 w-full min-w-0">
@@ -3277,6 +3019,7 @@ export function MeetingDetail({
                       onSummaryUpdate={setSummaryData}
                       highlights={apiHighlights}
                       highlightsLoading={apiAgendaLoading}
+                      transcriptRefreshKey={transcriptRefreshKey}
                     />
                   </div>
                 )}
