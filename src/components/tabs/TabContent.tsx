@@ -196,6 +196,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             phone={contactData.phone || ''}
             linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
             onCompanyClick={onCompanyClick}
+            onMeetingClick={onMeetingClick}
             contacts={contactData.contacts}
             crmRedirectUrl={typeof tab.data?.crmRedirectUrl === 'string' ? tab.data.crmRedirectUrl : undefined}
             providerId={typeof tab.data?.providerId === 'string' ? tab.data.providerId : undefined}

@@ -1,6 +1,6 @@
 ﻿import React, { useState, useEffect, useCallback } from 'react';
 import { Calendar, Clock, Users, MapPin, Link as LinkIcon, Loader2, FileText, Target, CheckCircle2, MessageSquare, AlertCircle, Clock3, ThumbsUp, ListChecks, Building2, HelpCircle } from 'lucide-react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { API_BASE_URL, MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
@@ -263,13 +263,13 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
   if (!meeting) return null;
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-[600px] sm:max-w-[600px] overflow-y-auto p-6">
-        <SheetHeader>
-          <SheetTitle className="text-sm font-semibold pr-6">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-xs font-semibold">
             {meeting.subject}
-          </SheetTitle>
-        </SheetHeader>
+          </DialogTitle>
+        </DialogHeader>
 
         <div className="grid grid-cols-1 gap-6 mt-4">
           {/* Top Row - Meeting Info and Attendees */}
@@ -606,8 +606,8 @@ export function MeetingDetailsPopup({ meeting, isOpen, onClose }: MeetingDetails
             )}
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 

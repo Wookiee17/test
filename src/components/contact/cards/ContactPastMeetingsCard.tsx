@@ -41,6 +41,7 @@ interface MeetingsResponse {
 
 interface ContactPastMeetingsCardProps {
   emailId: string;
+  onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
 }
 
 interface PastMeetingsCacheData {
@@ -67,7 +68,7 @@ function meetingToTimelineItem(meeting: Meeting): ContactTimelineItem {
   };
 }
 
-export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetingsCardProps) {
+export default function ContactPastMeetingsCard({ emailId, onMeetingClick }: ContactPastMeetingsCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
@@ -130,7 +131,12 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
           items={meetings.slice(0, 5).map(meetingToTimelineItem)}
           onItemClick={(item) => {
             const meeting = meetings.find(m => m.id === item.id);
-            if (meeting) setSelectedMeeting(meeting);
+            if (!meeting) return;
+            if (onMeetingClick) {
+              onMeetingClick({ id: meeting.id, subject: meeting.subject, start: meeting.start, end: meeting.end, location: meeting.location ?? undefined });
+            } else {
+              setSelectedMeeting(meeting);
+            }
           }}
         />
       )}
