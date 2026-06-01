@@ -1,13 +1,9 @@
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { UnhandledEvent } from "@/types"
 
 interface UnhandledEventCardProps {
   event: UnhandledEvent
-  isOwner: boolean
-  onToggle?: (id: string, handled: boolean) => void
-  isMutating?: boolean
 }
 
 /**
@@ -17,12 +13,7 @@ interface UnhandledEventCardProps {
  * If isOwner is true, renders a toggle button to flip handled state.
  * Read-only for non-owners (managers viewing a rep's events).
  */
-export function UnhandledEventCard({
-  event,
-  isOwner,
-  onToggle,
-  isMutating = false,
-}: UnhandledEventCardProps) {
+export function UnhandledEventCard({ event }: UnhandledEventCardProps) {
   return (
     <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-4">
       {/* Type badge */}
@@ -47,34 +38,6 @@ export function UnhandledEventCard({
           <p className="mt-1 text-sm text-muted-foreground line-clamp-3">
             "{event.dialogue}"
           </p>
-        )}
-      </div>
-
-      {/* Handled toggle */}
-      <div className="shrink-0">
-        {isOwner ? (
-          <Button
-            variant={event.handled ? "default" : "outline"}
-            size="sm"
-            disabled={isMutating}
-            onClick={() => onToggle?.(event.id, !event.handled)}
-            className={cn(
-              "text-xs",
-              event.handled &&
-                "bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600"
-            )}
-          >
-            {event.handled ? "Handled" : "Not Handled"}
-          </Button>
-        ) : (
-          <span
-            className={cn(
-              "text-xs font-medium",
-              event.handled ? "text-green-600 dark:text-green-400" : "text-muted-foreground"
-            )}
-          >
-            {event.handled ? "Handled" : "Not Handled"}
-          </span>
         )}
       </div>
     </div>
