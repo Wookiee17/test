@@ -1,10 +1,12 @@
-﻿import React, { useState } from "react";
-import { Calendar, Clock, Users } from "lucide-react";
+import React, { useState } from "react";
+import { Calendar } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../../modals/MeetingsModal";
-import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import CardActions from "@/components/ui/CardActions";
 import { useContactCardData } from "../hooks/useContactCardData";
+import { TimelineList } from "@/components/deal/ActivityDrawer";
+import { ContactTimelineItem } from "@/types";
 
 interface EventAttendee {
   id: string;
@@ -47,9 +49,27 @@ interface PastMeetingsCacheData {
   hasMore: boolean;
 }
 
+function meetingToTimelineItem(meeting: Meeting): ContactTimelineItem {
+  return {
+    id: meeting.id,
+    type: "meetings",
+    timestamp: new Date(meeting.start).getTime(),
+    subject: meeting.subject,
+    preview: meeting.eventAttendees.length > 0
+      ? `${meeting.eventAttendees.length} attendee${meeting.eventAttendees.length === 1 ? "" : "s"}`
+      : undefined,
+    fromName: (meeting.eventAttendees.find(a => a.isorganizer)?.name
+            ?? meeting.eventAttendees[0]?.name
+            ?? undefined) || undefined,
+    providerId: meeting.eventid,
+    source: 3,
+    typeEnum: 3,
+  };
+}
+
 export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetingsCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
+  const navigate = useNavigate();
 
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
     contactId: emailId,
@@ -80,35 +100,8 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
   const totalEvents = data?.totalEvents || 0;
   const hasMore = data?.hasMore || false;
 
-  // Format date to display in a more readable format
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  // Format time to display in a more readable format (12-hour format)
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
-
-  // Handle view all meetings click
-  const handleViewAllClick = () => {
-    setIsModalOpen(true);
-  };
-
-  // Handle modal close
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
+  const handleViewAllClick = () => setIsModalOpen(true);
+  const handleCloseModal = () => setIsModalOpen(false);
 
   if (!loading && !error && meetings.length === 0) return null;
 
@@ -133,49 +126,13 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
       ) : error ? (
         <div className="text-red-500 p-3 text-center">{error}</div>
       ) : (
-        <div className="space-y-3">
-          {meetings.map((meeting) => (
-            <div
-              key={meeting.id}
-              className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
-              onClick={() => {
-                // Process the meeting data to ensure attendee names are properly handled
-                const processedMeeting = {
-                  ...meeting,
-                  eventAttendees: meeting.eventAttendees.map(attendee => ({
-                    ...attendee,
-                    // Ensure name is never null when displayed
-                    name: attendee.name || attendee.email.split('@')[0]
-                  }))
-                };
-
-                setSelectedMeeting(processedMeeting);
-              }}
-            >
-              <h3 className="font-medium text-teams-foreground line-clamp-1">
-                {meeting.subject}
-              </h3>
-              <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
-                <Calendar className="w-4 h-4 mr-1" />
-                <span>{formatDate(meeting.start)}</span>
-                <span className="mx-2">-</span>
-                <Clock className="w-4 h-4 mr-1" />
-                <span>{formatTime(meeting.start)}</span>
-              </div>
-              {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
-                <div className="mt-2 text-sm text-teams-foreground-muted flex items-center">
-                  <Users className="w-4 h-4 mr-1" />
-                  <span>{meeting.eventAttendees.length} attendees</span>
-                </div>
-              )}
-              {meeting.location && (
-                <div className="mt-1 text-sm text-teams-foreground-muted">
-                  <span className="line-clamp-1">ðŸ“ {meeting.location}</span>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        <TimelineList
+          items={meetings.slice(0, 5).map(meetingToTimelineItem)}
+          onItemClick={(item) => {
+            if (item.id?.startsWith("CRM:")) return;
+            navigate(`/m/${item.id}`);
+          }}
+        />
       )}
 
       {!loading && !error && meetings.length > 0 && hasMore && (
@@ -189,21 +146,13 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
         </div>
       )}
 
-      {/* Meetings Modal */}
       <MeetingsModal
         domain={null}
         emailId={emailId}
         isOpen={isModalOpen}
         onClose={handleCloseModal}
       />
-
-      <MeetingDetailsPopup
-        meeting={selectedMeeting}
-        isOpen={!!selectedMeeting}
-        onClose={() => setSelectedMeeting(null)}
-      />
       <CardActions cardName="Past Meetings" />
     </div>
   );
 }
-
