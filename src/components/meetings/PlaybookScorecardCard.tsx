@@ -164,8 +164,8 @@ function QuestionRow({
         <button
           className={cn(
             btnBase,
-            "border border-green-800/50 bg-green-950/30 text-green-500/80 hover:bg-green-900/30",
-            answerState === 2 ? "ring-1 ring-green-700/60 opacity-100" : "opacity-40"
+            "border border-green-300 bg-green-50 text-green-700 hover:bg-green-100 dark:border-green-800/50 dark:bg-green-950/30 dark:text-green-500/80 dark:hover:bg-green-900/30",
+            answerState === 2 ? "ring-1 ring-green-400 dark:ring-green-700/60 opacity-100" : "opacity-40"
           )}
           onClick={() => onStateChange(2)}
           disabled={isSavingState}
@@ -176,8 +176,8 @@ function QuestionRow({
         <button
           className={cn(
             btnBase,
-            "border border-amber-800/50 bg-amber-950/30 text-amber-500/80 hover:bg-amber-900/30",
-            answerState === 1 ? "ring-1 ring-amber-700/60 opacity-100" : "opacity-40"
+            "border border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-500/80 dark:hover:bg-amber-900/30",
+            answerState === 1 ? "ring-1 ring-amber-300 dark:ring-amber-700/60 opacity-100" : "opacity-40"
           )}
           onClick={() => onStateChange(1)}
           disabled={isSavingState}
@@ -188,8 +188,8 @@ function QuestionRow({
         <button
           className={cn(
             btnBase,
-            "border border-red-800/50 bg-red-950/30 text-red-500/80 hover:bg-red-900/30",
-            answerState === 0 ? "ring-1 ring-red-700/60 opacity-100" : "opacity-40"
+            "border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 dark:border-red-800/50 dark:bg-red-950/30 dark:text-red-500/80 dark:hover:bg-red-900/30",
+            answerState === 0 ? "ring-1 ring-red-300 dark:ring-red-700/60 opacity-100" : "opacity-40"
           )}
           onClick={() => onStateChange(0)}
           disabled={isSavingState}

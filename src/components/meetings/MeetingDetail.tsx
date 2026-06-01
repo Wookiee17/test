@@ -526,7 +526,7 @@ const PastMeetingCard = ({
 
   return (
     <div
-      className="p-3 rounded-lg bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
+      className="p-3 rounded-lg bg-card dark:bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -2902,7 +2902,7 @@ export function MeetingDetail({
                 {/* Domain-based Past Meetings Card — moved here to sit below Attendees */}
                 {companies[0]?.domain && (
                   <div className="break-inside-avoid w-full min-w-0">
-                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-card dark:bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-card dark:bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
                   </div>
                 )}
 
@@ -5089,7 +5089,7 @@ export function MeetingDetail({
 
               {/* Past Meetings Card */}
               {companies[0]?.domain && (
-                <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                <PastMeetingsCard domain={companies[0].domain} className="bg-card dark:bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-card dark:bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
               )}
 
               {/* Sound Bites Card */}
