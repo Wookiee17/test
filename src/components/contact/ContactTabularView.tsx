@@ -181,6 +181,7 @@ interface ContactTabularViewProps {
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
+  onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
   contacts?: Contact[]; // Contacts list from parent for interaction history data
   crmRedirectUrl?: string;
   providerId?: string;
@@ -226,6 +227,7 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
   onCompanyClick,
+  onMeetingClick,
   contacts = [],
   crmRedirectUrl,
   providerId,
@@ -1990,6 +1992,7 @@ export default function ContactTabularView({
           contactId={cId}
           contactEmail={contactData?.data?.email}
           outreachCooldown={outreachCooldown}
+          onMeetingClick={onMeetingClick}
         />
       );
     }
@@ -2057,7 +2060,7 @@ export default function ContactTabularView({
       );
       col2Cards.push(
         <div key="contact-past-meetings" className="mb-4">
-          <ContactPastMeetingsCard emailId={contactEmail} />
+          <ContactPastMeetingsCard emailId={contactEmail} onMeetingClick={onMeetingClick} />
         </div>
       );
     }
@@ -2096,6 +2099,7 @@ export default function ContactTabularView({
               contactId={contactId}
               contactEmail={contactEmail}
               outreachCooldown={outreachCooldown}
+              onMeetingClick={onMeetingClick}
             />
           )}
         </div>
@@ -2635,10 +2639,11 @@ export default function ContactTabularView({
                     contactId={selectedContactId}
                     contactEmail={contactData?.data?.email || email}
                     outreachCooldown={outreachCooldown}
+                    onMeetingClick={onMeetingClick}
                   />
                 )}
                 {(contactData?.data?.email || email) && contactCards.some((card) => card.name === "Interaction History") && (
-                  <ContactPastMeetingsCard emailId={contactData?.data?.email || email || ''} />
+                  <ContactPastMeetingsCard emailId={contactData?.data?.email || email || ''} onMeetingClick={onMeetingClick} />
                 )}
               </div>
             </div>
@@ -2805,6 +2810,7 @@ export default function ContactTabularView({
                       contactId={selectedContactId}
                       contactEmail={email}
                       outreachCooldown={outreachCooldown}
+                      onMeetingClick={onMeetingClick}
                     />
                   </div>
                 )}
@@ -2828,7 +2834,7 @@ export default function ContactTabularView({
               {defaultContactData.email &&
                 contactCards.some((card) => card.name === "Interaction History") && (
                   <div className="mb-4">
-                    <ContactPastMeetingsCard emailId={defaultContactData.email} />
+                    <ContactPastMeetingsCard emailId={defaultContactData.email} onMeetingClick={onMeetingClick} />
                   </div>
                 )}
 

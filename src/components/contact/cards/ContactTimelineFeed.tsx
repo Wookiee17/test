@@ -28,6 +28,7 @@ interface ContactTimelineFeedProps {
   contactId: string;
   contactEmail?: string;
   outreachCooldown?: string;
+  onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
 }
 
 function getEmailBody(email: RawEmail): string {
@@ -80,6 +81,7 @@ function getEmailTo(email: RawEmail): string {
 export default function ContactTimelineFeed({
   contactId,
   contactEmail,
+  onMeetingClick,
 }: ContactTimelineFeedProps) {
   const { pastItems, upcomingItems, isLoading, pendingLoaders, errors, hasMoreEmails, loadMoreEmails, refresh } =
     useContactTimelineData(contactId, contactEmail);
@@ -121,7 +123,13 @@ export default function ContactTimelineFeed({
           <TimelineMeetingCard
             key={item.id}
             meeting={item.payload as MeetingPayload}
-            onOpen={setSelectedMeeting}
+            onOpen={(raw: RawMeeting) => {
+              if (onMeetingClick) {
+                onMeetingClick({ id: raw.id, subject: raw.subject, start: raw.start, end: raw.end, location: raw.location ?? undefined });
+              } else {
+                setSelectedMeeting(raw);
+              }
+            }}
           />
         );
       case "interaction":
@@ -264,7 +272,6 @@ export default function ContactTimelineFeed({
         </DialogContent>
       </Dialog>
 
-      {/* Meeting detail popup */}
       {selectedMeeting && (
         <MeetingDetailsPopup
           meeting={selectedMeeting as any}
