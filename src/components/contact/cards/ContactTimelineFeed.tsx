@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Activity, PlusCircle } from "lucide-react";
 import LogActivityDialog from "./LogActivityDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +14,7 @@ import TimelineInteractionItem from "../timeline/TimelineInteractionItem";
 import TimelineEmailCard from "../timeline/TimelineEmailCard";
 import TimelineMeetingCard from "../timeline/TimelineMeetingCard";
 import TimelineUpcomingSeparator from "../timeline/TimelineUpcomingSeparator";
+import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import type {
   TimelineActivityItem,
   InteractionPayload,
@@ -84,8 +84,8 @@ export default function ContactTimelineFeed({
   const { pastItems, upcomingItems, isLoading, pendingLoaders, errors, hasMoreEmails, loadMoreEmails, refresh } =
     useContactTimelineData(contactId, contactEmail);
 
-  const navigate = useNavigate();
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
+  const [selectedMeeting, setSelectedMeeting] = useState<RawMeeting | null>(null);
   const [logDialogOpen, setLogDialogOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -121,10 +121,7 @@ export default function ContactTimelineFeed({
           <TimelineMeetingCard
             key={item.id}
             meeting={item.payload as MeetingPayload}
-            onOpen={(raw: RawMeeting) => {
-              if (raw.id?.startsWith("CRM:")) return;
-              navigate(`/m/${raw.id}`);
-            }}
+            onOpen={setSelectedMeeting}
           />
         );
       case "interaction":
@@ -267,6 +264,13 @@ export default function ContactTimelineFeed({
         </DialogContent>
       </Dialog>
 
+      {selectedMeeting && (
+        <MeetingDetailsPopup
+          meeting={selectedMeeting as any}
+          isOpen={!!selectedMeeting}
+          onClose={() => setSelectedMeeting(null)}
+        />
+      )}
     </>
   );
 }

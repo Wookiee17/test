@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Calendar } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../../modals/MeetingsModal";
+import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import CardActions from "@/components/ui/CardActions";
 import { useContactCardData } from "../hooks/useContactCardData";
 import { TimelineList } from "@/components/deal/ActivityDrawer";
@@ -69,7 +69,7 @@ function meetingToTimelineItem(meeting: Meeting): ContactTimelineItem {
 
 export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetingsCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const navigate = useNavigate();
+  const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
     contactId: emailId,
@@ -129,8 +129,8 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
         <TimelineList
           items={meetings.slice(0, 5).map(meetingToTimelineItem)}
           onItemClick={(item) => {
-            if (item.id?.startsWith("CRM:")) return;
-            navigate(`/m/${item.id}`);
+            const meeting = meetings.find(m => m.id === item.id);
+            if (meeting) setSelectedMeeting(meeting);
           }}
         />
       )}
@@ -151,6 +151,12 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
         emailId={emailId}
         isOpen={isModalOpen}
         onClose={handleCloseModal}
+      />
+
+      <MeetingDetailsPopup
+        meeting={selectedMeeting}
+        isOpen={!!selectedMeeting}
+        onClose={() => setSelectedMeeting(null)}
       />
       <CardActions cardName="Past Meetings" />
     </div>
