@@ -102,7 +102,7 @@ interface FilterBarProps {
 
 function FilterBar({ eventTypeFilter, onEventTypeChange }: FilterBarProps) {
   return (
-    <div className="flex rounded-md border border-input overflow-hidden text-xs">
+    <div className="flex w-fit rounded-md border border-input overflow-hidden text-xs">
       {(["all", "competitor", "objection"] as const).map((v) => (
         <button
           key={v}
