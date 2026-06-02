@@ -198,7 +198,22 @@ export const API_ENDPOINTS = {
   // SAL-130 — Unhandled Events (competitor mentions + objections)
   FETCH_UNHANDLED_EVENTS: "C9A14F2B",   // GET  — paginated, filterable events list
   MARK_UNHANDLED_EVENT:   "D7B25E3C",   // PATCH — update handled status (owner only)
+
+  // SAL-601 — Deal CRUD
+  DEAL_CREATE:    "A3F2D1B4",   // POST   — create deal
+  DEAL_GET_BY_ID: "C7E9F0A2",   // GET    — /C7E9F0A2/<id>
+  DEAL_UPDATE:    "B5D3C8E1",   // PATCH  — /B5D3C8E1/<id>
+  DEAL_DELETE:    "D4A6B2F9",   // DELETE — /D4A6B2F9/<id>
 } as const;
+
+export const DEAL_STAGE_OPTIONS = [
+  "Discovery",
+  "Qualification",
+  "Proposal",
+  "Negotiation",
+  "Closed Won",
+  "Closed Lost",
+] as const;
 
 export function getAppVersionParam(): string {
   return `appVersion=${encodeURIComponent(appVersion.version)}`;
