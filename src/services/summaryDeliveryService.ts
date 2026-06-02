@@ -1,6 +1,7 @@
 import { config } from '@/config/env'
 import { API_ENDPOINTS } from '@/lib/utils'
 import { SummaryType, SummaryDeliveryState, SummaryPushMessage } from '@/types'
+import { hasReadyTranscript } from './transcriptService'
 
 // SAL-436: REST-first delivery — 200=done, 202=open WS; no job_id/payload in WS push; route by call_id+type
 
@@ -262,6 +263,25 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
 
   _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now() })
 
+  // Gate meeting summary on transcript readiness: don't POST 41CD5091 until the
+  // transcript (D2B84E17) carries SRT content. Cumulative summary / passive event
+  // types are unaffected.
+  if (type === 'meeting_summary') {
+    const ready = await hasReadyTranscript(call_id, signal)
+    if (signal.aborted) {
+      _activeDeliveries.delete(consumerKey)
+      return
+    }
+    if (!ready) {
+      // Transcript not ready — stay in "processing"; remove the active delivery so a
+      // later remount / retry() re-checks. No WS opened, no trigger fired.
+      console.debug(`[SummaryDelivery] Transcript not ready — deferring trigger for ${consumerKey}`)
+      _dispatchToConsumers(consumerKey, { status: 'processing' })
+      _activeDeliveries.delete(consumerKey)
+      return
+    }
+  }
+
   // Step 1: Fire REST trigger (SAL-436: REST-first)
   const httpStatus = await _fireTrigger(call_id, type, signal)
 
@@ -305,4 +325,51 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
   console.debug(`[SummaryDelivery] REST trigger returned ${httpStatus} for ${consumerKey}`)
   _dispatchToConsumers(consumerKey, { status: 'error', error: `Trigger failed (HTTP ${httpStatus || 'network error'})` })
   _activeDeliveries.delete(consumerKey)
+}
+
+/**
+ * SAL-130: Passive subscription — no REST trigger step.
+ * Used for event types (e.g. "unhandled_events") that are generated as a backend
+ * side-effect and only need a WS signal, not an explicit client trigger.
+ *
+ * Inserts directly into _activeDeliveries so _handleWsMessage can dispatch to consumers,
+ * then ensures the WS is open and the call_id is subscribed.
+ *
+ * Returns an unsubscribe function that removes the consumer and active delivery.
+ */
+export function subscribePassive(
+  call_id: string,
+  type: SummaryType,
+  cb: ConsumerCallback
+): () => void {
+  const consumerKey = `${call_id}:${type}`
+
+  // Register consumer callback
+  const unregister = registerConsumer(consumerKey, cb)
+
+  // Insert into active deliveries so _handleWsMessage can route the push
+  if (!_activeDeliveries.has(consumerKey)) {
+    _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now() })
+    console.debug(`[SummaryDelivery] subscribePassive: registered ${consumerKey}`)
+  } else {
+    console.debug(`[SummaryDelivery] subscribePassive: fan-out join for ${consumerKey}`)
+  }
+
+  // Ensure WS open and subscribed
+  _subscribedCallIds.add(call_id)
+  _ensureWsOpen()
+  if (_ws && _ws.readyState === WebSocket.OPEN) {
+    _sendSubscribe(call_id)
+  }
+  // If WS not yet open, _handleWsOpen will flush _subscribedCallIds on connect
+
+  return () => {
+    unregister()
+    // Only delete the active delivery if no other consumers remain
+    const remaining = _consumers.get(consumerKey)
+    if (!remaining || remaining.size === 0) {
+      _activeDeliveries.delete(consumerKey)
+      console.debug(`[SummaryDelivery] subscribePassive: cleaned up ${consumerKey}`)
+    }
+  }
 }

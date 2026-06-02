@@ -1,5 +1,6 @@
 import { config } from "@/config/env";
 import { API_ENDPOINTS } from "@/lib/utils";
+import { captureApiError } from "@/utils/errorTracking";
 
 // SAL-435 — POST /F4A3B8C2 create-Other-Attendee endpoint.
 // One endpoint, three request body shapes. Frontend selects the path by
@@ -140,6 +141,7 @@ export async function createOtherAttendee(
   const authToken = localStorage.getItem("authToken") || "";
   const url = `${config.apis.main}/${API_ENDPOINTS.CREATE_OTHER_ATTENDEE}`;
 
+  const startTime = Date.now();
   let response: Response;
   try {
     response = await fetch(url, {
@@ -151,6 +153,7 @@ export async function createOtherAttendee(
       body: JSON.stringify(body),
     });
   } catch (err) {
+    captureApiError({ endpoint: `/${API_ENDPOINTS.CREATE_OTHER_ATTENDEE}`, httpStatus: 0, responseTimeMs: Date.now() - startTime, errorMessage: err instanceof Error ? err.message : "Network request failed" });
     throw new AddOtherAttendeeError(
       "network",
       err instanceof Error ? err.message : "Network request failed"
@@ -162,6 +165,7 @@ export async function createOtherAttendee(
   // detect and recover (re-fetch meeting, close dialog) without creating a
   // duplicate row.
   if (response.status === 409) {
+    captureApiError({ endpoint: `/${API_ENDPOINTS.CREATE_OTHER_ATTENDEE}`, httpStatus: 409, responseTimeMs: Date.now() - startTime, errorMessage: "Attendee already linked" });
     throw new AddOtherAttendeeError(
       "conflict",
       "Attendee is already linked to this event.",
@@ -171,6 +175,7 @@ export async function createOtherAttendee(
 
   if (!response.ok) {
     const kind = mapStatusToErrorKind(response.status);
+    captureApiError({ endpoint: `/${API_ENDPOINTS.CREATE_OTHER_ATTENDEE}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
     throw new AddOtherAttendeeError(
       kind,
       `Create-Other-Attendee failed: ${response.status} ${response.statusText}`,

@@ -47,6 +47,7 @@ import { toast } from "@/components/ui/use-toast";
 import type { MeetingMediaData, MeetingSummaryData } from "@/types/index";
 import { useMeetingSummaryEdit } from "@/components/meetings/hooks/useMeetingSummaryEdit";
 import { SummaryEditForm } from "@/components/meetings/cards/SummaryEditForm";
+import { SignalsTabContent } from "@/components/meetings/cards/SignalsTabContent";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -87,6 +88,9 @@ interface MeetingMediaCardProps {
   /** SAL-435 — bump this nonce to force a transcript re-fetch (e.g. after
    *  adding an Other Attendee). */
   transcriptRefreshKey?: number;
+  /** SAL-131 — called once when the transcript fetch returns actual SRT data,
+   *  so the parent can trigger the summary API sequentially. */
+  onTranscriptReady?: () => void;
 }
 
 interface MeetingMediaApiResponse {
@@ -954,6 +958,7 @@ export function MeetingMediaCard({
   highlights,
   highlightsLoading,
   transcriptRefreshKey,
+  onTranscriptReady,
 }: MeetingMediaCardProps) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<MeetingMediaData | null>(null);
@@ -1060,6 +1065,7 @@ export function MeetingMediaCard({
       }));
 
       setTranscriptSegments(segments);
+      onTranscriptReady?.();
     } catch (err) {
       console.error("[MeetingMediaCard] Transcript fetch error:", err);
       setTranscriptFetchError("network");
@@ -1909,7 +1915,7 @@ function ModalContent({
                       onChange={(updated) => setEditData(updated)}
                     />
                   ) : displaySummaryData ? (
-                    <SummaryTabContent summaryData={displaySummaryData} searchQuery={q} />
+                    <SummaryTabContent summaryData={displaySummaryData} searchQuery={q} meetingId={meetingId} />
                   ) : (
                     <p className="text-xs text-muted-foreground pt-2">No summary available</p>
                   )}
@@ -2259,9 +2265,11 @@ function ModalContent({
 function SummaryTabContent({
   summaryData,
   searchQuery,
+  meetingId,
 }: {
   summaryData: MeetingSummaryData;
   searchQuery: string;
+  meetingId: string | undefined;
 }) {
   const q = searchQuery.toLowerCase();
 
@@ -2737,6 +2745,13 @@ function SummaryTabContent({
           </div>
         </SummarySection>
       )}
+
+      {/* Signals — competitor mentions & objections (C9A14F2B) */}
+      <SignalsTabContent
+        callId={meetingId}
+        currentUserId={localStorage.getItem("userId") ?? undefined}
+        meetingInProgress={false}
+      />
 
       {/* Unanswered Questions */}
       {unansweredQs.length > 0 && (

@@ -1,0 +1,734 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "20401",
+  "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20401",
+  "key": "KAN-2759",
+  "renderedFields": {
+    "statuscategorychangedate": "Yesterday 6:24 PM",
+    "issuetype": null,
+    "timespent": null,
+    "project": null,
+    "fixVersions": null,
+    "aggregatetimespent": null,
+    "statusCategory": null,
+    "customfield_10035": null,
+    "resolution": null,
+    "resolutiondate": null,
+    "workratio": null,
+    "issuerestriction": null,
+    "watches": null,
+    "lastViewed": null,
+    "created": "Yesterday 6:24 PM",
+    "customfield_10020": null,
+    "customfield_10021": null,
+    "priority": null,
+    "labels": null,
+    "customfield_10016": null,
+    "customfield_10019": null,
+    "timeestimate": null,
+    "aggregatetimeoriginalestimate": null,
+    "versions": null,
+    "issuelinks": null,
+    "assignee": null,
+    "updated": "Yesterday 6:24 PM",
+    "status": null,
+    "components": null,
+    "timeoriginalestimate": null,
+    "description": "<h3><a name=\"BusinessContext\"></a>Business Context</h3>\n\n<p>During calls, uninvited or unknown participants sometimes join without being on the original invite. If that person is addressed by name during the call (e.g., \"Hey Jeremy, can you weigh in?\"), their name appears in the transcript but they have no contact record in the system. Sales reps need a way to capture these individuals post-meeting and associate them with the event so no relationship context is lost.</p>\n\n<h3><a name=\"JTBD\"></a>JTBD</h3>\n\n<p>When I finish a call where an unknown person joined and was named during the conversation, I want to quickly add them as a contact associated with that event, so I can track who was involved and follow up appropriately.</p>\n\n<h3><a name=\"AcceptanceCriteria\"></a>Acceptance Criteria</h3>\n\n<ul>\n\t<li>Post-meeting, if an unknown participant was named in the transcript, the system surfaces that name for the user to act on.</li>\n\t<li>The user can create a new contact using only a first name as the minimum required field.</li>\n\t<li>The new contact is saved and linked to the event as an other attendee.</li>\n\t<li>In the event attendee list, other attendees display a pill or badge labelled Other Attendee to distinguish them from invited participants.</li>\n\t<li>The other attendee is stored in the existing event attendee table with a flag/type set to other.</li>\n\t<li>The other attendee contact appears in the full contact list view alongside standard contacts.</li>\n\t<li>If a full name is available and a LinkedIn match is found, the user can optionally add LinkedIn data to the contact.</li>\n\t<li>The contact record can be updated at any time as more information becomes available (e.g., last name, email, LinkedIn).</li>\n\t<li>When adding or editing a contact in the post-meeting flow, a search bar is presented to find existing contacts before creating a new one.</li>\n\t<li>If a matching contact is found via search, the user is given the option to select the existing contact or create a new one.</li>\n\t<li>If no match is found, the user can proceed to create a new contact with minimal information.</li>\n</ul>\n\n\n<h3><a name=\"Process%2FLogic\"></a>Process / Logic</h3>\n\n<ol>\n\t<li>Post-meeting, the system scans the transcript for names of participants who were not on the original event invite list.</li>\n\t<li>If an unnamed participant is detected (identified by name in conversation), the user is prompted to review and act on that person.</li>\n\t<li>The user opens the add contact flow. A search bar appears. The user types a name.</li>\n\t<li>The system searches for matching contacts, initially scoped to the associated account, with the option to search across all contacts.</li>\n\t<li>If a match is found, the user chooses: select the existing contact (links them to the event) or create a new contact.</li>\n\t<li>If no match is found, the user creates a new contact. Only a first name is required.</li>\n\t<li>The contact is saved and associated with the event in the event attendee table with the type set to other.</li>\n\t<li>The contact is visible in the event attendee list with an Other Attendee pill and also appears in the broader contact list.</li>\n\t<li>If a full name was captured and a LinkedIn profile can be matched, the user can optionally enrich the contact with LinkedIn data.</li>\n</ol>\n",
+    "timetracking": {},
+    "customfield_10015": null,
+    "security": null,
+    "attachment": [],
+    "aggregatetimeestimate": null,
+    "summary": null,
+    "creator": null,
+    "subtasks": null,
+    "reporter": null,
+    "aggregateprogress": null,
+    "customfield_10000": null,
+    "customfield_10001": null,
+    "environment": "",
+    "duedate": null,
+    "progress": null,
+    "votes": null,
+    "comment": {
+      "comments": [],
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20401/comment",
+      "maxResults": 0,
+      "total": 0,
+      "startAt": 0
+    },
+    "worklog": {
+      "startAt": 0,
+      "maxResults": 20,
+      "total": 0,
+      "worklogs": []
+    }
+  },
+  "fields": {
+    "statuscategorychangedate": "2026-05-21T18:24:18.853+0530",
+    "issuetype": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issuetype/10001",
+      "id": "10001",
+      "description": "Tasks track small, distinct pieces of work.",
+      "iconUrl": "https://saleslifejira.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10318?size=medium",
+      "name": "Task",
+      "subtask": false,
+      "avatarId": 10318,
+      "entityId": "6ada1d17-d5b4-47b0-bfd1-93ba7d7dc8ec",
+      "hierarchyLevel": 0
+    },
+    "timespent": null,
+    "project": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/project/10000",
+      "id": "10000",
+      "key": "KAN",
+      "name": "Progress",
+      "projectTypeKey": "software",
+      "simplified": true,
+      "avatarUrls": {
+        "48x48": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407",
+        "24x24": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=small",
+        "16x16": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=xsmall",
+        "32x32": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=medium"
+      }
+    },
+    "fixVersions": [],
+    "aggregatetimespent": null,
+    "statusCategory": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+      "id": 2,
+      "key": "new",
+      "colorName": "blue-gray",
+      "name": "To Do"
+    },
+    "customfield_10035": null,
+    "resolution": null,
+    "resolutiondate": null,
+    "workratio": -1,
+    "issuerestriction": {
+      "issuerestrictions": {},
+      "shouldDisplay": true
+    },
+    "watches": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/KAN-2759/watchers",
+      "watchCount": 1,
+      "isWatching": true
+    },
+    "lastViewed": null,
+    "created": "2026-05-21T18:24:18.346+0530",
+    "customfield_10020": null,
+    "customfield_10021": null,
+    "priority": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/priority/3",
+      "iconUrl": "https://saleslifejira.atlassian.net/images/icons/priorities/medium_new.svg",
+      "name": "Medium",
+      "id": "3"
+    },
+    "labels": [],
+    "customfield_10016": null,
+    "customfield_10019": "0|i00jtr:",
+    "timeestimate": null,
+    "aggregatetimeoriginalestimate": null,
+    "versions": [],
+    "issuelinks": [],
+    "assignee": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "updated": "2026-05-21T18:24:18.505+0530",
+    "status": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/status/10000",
+      "description": "",
+      "iconUrl": "https://saleslifejira.atlassian.net/",
+      "name": "To Do",
+      "id": "10000",
+      "statusCategory": {
+        "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+        "id": 2,
+        "key": "new",
+        "colorName": "blue-gray",
+        "name": "To Do"
+      }
+    },
+    "components": [],
+    "timeoriginalestimate": null,
+    "description": {
+      "type": "doc",
+      "version": 1,
+      "content": [
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 3,
+            "localId": "18dbe6bf3455"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Business Context"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "During calls, uninvited or unknown participants sometimes join without being on the original invite. If that person is addressed by name during the call (e.g., \"Hey Jeremy, can you weigh in?\"), their name appears in the transcript but they have no contact record in the system. Sales reps need a way to capture these individuals post-meeting and associate them with the event so no relationship context is lost."
+            }
+          ],
+          "attrs": {
+            "localId": "d05537a175f6"
+          }
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 3,
+            "localId": "e063ddd4b3f8"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "JTBD"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "When I finish a call where an unknown person joined and was named during the conversation, I want to quickly add them as a contact associated with that event, so I can track who was involved and follow up appropriately."
+            }
+          ],
+          "attrs": {
+            "localId": "5a1fef8d9c9e"
+          }
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 3,
+            "localId": "80d8caac4e51"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Acceptance Criteria"
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "33c67410c7ce"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Post-meeting, if an unknown participant was named in the transcript, the system surfaces that name for the user to act on."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "dde6a0cae4fe"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "1bee09116f34"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The user can create a new contact using only a first name as the minimum required field."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "679631ab1f73"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "99fe8aa2bb42"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The new contact is saved and linked to the event as an other attendee."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "a8060a50a594"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "197a8abda4b7"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "In the event attendee list, other attendees display a pill or badge labelled Other Attendee to distinguish them from invited participants."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "6b3662180cfb"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "8f9d5ad8e659"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The other attendee is stored in the existing event attendee table with a flag/type set to other."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "3c55782b2747"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "3d5c75438e99"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The other attendee contact appears in the full contact list view alongside standard contacts."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "a073ba07d2cd"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "806dbf9e89b9"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If a full name is available and a LinkedIn match is found, the user can optionally add LinkedIn data to the contact."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "32859f6da96e"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "a4fa9acd4d7d"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The contact record can be updated at any time as more information becomes available (e.g., last name, email, LinkedIn)."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "466cc6dd7d09"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "f8f34688b7a2"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "When adding or editing a contact in the post-meeting flow, a search bar is presented to find existing contacts before creating a new one."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "06008c5aa8b6"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "a9a5160bd70f"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If a matching contact is found via search, the user is given the option to select the existing contact or create a new one."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "04d125339c79"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "6fbc9bc416a2"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If no match is found, the user can proceed to create a new contact with minimal information."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "3f15e266daec"
+                  }
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "1197ce7c50f3"
+          }
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 3,
+            "localId": "fcdca5bcd220"
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Process / Logic"
+            }
+          ]
+        },
+        {
+          "type": "orderedList",
+          "attrs": {
+            "order": 1,
+            "localId": "3aa201ef7aba"
+          },
+          "content": [
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "9d90cb59cdab"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Post-meeting, the system scans the transcript for names of participants who were not on the original event invite list."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "b5dd9df60f95"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "2d2f06205a04"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If an unnamed participant is detected (identified by name in conversation), the user is prompted to review and act on that person."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "a0a16f63018d"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "1079f8aaa831"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The user opens the add contact flow. A search bar appears. The user types a name."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "29e23eb1913d"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "39cfb5b9f47b"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The system searches for matching contacts, initially scoped to the associated account, with the option to search across all contacts."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "ec2db6d19eaf"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "786fa83fc8e0"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If a match is found, the user chooses: select the existing contact (links them to the event) or create a new contact."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "5e9f111d2996"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "388ce7666f6f"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If no match is found, the user creates a new contact. Only a first name is required."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "86502d8bbf26"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "20468bf1e81e"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The contact is saved and associated with the event in the event attendee table with the type set to other."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "8565478c7563"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "bb939c4055ca"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "The contact is visible in the event attendee list with an Other Attendee pill and also appears in the broader contact list."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "40f48136e124"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "7e430121cd1f"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "If a full name was captured and a LinkedIn profile can be matched, the user can optionally enrich the contact with LinkedIn data."
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "311259c5a65e"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "timetracking": {},
+    "customfield_10015": null,
+    "security": null,
+    "attachment": [],
+    "aggregatetimeestimate": null,
+    "summary": "Unknown/Uninvited Call Participant — Other Attendee Capture & Contact Flow",
+    "creator": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "subtasks": [],
+    "reporter": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "aggregateprogress": {
+      "progress": 0,
+      "total": 0
+    },
+    "customfield_10000": "{}",
+    "customfield_10001": null,
+    "environment": null,
+    "duedate": null,
+    "progress": {
+      "progress": 0,
+      "total": 0
+    },
+    "votes": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/KAN-2759/votes",
+      "votes": 0,
+      "hasVoted": false
+    },
+    "comment": {
+      "comments": [],
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20401/comment",
+      "maxResults": 0,
+      "total": 0,
+      "startAt": 0
+    },
+    "worklog": {
+      "startAt": 0,
+      "maxResults": 20,
+      "total": 0,
+      "worklogs": []
+    }
+  }
+}

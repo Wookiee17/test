@@ -1,0 +1,354 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "20150",
+  "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20150",
+  "key": "KAN-2748",
+  "renderedFields": {
+    "statuscategorychangedate": "Today 3:07 PM",
+    "issuetype": null,
+    "timespent": null,
+    "project": null,
+    "fixVersions": null,
+    "aggregatetimespent": null,
+    "statusCategory": null,
+    "customfield_10035": null,
+    "resolution": null,
+    "resolutiondate": null,
+    "workratio": null,
+    "issuerestriction": null,
+    "watches": null,
+    "lastViewed": "Today 3:07 PM",
+    "created": "Today 3:07 PM",
+    "customfield_10020": null,
+    "customfield_10021": null,
+    "priority": null,
+    "labels": null,
+    "customfield_10016": null,
+    "customfield_10019": null,
+    "timeestimate": null,
+    "aggregatetimeoriginalestimate": null,
+    "versions": null,
+    "issuelinks": null,
+    "assignee": null,
+    "updated": "Today 3:08 PM",
+    "status": null,
+    "components": null,
+    "timeoriginalestimate": null,
+    "description": "<ul>\n\t<li>Connect to meeting recording APIs for Zoom, Microsoft Teams, and Google Meet</li>\n\t<li>Retrieve video recording reference post-meeting and store as a signed URL with role-based access</li>\n\t<li>Handle recordings not enabled — display fallback message on summary page</li>\n\t<li>Surface video link prominently at top of the summary page</li>\n</ul>\n",
+    "timetracking": {},
+    "customfield_10015": null,
+    "security": null,
+    "attachment": [],
+    "aggregatetimeestimate": null,
+    "summary": null,
+    "creator": null,
+    "subtasks": null,
+    "reporter": null,
+    "aggregateprogress": null,
+    "customfield_10000": null,
+    "customfield_10001": null,
+    "environment": "",
+    "duedate": null,
+    "progress": null,
+    "votes": null,
+    "comment": {
+      "comments": [],
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20150/comment",
+      "maxResults": 0,
+      "total": 0,
+      "startAt": 0
+    },
+    "worklog": {
+      "startAt": 0,
+      "maxResults": 20,
+      "total": 0,
+      "worklogs": []
+    }
+  },
+  "fields": {
+    "statuscategorychangedate": "2026-05-14T15:07:45.156+0530",
+    "issuetype": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issuetype/10003",
+      "id": "10003",
+      "description": "Subtasks track small pieces of work that are part of a larger task.",
+      "iconUrl": "https://saleslifejira.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10316?size=medium",
+      "name": "Subtask",
+      "subtask": true,
+      "avatarId": 10316,
+      "entityId": "c6bf8386-60e6-4a77-bc47-fcd69139ccf9",
+      "hierarchyLevel": -1
+    },
+    "parent": {
+      "id": "20144",
+      "key": "KAN-2745",
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20144",
+      "fields": {
+        "summary": "[Backend] Post-Meeting Summary Page with Transcript & Recording Links",
+        "status": {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/status/10000",
+          "description": "",
+          "iconUrl": "https://saleslifejira.atlassian.net/",
+          "name": "To Do",
+          "id": "10000",
+          "statusCategory": {
+            "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+            "id": 2,
+            "key": "new",
+            "colorName": "blue-gray",
+            "name": "To Do"
+          }
+        },
+        "priority": {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/priority/3",
+          "iconUrl": "https://saleslifejira.atlassian.net/images/icons/priorities/medium_new.svg",
+          "name": "Medium",
+          "id": "3"
+        },
+        "issuetype": {
+          "self": "https://saleslifejira.atlassian.net/rest/api/3/issuetype/10001",
+          "id": "10001",
+          "description": "Tasks track small, distinct pieces of work.",
+          "iconUrl": "https://saleslifejira.atlassian.net/rest/api/2/universal_avatar/view/type/issuetype/avatar/10318?size=medium",
+          "name": "Task",
+          "subtask": false,
+          "avatarId": 10318,
+          "entityId": "6ada1d17-d5b4-47b0-bfd1-93ba7d7dc8ec",
+          "hierarchyLevel": 0
+        }
+      }
+    },
+    "timespent": null,
+    "project": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/project/10000",
+      "id": "10000",
+      "key": "KAN",
+      "name": "Progress",
+      "projectTypeKey": "software",
+      "simplified": true,
+      "avatarUrls": {
+        "48x48": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407",
+        "24x24": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=small",
+        "16x16": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=xsmall",
+        "32x32": "https://saleslifejira.atlassian.net/rest/api/3/universal_avatar/view/type/project/avatar/10407?size=medium"
+      }
+    },
+    "fixVersions": [],
+    "aggregatetimespent": null,
+    "statusCategory": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+      "id": 2,
+      "key": "new",
+      "colorName": "blue-gray",
+      "name": "To Do"
+    },
+    "customfield_10035": null,
+    "resolution": null,
+    "resolutiondate": null,
+    "workratio": -1,
+    "issuerestriction": {
+      "issuerestrictions": {},
+      "shouldDisplay": true
+    },
+    "watches": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/KAN-2748/watchers",
+      "watchCount": 1,
+      "isWatching": true
+    },
+    "lastViewed": "2026-05-14T15:07:59.401+0530",
+    "created": "2026-05-14T15:07:44.845+0530",
+    "customfield_10020": null,
+    "customfield_10021": null,
+    "priority": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/priority/3",
+      "iconUrl": "https://saleslifejira.atlassian.net/images/icons/priorities/medium_new.svg",
+      "name": "Medium",
+      "id": "3"
+    },
+    "labels": [],
+    "customfield_10016": null,
+    "customfield_10019": "0|i00j6n:",
+    "timeestimate": null,
+    "aggregatetimeoriginalestimate": null,
+    "versions": [],
+    "issuelinks": [],
+    "assignee": null,
+    "updated": "2026-05-14T15:08:02.057+0530",
+    "status": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/status/10000",
+      "description": "",
+      "iconUrl": "https://saleslifejira.atlassian.net/",
+      "name": "To Do",
+      "id": "10000",
+      "statusCategory": {
+        "self": "https://saleslifejira.atlassian.net/rest/api/3/statuscategory/2",
+        "id": 2,
+        "key": "new",
+        "colorName": "blue-gray",
+        "name": "To Do"
+      }
+    },
+    "components": [],
+    "timeoriginalestimate": null,
+    "description": {
+      "type": "doc",
+      "version": 1,
+      "content": [
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "3b28237e56f1"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Connect to meeting recording APIs for Zoom, Microsoft Teams, and Google Meet"
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "9aa4c1fe2197"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "db89a3df7ba9"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Retrieve video recording reference post-meeting and store as a signed URL with role-based access"
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "c566905445dc"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "ff980bcff781"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Handle recordings not enabled — display fallback message on summary page"
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "e54c3462c4f2"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "attrs": {
+                "localId": "ae57df477e83"
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Surface video link prominently at top of the summary page"
+                    }
+                  ],
+                  "attrs": {
+                    "localId": "423991c1ae95"
+                  }
+                }
+              ]
+            }
+          ],
+          "attrs": {
+            "localId": "95141578db5d"
+          }
+        }
+      ]
+    },
+    "timetracking": {},
+    "customfield_10015": null,
+    "security": null,
+    "attachment": [],
+    "aggregatetimeestimate": null,
+    "summary": "Integrate with Meeting Recording Service (Zoom / Teams / Meet)",
+    "creator": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "subtasks": [],
+    "reporter": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/user?accountId=712020%3Ae105eeb1-2ced-4544-a0dd-f561184a804d",
+      "accountId": "712020:e105eeb1-2ced-4544-a0dd-f561184a804d",
+      "emailAddress": "subir@saleslife.ai",
+      "avatarUrls": {
+        "48x48": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "24x24": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "16x16": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png",
+        "32x32": "https://secure.gravatar.com/avatar/6212d998eb4b83513ee8517eac426836?d=https%3A%2F%2Favatar-management--avatars.us-west-2.prod.public.atl-paas.net%2Finitials%2FS-0.png"
+      },
+      "displayName": "Subir",
+      "active": true,
+      "timeZone": "Asia/Calcutta",
+      "accountType": "atlassian"
+    },
+    "aggregateprogress": {
+      "progress": 0,
+      "total": 0
+    },
+    "customfield_10000": "{}",
+    "customfield_10001": null,
+    "environment": null,
+    "duedate": null,
+    "progress": {
+      "progress": 0,
+      "total": 0
+    },
+    "votes": {
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/KAN-2748/votes",
+      "votes": 0,
+      "hasVoted": false
+    },
+    "comment": {
+      "comments": [],
+      "self": "https://saleslifejira.atlassian.net/rest/api/3/issue/20150/comment",
+      "maxResults": 0,
+      "total": 0,
+      "startAt": 0
+    },
+    "worklog": {
+      "startAt": 0,
+      "maxResults": 20,
+      "total": 0,
+      "worklogs": []
+    }
+  }
+}

@@ -259,6 +259,9 @@ const buildAssistantCopyText = (message: Message, includeCrmSection: boolean): s
   return null;
 };
 
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { addBreadcrumb, generateTraceId, setTraceTag, clearTraceTag } from "@/utils/errorTracking";
+
 export function AskVivi() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1252,11 +1255,15 @@ export function AskVivi() {
     setIsLoading(true);
     adjustTextareaHeight();
 
+    const traceId = generateTraceId();
+    setTraceTag(traceId);
+
     trackEvent("ask_vivi_question", {
       question_length: trimmed.length,
       question_text: trimmed,
       timestamp: new Date().toISOString(),
     });
+    addBreadcrumb('vivi', 'Vivi query sent', { question_length: trimmed.length, traceId });
 
     try {
       let activeSessionId = currentSessionId;
@@ -1312,7 +1319,7 @@ export function AskVivi() {
         viviAgentApi: shouldCallCrmChat ? { url: viviAgentApiUrl, body: viviAgentRequestBody } : "skipped",
       });
 
-      const fileSearchPromise = chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId);
+      const fileSearchPromise = chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId, traceId);
       const viviAgentPromise = shouldCallCrmChat
         ? fetch(viviAgentApiUrl, {
             method: "POST",
@@ -1322,6 +1329,7 @@ export function AskVivi() {
               "Content-Type": "application/json",
               "X-Session-Id": activeSessionId,
               "X-Message-Id": messageId,
+              "X-Trace-Id": traceId,
             },
             body: JSON.stringify(viviAgentRequestBody),
           }).then(async (res) => {
@@ -1431,6 +1439,7 @@ export function AskVivi() {
           Date.now() - new Date(userMessage.timestamp).getTime(),
         timestamp: new Date().toISOString(),
       });
+      addBreadcrumb('vivi', 'Vivi response received', { has_answer: !!responseText, response_length: aiMessage.text.length });
     } catch (error) {
       console.error("Error fetching answer:", error);
       const errorMessage: Message = {
@@ -1441,6 +1450,7 @@ export function AskVivi() {
       };
       setMessages((prev) => [...prev, errorMessage]);
 
+      addBreadcrumb('vivi', 'Vivi query error', { error_message: error instanceof Error ? error.message : 'Unknown error' });
       trackEvent("ask_vivi_error", {
         error_type: "fetch_error",
         error_message: error instanceof Error ? error.message : "Unknown error",
@@ -1448,6 +1458,7 @@ export function AskVivi() {
       });
     } finally {
       setIsLoading(false);
+      clearTraceTag();
     }
   };
 
@@ -1463,6 +1474,7 @@ export function AskVivi() {
 
 
   return (
+    <ErrorBoundary componentName="ViviChat">
     <div
       ref={mainContainerRef}
       className="flex w-full h-full max-h-full bg-background text-foreground overflow-hidden"
@@ -2397,6 +2409,7 @@ export function AskVivi() {
         accept=".pdf,.docx,.xlsx,.ppt,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
       />
     </div>
+    </ErrorBoundary>
   );
 }
 

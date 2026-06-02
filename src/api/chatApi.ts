@@ -1,5 +1,6 @@
 import { config } from "@/config/env";
 import { generateMessageId } from "@/utils/uuidHelper";
+import { captureApiError } from "@/utils/errorTracking";
 
 export const CHAT_API_BASE_URL = config.apis.fileSearch;
 
@@ -62,6 +63,7 @@ interface ApiMessage {
 export const chatApi = {
     // Existing functionality preserved
     createSession: async (): Promise<string> => {
+        const startTime = Date.now();
         const response = await fetch(`${CHAT_API_BASE_URL}/7A3C9F12`, {
             method: "POST",
             headers: {
@@ -72,6 +74,7 @@ export const chatApi = {
         });
 
         if (!response.ok) {
+            captureApiError({ endpoint: "/7A3C9F12", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
             throw new Error(`Failed to create session: ${response.status}`);
         }
 
@@ -91,6 +94,7 @@ export const chatApi = {
             params.append("limit", limit.toString());
             params.append("offset", offset.toString());
 
+            const startTime = Date.now();
             const response = await fetch(`${CHAT_API_BASE_URL}/5D8B1A44?${params.toString()}`, {
                 method: "GET",
                 headers: {
@@ -100,6 +104,7 @@ export const chatApi = {
             });
 
             if (!response.ok) {
+                captureApiError({ endpoint: "/5D8B1A44", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
                 throw new Error(`Failed to fetch sessions: ${response.status}`);
             }
 
@@ -126,6 +131,7 @@ export const chatApi = {
 
     getSession: async (authToken: string = getAuthToken(), sessionId: string): Promise<ChatSession | null> => {
         try {
+            const startTime = Date.now();
             const response = await fetch(`${CHAT_API_BASE_URL}/3E0F6C8B/${sessionId}`, {
                 method: "GET",
                 headers: {
@@ -136,6 +142,7 @@ export const chatApi = {
 
             if (!response.ok) {
                 if (response.status === 404) return null;
+                captureApiError({ endpoint: `/3E0F6C8B/${sessionId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
                 throw new Error(`Failed to fetch session details: ${response.status}`);
             }
 
@@ -169,6 +176,7 @@ export const chatApi = {
 
     deleteSession: async (authToken: string = getAuthToken(), sessionId: string): Promise<void> => {
         try {
+            const startTime = Date.now();
             const response = await fetch(`${CHAT_API_BASE_URL}/9C12D7E0/${sessionId}`, {
                 method: "DELETE",
                 headers: {
@@ -178,6 +186,7 @@ export const chatApi = {
             });
 
             if (!response.ok) {
+                captureApiError({ endpoint: `/9C12D7E0/${sessionId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
                 throw new Error(`Failed to delete session: ${response.status}`);
             }
         } catch (error) {
@@ -190,18 +199,22 @@ export const chatApi = {
         query: string,
         sessionId: string,
         fileIds?: string[],
-        messageId?: string
+        messageId?: string,
+        traceId?: string
     ): Promise<{ answer: string; sources?: Source[]; answer_found?: boolean }> => {
         const finalMessageId = messageId || generateMessageId();
+        const startTime = Date.now();
+        const headers: Record<string, string> = {
+            "accept": "application/json",
+            "authToken": getAuthToken(),
+            "X-Session-Id": sessionId,
+            "X-Message-Id": finalMessageId,
+            "Content-Type": "application/json",
+        };
+        if (traceId) headers["X-Trace-Id"] = traceId;
         const response = await fetch(`${CHAT_API_BASE_URL}/2FFCDDD8?my_files=false`, {
             method: "POST",
-            headers: {
-                "accept": "application/json",
-                "authToken": getAuthToken(),
-                "X-Session-Id": sessionId,
-                "X-Message-Id": finalMessageId,
-                "Content-Type": "application/json",
-            },
+            headers,
             body: JSON.stringify({
                 query,
                 file_ids: fileIds && fileIds.length > 0 ? fileIds : undefined,
@@ -209,6 +222,7 @@ export const chatApi = {
         });
 
         if (!response.ok) {
+            captureApiError({ endpoint: "/2FFCDDD8", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
             if (response.status === 400) {
                 throw new Error("Unexpected error occurred. Please contact administrator.");
             }

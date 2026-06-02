@@ -245,16 +245,6 @@ export default function CustomerDetailView({
     setShowUserActionsModal(true);
   };
 
-  // Sort users by access status and last access time
-  const users = [...customer.customerUserList].sort((a, b) => {
-    // First sort by access status
-    if (a.canAccess !== b.canAccess) {
-      return a.canAccess ? -1 : 1; // Users with access come first
-    }
-    // Then sort by last access time (most recent first)
-    return new Date(b.lastAccessTime).getTime() - new Date(a.lastAccessTime).getTime();
-  });
-
   if (!customer) {
     return (
       <div
@@ -266,6 +256,17 @@ export default function CustomerDetailView({
       </div>
     );
   }
+
+  // Sort users by access status and last access time
+  // Guard against null/undefined customerUserList (e.g. API 500 response)
+  const users = [...(customer.customerUserList ?? [])].sort((a, b) => {
+    // First sort by access status
+    if (a.canAccess !== b.canAccess) {
+      return a.canAccess ? -1 : 1; // Users with access come first
+    }
+    // Then sort by last access time (most recent first)
+    return new Date(b.lastAccessTime).getTime() - new Date(a.lastAccessTime).getTime();
+  });
 
   const handleShowPermissions = async () => {
     setShowPermissionsPopup(true);
@@ -560,7 +561,7 @@ export default function CustomerDetailView({
       }
 
       // Update the local state to show the email has been sent
-      const updatedUsers = customer.customerUserList.map(user =>
+      const updatedUsers = (customer.customerUserList ?? []).map(user =>
         user.userId === userId ? { ...user, isWelcomeEmailSent: true } : user
       );
 
@@ -590,7 +591,7 @@ export default function CustomerDetailView({
     setSendingOnboardingEmailTo(userId);
     try {
       const token = localStorage.getItem("authToken") || "";
-      const user = customer.customerUserList.find(u => u.userId === userId);
+      const user = (customer.customerUserList ?? []).find(u => u.userId === userId);
       const firstName = user?.name?.split(' ')[0] || '';
 
       const response = await fetch(
@@ -609,7 +610,7 @@ export default function CustomerDetailView({
       }
 
       // Update the local state to show the email has been sent
-      const updatedUsers = customer.customerUserList.map(user =>
+      const updatedUsers = (customer.customerUserList ?? []).map(user =>
         user.userId === userId ? { ...user, isOnboardingEmailSent: true } : user
       );
 

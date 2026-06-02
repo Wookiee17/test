@@ -1,0 +1,29 @@
+{
+  "title": "Unknown/Uninvited Call Participant — Other Attendee Capture & Contact Flow",
+  "impactedFiles": [
+    "src/pages/auth/GoogleSamlCallback.tsx",
+    "src/pages/auth/SamlCallback.tsx",
+    "src/components/contact/cards/CallTabForm.tsx",
+    "src/components/cards/OtherOfficesCard.tsx",
+    "src/components/role-config/cards/ContactLifecycleCard.tsx",
+    "src/components/reports/cards/ContactsPerStageCard.tsx",
+    "src/components/reports/cards/MeetingsBetweenOrgAndContactsCard.tsx",
+    "src/components/reports/cards/ProspectingStatusPerAccountCard.tsx",
+    "src/components/meetings/utils/meetingStatus.ts",
+    "src/components/icp/hooks/useIcpGenerateStatus.ts"
+  ],
+  "adversarialSurfaces": [
+    {
+      "surface": "auth",
+      "specs": [
+        "auth"
+      ]
+    },
+    {
+      "surface": "rbac",
+      "specs": [
+        "rbac"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useMemo, useContext, useRef, Fragment } from "react";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { setEntityTag, clearEntityTag } from "@/utils/errorTracking";
 import { trackEvent } from "@/utils/analytics";
 import { useSummaryDelivery } from "./hooks/useSummaryDelivery";
 import {
@@ -174,6 +176,7 @@ interface MeetingDetailProps {
   meetingIdOverride?: string;
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
   onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
+  onSubjectResolved?: (subject: string) => void;
 }
 
 // Helper function to get initials from a name
@@ -524,7 +527,7 @@ const PastMeetingCard = ({
 
   return (
     <div
-      className="p-3 rounded-lg bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
+      className="p-3 rounded-lg bg-card dark:bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors cursor-pointer"
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -609,11 +612,17 @@ export function MeetingDetail({
   meetingIdOverride,
   onCompanyClick,
   onContactClick,
+  onSubjectResolved,
 }: MeetingDetailProps): JSX.Element {
   const [meetingCards, setMeetingCards] = useState<Card[]>([]);
   const navigate = useNavigate();
   const { meetingId: routeMeetingId } = useParams();
   const meetingId = meetingIdOverride || routeMeetingId;
+
+  useEffect(() => {
+    if (meetingId) setEntityTag('meetingId', meetingId);
+    return () => clearEntityTag('meetingId');
+  }, [meetingId]);
 
   // ===== Cache hook =====
   const {
@@ -651,6 +660,13 @@ export function MeetingDetail({
   // Aliases for backward compatibility with existing JSX — memoized to prevent child re-renders
   const meetingData = meetingDetailsState.data;
   const loading = meetingDetailsState.loading && !meetingDetailsState.data;
+
+  useEffect(() => {
+    const subject = meetingData?.subject || selectedMeeting?.subject;
+    if (subject && onSubjectResolved) {
+      onSubjectResolved(subject);
+    }
+  }, [meetingData?.subject, selectedMeeting?.subject, onSubjectResolved]);
   const companies = useMemo(() => companiesState.data || [], [companiesState.data]);
   const meetingSummaryData = meetingSummaryState.data;
   const summaryLoading = meetingSummaryState.loading && !meetingSummaryState.data;
@@ -2573,6 +2589,7 @@ export function MeetingDetail({
   }
 
   return (
+    <ErrorBoundary componentName="MeetingDetail" entityType="meeting" entityId={meetingId ?? undefined}>
     <>
       <div className="flex-1 flex flex-col h-full bg-teams overflow-hidden">
         <ChatHeader
@@ -2894,7 +2911,7 @@ export function MeetingDetail({
                 {/* Domain-based Past Meetings Card — moved here to sit below Attendees */}
                 {companies[0]?.domain && (
                   <div className="break-inside-avoid w-full min-w-0">
-                    <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                    <PastMeetingsCard domain={companies[0].domain} className="bg-card dark:bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-card dark:bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
                   </div>
                 )}
 
@@ -3020,6 +3037,7 @@ export function MeetingDetail({
                       highlights={apiHighlights}
                       highlightsLoading={apiAgendaLoading}
                       transcriptRefreshKey={transcriptRefreshKey}
+                      onTranscriptReady={refreshSummary}
                     />
                   </div>
                 )}
@@ -5080,7 +5098,7 @@ export function MeetingDetail({
 
               {/* Past Meetings Card */}
               {companies[0]?.domain && (
-                <PastMeetingsCard domain={companies[0].domain} className="bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
+                <PastMeetingsCard domain={companies[0].domain} className="bg-card dark:bg-[#292929] rounded-lg shadow-md p-4 border border-teams-divider" itemClassName="p-3 bg-card dark:bg-[#292929] border border-input hover:border-teams-icon-DEFAULT transition-colors rounded-lg cursor-pointer" />
               )}
 
               {/* Sound Bites Card */}
@@ -5378,6 +5396,7 @@ export function MeetingDetail({
       </Dialog>
 
     </>
+    </ErrorBoundary>
   );
 }
 

@@ -1,4 +1,5 @@
 import { API_BASE_URL, CORE_API_BASE_URL, getAppVersionParam } from "@/lib/utils";
+import { captureApiError } from "@/utils/errorTracking";
 
 // API Endpoints for Prompts
 const PROMPTS_ENDPOINTS = {
@@ -212,7 +213,7 @@ async function extractServerErrorMessage(response: Response): Promise<string | u
     }
 }
 
-async function throwApiError(response: Response, fallbackMessage: string): Promise<never> {
+async function throwApiError(response: Response, fallbackMessage: string, startTime?: number): Promise<never> {
     let serverMsg: string | undefined;
     let serverCode: string | undefined;
 
@@ -234,6 +235,9 @@ async function throwApiError(response: Response, fallbackMessage: string): Promi
     if (!serverMsg) {
         serverMsg = await extractServerErrorMessage(response);
     }
+
+    const endpoint = new URL(response.url).pathname;
+    captureApiError({ endpoint, httpStatus: response.status, responseTimeMs: startTime ? Date.now() - startTime : 0, errorMessage: serverMsg });
 
     throw new ApiError(serverMsg || fallbackMessage, { status: response.status, code: serverCode });
 }
@@ -311,6 +315,7 @@ export async function runCorePromptPreview(
 
 // Get all prompts (returns grouped structure)
 export async function getPrompts(): Promise<GetPromptsResponse> {
+    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_ALL}`, {
         method: "GET",
         headers: {
@@ -319,7 +324,7 @@ export async function getPrompts(): Promise<GetPromptsResponse> {
     });
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to fetch prompts");
+        await throwApiError(response, "Failed to fetch prompts", startTime);
     }
 
     const data = await response.json();
@@ -328,6 +333,7 @@ export async function getPrompts(): Promise<GetPromptsResponse> {
 
 // Get prompt by ID
 export async function getPromptById(id: string): Promise<ApiPrompt | null> {
+    const startTime = Date.now();
     const response = await fetch(
         `${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_BY_ID}?id=${id}`,
         {
@@ -339,7 +345,7 @@ export async function getPromptById(id: string): Promise<ApiPrompt | null> {
     );
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to fetch prompt");
+        await throwApiError(response, "Failed to fetch prompt", startTime);
     }
 
     const data = await response.json();
@@ -350,6 +356,7 @@ export async function getPromptById(id: string): Promise<ApiPrompt | null> {
 export async function createPrompt(
     prompt: CreatePromptRequest
 ): Promise<ApiPrompt> {
+    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.CREATE}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
@@ -360,7 +367,7 @@ export async function createPrompt(
     });
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to create prompt");
+        await throwApiError(response, "Failed to create prompt", startTime);
     }
 
     const data = await response.json();
@@ -371,6 +378,7 @@ export async function createPrompt(
 export async function updatePrompt(
     prompt: UpdatePromptRequest
 ): Promise<ApiPrompt> {
+    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.UPDATE}?${getAppVersionParam()}`, {
         method: "PUT",
         headers: {
@@ -381,7 +389,7 @@ export async function updatePrompt(
     });
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to update prompt");
+        await throwApiError(response, "Failed to update prompt", startTime);
     }
 
     const data = await response.json();
@@ -390,6 +398,7 @@ export async function updatePrompt(
 
 // Delete a prompt
 export async function deletePrompt(id: string): Promise<void> {
+    const startTime = Date.now();
     const response = await fetch(
         `${API_BASE_URL}/${PROMPTS_ENDPOINTS.DELETE}?id=${id}&${getAppVersionParam()}`,
         {
@@ -401,11 +410,12 @@ export async function deletePrompt(id: string): Promise<void> {
     );
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to delete prompt");
+        await throwApiError(response, "Failed to delete prompt", startTime);
     }
 }
 
 export async function getPromptVersions(promptId: string): Promise<ApiPromptVersion[]> {
+    const startTime = Date.now();
     const response = await fetch(
         `${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_VERSIONS}?promptId=${encodeURIComponent(promptId)}`,
         {
@@ -417,7 +427,7 @@ export async function getPromptVersions(promptId: string): Promise<ApiPromptVers
     );
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to fetch prompt versions");
+        await throwApiError(response, "Failed to fetch prompt versions", startTime);
     }
 
     const data = await response.json();
@@ -429,6 +439,7 @@ export async function getPromptVersions(promptId: string): Promise<ApiPromptVers
 }
 
 export async function getPromptHistory(promptId: string): Promise<ApiPromptHistoryEntry[]> {
+    const startTime = Date.now();
     const response = await fetch(
         `${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_HISTORY}?promptId=${encodeURIComponent(promptId)}`,
         {
@@ -440,7 +451,7 @@ export async function getPromptHistory(promptId: string): Promise<ApiPromptHisto
     );
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to fetch prompt history");
+        await throwApiError(response, "Failed to fetch prompt history", startTime);
     }
 
     const data = await response.json();
@@ -452,6 +463,7 @@ export async function getPromptHistory(promptId: string): Promise<ApiPromptHisto
 }
 
 export async function makeLivePrompt(payload: MakeLivePromptRequest): Promise<void> {
+    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.MAKE_LIVE}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
@@ -462,11 +474,12 @@ export async function makeLivePrompt(payload: MakeLivePromptRequest): Promise<vo
     });
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to make prompt live");
+        await throwApiError(response, "Failed to make prompt live", startTime);
     }
 }
 
 export async function setPromptAccessibleOrgWide(payload: SetAccessibleOrgWideRequest): Promise<void> {
+    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.SET_ACCESSIBLE_ORG_WIDE}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
@@ -477,11 +490,12 @@ export async function setPromptAccessibleOrgWide(payload: SetAccessibleOrgWideRe
     });
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to update prompt accessibility");
+        await throwApiError(response, "Failed to update prompt accessibility", startTime);
     }
 }
 
 export async function undoSetPromptAccessibleOrgWide(payload: UndoSetAccessibleOrgWideRequest): Promise<void> {
+    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.UNDO_SET_ACCESSIBLE_ORG_WIDE}?${getAppVersionParam()}`, {
         method: "POST",
         headers: {
@@ -492,13 +506,14 @@ export async function undoSetPromptAccessibleOrgWide(payload: UndoSetAccessibleO
     });
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to undo prompt accessibility");
+        await throwApiError(response, "Failed to undo prompt accessibility", startTime);
     }
 }
 
 export async function getPromptBySelectedVersion(
     payload: GetPromptBySelectedVersionRequest
 ): Promise<ApiPrompt | null> {
+    const startTime = Date.now();
     const response = await fetch(`${API_BASE_URL}/${PROMPTS_ENDPOINTS.GET_BY_SELECTED_VERSION}`, {
         method: "POST",
         headers: {
@@ -509,7 +524,7 @@ export async function getPromptBySelectedVersion(
     });
 
     if (!response.ok) {
-        await throwApiError(response, "Failed to load that prompt version");
+        await throwApiError(response, "Failed to load that prompt version", startTime);
     }
 
     const data = await response.json();
