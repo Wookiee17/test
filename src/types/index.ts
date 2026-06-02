@@ -104,6 +104,26 @@ export interface Deal {
   ownerName?: string | null; // Display name of the owning team member (manager view only)
 }
 
+export interface CreateDealRequest {
+  name: string;
+  stage?: string;
+  amount?: number | null;
+  closedDate?: string | null;
+  companyId?: string | null;
+  description?: string | null;
+  contactIds?: string[];
+}
+
+export interface UpdateDealRequest {
+  name?: string;
+  stage?: string;
+  amount?: number | null;
+  closedDate?: string | null;
+  companyId?: string | null;
+  description?: string | null;
+  contactIds?: string[];
+}
+
 export interface TeamMember {
   id: string;
   firstName: string;
