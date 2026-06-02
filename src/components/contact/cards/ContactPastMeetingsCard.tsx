@@ -1,12 +1,10 @@
 import React, { useState } from "react";
-import { Calendar } from "lucide-react";
+import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../../modals/MeetingsModal";
 import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import CardActions from "@/components/ui/CardActions";
 import { useContactCardData } from "../hooks/useContactCardData";
-import { TimelineList } from "@/components/deal/ActivityDrawer";
-import { ContactTimelineItem } from "@/types";
 
 interface EventAttendee {
   id: string;
@@ -50,24 +48,6 @@ interface PastMeetingsCacheData {
   hasMore: boolean;
 }
 
-function meetingToTimelineItem(meeting: Meeting): ContactTimelineItem {
-  return {
-    id: meeting.id,
-    type: "meetings",
-    timestamp: new Date(meeting.start).getTime(),
-    subject: meeting.subject,
-    preview: meeting.eventAttendees.length > 0
-      ? `${meeting.eventAttendees.length} attendee${meeting.eventAttendees.length === 1 ? "" : "s"}`
-      : undefined,
-    fromName: (meeting.eventAttendees.find(a => a.isorganizer)?.name
-            ?? meeting.eventAttendees[0]?.name
-            ?? undefined) || undefined,
-    providerId: meeting.eventid,
-    source: 3,
-    typeEnum: 3,
-  };
-}
-
 export default function ContactPastMeetingsCard({ emailId, onMeetingClick }: ContactPastMeetingsCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
@@ -101,6 +81,24 @@ export default function ContactPastMeetingsCard({ emailId, onMeetingClick }: Con
   const totalEvents = data?.totalEvents || 0;
   const hasMore = data?.hasMore || false;
 
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
   const handleViewAllClick = () => setIsModalOpen(true);
   const handleCloseModal = () => setIsModalOpen(false);
 
@@ -127,18 +125,50 @@ export default function ContactPastMeetingsCard({ emailId, onMeetingClick }: Con
       ) : error ? (
         <div className="text-red-500 p-3 text-center">{error}</div>
       ) : (
-        <TimelineList
-          items={meetings.slice(0, 5).map(meetingToTimelineItem)}
-          onItemClick={(item) => {
-            const meeting = meetings.find(m => m.id === item.id);
-            if (!meeting) return;
-            if (onMeetingClick) {
-              onMeetingClick({ id: meeting.id, subject: meeting.subject, start: meeting.start, end: meeting.end, location: meeting.location ?? undefined });
-            } else {
-              setSelectedMeeting(meeting);
-            }
-          }}
-        />
+        <div className="space-y-3">
+          {meetings.map((meeting) => (
+            <div
+              key={meeting.id}
+              className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
+              onClick={() => {
+                const processedMeeting = {
+                  ...meeting,
+                  eventAttendees: meeting.eventAttendees.map(attendee => ({
+                    ...attendee,
+                    name: attendee.name || attendee.email.split('@')[0]
+                  }))
+                };
+                if (onMeetingClick) {
+                  onMeetingClick({ id: meeting.id, subject: meeting.subject, start: meeting.start, end: meeting.end, location: meeting.location ?? undefined });
+                } else {
+                  setSelectedMeeting(processedMeeting);
+                }
+              }}
+            >
+              <h3 className="font-medium text-teams-foreground line-clamp-1">
+                {meeting.subject}
+              </h3>
+              <div className="flex items-center mt-2 text-sm text-teams-foreground-muted">
+                <Calendar className="w-4 h-4 mr-1" />
+                <span>{formatDate(meeting.start)}</span>
+                <span className="mx-2">-</span>
+                <Clock className="w-4 h-4 mr-1" />
+                <span>{formatTime(meeting.start)}</span>
+              </div>
+              {meeting.eventAttendees && meeting.eventAttendees.length > 0 && (
+                <div className="mt-2 text-sm text-teams-foreground-muted flex items-center">
+                  <Users className="w-4 h-4 mr-1" />
+                  <span>{meeting.eventAttendees.length} attendees</span>
+                </div>
+              )}
+              {meeting.location && (
+                <div className="mt-1 text-sm text-teams-foreground-muted">
+                  <span className="line-clamp-1">📍 {meeting.location}</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       )}
 
       {!loading && !error && meetings.length > 0 && hasMore && (
