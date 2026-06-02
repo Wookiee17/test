@@ -7,6 +7,7 @@ import {
   MeetingCacheSectionType,
 } from "@/utils/indexedDB";
 import { resolveSelectedDealId } from "@/components/meetings/utils/dealCardUtils";
+import { hasReadyTranscript } from "@/services/transcriptService";
 
 
 // ===== Types =====
@@ -417,6 +418,13 @@ export function useMeetingCache(
     const authToken = localStorage.getItem("authToken");
     if (!authToken) return;
     setMeetingSummary((prev) => ({ ...prev, loading: true }));
+    // Gate on transcript readiness: don't POST 41CD5091 until the transcript
+    // (D2B84E17) carries SRT content.
+    const ready = await hasReadyTranscript(meetingId);
+    if (!ready) {
+      setMeetingSummary((prev) => ({ ...prev, loading: false }));
+      return;
+    }
     try {
       const response = await fetch(
         `${MEETINGS_DATA_API_BASE_URL}/api/v1/41CD5091?callID=${meetingId}`,

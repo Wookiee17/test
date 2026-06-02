@@ -1,6 +1,7 @@
 import { config } from '@/config/env'
 import { API_ENDPOINTS } from '@/lib/utils'
 import { SummaryType, SummaryDeliveryState, SummaryPushMessage } from '@/types'
+import { hasReadyTranscript } from './transcriptService'
 
 // SAL-436: REST-first delivery — 200=done, 202=open WS; no job_id/payload in WS push; route by call_id+type
 
@@ -261,6 +262,25 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
   }
 
   _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now() })
+
+  // Gate meeting summary on transcript readiness: don't POST 41CD5091 until the
+  // transcript (D2B84E17) carries SRT content. Cumulative summary / passive event
+  // types are unaffected.
+  if (type === 'meeting_summary') {
+    const ready = await hasReadyTranscript(call_id, signal)
+    if (signal.aborted) {
+      _activeDeliveries.delete(consumerKey)
+      return
+    }
+    if (!ready) {
+      // Transcript not ready — stay in "processing"; remove the active delivery so a
+      // later remount / retry() re-checks. No WS opened, no trigger fired.
+      console.debug(`[SummaryDelivery] Transcript not ready — deferring trigger for ${consumerKey}`)
+      _dispatchToConsumers(consumerKey, { status: 'processing' })
+      _activeDeliveries.delete(consumerKey)
+      return
+    }
+  }
 
   // Step 1: Fire REST trigger (SAL-436: REST-first)
   const httpStatus = await _fireTrigger(call_id, type, signal)
