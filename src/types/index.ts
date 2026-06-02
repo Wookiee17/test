@@ -104,6 +104,26 @@ export interface Deal {
   ownerName?: string | null; // Display name of the owning team member (manager view only)
 }
 
+export interface CreateDealRequest {
+  name: string;
+  stage?: string;
+  amount?: number | null;
+  closedDate?: string | null;
+  companyId?: string | null;
+  description?: string | null;
+  contactIds?: string[];
+}
+
+export interface UpdateDealRequest {
+  name?: string;
+  stage?: string;
+  amount?: number | null;
+  closedDate?: string | null;
+  companyId?: string | null;
+  description?: string | null;
+  contactIds?: string[];
+}
+
 export interface TeamMember {
   id: string;
   firstName: string;
@@ -573,9 +593,15 @@ export interface CompetitorTalk {
   talk: string;
 }
 
+export interface KeyTakeawayDiscussion {
+  takeaway: string;
+  discussion: string;
+}
+
 export interface MeetingSummaryData {
   meeting_purpose: MeetingPurpose;
   key_takeaways: string[];
+  key_takeaway_discussion?: KeyTakeawayDiscussion[];
   topics_discussed: string[];
   pain_points_and_outcomes: PainPointsAndOutcomes;
   timeline_and_urgency: TimelineAndUrgency;
@@ -613,8 +639,97 @@ export type MeetingModel = {
     hasDeal?: boolean;
     isDealSyncedToCrm?: boolean;
   }[];
+  surfacedUnknownParticipants?: SurfacedUnknownParticipant[];
   // meetingSummary property removed - now handled directly in MeetingDetail component
 };
+
+// SAL-435 — per-attendee-link classification on the event-attendee table.
+// Absent value is treated as "invitee" for rendering (backwards compatible).
+export type AttendeeType = "invitee" | "host" | "organizer" | "other";
+
+// --- Post-Meeting Summary Page (SAL-131) ---
+
+export type PostMeetingTabId = "summary" | "highlights" | "next-steps" | "methodology";
+
+// --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
+
+export type SummaryType = "meeting_summary" | "cumulative_summary" | "unhandled_events"
+
+export type SummaryDeliveryStatus =
+  | "idle"
+  | "processing"
+  | "completed"
+  | "completed_payload_pending"
+  | "error"
+
+export interface SummaryDeliveryState {
+  status: SummaryDeliveryStatus
+  payload?: unknown
+  error?: string
+}
+
+export interface SummaryPushMessage {
+  type: SummaryType
+  call_id: string
+  status: "completed" | "error"
+  error: string | null
+}
+
+// --- End Meeting Summary Delivery ---
+
+// --- Unhandled Events (SAL-130) ---
+
+/** Event type: competitor mention or objection detected during a meeting */
+export type UnhandledEventType = "competitor" | "objection"
+
+/** A single detected competitor mention or objection from a completed meeting */
+export interface UnhandledEvent {
+  id: string
+  call_id: string
+  org_id: string
+  user_id: string
+  event_type: UnhandledEventType
+  event_id: string
+  category_name: string
+  dialogue: string
+  handled: boolean
+  created_at: string
+  updated_at: string
+}
+
+/** Paginated API response envelope for GET /api/v1/C9A14F2B */
+export interface UnhandledEventsPage {
+  items: UnhandledEvent[]
+  total_count: number
+  page: number
+  page_size: number
+}
+
+/** Query parameters for the unhandled events list endpoint */
+export interface UnhandledEventsFilter {
+  call_id?: string
+  event_type?: UnhandledEventType
+  category_name?: string
+  handled?: boolean
+  start_date?: string
+  end_date?: string
+  page?: number
+  page_size?: number
+}
+
+// --- End Unhandled Events ---
+
+// --- Post-Meeting Summary Tabs (SAL-131 + SAL-130) ---
+
+/** Tab IDs for the post-meeting summary page (SAL-131 defines tabs; SAL-130 adds "signals") */
+export type PostMeetingTabId =
+  | "summary"
+  | "highlights"
+  | "next-steps"
+  | "methodology"
+  | "signals"
+
+// --- End Post-Meeting Summary Tabs ---
 
 export type MeetingAttendeeModel = {
   attendeeId: string;
@@ -623,6 +738,19 @@ export type MeetingAttendeeModel = {
   attendeeRole: string;
   contactId?: string;
   linkedinUrl?: string;
+  phone?: string;
+  designation?: string;
+  industry?: string;
+  attendeeType?: AttendeeType;
+  otherAttendee?: boolean;
+};
+
+// SAL-435 — names from the transcript with no contact record on the event.
+// Delivered upstream by the summary pipeline; consumed inline in AttendeesCard.
+export type SurfacedUnknownParticipant = {
+  name: string;
+  sourceJobId?: string;
+  firstSeenAt?: string;
 };
 
 export type SampleTemplateModel = {
@@ -701,6 +829,7 @@ export interface ScorecardQuestion {
   question_asked: boolean;
   answer_state: number; // 0=Not Answered, 1=Partially Answered, 2=Good to Go
   sentiment: string;
+  suggested_question?: string;
 }
 
 export interface ScorecardHeading {
@@ -724,6 +853,7 @@ export interface PlaybookScorecardResponse {
   status_code: number;
   message: string;
   data: {
+    completion_percentage: number;
     stages: ScorecardStage[];
   } | null;
 }
@@ -1710,4 +1840,76 @@ export interface PastActivitiesContact {
   email: string;
   profile_pic?: string;
 }
+
+// ── Meeting Preparation / Deal Meeting Intelligence ──────────────────────────
+
+export type PrepActionItem = {
+  text: string;
+  owner: "rep" | "customer";
+  due_date: string | null;
+};
+
+export type PrepSummary = {
+  overview?: string[];
+  open_action_items?: PrepActionItem[];
+  unanswered_questions?: string[];
+  talking_points?: string[];
+  watch_outs?: string[];
+};
+
+export interface DealMeetingSynthesisResponse {
+  success: boolean;
+  status_code: number;
+  message: string;
+  data: {
+    id: string;
+    processing: boolean;
+    version: number;
+    source: unknown;
+    meeting_count?: number;
+    summary: PrepSummary;
+    created_at: string;
+  };
+}
+
+export type RecordingDisplayState =
+  | "processing"
+  | "not_recorded_single"
+  | "not_recorded_aggregate"
+  | "ready";
+
+// ─── Meeting Search (SAL-451) ────────────────────────────────────────────────
+
+/** A single meeting returned by the search API (endpoint C9D3A7F1). */
+export type MeetingSearchResult = {
+  id: string;
+  title: string;
+  startAt: string;           // ISO 8601 datetime
+  endAt: string;             // ISO 8601 datetime
+  status: "past" | "upcoming";
+  contacts: string[];        // display names of linked contacts/attendees
+  accountNames: string[];    // linked company/account names
+  descriptionSnippet: string; // pre-truncated by backend; frontend highlights matches
+};
+
+/** Pagination metadata from the search API response envelope. */
+export type MeetingSearchPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+/** Complete state of an active search request — used as the TanStack Query key. */
+export type MeetingSearchQuery = {
+  text: string;
+  page: number;
+  limit: number;
+};
+
+/** Full API response envelope for meeting search. */
+export type MeetingSearchResponse = {
+  data: MeetingSearchResult[];
+  pagination: MeetingSearchPagination;
+};
 

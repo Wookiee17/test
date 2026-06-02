@@ -21,6 +21,7 @@ import {
   Check,
   ArrowDown,
   Star,
+  RefreshCw,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -258,13 +259,16 @@ const buildAssistantCopyText = (message: Message, includeCrmSection: boolean): s
   return null;
 };
 
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { addBreadcrumb, generateTraceId, setTraceTag, clearTraceTag } from "@/utils/errorTracking";
+
 export function AskVivi() {
   const navigate = useNavigate();
   const location = useLocation();
   const { sessionId } = useParams();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { data: agendaData, isLoading: agendaLoading } = useAgendaQuery();
+  const { data: agendaData, isLoading: agendaLoading, isFetching: agendaFetching } = useAgendaQuery();
   const [messages, setMessages] = useState<Message[]>([]);
   const [displayEvents, setDisplayEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
@@ -1251,11 +1255,15 @@ export function AskVivi() {
     setIsLoading(true);
     adjustTextareaHeight();
 
+    const traceId = generateTraceId();
+    setTraceTag(traceId);
+
     trackEvent("ask_vivi_question", {
       question_length: trimmed.length,
       question_text: trimmed,
       timestamp: new Date().toISOString(),
     });
+    addBreadcrumb('vivi', 'Vivi query sent', { question_length: trimmed.length, traceId });
 
     try {
       let activeSessionId = currentSessionId;
@@ -1311,7 +1319,7 @@ export function AskVivi() {
         viviAgentApi: shouldCallCrmChat ? { url: viviAgentApiUrl, body: viviAgentRequestBody } : "skipped",
       });
 
-      const fileSearchPromise = chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId);
+      const fileSearchPromise = chatApi.searchFiles(trimmed, activeSessionId, selectedFileIds, messageId, traceId);
       const viviAgentPromise = shouldCallCrmChat
         ? fetch(viviAgentApiUrl, {
             method: "POST",
@@ -1321,6 +1329,7 @@ export function AskVivi() {
               "Content-Type": "application/json",
               "X-Session-Id": activeSessionId,
               "X-Message-Id": messageId,
+              "X-Trace-Id": traceId,
             },
             body: JSON.stringify(viviAgentRequestBody),
           }).then(async (res) => {
@@ -1430,6 +1439,7 @@ export function AskVivi() {
           Date.now() - new Date(userMessage.timestamp).getTime(),
         timestamp: new Date().toISOString(),
       });
+      addBreadcrumb('vivi', 'Vivi response received', { has_answer: !!responseText, response_length: aiMessage.text.length });
     } catch (error) {
       console.error("Error fetching answer:", error);
       const errorMessage: Message = {
@@ -1440,6 +1450,7 @@ export function AskVivi() {
       };
       setMessages((prev) => [...prev, errorMessage]);
 
+      addBreadcrumb('vivi', 'Vivi query error', { error_message: error instanceof Error ? error.message : 'Unknown error' });
       trackEvent("ask_vivi_error", {
         error_type: "fetch_error",
         error_message: error instanceof Error ? error.message : "Unknown error",
@@ -1447,6 +1458,7 @@ export function AskVivi() {
       });
     } finally {
       setIsLoading(false);
+      clearTraceTag();
     }
   };
 
@@ -1462,6 +1474,7 @@ export function AskVivi() {
 
 
   return (
+    <ErrorBoundary componentName="ViviChat">
     <div
       ref={mainContainerRef}
       className="flex w-full h-full max-h-full bg-background text-foreground overflow-hidden"
@@ -1688,19 +1701,39 @@ export function AskVivi() {
               {/* Content Panels */}
               <div className="w-full max-w-4xl grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Accounts</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="accounts" label="Accounts" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">People</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">People</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="people" label="People" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Deals</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <CrmPanel type="deals" label="Deals" agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
                 <div className="bg-card border rounded-xl p-3 flex flex-col gap-2 h-[280px]">
-                  <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-foreground">Meetings</h3>
+                    {agendaFetching && (
+                      <RefreshCw className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                    )}
+                  </div>
                   <MeetingsPanel agendaData={agendaData} agendaLoading={agendaLoading} />
                 </div>
               </div>
@@ -2376,6 +2409,7 @@ export function AskVivi() {
         accept=".pdf,.docx,.xlsx,.ppt,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain"
       />
     </div>
+    </ErrorBoundary>
   );
 }
 

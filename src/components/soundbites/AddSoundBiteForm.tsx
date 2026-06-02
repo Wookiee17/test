@@ -59,7 +59,7 @@ export default function AddSoundBiteForm({ onClose, onSuccess }: AddSoundBiteFor
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-background w-full max-w-md rounded-lg shadow-lg">
         <div className="flex justify-between items-center p-4 border-b border-teams-divider">
-          <h2 className="font-semibold text-foreground">Add New Sound Bite</h2>
+          <h2 className="font-semibold text-foreground">Add New Objection</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-md flex items-center justify-center hover:bg-teams-hover teams-transition"
@@ -85,7 +85,7 @@ export default function AddSoundBiteForm({ onClose, onSuccess }: AddSoundBiteFor
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               required
               disabled={isLoading}
-              placeholder="Enter the phrase or sound bite"
+              placeholder="Enter the objection phrase"
             />
           </div>
           
@@ -116,7 +116,7 @@ export default function AddSoundBiteForm({ onClose, onSuccess }: AddSoundBiteFor
               disabled={isLoading}
             >
               {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isLoading ? 'Adding...' : 'Add Sound Bite'}
+              {isLoading ? 'Adding...' : 'Add Objection'}
             </button>
           </div>
         </form>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Contact, WebhookUpdatePayload, RecordingStatusUpdatePayload } from '@/types';
+import { addBreadcrumb } from '@/utils/errorTracking';
 import {
   startConnection,
   onContactUpdated,
@@ -50,6 +51,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     // Status listener
     const handleStatusChange = (status: ConnectionStatus) => {
       setConnectionStatus(status);
+      addBreadcrumb('signalr', `SignalR connection ${status}`);
     };
 
     // Contact updated listener — delegates to the ref so we always call the latest callback

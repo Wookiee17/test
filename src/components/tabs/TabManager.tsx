@@ -201,7 +201,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // Create new tab
       const newTab: Tab = {
         id: contactTabId,
-        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || `Contact ${selectedContact.id}`,
+        title: selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || 'no name',
         type: "contact",
         data: {
           contactId: selectedContact.id,
@@ -233,7 +233,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       // Same contact id — update tab title/data in case contact loaded asynchronously (e.g. after page reload)
       // Also handles the case where tabs were cleared by a deletion handler in the same effect pass.
       const contactTabId = `contact-${selectedContact.id}`;
-      const resolvedTitle = selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || `Contact ${selectedContact.id}`;
+      const resolvedTitle = selectedContact.displayName || `${selectedContact.firstName} ${selectedContact.lastName}`.trim() || 'no name';
       const resolvedData = {
         contactId: selectedContact.id,
         contactName: resolvedTitle,
@@ -347,7 +347,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     if (nestedType === 'c') {
       const contactTabId = `contact-${nestedId}`;
       // Try to restore contact name from localStorage (saved when tab was first opened)
-      let restoredName = `Contact ${nestedId}`;
+      let restoredName = 'no name';
       let restoredEmail = '';
       let restoredLinkedin = '';
       try {
@@ -737,7 +737,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
 
     const newTab: Tab = {
       id: contactTabId,
-      title: contactName || `Contact ${contactId}`,
+      title: contactName || 'no name',
       type: "contact",
       data: tabData,
       icon: <Building2 size={16} />,
@@ -888,6 +888,9 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           contactData={contactData || undefined}
           onToggleMeetingList={onToggleMeetingList}
           isMeetingListCollapsed={isMeetingListCollapsed}
+          onTabTitleUpdate={(tabId, title) =>
+            setTabs(prev => prev.map(t => t.id === tabId ? { ...t, title } : t))
+          }
         />
       ) : (
         <div className="flex flex-col items-center justify-center h-full p-6 bg-teams-bg text-teams-foreground-muted">

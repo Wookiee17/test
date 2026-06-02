@@ -164,8 +164,8 @@ function QuestionRow({
         <button
           className={cn(
             btnBase,
-            "border border-green-300 bg-green-100 text-green-800 hover:bg-green-200",
-            answerState === 2 ? "ring-2 ring-green-400" : "opacity-50"
+            "border border-green-300 bg-green-50 text-green-700 hover:bg-green-100 dark:border-green-800/50 dark:bg-green-950/30 dark:text-green-500/80 dark:hover:bg-green-900/30",
+            answerState === 2 ? "ring-1 ring-green-400 dark:ring-green-700/60 opacity-100" : "opacity-40"
           )}
           onClick={() => onStateChange(2)}
           disabled={isSavingState}
@@ -176,8 +176,8 @@ function QuestionRow({
         <button
           className={cn(
             btnBase,
-            "border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200",
-            answerState === 1 ? "ring-2 ring-amber-400" : "opacity-50"
+            "border border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-500/80 dark:hover:bg-amber-900/30",
+            answerState === 1 ? "ring-1 ring-amber-300 dark:ring-amber-700/60 opacity-100" : "opacity-40"
           )}
           onClick={() => onStateChange(1)}
           disabled={isSavingState}
@@ -188,8 +188,8 @@ function QuestionRow({
         <button
           className={cn(
             btnBase,
-            "border border-red-300 bg-red-100 text-red-800 hover:bg-red-200",
-            answerState === 0 ? "ring-2 ring-red-400" : "opacity-50"
+            "border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 dark:border-red-800/50 dark:bg-red-950/30 dark:text-red-500/80 dark:hover:bg-red-900/30",
+            answerState === 0 ? "ring-1 ring-red-300 dark:ring-red-700/60 opacity-100" : "opacity-40"
           )}
           onClick={() => onStateChange(0)}
           disabled={isSavingState}
@@ -198,6 +198,15 @@ function QuestionRow({
           {answerState === 0 ? "Not answered" : "Not answered?"}
         </button>
       </div>
+
+      {question.suggested_question && (
+        <div className="mt-2 ml-6 flex items-start gap-1.5">
+          <HelpCircle className="w-3 h-3 text-muted-foreground/50 mt-0.5 flex-shrink-0" />
+          <p className="text-[10px] text-muted-foreground/60 italic leading-snug">
+            <span className="not-italic font-medium">Suggested question:</span> {question.suggested_question}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -455,11 +464,14 @@ export function PlaybookScorecardCard({
   return (
     <div className="bg-card rounded-lg border border-input hover:border-teams-icon-DEFAULT transition-colors">
       {/* Header */}
-      <div className="flex items-center px-4 py-3 border-b border-input">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-input">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <Book className="w-4 h-4 text-teams-icon-DEFAULT" />
           Playbook Answers
         </h2>
+        <span className="text-[11px] font-semibold bg-red-500/15 text-red-400 border border-red-500/30 rounded-full px-2 py-0.5">
+          {scorecardData.completion_percentage ?? 0}% complete
+        </span>
       </div>
 
       {/* Status summary bar */}

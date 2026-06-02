@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { Calendar, Clock, Users } from "lucide-react";
 import { API_BASE_URL } from "@/lib/utils";
 import MeetingsModal from "../../modals/MeetingsModal";
@@ -39,6 +39,7 @@ interface MeetingsResponse {
 
 interface ContactPastMeetingsCardProps {
   emailId: string;
+  onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
 }
 
 interface PastMeetingsCacheData {
@@ -47,7 +48,7 @@ interface PastMeetingsCacheData {
   hasMore: boolean;
 }
 
-export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetingsCardProps) {
+export default function ContactPastMeetingsCard({ emailId, onMeetingClick }: ContactPastMeetingsCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
@@ -80,7 +81,6 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
   const totalEvents = data?.totalEvents || 0;
   const hasMore = data?.hasMore || false;
 
-  // Format date to display in a more readable format
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString("en-US", {
@@ -90,7 +90,6 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
     });
   };
 
-  // Format time to display in a more readable format (12-hour format)
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleTimeString("en-US", {
@@ -100,15 +99,8 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
     });
   };
 
-  // Handle view all meetings click
-  const handleViewAllClick = () => {
-    setIsModalOpen(true);
-  };
-
-  // Handle modal close
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
+  const handleViewAllClick = () => setIsModalOpen(true);
+  const handleCloseModal = () => setIsModalOpen(false);
 
   if (!loading && !error && meetings.length === 0) return null;
 
@@ -139,17 +131,18 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
               key={meeting.id}
               className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
               onClick={() => {
-                // Process the meeting data to ensure attendee names are properly handled
                 const processedMeeting = {
                   ...meeting,
                   eventAttendees: meeting.eventAttendees.map(attendee => ({
                     ...attendee,
-                    // Ensure name is never null when displayed
                     name: attendee.name || attendee.email.split('@')[0]
                   }))
                 };
-
-                setSelectedMeeting(processedMeeting);
+                if (onMeetingClick) {
+                  onMeetingClick({ id: meeting.id, subject: meeting.subject, start: meeting.start, end: meeting.end, location: meeting.location ?? undefined });
+                } else {
+                  setSelectedMeeting(processedMeeting);
+                }
               }}
             >
               <h3 className="font-medium text-teams-foreground line-clamp-1">
@@ -170,7 +163,7 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
               )}
               {meeting.location && (
                 <div className="mt-1 text-sm text-teams-foreground-muted">
-                  <span className="line-clamp-1">ðŸ“ {meeting.location}</span>
+                  <span className="line-clamp-1">📍 {meeting.location}</span>
                 </div>
               )}
             </div>
@@ -189,7 +182,6 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
         </div>
       )}
 
-      {/* Meetings Modal */}
       <MeetingsModal
         domain={null}
         emailId={emailId}
@@ -206,4 +198,3 @@ export default function ContactPastMeetingsCard({ emailId }: ContactPastMeetings
     </div>
   );
 }
-

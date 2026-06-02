@@ -89,14 +89,14 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
 
           {/* Tab icon */}
           {tab.icon && (
-            <span className={`mr-2 ${activeTabId === tab.id ? 'dark:text-white text-black' : 'text-teams-foreground'}`}>
+            <span className={`mr-2 ${activeTabId === tab.id ? 'text-white' : 'text-teams-foreground'}`}>
               {tab.icon}
             </span>
           )}
           
           {/* Tab title */}
-          <span className={`truncate max-w-[120px] text-sm font-medium ${activeTabId === tab.id ? 'dark:text-white text-black' : (tab.type === 'deal' ? 'text-teams-primary font-semibold' : 'text-teams-foreground dark:hover:text-white hover:text-teams-foreground')}`}>
-            {tab.title}
+          <span className={`truncate max-w-[120px] text-sm font-medium ${activeTabId === tab.id ? 'text-white' : (tab.type === 'deal' ? 'text-teams-primary font-semibold' : 'text-teams-foreground dark:hover:text-white hover:text-teams-foreground')}`}>
+            {/^(no\s+name\s*)+$/i.test((tab.title || '').trim()) ? 'no name' : tab.title}
           </span>
           
           {/* Close button - Hide for deal type tabs */}
@@ -104,7 +104,7 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
             <button
               className={`ml-1.5 p-0.5 rounded-full absolute right-1.5
                 ${activeTabId === tab.id 
-                  ? 'dark:text-white text-black hover:bg-black/10 dark:hover:bg-white/20' 
+                  ? 'text-white hover:bg-white/20'
                   : 'text-teams-foreground-muted hover:bg-teams-bg-hover hover:text-teams-foreground'}
                 transition-colors duration-200`}
               onClick={(e) => {

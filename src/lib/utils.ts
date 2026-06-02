@@ -186,7 +186,34 @@ export const API_ENDPOINTS = {
 
   DI_SIMILAR_LOST_DEALS: "4E04F717",
   DI_SIMILAR_WON_DEALS: "A08485E3",
+
+  // Meeting Summary Delivery — 018-meeting-summary-delivery
+  SUMMARY_TRIGGER_MEETING: "41CD5091",     // POST ?callID= (camelCase — backend contract)
+  SUMMARY_TRIGGER_CUMULATIVE: "A7D3F901", // POST ?call_id= (snake_case — backend contract)
+  SUMMARY_CUMULATIVE_DEAL: "B2E4C812",    // GET ?deal_id= (cumulative summary by deal)
+
+  // SAL-435 — create Other Attendee on an event (Path A/B/C body shapes)
+  CREATE_OTHER_ATTENDEE: "F4A3B8C2",
+
+  // SAL-130 — Unhandled Events (competitor mentions + objections)
+  FETCH_UNHANDLED_EVENTS: "C9A14F2B",   // GET  — paginated, filterable events list
+  MARK_UNHANDLED_EVENT:   "D7B25E3C",   // PATCH — update handled status (owner only)
+
+  // SAL-601 — Deal CRUD
+  DEAL_CREATE:    "A3F2D1B4",   // POST   — create deal
+  DEAL_GET_BY_ID: "C7E9F0A2",   // GET    — /C7E9F0A2/<id>
+  DEAL_UPDATE:    "B5D3C8E1",   // PATCH  — /B5D3C8E1/<id>
+  DEAL_DELETE:    "D4A6B2F9",   // DELETE — /D4A6B2F9/<id>
 } as const;
+
+export const DEAL_STAGE_OPTIONS = [
+  "Discovery",
+  "Qualification",
+  "Proposal",
+  "Negotiation",
+  "Closed Won",
+  "Closed Lost",
+] as const;
 
 export function getAppVersionParam(): string {
   return `appVersion=${encodeURIComponent(appVersion.version)}`;

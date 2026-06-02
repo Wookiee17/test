@@ -1,0 +1,85 @@
+{
+  "v2.1.saleslife": {
+    "path": ".",
+    "language": "typescript",
+    "unitRunner": "vitest run --reporter=json --outputFile=tests/results/unit-latest.json",
+    "unitGlob": "tests/**/*.test.{ts,tsx}",
+    "e2eRunner": "playwright test --reporter=json --output=tests/results/regression-latest.json",
+    "e2eGlob": "tests/tickets/SAL-*/specs/regression/*.spec.ts"
+  },
+  "v2.extn.saleslife": {
+    "path": "../v2.extn.saleslife",
+    "language": "typescript",
+    "unitRunner": "vitest run --reporter=json --outputFile=coverage/unit-results.json",
+    "unitGlob": "src/**/*.test.{ts,tsx}",
+    "e2eRunner": null,
+    "note": "extension — no Playwright e2e; lazy-load when a ticket touches this repo"
+  },
+  "v2.meeting.rec.native": {
+    "path": "../v2.meeting.rec.native",
+    "language": "typescript",
+    "unitRunner": "vitest run --reporter=json --outputFile=coverage/unit-results.json",
+    "unitGlob": "src/**/*.test.ts",
+    "e2eRunner": null,
+    "note": "native recorder — unit only"
+  },
+  "v2.api.person": {
+    "path": "../v2.api.person",
+    "language": "dotnet",
+    "unitRunner": "dotnet test --logger \"json;LogFileName=../tests/results/person-unit.json\" --no-build",
+    "unitGlob": "**/*.Tests/**/*.cs",
+    "e2eRunner": null,
+    "note": "lazy-load when ticket touches person API"
+  },
+  "v2.api.company": {
+    "path": "../v2.api.company",
+    "language": "dotnet",
+    "unitRunner": "dotnet test --logger \"json;LogFileName=../tests/results/company-unit.json\" --no-build",
+    "unitGlob": "**/*.Tests/**/*.cs",
+    "e2eRunner": null
+  },
+  "v2.api.saleslife-core": {
+    "path": "../v2.api.saleslife-core",
+    "language": "go",
+    "unitRunner": "go test ./... -json > ../v2.1.saleslife/tests/results/core-unit.json",
+    "unitGlob": "**/*_test.go",
+    "e2eRunner": null
+  },
+  "v2.api.backend": {
+    "path": "../v2.api.backend",
+    "language": "dotnet",
+    "unitRunner": "dotnet test --logger \"json;LogFileName=../tests/results/backend-unit.json\" --no-build",
+    "unitGlob": "**/*.Tests/**/*.cs",
+    "e2eRunner": null
+  },
+  "v2.api.connect": {
+    "path": "../v2.api.connect",
+    "language": "dotnet",
+    "unitRunner": "dotnet test --logger \"json;LogFileName=../tests/results/connect-unit.json\" --no-build",
+    "unitGlob": "**/*.Tests/**/*.cs",
+    "e2eRunner": null
+  },
+  "v2.api.vivi-agent": {
+    "path": "../v2.api.vivi-agent",
+    "language": "python",
+    "unitRunner": "pytest --json-report --json-report-file=../v2.1.saleslife/tests/results/vivi-unit.json -v",
+    "unitGlob": "tests/**/*_test.py",
+    "e2eRunner": null,
+    "note": "prompt-injection adversarial tests run against this repo"
+  },
+  "v2.api.rag-file-search": {
+    "path": "../v2.api.rag-file-search",
+    "language": "python",
+    "unitRunner": "pytest --json-report --json-report-file=../v2.1.saleslife/tests/results/rag-unit.json -v",
+    "unitGlob": "tests/**/*_test.py",
+    "e2eRunner": null,
+    "note": "RAG poisoning adversarial tests run against this repo"
+  },
+  "v2.api.connect": {
+    "path": "../v2.api.connect",
+    "language": "dotnet",
+    "unitRunner": "dotnet test --logger \"json;LogFileName=../tests/results/connect-unit.json\" --no-build",
+    "unitGlob": "**/*.Tests/**/*.cs",
+    "e2eRunner": null
+  }
+}

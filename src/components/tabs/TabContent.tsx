@@ -75,9 +75,10 @@ interface TabContentProps {
   };
   onToggleMeetingList?: () => void;
   isMeetingListCollapsed?: boolean;
+  onTabTitleUpdate?: (tabId: string, title: string) => void;
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed, onTabTitleUpdate }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -172,7 +173,15 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             contactApiResponseKeyPersonnel={contactData.contactApiResponseKeyPersonnel}
             personalityInsightsData={contactData.personalityInsightsData}
             linkedInPostsData={contactData.linkedInPostsData || undefined}
-            selectedItemName={tab.title || contactData.selectedItemName || ''}
+            // Prefer Dashboard's selectedItemName (kept in sync with the enrichment API) over
+            // tab.title — tab.title is seeded with the "Contact <uuid>" fallback when a contact
+            // is opened by id only, and would otherwise win the `||` and freeze the header.
+            selectedItemName={
+              (contactData.selectedItemName &&
+                !/^Contact\s+[0-9a-f-]{8,}$/i.test(contactData.selectedItemName))
+                ? contactData.selectedItemName
+                : (tab.title || contactData.selectedItemName || '')
+            }
             onToggleDetails={contactData.onToggleDetails}
             onAddContact={contactData.onAddContact}
             onRefreshContact={contactData.onRefreshContact}
@@ -187,6 +196,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             phone={contactData.phone || ''}
             linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
             onCompanyClick={onCompanyClick}
+            onMeetingClick={onMeetingClick}
             contacts={contactData.contacts}
             crmRedirectUrl={typeof tab.data?.crmRedirectUrl === 'string' ? tab.data.crmRedirectUrl : undefined}
             providerId={typeof tab.data?.providerId === 'string' ? tab.data.providerId : undefined}
@@ -215,6 +225,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
             meetingIdOverride={meetingId}
             onCompanyClick={onCompanyClick}
             onContactClick={onContactClick}
+            onSubjectResolved={onTabTitleUpdate && tab ? (subject) => onTabTitleUpdate(tab.id, subject) : undefined}
           />
         </div>
       );

@@ -73,6 +73,7 @@ const iconMap: Record<string, LucideIcon> = {
   Actions: Play,
   Success: CheckCircle2,
   SoundBites: AudioLines,
+  Objections: AudioLines,
   DM: MessageSquare,
   Reports: LayoutDashboard,
   "My Files": FileBox,
@@ -236,6 +237,7 @@ export default function Sidebar({
                 if (normalizedKey === "home") normalizedKey = "dashboard";
                 if (normalizedKey === "playbook") normalizedKey = "playbooks";
                 if (normalizedKey === "handovers" || normalizedKey === "handover") normalizedKey = "handover";
+                if (normalizedKey === "objections") normalizedKey = "soundbites";
 
                 const isSelected = selectedMenu === normalizedKey;
 
@@ -275,6 +277,7 @@ export default function Sidebar({
                         if (normalized === "home") normalized = "dashboard";
                         if (normalized === "playbook") normalized = "playbooks";
                         if (normalized === "handovers" || normalized === "handover") normalized = "handover";
+                        if (normalized === "objections") normalized = "soundbites";
 
                         setSelectedMenu(normalized);
 
