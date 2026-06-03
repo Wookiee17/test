@@ -36,6 +36,7 @@ import {
 import { LinkedInPost } from "@/types/linkedin";
 import ContactHeader from "./ContactHeader";
 import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
+import ContactStageControl from "./ContactStageControl";
 import ContactInfoCard from "./cards/ContactInfoCard";
 import ContactWorkCard from "./cards/ContactWorkCard";
 import ContactEducationCard from "./cards/ContactEducationCard";
@@ -232,6 +233,21 @@ export default function ContactTabularView({
   crmRedirectUrl,
   providerId,
 }: ContactTabularViewProps) {
+
+  // SAL-597: current contact (from the list) + stage-change handler for the manual stage control.
+  const stageContact = React.useMemo(
+    () => contacts.find((c) => c.id === (selectedContactId || contactData?.data?.id)),
+    [contacts, selectedContactId, contactData]
+  );
+  const handleStageChanged = React.useCallback(
+    (updated: Contact) => {
+      onUpdateContactInList?.(updated);
+    },
+    [onUpdateContactInList]
+  );
+  const stageControl = stageContact ? (
+    <ContactStageControl contact={stageContact} onStageChanged={handleStageChanged} size="md" />
+  ) : null;
 
   // Reset failed state when contact changes, but restore tab from URL if present
   useEffect(() => {
@@ -1671,6 +1687,7 @@ export default function ContactTabularView({
           key="basic-info"
           data={contactData.data}
           outreachCooldown={outreachCooldown}
+          headerSlot={stageControl}
         />
       ),
 
@@ -2793,6 +2810,7 @@ export default function ContactTabularView({
                 <ContactBasicInfoCard
                   data={contactBasicInfoData}
                   outreachCooldown={outreachCooldown}
+                  headerSlot={stageControl}
                 />
               </div>
               <div className="mb-4">

@@ -1016,6 +1016,9 @@ export type Group = {
   showSequence: number;
 };
 
+// SAL-597: contact stage. Active pipeline stages (green/yellow/red) + grey (inactive/parked).
+export type ContactStage = 'green' | 'yellow' | 'red' | 'grey';
+
 export type Contact = {
   id: string;
   firstName: string;
@@ -1049,6 +1052,8 @@ export type Contact = {
   providerId?: string;
   ownerUserId?: string; // UUID of the team member who owns this contact (manager view only)
   ownerName?: string; // Display name of the owning team member (manager view only)
+  stage?: ContactStage; // SAL-597: server-persisted manual stage; undefined → no manual override (use activity-derived)
+  manualOverride?: boolean; // SAL-597: true when stage was set manually (protected from auto-recalc)
 };
 
 export type WebSocketConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';

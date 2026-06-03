@@ -35,6 +35,10 @@ export const STATUS_COLORS = {
   INFO: '#3B82F6',          // Blue-500 - Informational status
   INFO_LIGHT: '#DBEAFE',    // Blue-100 - Light background for info badges
   INFO_DARK: '#1E40AF',     // Blue-700 - Dark text for info badges
+
+  // Neutral/Inactive state (Grey) — SAL-597 grey contact stage (parked / not-interested).
+  // Only the base tone is needed; green/yellow/red reuse SUCCESS/WARNING/ERROR above.
+  NEUTRAL: '#9CA3AF',       // Gray-400 - Inactive/parked status
 };
 
 /**
@@ -59,6 +63,14 @@ export const WEATHER_COLORS = {
 export const COLORS = {
   STATUS: STATUS_COLORS,
   WEATHER: WEATHER_COLORS,
+
+  // Contact stage colours (SAL-597) — green/yellow/red active stages + grey (inactive/parked)
+  STAGE: {
+    green: STATUS_COLORS.SUCCESS,   // Active
+    yellow: STATUS_COLORS.WARNING,  // Warm
+    red: STATUS_COLORS.ERROR,       // Cold
+    grey: STATUS_COLORS.NEUTRAL,    // Inactive / not-interested
+  },
 
   // Outreach priority colors (legacy mapping for compatibility)
   OUTREACH: {

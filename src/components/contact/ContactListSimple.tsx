@@ -9,10 +9,12 @@ import { addContactToCache, updateContactInCache, removeContactFromCache, saveCo
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Contact, TeamMember } from "@/types";
+import { Contact, ContactStage, TeamMember } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
+import ContactStageControl from "./ContactStageControl";
+import { getContactStage, STAGE_META } from "./utils/contactStage";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import type { RoleFilterItem } from "@/hooks/useRoleFiltersForList";
 
@@ -133,15 +135,13 @@ function getContactInteractions(contact: Contact): Array<{ type: string; date: s
   return interactions;
 }
 
+// SAL-597: reflect the effective stage (manual override wins over activity-derived, incl. grey).
 function getStageIndicator(contact: Contact) {
-  const lastTime = contact.lastActivityTime?.lastTime;
-  if (!lastTime) {
+  const stage = getContactStage(contact);
+  if (!stage) {
     return { color: null, title: '' };
   }
-  const days = differenceInDays(new Date(), new Date(lastTime));
-  if (days < 3) return { color: COLORS.STATUS.SUCCESS, title: 'Active' };
-  if (days <= 7) return { color: COLORS.STATUS.WARNING, title: 'Warm' };
-  return { color: COLORS.STATUS.ERROR, title: 'Cold' };
+  return { color: STAGE_META[stage].color, title: STAGE_META[stage].label };
 }
 
 function getInteractionTimeInfo(dateString: string) {
@@ -198,7 +198,7 @@ type SecondaryNavProps = {
   onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
   onViewFilterChange?: (viewFilter: "alphabetical" | "mydeals") => void; // New prop for view filter (All Contacts / My Deals)
   selectedIndustryFilter?: string | null; // Controlled industry filter from parent
-  selectedStageFilter?: 'green' | 'yellow' | 'red' | null; // Controlled stage filter from parent
+  selectedStageFilter?: ContactStage | null; // Controlled stage filter from parent (SAL-597: incl. 'grey')
   selectedViewFilter?: 'all' | 'mydeals'; // Controlled view filter from parent
   roleFilters?: RoleFilterItem[];
   selectedRoleFilterId?: string | null;
@@ -813,7 +813,7 @@ export default function ContactListSimple({
                     className="absolute -top-1 -right-1 w-3 h-3 rounded-full border border-white"
                     style={{
                       backgroundColor: selectedStage
-                        ? (selectedStage === 'green' ? '#10B981' : selectedStage === 'yellow' ? '#F59E0B' : '#EF4444')
+                        ? (COLORS.STAGE[selectedStage as ContactStage] ?? COLORS.STATUS.ERROR)
                         : '#EF4444'
                     }}
                   />
@@ -1003,9 +1003,10 @@ export default function ContactListSimple({
             {stageFilterExpanded && (
               <div className="flex flex-col gap-1 mt-1 mb-2">
                 {[
-                  { value: 'green', label: 'Green', color: '#10B981' },
-                  { value: 'yellow', label: 'Yellow', color: '#F59E0B' },
-                  { value: 'red', label: 'Red', color: '#EF4444' },
+                  { value: 'green', label: 'Green', color: COLORS.STAGE.green },
+                  { value: 'yellow', label: 'Yellow', color: COLORS.STAGE.yellow },
+                  { value: 'red', label: 'Red', color: COLORS.STAGE.red },
+                  { value: 'grey', label: 'Grey', color: COLORS.STAGE.grey },
                 ].map((stage) => (
                   <button
                     key={stage.value}
@@ -1471,6 +1472,10 @@ export default function ContactListSimple({
                         </div>
                       );
                     })()}
+                  </div>
+                  {/* SAL-597: manual stage override control */}
+                  <div className="mt-2">
+                    <ContactStageControl contact={contact} onStageChanged={onContactUpdated} />
                   </div>
                 </div>
               </div>
