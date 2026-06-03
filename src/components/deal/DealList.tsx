@@ -8,6 +8,8 @@ import { toast } from "@/components/ui/use-toast";
 import { Deal, TeamMember } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import CreateEditDealModal from "./CreateEditDealModal";
+import DeleteDealDialog from "./DeleteDealDialog";
 
 // Skeleton component for deal card loading state
 function DealCardSkeleton({ isCompact = false }: { isCompact?: boolean }) {
@@ -265,6 +267,13 @@ export default function DealList({
               >
                 <ArrowUpDown className="w-5 h-5 text-foreground" />
               </button>
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover hover:text-white"
+                title="Create deal"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
             </>
           )}
         </div>
@@ -451,6 +460,30 @@ export default function DealList({
                         {toTitleCase(deal.name)}
                       </h3>
                     </div>
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-1">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedDealForAction(deal);
+                          setShowEditModal(true);
+                        }}
+                        className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-teams-icon-hover"
+                        title="Edit deal"
+                      >
+                        <Pencil className="w-4 h-4 text-foreground" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedDealForAction(deal);
+                          setShowDeleteConfirm(true);
+                        }}
+                        className="w-6 h-6 rounded-md flex items-center justify-center bg-teams-hover teams-transition hover:bg-red-500"
+                        title="Delete deal"
+                      >
+                        <Trash2 className="w-4 h-4 text-foreground" />
+                      </button>
+                    </div>
                   </div>
                   {isTeamManager && deal.ownerName && deal.ownerUserId !== currentUserId && (
                     <div className="mt-0.5">
@@ -500,6 +533,40 @@ export default function DealList({
           )}
         </div>
       </div>
+
+      <CreateEditDealModal
+        mode="create"
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onSuccess={(deal) => {
+          setShowAddModal(false);
+          refreshDeals(1, true);
+          handleGroupClick(deal.id);
+        }}
+      />
+
+      <CreateEditDealModal
+        mode="edit"
+        deal={selectedDealForAction}
+        open={showEditModal}
+        onClose={() => { setShowEditModal(false); setSelectedDealForAction(null); }}
+        onSuccess={() => {
+          setShowEditModal(false);
+          setSelectedDealForAction(null);
+          refreshDeals(1, true);
+        }}
+      />
+
+      <DeleteDealDialog
+        deal={selectedDealForAction}
+        open={showDeleteConfirm}
+        onClose={() => { setShowDeleteConfirm(false); setSelectedDealForAction(null); }}
+        onSuccess={() => {
+          setShowDeleteConfirm(false);
+          setSelectedDealForAction(null);
+          refreshDeals(1, true);
+        }}
+      />
     </div>
   );
 }
