@@ -68,6 +68,7 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMorePages, setHasMorePages] = useState(false);
   const [totalEvents, setTotalEvents] = useState(0);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
   const initializedForDomain = useRef<string | null>(null);
@@ -139,7 +140,9 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
   }, [isLoadingMore, hasMorePages, domain, currentPage]);
 
   // IntersectionObserver — fires when loader sentinel enters the scroll container
+  // isDialogOpen in deps ensures the effect re-runs after DialogContent renders and refs are assigned
   useEffect(() => {
+    if (!isDialogOpen) return;
     const loader = loaderRef.current;
     const container = scrollContainerRef.current;
     if (!loader || !container) return;
@@ -155,7 +158,7 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
 
     observer.observe(loader);
     return () => observer.disconnect();
-  }, [loadMore]);
+  }, [loadMore, isDialogOpen]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -251,7 +254,7 @@ export default function PastMeetingsCard({ domain, className, itemClassName, onM
           {totalEvents > 2 && (
             <div className="mt-3 flex justify-between items-center">
               <CardActions cardName="Past Meetings" />
-              <Dialog>
+              <Dialog onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="ghost" size="sm" className="text-teams-icon-DEFAULT hover:text-teams-icon-hover h-7 text-xs">
                     <MoreHorizontal className="w-4 h-4 mr-1" />
