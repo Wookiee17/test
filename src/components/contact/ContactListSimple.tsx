@@ -1372,11 +1372,17 @@ export default function ContactListSimple({
                       const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.date);
                       const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
                       const recencyColor = getInteractionRecencyColor(latestInteraction.date);
+                      // SAL-597: drive the latest-interaction colour from the effective stage
+                      // (outreachCooldown-aware), falling back to recency only when no stage.
+                      const indicatorColor = stageIndicator.color ?? recencyColor;
 
+                      // SAL-597: the dot reflects the effective stage (outreachCooldown-aware,
+                      // then manual/derived), falling back to interaction recency only if no stage.
                       const stageDot = (
                         <div
                           className="w-3 h-3 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: recencyColor }}
+                          style={{ backgroundColor: stageIndicator.color ?? recencyColor }}
+                          title={stageIndicator.title}
                         />
                       );
 
@@ -1420,10 +1426,10 @@ export default function ContactListSimple({
                           {stageDot}
                           <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-transparent">
                             <span className="flex items-center gap-1 text-xs">
-                              <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
+                              <LatestIcon primaryFill={indicatorColor} className="w-4 h-4" aria-hidden="true" />
                               <span className="sr-only">{label}</span>
                             </span>
-                            <span className="text-xs whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
+                            <span className="text-xs whitespace-nowrap" style={{ color: indicatorColor }}>{timestampLabel}</span>
                           </div>
                           {showPanel && interactionPanelPosition && (
                             <div
@@ -1442,11 +1448,11 @@ export default function ContactListSimple({
                               <div className="space-y-2 text-xs">
                                 <div className={`flex items-center justify-between py-1${channelInteractions.filter((entry) => entry.type !== latestInteraction.type).length > 0 ? ' border-b border-teams-border pb-2' : ''}`}>
                                   <div className="flex items-center gap-2">
-                                    <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
+                                    <LatestIcon primaryFill={indicatorColor} className="w-4 h-4" aria-hidden="true" />
                                     <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
                                     <span className="sr-only">Latest {label}</span>
                                   </div>
-                                  <span className="whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
+                                  <span className="whitespace-nowrap" style={{ color: indicatorColor }}>{timestampLabel}</span>
                                 </div>
                                 {[...channelInteractions]
                                   .filter((entry) => entry.type !== latestInteraction.type)

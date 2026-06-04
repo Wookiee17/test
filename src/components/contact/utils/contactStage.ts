@@ -1,5 +1,5 @@
 import { differenceInDays } from "date-fns";
-import { COLORS } from "@/lib/colors";
+import { COLORS, getOutreachStatus } from "@/lib/colors";
 import type { Contact, ContactStage } from "@/types";
 
 /**
@@ -23,11 +23,23 @@ export const STAGE_META: Record<ContactStage, { label: string; color: string }> 
 export const STAGE_ORDER: ContactStage[] = ["green", "yellow", "red", "grey"];
 
 /**
- * Activity-derived stage from `lastActivityTime.lastTime`.
- * Green: < 3 days, Yellow: 3–7 days, Red: > 7 days. Null if no activity data.
+ * Activity-derived stage.
+ *
+ * SAL-597: when `outreachCooldown` (the next-outreach due date) is present, it
+ * drives the stage — future → green, due today → yellow, overdue → red.
+ * Otherwise fall back to recency of `lastActivityTime.lastTime`
+ * (green < 3 days, yellow 3–7 days, red > 7 days). Null if neither is available.
  * (Grey is never derived — it is only ever set manually.)
  */
 export function getContactActivityStage(contact: Contact): ContactStage | null {
+  // Prefer the outreach cooldown / due date when available.
+  if (contact.outreachCooldown) {
+    const status = getOutreachStatus(contact.outreachCooldown); // 'future' | 'today' | 'overdue' | null
+    if (status === "future") return "green";
+    if (status === "today") return "yellow";
+    if (status === "overdue") return "red";
+  }
+  // Fallback: recency of last activity.
   const lastTime = contact.lastActivityTime?.lastTime;
   if (!lastTime) return null;
   const days = differenceInDays(new Date(), new Date(lastTime));
