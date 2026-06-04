@@ -20,6 +20,7 @@ import {
   STAGE_ORDER,
   getContactActivityStage,
   getContactStage,
+  buildStageBody,
 } from '@/components/contact/utils/contactStage';
 import type { Contact, ContactStage } from '@/types';
 
@@ -156,5 +157,39 @@ describe('getContactStage', () => {
     // @ts-expect-error — deliberately invalid value
     c.stage = 'purple';
     expect(getContactStage(c)).toBe('green');
+  });
+});
+
+// ── 6. buildStageBody (request-body rules) ────────────────────────────────────────
+
+describe('buildStageBody', () => {
+  it('returns null for a no-op (picking the current stage)', () => {
+    expect(buildStageBody('red', 'red')).toBeNull();
+  });
+
+  it('grey → { stage: "grey", manualOverride: false }', () => {
+    expect(buildStageBody('red', 'grey')).toEqual({ stage: 'grey', manualOverride: false });
+  });
+
+  it('grey → active sends manualOverride:false', () => {
+    expect(buildStageBody('grey', 'green')).toEqual({ stage: 'green', manualOverride: false });
+  });
+
+  it('active → active sends { stage, manualOverride:false }', () => {
+    expect(buildStageBody('red', 'yellow')).toEqual({ stage: 'yellow', manualOverride: false });
+  });
+
+  it('null (no current stage) → active sends { stage, manualOverride:false }', () => {
+    expect(buildStageBody(null, 'green')).toEqual({ stage: 'green', manualOverride: false });
+  });
+
+  it('never includes outreachTypeId on any transition', () => {
+    const transitions: Array<[ContactStage | null, ContactStage]> = [
+      ['red', 'grey'], ['grey', 'green'], ['green', 'red'], [null, 'yellow'], [null, 'grey'],
+    ];
+    transitions.forEach(([cur, picked]) => {
+      const body = buildStageBody(cur, picked);
+      expect(body && 'outreachTypeId' in body).toBe(false);
+    });
   });
 });
