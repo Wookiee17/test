@@ -135,9 +135,14 @@ export default function ContactBasicInfoCard({ data, outreachCooldown, headerSlo
                   <Linkedin className="w-4 h-4 text-blue-600" />
                 </button>
               )}
+              {/* SAL-597: manual stage override (dropdown) next to the name */}
+              {headerSlot}
             </div>
           )}
-          {headerSlot && <div className="flex items-center">{headerSlot}</div>}
+          {/* Fallback: if there is no display name, still show the stage control */}
+          {!contactData.display_name && headerSlot && (
+            <div className="flex items-center">{headerSlot}</div>
+          )}
           {(contactData.current_work?.company_name || contactData.current_work?.position) && (
             <div className="flex flex-col gap-1 text-sm">
               {contactData.current_work?.company_name && <span>{contactData.current_work.company_name}</span>}

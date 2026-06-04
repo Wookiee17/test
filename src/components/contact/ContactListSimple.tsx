@@ -13,7 +13,6 @@ import { Contact, ContactStage, TeamMember } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
-import ContactStageControl from "./ContactStageControl";
 import { getContactStage, STAGE_META } from "./utils/contactStage";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import type { RoleFilterItem } from "@/hooks/useRoleFiltersForList";
@@ -1003,10 +1002,10 @@ export default function ContactListSimple({
             {stageFilterExpanded && (
               <div className="flex flex-col gap-1 mt-1 mb-2">
                 {[
-                  { value: 'green', label: 'Green', color: COLORS.STAGE.green },
-                  { value: 'yellow', label: 'Yellow', color: COLORS.STAGE.yellow },
-                  { value: 'red', label: 'Red', color: COLORS.STAGE.red },
-                  { value: 'grey', label: 'Grey', color: COLORS.STAGE.grey },
+                  { value: 'green', label: STAGE_META.green.label, color: STAGE_META.green.color },
+                  { value: 'yellow', label: STAGE_META.yellow.label, color: STAGE_META.yellow.color },
+                  { value: 'red', label: STAGE_META.red.label, color: STAGE_META.red.color },
+                  { value: 'grey', label: STAGE_META.grey.label, color: STAGE_META.grey.color },
                 ].map((stage) => (
                   <button
                     key={stage.value}
@@ -1168,9 +1167,9 @@ export default function ContactListSimple({
                 )}
                 {selectedStage && (
                   <span className="px-2 py-1 text-white text-xs rounded-md flex items-center gap-1" style={{
-                    backgroundColor: selectedStage === 'green' ? COLORS.STATUS.SUCCESS : selectedStage === 'yellow' ? COLORS.STATUS.WARNING : COLORS.STATUS.ERROR
+                    backgroundColor: COLORS.STAGE[selectedStage as ContactStage] ?? COLORS.STATUS.ERROR
                   }}>
-                    Stage: {selectedStage.charAt(0).toUpperCase() + selectedStage.slice(1)}
+                    Stage: {STAGE_META[selectedStage as ContactStage]?.label ?? selectedStage}
                   </span>
                 )}
                 {selectedRoleFilterId && (
@@ -1472,10 +1471,6 @@ export default function ContactListSimple({
                         </div>
                       );
                     })()}
-                  </div>
-                  {/* SAL-597: manual stage override control */}
-                  <div className="mt-2">
-                    <ContactStageControl contact={contact} onStageChanged={onContactUpdated} />
                   </div>
                 </div>
               </div>

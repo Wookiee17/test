@@ -1,165 +1,91 @@
-import React, { useEffect, useState } from "react";
-import { Check } from "lucide-react";
-import { API_BASE_URL, UpdateContactStage, getAppVersionParam, cn } from "@/lib/utils";
-import { updateContactInCache, updateContactObject } from "@/utils/indexedDB";
-import { toast } from "@/components/ui/use-toast";
-import { trackEvent } from "@/utils/tracking";
-import type { Contact, ContactStage } from "@/types";
-import { STAGE_META, STAGE_ORDER, getContactStage } from "./utils/contactStage";
+import React from "react";
+import { Check, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import type { Contact } from "@/types";
+import { STAGE_META, STAGE_ORDER } from "./utils/contactStage";
+import { useContactStageUpdate } from "./hooks/useContactStageUpdate";
 
 interface ContactStageControlProps {
   contact: Contact;
   /** Called optimistically with the updated contact so parent in-memory state stays in sync. */
   onStageChanged?: (updated: Contact) => void;
+  /** Called after a successful save — wire to a data refetch (SAL-597). */
+  onSaved?: (updated: Contact) => void;
   size?: "sm" | "md";
   className?: string;
 }
 
 /**
  * SAL-597 — manual contact stage override.
- * Segmented group of four colour swatches (green/yellow/red/grey). Picking a
- * stage PATCHes the SalesLife-only stage endpoint (never the CRM) with an
- * optimistic update + revert-on-failure.
- *
- * Body rules (see specs/SAL-597-manual-contact-stages/data-model.md):
- *  - pick the current stage           → no request (no-op)
- *  - pick grey                        → { stage: 'grey' }
- *  - grey → active colour             → { stage, manualOverride: false }  (re-engage / hand back to automation)
- *  - active colour (not from grey)    → { stage }                         (manual pin)
+ * A compact dropdown shown next to the contact name: the trigger is a colour dot
+ * of the current effective stage; the menu lists the four stages
+ * (green/yellow/red/grey). Selection PATCHes the SalesLife-only stage endpoint
+ * (never the CRM) with an optimistic update + revert-on-failure, then refetches.
+ * All logic lives in useContactStageUpdate; this is the UI shell.
  */
 export default function ContactStageControl({
   contact,
   onStageChanged,
+  onSaved,
   size = "sm",
   className,
 }: ContactStageControlProps) {
-  // Displayed stage is optimistic; falls back to the effective (manual-or-derived) stage.
-  const [displayStage, setDisplayStage] = useState<ContactStage | null>(() => getContactStage(contact));
-  const [isSaving, setIsSaving] = useState(false);
+  const { displayStage, isSaving, selectStage } = useContactStageUpdate(contact, {
+    onStageChanged,
+    onSaved,
+  });
 
-  // Keep in sync when the contact (or its effective stage) changes from outside.
-  useEffect(() => {
-    setDisplayStage(getContactStage(contact));
-  }, [contact]);
-
-  const dot = size === "md" ? "w-4 h-4" : "w-3 h-3";
-
-  const buildStageBody = (
-    current: ContactStage | null,
-    picked: ContactStage
-  ): { stage: ContactStage; manualOverride?: boolean } => {
-    if (picked === "grey") return { stage: "grey" };
-    if (current === "grey") return { stage: picked, manualOverride: false }; // re-engage
-    return { stage: picked }; // manual pin
-  };
-
-  const handleSelect = async (picked: ContactStage) => {
-    if (isSaving) return;
-    const current = displayStage;
-    if (picked === current) return; // no-op
-
-    const body = buildStageBody(current, picked);
-    const isReEngage = body.manualOverride === false;
-    const prevContact = contact;
-
-    // Optimistic update (local + parent + cache).
-    const optimisticContact: Contact = {
-      ...contact,
-      stage: picked,
-      manualOverride: !isReEngage,
-      modifiedDate: new Date().toISOString(),
-    };
-    setDisplayStage(picked);
-    setIsSaving(true);
-    onStageChanged?.(optimisticContact);
-    try {
-      await updateContactInCache(optimisticContact);
-      await updateContactObject(optimisticContact);
-    } catch (cacheErr) {
-      console.error("[ContactStageControl] cache update failed:", cacheErr);
-    }
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/${UpdateContactStage}/${contact.id}?${getAppVersionParam()}`,
-        {
-          method: "PATCH",
-          headers: {
-            authToken: localStorage.getItem("authToken") || "",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-        }
-      );
-
-      if (!response.ok) throw new Error(`Failed to update stage (${response.status})`);
-
-      trackEvent({
-        page: "Contact",
-        element: "ContactStageChanged",
-        pageAction: picked,
-        contactName: contact.displayName || `${contact.firstName} ${contact.lastName}`.trim(),
-        contactId: contact.id,
-      });
-    } catch (err) {
-      console.error("[ContactStageControl] stage update failed:", err);
-      // Revert local + parent + cache.
-      setDisplayStage(getContactStage(prevContact));
-      onStageChanged?.(prevContact);
-      try {
-        await updateContactInCache(prevContact);
-        await updateContactObject(prevContact);
-      } catch (cacheErr) {
-        console.error("[ContactStageControl] cache revert failed:", cacheErr);
-      }
-      toast({
-        title: "Couldn't update stage",
-        description: "The stage change wasn't saved. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
+  const currentMeta = displayStage ? STAGE_META[displayStage] : null;
 
   return (
-    <div
-      role="group"
-      aria-label="Contact stage"
-      className={cn("inline-flex items-center gap-1.5", isSaving && "opacity-70", className)}
-    >
-      {STAGE_ORDER.map((stage) => {
-        const meta = STAGE_META[stage];
-        const isActive = displayStage === stage;
-        return (
-          <button
-            key={stage}
-            type="button"
-            disabled={isSaving}
-            aria-pressed={isActive}
-            title={`${meta.label}${isActive ? " (current)" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleSelect(stage);
-            }}
-            className={cn(
-              "flex items-center justify-center rounded-full border transition-all",
-              size === "md" ? "w-6 h-6" : "w-5 h-5",
-              isActive
-                ? "ring-2 ring-offset-1 ring-offset-transparent border-transparent"
-                : "border-transparent opacity-60 hover:opacity-100",
-              !isSaving && "cursor-pointer"
-            )}
-            style={{
-              backgroundColor: meta.color,
-              // ring colour matches the swatch
-              boxShadow: isActive ? `0 0 0 2px ${meta.color}` : undefined,
-            }}
-          >
-            {isActive && <Check className={cn(dot, "text-white")} strokeWidth={3} />}
-          </button>
-        );
-      })}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={isSaving}
+        onClick={(e) => e.stopPropagation()}
+        aria-label={`Contact stage${currentMeta ? `: ${currentMeta.label}` : ""}`}
+        title={currentMeta ? `Stage: ${currentMeta.label}` : "Set stage"}
+        className={cn(
+          "inline-flex items-center gap-0.5 rounded-full p-0.5 outline-none transition-opacity hover:opacity-80 focus-visible:ring-1 focus-visible:ring-ring",
+          isSaving && "opacity-60",
+          className
+        )}
+      >
+        <span
+          className={cn("rounded-full border border-black/10", dotSize)}
+          style={{ backgroundColor: currentMeta?.color ?? "transparent" }}
+        />
+        <ChevronDown className="w-3 h-3 text-muted-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-[8rem]" onClick={(e) => e.stopPropagation()}>
+        {STAGE_ORDER.map((stage) => {
+          const meta = STAGE_META[stage];
+          const isActive = displayStage === stage;
+          return (
+            <DropdownMenuItem
+              key={stage}
+              onSelect={(e) => {
+                e.preventDefault();
+                selectStage(stage);
+              }}
+              className="flex items-center gap-2 text-sm cursor-pointer"
+            >
+              <span
+                className="w-3 h-3 rounded-full border border-black/10 flex-shrink-0"
+                style={{ backgroundColor: meta.color }}
+              />
+              <span className="flex-1">{meta.label}</span>
+              {isActive && <Check className="w-3.5 h-3.5 flex-shrink-0" />}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

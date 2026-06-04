@@ -44,3 +44,19 @@ export function getContactStage(contact: Contact): ContactStage | null {
   if (contact.stage && STAGE_META[contact.stage]) return contact.stage;
   return getContactActivityStage(contact);
 }
+
+/**
+ * SAL-597 request body for a stage change, derived from the contact's current
+ * effective stage and the stage the rep picked. Returns null for a no-op
+ * (picking the stage already shown). Never includes `outreachTypeId`.
+ *
+ *  - pick the current stage           → null (no-op, no request)
+ *  - any stage (grey or active)       → { stage, manualOverride: false }
+ */
+export function buildStageBody(
+  current: ContactStage | null,
+  picked: ContactStage
+): { stage: ContactStage; manualOverride: boolean } | null {
+  if (picked === current) return null; // no-op
+  return { stage: picked, manualOverride: false };
+}
