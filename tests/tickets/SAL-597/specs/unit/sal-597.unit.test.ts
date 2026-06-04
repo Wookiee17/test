@@ -58,6 +58,10 @@ function withActivity(days: number): Contact {
   });
 }
 
+function cooldownISO(daysFromNow: number): string {
+  return new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000).toISOString();
+}
+
 // ── 1. endpoint constant ────────────────────────────────────────────────────────
 
 describe('UpdateContactStage endpoint', () => {
@@ -126,6 +130,29 @@ describe('getContactActivityStage', () => {
     [0, 2, 5, 10, 100].forEach((d) => {
       expect(getContactActivityStage(withActivity(d))).not.toBe('grey');
     });
+  });
+
+  // SAL-597: outreachCooldown (next-outreach due date) takes precedence over lastTime.
+  it('outreachCooldown in the future → green', () => {
+    expect(getContactActivityStage(makeContact({ outreachCooldown: cooldownISO(3) }))).toBe('green');
+  });
+
+  it('outreachCooldown due today → yellow', () => {
+    expect(getContactActivityStage(makeContact({ outreachCooldown: cooldownISO(0) }))).toBe('yellow');
+  });
+
+  it('outreachCooldown overdue → red', () => {
+    expect(getContactActivityStage(makeContact({ outreachCooldown: cooldownISO(-3) }))).toBe('red');
+  });
+
+  it('outreachCooldown overrides lastActivityTime (overdue cooldown beats recent activity)', () => {
+    const c = withActivity(1); // recent activity → would be green
+    c.outreachCooldown = cooldownISO(-5); // overdue
+    expect(getContactActivityStage(c)).toBe('red');
+  });
+
+  it('falls back to lastActivityTime when there is no outreachCooldown', () => {
+    expect(getContactActivityStage(withActivity(5))).toBe('yellow');
   });
 });
 
