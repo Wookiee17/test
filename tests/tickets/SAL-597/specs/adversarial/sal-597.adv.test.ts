@@ -6,9 +6,9 @@
  * A FAILING test means a contract/invariant broke.
  *
  * Surfaces tested:
- *   1. Request body per transition (grey / active-pin / re-engage)
- *   2. Re-engage (grey → active) sends manualOverride:false; active pin does NOT
- *   3. outreachTypeId is NEVER sent (deferred scope) on any path
+ *   1. Request body per transition (grey vs active)
+ *   2. Active stages send manualOverride:false + the meeting follow-up outreachTypeId
+ *   3. Grey sends { stage:'grey' } only (cancels tasks; no outreachTypeId, no manualOverride)
  *   4. No-op: picking the current stage issues no request
  *   5. PATCH targets the SalesLife stage endpoint only (no CRM endpoint), authToken passthrough
  *   6. Optimistic update + revert on failure (prev stage restored, error toast)
@@ -34,6 +34,7 @@ vi.mock('@/utils/indexedDB', () => ({
 vi.mock('@/utils/tracking', () => ({ trackEvent: (...a: unknown[]) => trackEvent(...a) }));
 
 import { useContactStageUpdate } from '@/components/contact/hooks/useContactStageUpdate';
+import { MEETING_FOLLOWUP_OUTREACH_TYPE_ID } from '@/components/contact/utils/contactStage';
 import type { Contact, ContactStage } from '@/types';
 
 // ── helpers ─────────────────────────────────────────────────────────────────────
@@ -98,28 +99,27 @@ afterEach(() => {
 // ── 1–3. request body per transition ─────────────────────────────────────────────
 
 describe('stage-change request body', () => {
-  it('picking grey sends { stage: "grey", manualOverride: false } and no outreachTypeId', async () => {
+  it('picking grey sends { stage: "grey" } only (no outreachTypeId, no manualOverride)', async () => {
     const f = fetchOk(); global.fetch = f;
     await select(makeContact({ stage: 'red', manualOverride: true }), 'grey');
     const body = lastBody(f);
-    expect(body).toEqual({ stage: 'grey', manualOverride: false });
+    expect(body).toEqual({ stage: 'grey' });
     expect('outreachTypeId' in body).toBe(false);
+    expect('manualOverride' in body).toBe(false);
   });
 
-  it('grey → active colour sends manualOverride:false', async () => {
+  it('grey → active colour seeds the meeting follow-up task (manualOverride:false + outreachTypeId)', async () => {
     const f = fetchOk(); global.fetch = f;
     await select(makeContact({ stage: 'grey', manualOverride: true }), 'yellow');
     const body = lastBody(f);
-    expect(body).toEqual({ stage: 'yellow', manualOverride: false });
-    expect('outreachTypeId' in body).toBe(false);
+    expect(body).toEqual({ stage: 'yellow', manualOverride: false, outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID });
   });
 
-  it('active → other active sends { stage, manualOverride:false } and no outreachTypeId', async () => {
+  it('active → other active sends { stage, manualOverride:false, outreachTypeId: meeting }', async () => {
     const f = fetchOk(); global.fetch = f;
     await select(makeContact({ stage: 'red', manualOverride: true }), 'green');
     const body = lastBody(f);
-    expect(body).toEqual({ stage: 'green', manualOverride: false });
-    expect('outreachTypeId' in body).toBe(false);
+    expect(body).toEqual({ stage: 'green', manualOverride: false, outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID });
   });
 });
 

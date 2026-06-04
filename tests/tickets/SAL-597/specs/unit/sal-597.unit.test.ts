@@ -21,6 +21,7 @@ import {
   getContactActivityStage,
   getContactStage,
   buildStageBody,
+  MEETING_FOLLOWUP_OUTREACH_TYPE_ID,
 } from '@/components/contact/utils/contactStage';
 import type { Contact, ContactStage } from '@/types';
 
@@ -167,29 +168,38 @@ describe('buildStageBody', () => {
     expect(buildStageBody('red', 'red')).toBeNull();
   });
 
-  it('grey → { stage: "grey", manualOverride: false }', () => {
-    expect(buildStageBody('red', 'grey')).toEqual({ stage: 'grey', manualOverride: false });
+  it('grey → { stage: "grey" } only (cancels tasks; no outreachTypeId, no manualOverride)', () => {
+    const body = buildStageBody('red', 'grey');
+    expect(body).toEqual({ stage: 'grey' });
+    expect(body && 'outreachTypeId' in body).toBe(false);
+    expect(body && 'manualOverride' in body).toBe(false);
   });
 
-  it('grey → active sends manualOverride:false', () => {
-    expect(buildStageBody('grey', 'green')).toEqual({ stage: 'green', manualOverride: false });
-  });
-
-  it('active → active sends { stage, manualOverride:false }', () => {
-    expect(buildStageBody('red', 'yellow')).toEqual({ stage: 'yellow', manualOverride: false });
-  });
-
-  it('null (no current stage) → active sends { stage, manualOverride:false }', () => {
-    expect(buildStageBody(null, 'green')).toEqual({ stage: 'green', manualOverride: false });
-  });
-
-  it('never includes outreachTypeId on any transition', () => {
-    const transitions: Array<[ContactStage | null, ContactStage]> = [
-      ['red', 'grey'], ['grey', 'green'], ['green', 'red'], [null, 'yellow'], [null, 'grey'],
-    ];
-    transitions.forEach(([cur, picked]) => {
-      const body = buildStageBody(cur, picked);
-      expect(body && 'outreachTypeId' in body).toBe(false);
+  it('active stage → { stage, manualOverride:false, outreachTypeId: meeting }', () => {
+    expect(buildStageBody('red', 'yellow')).toEqual({
+      stage: 'yellow',
+      manualOverride: false,
+      outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID,
     });
+  });
+
+  it('grey → active seeds the meeting follow-up task too', () => {
+    expect(buildStageBody('grey', 'green')).toEqual({
+      stage: 'green',
+      manualOverride: false,
+      outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID,
+    });
+  });
+
+  it('null (no current stage) → active seeds the task', () => {
+    expect(buildStageBody(null, 'green')).toEqual({
+      stage: 'green',
+      manualOverride: false,
+      outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID,
+    });
+  });
+
+  it('uses the Meeting outreach type id for the follow-up', () => {
+    expect(MEETING_FOLLOWUP_OUTREACH_TYPE_ID).toBe('e237569a-3683-436b-94aa-a1d366099c3e');
   });
 });
