@@ -27,6 +27,7 @@ import {
 // Import components and types
 import {
   Contact,
+  ContactStage,
   ContactApiResponse,
   ContactData,
   KeyPersonnelResponse,
@@ -36,6 +37,7 @@ import {
 import { LinkedInPost } from "@/types/linkedin";
 import ContactHeader from "./ContactHeader";
 import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
+import ContactStageControl from "./ContactStageControl";
 import ContactInfoCard from "./cards/ContactInfoCard";
 import ContactWorkCard from "./cards/ContactWorkCard";
 import ContactEducationCard from "./cards/ContactEducationCard";
@@ -232,6 +234,53 @@ export default function ContactTabularView({
   crmRedirectUrl,
   providerId,
 }: ContactTabularViewProps) {
+
+  // SAL-597: the contact's persisted stage is read from the detail API (0116A665, below).
+  const stageContactId = selectedContactId || contactData?.data?.id;
+  const [contactStageData, setContactStageData] = useState<{ stage?: ContactStage; manualOverride?: boolean } | null>(null);
+  const refetchContactDetailRef = useRef<() => void>(() => {});
+  const stageContact = React.useMemo<Contact | undefined>(() => {
+    if (!stageContactId) return undefined;
+    const base =
+      contacts.find((c) => c.id === stageContactId) ??
+      ({
+        id: stageContactId,
+        firstName: "",
+        lastName: "",
+        displayName: selectedItemName || "",
+        email: "",
+        designation: "",
+        linkedin: "",
+        isActive: true,
+        userId: "",
+        orgId: "",
+        createdDate: "",
+        modifiedDate: "",
+      } as Contact);
+    // Overlay the stage sourced from the detail API when available.
+    return contactStageData
+      ? {
+          ...base,
+          stage: contactStageData.stage ?? base.stage,
+          manualOverride: contactStageData.manualOverride ?? base.manualOverride,
+        }
+      : base;
+  }, [contacts, stageContactId, selectedItemName, contactStageData]);
+
+  const handleStageChanged = React.useCallback(
+    (updated: Contact) => {
+      onUpdateContactInList?.(updated);
+    },
+    [onUpdateContactInList]
+  );
+  const stageControl = stageContact ? (
+    <ContactStageControl
+      contact={stageContact}
+      onStageChanged={handleStageChanged}
+      onSaved={() => refetchContactDetailRef.current?.()}
+      size="md"
+    />
+  ) : null;
 
   // Reset failed state when contact changes, but restore tab from URL if present
   useEffect(() => {
@@ -858,56 +907,77 @@ export default function ContactTabularView({
     fetchIndustries();
   }, []);
 
-  // Fetch outreach task for selected contact to determine FollowUpOn (outreach cooldown)
+  // Fetch outreach task for selected contact to determine FollowUpOn (outreach cooldown).
+  // SAL-597: alongside it, call the D19EDEBA contact detail API to read the persisted
+  // stage + manualOverride that seed the stage dropdown (a visible network request).
   useEffect(() => {
     const controller = new AbortController();
-    const fetchOutreachTask = async () => {
+    const headers = () => ({
+      accept: "application/json",
+      authToken: localStorage.getItem("authToken") || "",
+    });
+
+    const fetchOutreachCooldown = async () => {
       try {
         if (!selectedContactId) {
           setOutreachCooldown(undefined);
           return;
         }
-        const authToken = localStorage.getItem("authToken") || "";
-        const url = `${API_BASE_URL}/0116A665?contactId=${encodeURIComponent(
-          selectedContactId
-        )}`;
-        const resp = await fetch(url, {
-          method: "GET",
-          headers: {
-            accept: "application/json",
-            authToken: authToken,
-          },
-          signal: controller.signal,
-        });
+        const resp = await fetch(
+          `${API_BASE_URL}/0116A665?contactId=${encodeURIComponent(selectedContactId)}`,
+          { method: "GET", headers: headers(), signal: controller.signal }
+        );
         if (!resp.ok) {
-          // Non-blocking: just clear the cooldown on error
           setOutreachCooldown(undefined);
           return;
         }
         let followUpOn: string | undefined = undefined;
-        // Response might be empty or an object
         const text = await resp.text();
         if (text) {
           try {
             const json = JSON.parse(text);
-            // Accept different casings
-            if (json) {
-              if (json.FollowUpOn) followUpOn = json.FollowUpOn;
-              else if (json.followUpOn) followUpOn = json.followUpOn;
-            }
+            if (json) followUpOn = json.FollowUpOn ?? json.followUpOn;
           } catch {
             // Not JSON; ignore
           }
         }
         setOutreachCooldown(followUpOn || undefined);
       } catch (e) {
-        const err = e as { name?: string };
-        if (err?.name !== "AbortError") {
-          setOutreachCooldown(undefined);
+        if ((e as { name?: string })?.name !== "AbortError") setOutreachCooldown(undefined);
+      }
+    };
+
+    // SAL-597: contact stage comes from the D19EDEBA detail API.
+    const fetchContactStage = async () => {
+      try {
+        if (!selectedContactId) {
+          setContactStageData(null);
+          return;
+        }
+        const resp = await fetch(
+          `${API_BASE_URL}/D19EDEBA?contactId=${encodeURIComponent(selectedContactId)}`,
+          { method: "GET", headers: headers(), signal: controller.signal }
+        );
+        if (!resp.ok) return;
+        const text = await resp.text();
+        if (!text) return;
+        const json = JSON.parse(text);
+        const data = json?.data ?? json ?? {};
+        setContactStageData({
+          stage: (data.stage ?? data.Stage) as ContactStage | undefined,
+          manualOverride: data.manualOverride ?? data.ManualOverride,
+        });
+      } catch (e) {
+        if ((e as { name?: string })?.name !== "AbortError") {
+          console.error("[ContactTabularView] D19EDEBA stage fetch failed:", e);
         }
       }
     };
-    fetchOutreachTask();
+
+    // Expose a refetch (used after a successful stage change) and run both now.
+    refetchContactDetailRef.current = () => { fetchContactStage(); };
+    fetchOutreachCooldown();
+    fetchContactStage();
     return () => controller.abort();
   }, [selectedContactId]);
 
@@ -1671,6 +1741,7 @@ export default function ContactTabularView({
           key="basic-info"
           data={contactData.data}
           outreachCooldown={outreachCooldown}
+          headerSlot={stageControl}
         />
       ),
 
@@ -2793,6 +2864,7 @@ export default function ContactTabularView({
                 <ContactBasicInfoCard
                   data={contactBasicInfoData}
                   outreachCooldown={outreachCooldown}
+                  headerSlot={stageControl}
                 />
               </div>
               <div className="mb-4">

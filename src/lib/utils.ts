@@ -81,6 +81,8 @@ export const {
 // Additional API endpoints for pagination
 export const SearchContacts = "0DD9175F";
 export const GetContactsPaginated = "F4012DB6";
+// SAL-597: manual contact stage override (PATCH stage; SalesLife-only, not pushed to CRM)
+export const UpdateContactStage = "F7C3A291";
 export const GetCompaniesPaginated = "47D7D715";
 export const SearchCompaniesPaginated = "CC70ADA0";
 

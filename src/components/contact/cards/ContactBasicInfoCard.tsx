@@ -21,6 +21,7 @@ import { toast } from "@/components/ui/use-toast";
 interface ContactBasicInfoCardProps {
   data: ContactData | ContactApiResponse;
   outreachCooldown?: string; // ISO date string from OutreachTask.FollowUpOn
+  headerSlot?: React.ReactNode; // SAL-597: optional control rendered in the name row (e.g. stage selector)
 }
 
 function getWeatherIcon(icon?: string) {
@@ -51,7 +52,7 @@ function getWeatherIcon(icon?: string) {
   }
 }
 
-export default function ContactBasicInfoCard({ data, outreachCooldown }: ContactBasicInfoCardProps) {
+export default function ContactBasicInfoCard({ data, outreachCooldown, headerSlot }: ContactBasicInfoCardProps) {
   const contactData = 'data' in data ? data.data : data;
   const profilePic = contactData.profile_pic;
   const cacheBustedProfilePic = (() => {
@@ -134,7 +135,13 @@ export default function ContactBasicInfoCard({ data, outreachCooldown }: Contact
                   <Linkedin className="w-4 h-4 text-blue-600" />
                 </button>
               )}
+              {/* SAL-597: manual stage override (dropdown) next to the name */}
+              {headerSlot}
             </div>
+          )}
+          {/* Fallback: if there is no display name, still show the stage control */}
+          {!contactData.display_name && headerSlot && (
+            <div className="flex items-center">{headerSlot}</div>
           )}
           {(contactData.current_work?.company_name || contactData.current_work?.position) && (
             <div className="flex flex-col gap-1 text-sm">
