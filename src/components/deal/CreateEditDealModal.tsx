@@ -28,6 +28,8 @@ interface FormState {
   description: string;
 }
 
+const PAGE_SIZE = 20;
+
 const EMPTY_FORM: FormState = {
   name: "",
   stage: DEAL_STAGE_OPTIONS[0],
@@ -67,11 +69,17 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
   const [companyOpen, setCompanyOpen] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loadingCompanies, setLoadingCompanies] = useState(false);
+  const [companyPage, setCompanyPage] = useState(1);
+  const [companyHasMore, setCompanyHasMore] = useState(false);
+  const [loadingMoreCompanies, setLoadingMoreCompanies] = useState(false);
 
   const [contactSearch, setContactSearch] = useState("");
   const [contactOpen, setContactOpen] = useState(false);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
+  const [contactPage, setContactPage] = useState(1);
+  const [contactHasMore, setContactHasMore] = useState(false);
+  const [loadingMoreContacts, setLoadingMoreContacts] = useState(false);
 
   // Pre-fill form when editing
   useEffect(() => {
@@ -121,43 +129,87 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
     }
   }, [open, mode, deal]);
 
-  const fetchCompanies = useCallback(async (search: string) => {
-    setLoadingCompanies(true);
+  const fetchCompanies = useCallback(async (search: string, page: number, append: boolean) => {
+    if (append) setLoadingMoreCompanies(true);
+    else setLoadingCompanies(true);
     try {
       const authToken = localStorage.getItem("authToken") || "";
-      const url = `${API_BASE_URL}/${GetCompaniesPaginated}?page=1&pageSize=20&filter=${encodeURIComponent(search)}`;
+      const url = `${API_BASE_URL}/${GetCompaniesPaginated}?page=${page}&pageSize=${PAGE_SIZE}&filter=${encodeURIComponent(search)}`;
       const res = await fetch(url, { headers: { authToken } });
       if (res.ok) {
         const data = await res.json();
-        setCompanies(Array.isArray(data?.companies) ? data.companies : Array.isArray(data) ? data : []);
+        const list: Company[] = Array.isArray(data?.companies) ? data.companies : Array.isArray(data) ? data : [];
+        setCompanies((prev) => {
+          if (!append) return list;
+          const seen = new Set(prev.map((c) => c.id));
+          return [...prev, ...list.filter((c) => !seen.has(c.id))];
+        });
+        setCompanyHasMore(list.length === PAGE_SIZE);
+        setCompanyPage(page);
       }
     } finally {
-      setLoadingCompanies(false);
+      if (append) setLoadingMoreCompanies(false);
+      else setLoadingCompanies(false);
     }
   }, []);
 
-  const fetchContacts = useCallback(async (search: string) => {
-    setLoadingContacts(true);
+  const fetchContacts = useCallback(async (search: string, page: number, append: boolean) => {
+    if (append) setLoadingMoreContacts(true);
+    else setLoadingContacts(true);
     try {
       const authToken = localStorage.getItem("authToken") || "";
-      const url = `${API_BASE_URL}/${GetContactsPaginated}?page=1&pageSize=20&filter=${encodeURIComponent(search)}`;
+      const url = `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${PAGE_SIZE}&filter=${encodeURIComponent(search)}`;
       const res = await fetch(url, { headers: { authToken } });
       if (res.ok) {
         const data = await res.json();
-        setContacts(Array.isArray(data?.contacts) ? data.contacts : Array.isArray(data) ? data : []);
+        const list: Contact[] = Array.isArray(data?.contacts) ? data.contacts : Array.isArray(data) ? data : [];
+        setContacts((prev) => {
+          if (!append) return list;
+          const seen = new Set(prev.map((c) => c.id));
+          return [...prev, ...list.filter((c) => !seen.has(c.id))];
+        });
+        setContactHasMore(list.length === PAGE_SIZE);
+        setContactPage(page);
       }
     } finally {
-      setLoadingContacts(false);
+      if (append) setLoadingMoreContacts(false);
+      else setLoadingContacts(false);
     }
   }, []);
 
+  // (Re)load page 1 whenever a dropdown opens or its search term changes
   useEffect(() => {
-    if (companyOpen) fetchCompanies(companySearch);
+    if (companyOpen) fetchCompanies(companySearch, 1, false);
   }, [companyOpen, companySearch, fetchCompanies]);
 
   useEffect(() => {
-    if (contactOpen) fetchContacts(contactSearch);
+    if (contactOpen) fetchContacts(contactSearch, 1, false);
   }, [contactOpen, contactSearch, fetchContacts]);
+
+  // Infinite scroll — fetch the next page when the list is scrolled near the bottom
+  const handleCompanyScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (
+      companyHasMore &&
+      !loadingCompanies &&
+      !loadingMoreCompanies &&
+      el.scrollHeight - el.scrollTop - el.clientHeight < 48
+    ) {
+      fetchCompanies(companySearch, companyPage + 1, true);
+    }
+  };
+
+  const handleContactScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (
+      contactHasMore &&
+      !loadingContacts &&
+      !loadingMoreContacts &&
+      el.scrollHeight - el.scrollTop - el.clientHeight < 48
+    ) {
+      fetchContacts(contactSearch, contactPage + 1, true);
+    }
+  };
 
   const toggleContact = (contact: Contact) => {
     setForm((prev) => {
@@ -293,17 +345,30 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
           {/* Company (single-select) — inline dropdown (no portal, so it scrolls inside the Dialog) */}
           <div className="relative">
             <label className="block text-sm font-medium mb-1">Account</label>
+            {form.companyId && form.companyName && (
+              <div className="flex flex-wrap gap-1 mb-2">
+                <Badge variant="secondary" className="text-xs gap-1 pr-1">
+                  {form.companyName}
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, companyId: "", companyName: "" })}
+                    className="hover:text-destructive"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </Badge>
+              </div>
+            )}
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => setCompanyOpen((o) => !o)}
               className={cn(
                 inputClass,
-                "flex items-center justify-between text-left",
-                !form.companyName && "text-muted-foreground"
+                "flex items-center justify-between text-left text-muted-foreground"
               )}
             >
-              <span className="truncate">{form.companyName || "Search accounts..."}</span>
+              <span className="truncate">Search accounts...</span>
               <ChevronsUpDown className="ml-2 w-4 h-4 flex-shrink-0 opacity-50" />
             </button>
             {companyOpen && (
@@ -320,7 +385,7 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
                       className="flex h-9 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
                     />
                   </div>
-                  <div className="p-1" style={{ maxHeight: 220, overflowY: "auto" }}>
+                  <div className="p-1" style={{ maxHeight: 220, overflowY: "auto" }} onScroll={handleCompanyScroll}>
                     {loadingCompanies ? (
                       <div className="py-4 flex justify-center">
                         <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
@@ -361,6 +426,11 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
                             <span className="truncate">{c.name}</span>
                           </button>
                         ))}
+                        {loadingMoreCompanies && (
+                          <div className="py-2 flex justify-center">
+                            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -415,7 +485,7 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
                       className="flex h-9 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
                     />
                   </div>
-                  <div className="p-1" style={{ maxHeight: 220, overflowY: "auto" }}>
+                  <div className="p-1" style={{ maxHeight: 220, overflowY: "auto" }} onScroll={handleContactScroll}>
                     {loadingContacts ? (
                       <div className="py-4 flex justify-center">
                         <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
@@ -423,7 +493,8 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
                     ) : contacts.length === 0 ? (
                       <div className="py-6 text-center text-sm text-muted-foreground">No contacts found.</div>
                     ) : (
-                      contacts.map((c) => {
+                      <>
+                      {contacts.map((c) => {
                         const displayName =
                           c.displayName || `${c.firstName} ${c.lastName}`.trim() || c.email;
                         const isSelected = form.contactIds.includes(c.id);
@@ -448,7 +519,13 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
                             </div>
                           </button>
                         );
-                      })
+                      })}
+                      {loadingMoreContacts && (
+                        <div className="py-2 flex justify-center">
+                          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                        </div>
+                      )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -476,7 +553,7 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting || !form.name.trim()}
-            className="bg-teams-icon-DEFAULT hover:bg-teams-icon-hover text-white"
+            className="bg-teams-icon hover:bg-teams-icon-hover text-white"
           >
             {isSubmitting ? (
               <>
