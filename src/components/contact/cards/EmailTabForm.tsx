@@ -1,5 +1,4 @@
-// TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
-// import { RichTextEditor } from '@/components/common/RichTextEditor';
+import { RichTextEditor } from '@/components/common/RichTextEditor';
 import {
   Select,
   SelectContent,
@@ -10,6 +9,7 @@ import {
 import { EMAIL_DIRECTIONS, type EmailDirection } from '@/api/activityApi';
 
 export interface EmailFormData {
+  subject: string;
   emailBody: string;
   emailDirection: EmailDirection | '';
   occurredAt: string;
@@ -33,6 +33,20 @@ export function EmailTabForm({ data, onChange, contactName }: EmailTabFormProps)
           </div>
         </div>
       )}
+
+      {/* Subject */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium">
+          Subject <span className="text-destructive">*</span>
+        </label>
+        <input
+          type="text"
+          value={data.subject}
+          onChange={(e) => onChange({ ...data, subject: e.target.value })}
+          placeholder="e.g. Proposal"
+          className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
 
       {/* Email Direction */}
       <div className="flex flex-col gap-1">
@@ -65,7 +79,7 @@ export function EmailTabForm({ data, onChange, contactName }: EmailTabFormProps)
         />
       </div>
 
-      {/* TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+      {/* Email Body */}
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Email Body</label>
         <RichTextEditor
@@ -74,7 +88,6 @@ export function EmailTabForm({ data, onChange, contactName }: EmailTabFormProps)
           placeholder="Start typing to log an email..."
         />
       </div>
-      */}
     </div>
   );
 }

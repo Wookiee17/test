@@ -1,5 +1,4 @@
-// TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
-// import { RichTextEditor } from '@/components/common/RichTextEditor';
+import { RichTextEditor } from '@/components/common/RichTextEditor';
 
 export interface SimpleFormData {
   subject: string;
@@ -52,16 +51,17 @@ export function SimpleTabForm({ data, onChange, contactName, placeholder }: Simp
         />
       </div>
 
-      {/* TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+      {/* Message body */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Notes</label>
+        <label className="text-sm font-medium">
+          Message <span className="text-destructive">*</span>
+        </label>
         <RichTextEditor
           value={data.body}
           onChange={(v) => onChange({ ...data, body: v })}
           placeholder={placeholder || 'Start typing...'}
         />
       </div>
-      */}
     </div>
   );
 }

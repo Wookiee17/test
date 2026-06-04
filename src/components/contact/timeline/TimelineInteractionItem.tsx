@@ -6,6 +6,10 @@ import {
   Video20Regular,
   Mic20Regular,
   Call20Regular,
+  Note20Regular,
+  TaskListSquareLtr20Regular,
+  Edit20Regular,
+  Delete20Regular,
 } from "@fluentui/react-icons";
 import { formatDistanceToNow } from "date-fns";
 import type { InteractionPayload } from "./types";
@@ -14,6 +18,8 @@ import type { InteractionPayload } from "./types";
 interface TimelineInteractionItemProps {
   item: InteractionPayload;
   timestamp: string;
+  onEdit?: (item: InteractionPayload) => void;
+  onDelete?: (item: InteractionPayload) => void;
 }
 
 function getInteractionDetails(type: string): { Icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>; color: string; label: string } {
@@ -32,9 +38,14 @@ function getInteractionDetails(type: string): { Icon: React.ComponentType<{ styl
       return { Icon: CalendarLtr20Regular, color: "#8B5CF6", label: "Meeting" };
     case "dm":
     case "directmessage":
+    case "message":
       return { Icon: Chat20Regular, color: "#444791", label: "DM" };
     case "call":
       return { Icon: Call20Regular, color: "#EC4899", label: "Call" };
+    case "note":
+      return { Icon: Note20Regular, color: "#0EA5E9", label: "Note" };
+    case "task":
+      return { Icon: TaskListSquareLtr20Regular, color: "#22C55E", label: "Task" };
     default:
       return { Icon: Chat20Regular, color: "#6B7280", label: type || "Activity" };
   }
@@ -50,13 +61,28 @@ function formatRelativeTime(timestamp: string): string {
   }
 }
 
-export default function TimelineInteractionItem({ item, timestamp }: TimelineInteractionItemProps) {
+function formatDueDate(iso: unknown): string | null {
+  if (typeof iso !== "string" || !iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+export default function TimelineInteractionItem({ item, timestamp, onEdit, onDelete }: TimelineInteractionItemProps) {
   const { Icon, color, label } = getInteractionDetails(item.interactionType);
   const originalText = item.activityText || label;
-  const [displayText, setDisplayText] = useState(originalText);
+  const [displayText] = useState(originalText);
+
+  const canMutate = !!(item.isManual && item.activityId);
+
+  // Task-specific fields (from the pre-fill record when present).
+  const isTask = item.interactionType?.toLowerCase().replace(/\s+/g, "") === "task";
+  const meta = (item.activity?.metadata || {}) as Record<string, unknown>;
+  const dueDate = isTask ? formatDueDate(meta.dueDate) : null;
+  const isCompleted = isTask && meta.isCompleted === true;
 
   return (
-    <div className="flex items-start gap-3 px-3 py-2 text-sm">
+    <div className="group flex items-start gap-3 px-3 py-2 text-sm">
       <div
         className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
         style={{ boxShadow: `0 0 0 1.5px ${color}60` }}
@@ -79,8 +105,14 @@ export default function TimelineInteractionItem({ item, timestamp }: TimelineInt
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-1">
-          <p className="text-teams-foreground text-sm leading-snug break-words line-clamp-2">{displayText}</p>
+          <p className={`text-teams-foreground text-sm leading-snug break-words line-clamp-2 ${isCompleted ? "line-through opacity-70" : ""}`}>{displayText}</p>
         </div>
+        {isTask && (dueDate || isCompleted) && (
+          <div className="flex items-center gap-2 mt-0.5 text-xs text-teams-foreground-muted">
+            {dueDate && <span>Due {dueDate}</span>}
+            {isCompleted && <span className="text-green-600">✓ Completed</span>}
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2 mt-0.5">
           {item.sourceLabel && (
             <span className="text-teams-foreground-muted text-xs">{item.sourceLabel}</span>
@@ -90,6 +122,34 @@ export default function TimelineInteractionItem({ item, timestamp }: TimelineInt
           </span>
         </div>
       </div>
+
+      {/* SAL-600: edit/delete affordances — only for rep-logged (mutable) activities */}
+      {canMutate && (
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(item)}
+              title="Edit activity"
+              aria-label="Edit activity"
+              className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover text-foreground"
+            >
+              <Edit20Regular style={{ fontSize: 14 }} />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(item)}
+              title="Delete activity"
+              aria-label="Delete activity"
+              className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-red-500 text-foreground hover:text-white"
+            >
+              <Delete20Regular style={{ fontSize: 14 }} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

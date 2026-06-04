@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,17 +8,25 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { activityApi } from '@/api/activityApi';
-import type { ActivityType, LogActivityRequest } from '@/api/activityApi';
+import { CREATE_ACTIVITY_TABS, type CreateActivityTab, type ContactActivity, activityApi } from '@/api/activityApi';
 import { toast } from '@/hooks/use-toast';
-import { CallTabForm, type CallFormData } from './CallTabForm';
-import { EmailTabForm, type EmailFormData } from './EmailTabForm';
-import { MeetingTabForm, type MeetingFormData } from './MeetingTabForm';
-// TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
-// import { SimpleTabForm, type SimpleFormData } from './SimpleTabForm';
-// TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
-// import { Phone, Mail, Users, MessageSquare, MessageCircle } from 'lucide-react';
-import { Phone, Mail, Users } from 'lucide-react';
+import { CallTabForm } from './CallTabForm';
+import { EmailTabForm } from './EmailTabForm';
+import { MeetingTabForm } from './MeetingTabForm';
+import { SimpleTabForm } from './SimpleTabForm';
+import { NoteTabForm } from './NoteTabForm';
+import { TaskTabForm } from './TaskTabForm';
+import {
+  type ActivityForms,
+  emptyForms,
+  formsFromActivity,
+  tabForActivityType,
+  buildCreatePayload,
+  buildEditPatch,
+  isTabValid,
+} from './activityFormMapping';
+import { useActivityMutations } from '../hooks/useActivityMutations';
+import { Phone, Mail, Users, MessageSquare, StickyNote, CheckSquare } from 'lucide-react';
 
 interface LogActivityDialogProps {
   open: boolean;
@@ -27,47 +35,23 @@ interface LogActivityDialogProps {
   onSuccess: () => void;
   contactName?: string;
   contactEmail?: string;
+  /** SAL-600: "create" (default) or "edit" an existing activity. */
+  mode?: 'create' | 'edit';
+  /** Required when mode === "edit": the activity to pre-fill and patch. */
+  activity?: ContactActivity | null;
 }
 
-function getLocalDatetime(): string {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60000);
-  return local.toISOString().slice(0, 16);
-}
+const TAB_META: Record<CreateActivityTab, { label: string; Icon: typeof Phone }> = {
+  CALL: { label: 'Call', Icon: Phone },
+  EMAIL: { label: 'Email', Icon: Mail },
+  MEETING: { label: 'Meeting', Icon: Users },
+  DM: { label: 'DM', Icon: MessageSquare },
+  NOTE: { label: 'Note', Icon: StickyNote },
+  TASK: { label: 'Task', Icon: CheckSquare },
+};
 
-// Session-scoped tab memory
-// TEMPORARILY DISABLED: DM tab - fallback to CALL if DM was remembered
-let lastSelectedTab: ActivityType = 'CALL';
-function getValidTab(tab: ActivityType): ActivityType {
-  return (tab === 'DM' || tab === 'MESSAGE') ? 'CALL' : tab;
-}
-
-const initialCallData = (): CallFormData => ({
-  callOutcome: '',
-  callDirection: '',
-  callNotes: '',
-  occurredAt: getLocalDatetime(),
-});
-
-const initialEmailData = (): EmailFormData => ({
-  emailBody: '',
-  emailDirection: '',
-  occurredAt: getLocalDatetime(),
-});
-
-const initialMeetingData = (): MeetingFormData => ({
-  meetingOutcome: '',
-  meetingStartTime: getLocalDatetime(),
-  meetingNotes: '',
-  attendees: '',
-});
-
-const initialSimpleData = (): SimpleFormData => ({
-  subject: '',
-  body: '',
-  occurredAt: getLocalDatetime(),
-});
+// Session-scoped tab memory for create mode.
+let lastSelectedTab: CreateActivityTab = 'CALL';
 
 export default function LogActivityDialog({
   open,
@@ -76,207 +60,139 @@ export default function LogActivityDialog({
   onSuccess,
   contactName,
   contactEmail,
+  mode = 'create',
+  activity,
 }: LogActivityDialogProps) {
-  const [activeTab, setActiveTab] = useState<string>(getValidTab(lastSelectedTab));
+  const isEdit = mode === 'edit' && !!activity;
+  const lockedTab = isEdit ? tabForActivityType(activity!.activityType) : undefined;
+
+  const [activeTab, setActiveTab] = useState<CreateActivityTab>(lockedTab ?? lastSelectedTab);
+  const [forms, setForms] = useState<ActivityForms>(() =>
+    isEdit ? formsFromActivity(activity!) : emptyForms()
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { updateActivity } = useActivityMutations();
 
-  // Per-tab form state
-  const [callData, setCallData] = useState<CallFormData>(initialCallData);
-  const [emailData, setEmailData] = useState<EmailFormData>(initialEmailData);
-  const [meetingData, setMeetingData] = useState<MeetingFormData>(initialMeetingData);
-  // TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
-  // const [dmData, setDmData] = useState<SimpleFormData>(initialSimpleData);
-  // const [messageData, setMessageData] = useState<SimpleFormData>(initialSimpleData);
-
-  const resetAllForms = useCallback(() => {
-    setCallData(initialCallData());
-    setEmailData(initialEmailData());
-    setMeetingData(initialMeetingData());
-    // TEMPORARILY DISABLED: DM & Message tabs - will be re-enabled in future iteration
-    // setDmData(initialSimpleData());
-    // setMessageData(initialSimpleData());
+  // Re-seed form state whenever the dialog opens or the target activity changes.
+  useEffect(() => {
+    if (!open) return;
+    if (isEdit) {
+      setForms(formsFromActivity(activity!));
+      setActiveTab(tabForActivityType(activity!.activityType));
+    } else {
+      setForms(emptyForms());
+      setActiveTab(lastSelectedTab);
+    }
     setIsSubmitting(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isEdit, activity?.activityId]);
+
+  const updateTab = useCallback(<K extends CreateActivityTab>(tab: K, data: ActivityForms[K]) => {
+    setForms((prev) => ({ ...prev, [tab]: data }));
   }, []);
 
   function handleTabChange(tab: string) {
-    setActiveTab(tab);
-    lastSelectedTab = tab as ActivityType;
+    if (isEdit) return; // type is immutable on edit
+    setActiveTab(tab as CreateActivityTab);
+    lastSelectedTab = tab as CreateActivityTab;
   }
 
   function handleClose() {
-    resetAllForms();
     onOpenChange(false);
   }
 
-  function buildPayload(): LogActivityRequest {
-    const base: LogActivityRequest = {
-      contactId,
-      activityType: activeTab as ActivityType,
-    };
-
-    switch (activeTab) {
-      case 'CALL': {
-        const d = callData;
-        return {
-          ...base,
-          occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
-          callOutcome: d.callOutcome || undefined,
-          callDirection: d.callDirection || undefined,
-          // TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
-          // callNotes: d.callNotes.trim() || undefined,
-        };
-      }
-      case 'EMAIL': {
-        const d = emailData;
-        return {
-          ...base,
-          occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
-          // TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
-          // emailBody: d.emailBody.trim() || undefined,
-          emailDirection: d.emailDirection || undefined,
-        };
-      }
-      case 'MEETING': {
-        const d = meetingData;
-        const attendeeList = d.attendees
-          ? d.attendees.split(',').map((a) => a.trim()).filter(Boolean)
-          : contactEmail
-            ? [contactEmail]
-            : [];
-        return {
-          ...base,
-          meetingStartTime: d.meetingStartTime ? new Date(d.meetingStartTime).toISOString() : undefined,
-          meetingOutcome: d.meetingOutcome || undefined,
-          // TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
-          // meetingNotes: d.meetingNotes.trim() || undefined,
-          attendees: attendeeList.length > 0 ? attendeeList : undefined,
-        };
-      }
-      // TEMPORARILY DISABLED: DM tab - will be re-enabled in future iteration
-      // case 'DM': {
-      //   const d = dmData;
-      //   return {
-      //     ...base,
-      //     occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
-      //     subject: d.subject.trim() || undefined,
-      //     body: d.body.trim() || undefined,
-      //   };
-      // }
-      // TEMPORARILY DISABLED: Message tab - will be re-enabled in future iteration
-      // case 'MESSAGE': {
-      //   const d = messageData;
-      //   return {
-      //     ...base,
-      //     occurredAt: d.occurredAt ? new Date(d.occurredAt).toISOString() : undefined,
-      //     subject: d.subject.trim() || undefined,
-      //     body: d.body.trim() || undefined,
-      //   };
-      // }
-      default:
-        return base;
-    }
-  }
+  const canSubmit = isTabValid(activeTab, forms) && !isSubmitting;
 
   async function handleSubmit() {
-    // TEMPORARILY DISABLED: DM & Message tabs - was: activeTab === 'DM' || activeTab === 'MESSAGE'
-    // if (activeTab === 'MESSAGE') {
-    //   const d = messageData;
-    //   if (!d.subject.trim()) {
-    //     toast({ title: 'Subject is required', variant: 'destructive' });
-    //     return;
-    //   }
-    // }
-
-    if (!contactId) {
+    if (!contactId && !isEdit) {
       toast({ title: 'Error', description: 'Contact not found — cannot log activity', variant: 'destructive' });
       return;
     }
+    if (!isTabValid(activeTab, forms)) return;
 
     setIsSubmitting(true);
     try {
-      const payload = buildPayload();
-      await activityApi.logActivity(payload);
-
-      toast({ title: 'Activity logged successfully' });
+      if (isEdit) {
+        await updateActivity(activity!.activityId, buildEditPatch(activeTab, forms));
+        toast({ title: 'Activity updated' });
+      } else {
+        await activityApi.logActivity(buildCreatePayload(activeTab, forms, contactId, contactEmail));
+        toast({ title: 'Activity logged successfully' });
+      }
       onSuccess();
-      resetAllForms();
       onOpenChange(false);
     } catch (err) {
       toast({
         title: 'Error',
-        description: err instanceof Error ? err.message : 'Failed to log activity',
+        description: err instanceof Error ? err.message : `Failed to ${isEdit ? 'update' : 'log'} activity`,
         variant: 'destructive',
       });
       setIsSubmitting(false);
     }
   }
 
+  const visibleTabs: readonly CreateActivityTab[] = isEdit && lockedTab ? [lockedTab] : CREATE_ACTIVITY_TABS;
+
   return (
     <Dialog open={open} onOpenChange={(val) => { if (!val) handleClose(); }}>
       <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Log Activity</DialogTitle>
+          <DialogTitle>{isEdit ? 'Edit Activity' : 'Log Activity'}</DialogTitle>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="w-full grid grid-cols-3">
-            <TabsTrigger value="CALL" className="flex items-center gap-1.5 text-xs">
-              <Phone className="w-3.5 h-3.5" />
-              Call
-            </TabsTrigger>
-            <TabsTrigger value="EMAIL" className="flex items-center gap-1.5 text-xs">
-              <Mail className="w-3.5 h-3.5" />
-              Email
-            </TabsTrigger>
-            <TabsTrigger value="MEETING" className="flex items-center gap-1.5 text-xs">
-              <Users className="w-3.5 h-3.5" />
-              Meeting
-            </TabsTrigger>
-            {/* TEMPORARILY DISABLED: DM tab - will be re-enabled in future iteration
-            <TabsTrigger value="DM" className="flex items-center gap-1.5 text-xs">
-              <MessageSquare className="w-3.5 h-3.5" />
-              DM
-            </TabsTrigger>
-            */}
-            {/* TEMPORARILY DISABLED: Message tab - will be re-enabled in future iteration
-            <TabsTrigger value="MESSAGE" className="flex items-center gap-1.5 text-xs">
-              <MessageCircle className="w-3.5 h-3.5" />
-              Message
-            </TabsTrigger>
-            */}
-          </TabsList>
+          {!isEdit && (
+            <TabsList className="w-full grid grid-cols-3 h-auto">
+              {CREATE_ACTIVITY_TABS.map((t) => {
+                const { label, Icon } = TAB_META[t];
+                return (
+                  <TabsTrigger key={t} value={t} className="flex items-center gap-1.5 text-xs">
+                    <Icon className="w-3.5 h-3.5" />
+                    {label}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          )}
 
-          <TabsContent value="CALL" forceMount className={activeTab !== 'CALL' ? 'hidden' : 'pt-4'}>
-            <CallTabForm data={callData} onChange={setCallData} contactName={contactName} />
-          </TabsContent>
-
-          <TabsContent value="EMAIL" forceMount className={activeTab !== 'EMAIL' ? 'hidden' : 'pt-4'}>
-            <EmailTabForm data={emailData} onChange={setEmailData} contactName={contactName} />
-          </TabsContent>
-
-          <TabsContent value="MEETING" forceMount className={activeTab !== 'MEETING' ? 'hidden' : 'pt-4'}>
-            <MeetingTabForm data={meetingData} onChange={setMeetingData} contactName={contactName} />
-          </TabsContent>
-
-          {/* TEMPORARILY DISABLED: DM tab - will be re-enabled in future iteration
-          <TabsContent value="DM" forceMount className={activeTab !== 'DM' ? 'hidden' : 'pt-4'}>
-            <SimpleTabForm data={dmData} onChange={setDmData} contactName={contactName} placeholder="Start typing to log a DM..." />
-          </TabsContent>
-          */}
-
-          {/* TEMPORARILY DISABLED: Message tab - will be re-enabled in future iteration
-          <TabsContent value="MESSAGE" forceMount className={activeTab !== 'MESSAGE' ? 'hidden' : 'pt-4'}>
-            <SimpleTabForm data={messageData} onChange={setMessageData} contactName={contactName} placeholder="Start typing to log a message..." />
-          </TabsContent>
-          */}
+          {visibleTabs.includes('CALL') && (
+            <TabsContent value="CALL" forceMount className={activeTab !== 'CALL' ? 'hidden' : 'pt-4'}>
+              <CallTabForm data={forms.CALL} onChange={(d) => updateTab('CALL', d)} contactName={contactName} />
+            </TabsContent>
+          )}
+          {visibleTabs.includes('EMAIL') && (
+            <TabsContent value="EMAIL" forceMount className={activeTab !== 'EMAIL' ? 'hidden' : 'pt-4'}>
+              <EmailTabForm data={forms.EMAIL} onChange={(d) => updateTab('EMAIL', d)} contactName={contactName} />
+            </TabsContent>
+          )}
+          {visibleTabs.includes('MEETING') && (
+            <TabsContent value="MEETING" forceMount className={activeTab !== 'MEETING' ? 'hidden' : 'pt-4'}>
+              <MeetingTabForm data={forms.MEETING} onChange={(d) => updateTab('MEETING', d)} contactName={contactName} />
+            </TabsContent>
+          )}
+          {visibleTabs.includes('DM') && (
+            <TabsContent value="DM" forceMount className={activeTab !== 'DM' ? 'hidden' : 'pt-4'}>
+              <SimpleTabForm data={forms.DM} onChange={(d) => updateTab('DM', d)} contactName={contactName} placeholder="Start typing to log a DM..." />
+            </TabsContent>
+          )}
+          {visibleTabs.includes('NOTE') && (
+            <TabsContent value="NOTE" forceMount className={activeTab !== 'NOTE' ? 'hidden' : 'pt-4'}>
+              <NoteTabForm data={forms.NOTE} onChange={(d) => updateTab('NOTE', d)} />
+            </TabsContent>
+          )}
+          {visibleTabs.includes('TASK') && (
+            <TabsContent value="TASK" forceMount className={activeTab !== 'TASK' ? 'hidden' : 'pt-4'}>
+              <TaskTabForm data={forms.TASK} onChange={(d) => updateTab('TASK', d)} />
+            </TabsContent>
+          )}
         </Tabs>
 
         <DialogFooter className="gap-2 pt-2">
           <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting} style={{ backgroundColor: '#444791', borderColor: '#444791' }}>
-            {isSubmitting ? 'Saving...' : 'Log Activity'}
+          <Button onClick={handleSubmit} disabled={!canSubmit} style={{ backgroundColor: '#444791', borderColor: '#444791' }}>
+            {isSubmitting ? 'Saving...' : isEdit ? 'Save Changes' : 'Log Activity'}
           </Button>
         </DialogFooter>
       </DialogContent>

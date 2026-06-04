@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, PlusCircle } from "lucide-react";
 import LogActivityDialog from "./LogActivityDialog";
+import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
+import type { ContactActivity } from "@/api/activityApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -89,7 +91,28 @@ export default function ContactTimelineFeed({
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
   const [selectedMeeting, setSelectedMeeting] = useState<RawMeeting | null>(null);
   const [logDialogOpen, setLogDialogOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  function stripHtml(s?: string): string {
+    if (!s) return "";
+    return s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function handleEditInteraction(payload: InteractionPayload) {
+    if (payload.activity) setEditingActivity(payload.activity);
+  }
+
+  function handleDeleteInteraction(payload: InteractionPayload) {
+    if (!payload.activityId) return;
+    const label = payload.activityType || payload.interactionType || "Activity";
+    setDeletingActivity({
+      activityId: payload.activityId,
+      label: label.charAt(0).toUpperCase() + label.slice(1).toLowerCase(),
+      snippet: stripHtml(payload.activityText).slice(0, 80) || undefined,
+    });
+  }
 
   // Infinite scroll for emails
   useEffect(() => {
@@ -139,6 +162,8 @@ export default function ContactTimelineFeed({
             key={item.id}
             item={item.payload as InteractionPayload}
             timestamp={item.timestamp}
+            onEdit={handleEditInteraction}
+            onDelete={handleDeleteInteraction}
           />
         );
     }
@@ -169,6 +194,24 @@ export default function ContactTimelineFeed({
           onOpenChange={setLogDialogOpen}
           contactId={contactId}
           onSuccess={refresh}
+        />
+
+        {/* SAL-600: edit an existing rep-logged activity */}
+        <LogActivityDialog
+          mode="edit"
+          activity={editingActivity}
+          open={!!editingActivity}
+          onOpenChange={(open) => { if (!open) setEditingActivity(null); }}
+          contactId={contactId}
+          onSuccess={() => { setEditingActivity(null); refresh(); }}
+        />
+
+        {/* SAL-600: delete confirmation */}
+        <DeleteActivityDialog
+          activity={deletingActivity}
+          open={!!deletingActivity}
+          onClose={() => setDeletingActivity(null)}
+          onSuccess={() => { setDeletingActivity(null); refresh(); }}
         />
 
         <CardContent className="flex-1 min-h-0 overflow-y-auto p-0" ref={scrollContainerRef}>
