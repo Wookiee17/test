@@ -14,6 +14,24 @@ export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 export const CREATE_ACTIVITY_TABS = ['CALL', 'EMAIL', 'MEETING', 'DM', 'NOTE', 'TASK'] as const;
 export type CreateActivityTab = (typeof CREATE_ACTIVITY_TABS)[number];
 
+/* ─── Manual interaction types (logged from the contact header) ─── */
+// Type-only quick-log: the chosen GUID is POSTed to /F3A1B290 as `activityTypeId`.
+export interface InteractionType {
+  id: string;
+  label: string;
+}
+export const INTERACTION_TYPES: InteractionType[] = [
+  { id: 'f58d561e-c9b3-4105-b4c2-3f3b68fe9532', label: 'Email Sent' },
+  { id: 'e237569a-3683-436b-94aa-a1d366099c3e', label: 'Meeting' },
+  { id: '1711fdf1-797d-4abf-8bb0-69a8a9759eda', label: 'Incoming Call' },
+  { id: '69f5d7ee-28af-41c6-b31f-3b778e4714e5', label: 'Outgoing Call' },
+  { id: '93f798d6-5451-4059-ba1e-bd0d98438c50', label: 'WhatsApp Message' },
+  { id: '02c95eb6-57c9-48c2-a0ac-0d1ab45d195c', label: 'Text Sent' },
+  { id: 'f2310e42-1f46-468b-a68c-28caaf29b8e2', label: 'LinkedIn Connection Request Sent' },
+  { id: '1c3b8cdb-5e64-42d9-98ce-4ece3bd351a6', label: 'LinkedIn Message Sent' },
+  { id: '51d1f4ac-3d44-4cf8-a7e5-8e679d546c44', label: 'LinkedIn Message Received' },
+];
+
 /* ─── Call Enums ─── */
 export const CALL_OUTCOMES = [
   { value: 'BUSY', label: 'Busy' },
@@ -137,6 +155,24 @@ export const activityApi = {
         body: JSON.stringify(data),
       }
     );
+    if (!res.ok) {
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/F3A1B290', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
+      throw new Error(`${res.status}`);
+    }
+    return res.json();
+  },
+
+  // POST F3A1B290 — log a manual interaction by activity-type GUID (type-only)
+  logInteraction: async (contactId: string, activityTypeId: string): Promise<LogActivityResponse> => {
+    const versionParam = `appVersion=${encodeURIComponent(appVersion.version)}`;
+    const startTime = Date.now();
+    const res = await fetch(`${BASE}/F3A1B290?${versionParam}`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ contactId, activityTypeId }),
+    });
     if (!res.ok) {
       if (res.status >= 500 || res.status === 0) {
         captureApiError({ endpoint: '/F3A1B290', httpStatus: res.status, responseTimeMs: Date.now() - startTime });

@@ -132,6 +132,17 @@ export default function ContactTimelineFeed({
     });
   }
 
+  // Refetch immediately when an interaction is logged for this contact
+  // (dispatched by LogInteractionDialog from the contact header).
+  useEffect(() => {
+    const onLogged = (e: Event) => {
+      const detail = (e as CustomEvent).detail as { contactId?: string } | undefined;
+      if (!detail?.contactId || detail.contactId === contactId) refresh();
+    };
+    window.addEventListener("contact-activity-logged", onLogged);
+    return () => window.removeEventListener("contact-activity-logged", onLogged);
+  }, [contactId, refresh]);
+
   // Infinite scroll for emails
   useEffect(() => {
     const container = scrollContainerRef.current;
