@@ -37,6 +37,7 @@ interface TabContentProps {
   dealData?: {
     deal: Deal | null;
   };
+  deletedDealId?: string | null;
   activeCompanyId?: string;
   activeContactId?: string;
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
@@ -78,7 +79,7 @@ interface TabContentProps {
   onTabTitleUpdate?: (tabId: string, title: string) => void;
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed, onTabTitleUpdate }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, deletedDealId, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed, onTabTitleUpdate }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -92,6 +93,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, act
           <DealView
             deal={dealData?.deal || null}
             dealId={dealId}
+            isDeleted={!!deletedDealId && deletedDealId === dealId}
             onCompanyClick={onCompanyClick}
             onContactClick={onContactClick}
             onMeetingClick={onMeetingClick}

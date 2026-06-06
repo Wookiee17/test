@@ -338,6 +338,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [selectedContactPhone, setSelectedContactPhone] = useState<string | null>(null);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  // Set to the id of a deal that was deleted while it was open in the detail panel,
+  // so DealView can show a "this deal has been deleted" state instead of stale data.
+  const [deletedDealId, setDeletedDealId] = useState<string | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [dealsMemberUserIds, setDealsMemberUserIds] = useState<string[]>([]);
   const dealsMemberUserIdsRef = useRef<string[]>([]);
@@ -2335,11 +2338,23 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       const dealId =
         typeof dealIdOrObject === "string" ? dealIdOrObject : dealIdOrObject.id;
 
+      // Opening a different deal clears any "deleted" banner from a previously open deal.
+      setDeletedDealId(null);
+
       // Navigate to the deal URL - this will trigger the route handler
       navigate(`/d/${dealId}`);
     },
     [navigate]
   );
+
+  // When a deal is deleted from the list, drop it from local state and — if it is the
+  // deal currently open in the detail panel — flag it so DealView shows a deleted state.
+  const handleDealDeleted = (deletedId: string) => {
+    setDeals((prev) => prev.filter((d) => d.id !== deletedId));
+    if (selectedDealId === deletedId || selectedDeal?.id === deletedId) {
+      setDeletedDealId(deletedId);
+    }
+  };
 
   const toggleContactList = () => {
     setIsContactListCollapsed(!isContactListCollapsed);
@@ -2620,6 +2635,12 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Update state with the fetched deal
         setSelectedDeal(deal);
         setSelectedDealId(deal.id);
+        // Highlight the deal in the list. The route handler only sets this when the
+        // deal already exists in `deals`; a freshly created deal (or a deal opened by
+        // URL before the list has loaded it) reaches here instead, so set it too.
+        setSelectedSecondaryItem(deal.id);
+        // Opening a deal clears any "deleted" banner from a previously open deal.
+        setDeletedDealId(null);
 
         // Fetch additional deal data if needed
         // Use the local fetchDealData function to avoid circular dependency
@@ -9776,6 +9797,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     teamMembers={teamMembers}
                     selectedMemberUserIds={dealsMemberUserIds}
                     onMemberFilterChange={handleDealsMemberFilterChange}
+                    onDealDeleted={handleDealDeleted}
                   />
                 </div>
 
@@ -9783,6 +9805,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 <div className="flex-1">
                   <DealTabWrapper
                     selectedDeal={selectedDeal}
+                    deletedDealId={deletedDealId}
                     fetchCompanyData={fetchCompanyData}
                     fetchContactData={fetchContactData}
                     companyData={{
