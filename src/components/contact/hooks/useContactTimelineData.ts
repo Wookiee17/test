@@ -47,7 +47,9 @@ function normalizeTimelineEntries(raw: unknown): TimelineEntry[] {
 
 // SAL-600: detect rep-logged (mutable) activities and surface their activityId + a
 // pre-fill record. Read several candidate raw keys (exact field confirmed at runtime — R1).
-const MANUAL_SOURCE_RE = /manual|local|saleslife/i;
+// B9C4E2A7 marks rep-logged rows with source "User" (synced/CRM rows use a
+// provider name or carry a providerId). Confirmed at runtime — SAL-600 R1.
+const MANUAL_SOURCE_RE = /manual|local|saleslife|user/i;
 
 function pickString(...vals: unknown[]): string | undefined {
   for (const v of vals) {
