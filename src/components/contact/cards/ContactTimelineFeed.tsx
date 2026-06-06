@@ -29,6 +29,9 @@ import type {
 interface ContactTimelineFeedProps {
   contactId: string;
   contactEmail?: string;
+  /** All of the contact's email addresses (primary first); used to query every
+   *  address, not just the primary. Defaults to [contactEmail] when omitted. */
+  contactEmails?: string[];
   outreachCooldown?: string;
   onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
 }
@@ -83,10 +86,11 @@ function getEmailTo(email: RawEmail): string {
 export default function ContactTimelineFeed({
   contactId,
   contactEmail,
+  contactEmails,
   onMeetingClick,
 }: ContactTimelineFeedProps) {
   const { pastItems, upcomingItems, isLoading, pendingLoaders, errors, hasMoreEmails, loadMoreEmails, refresh } =
-    useContactTimelineData(contactId, contactEmail);
+    useContactTimelineData(contactId, contactEmail, contactEmails);
 
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
   const [selectedMeeting, setSelectedMeeting] = useState<RawMeeting | null>(null);

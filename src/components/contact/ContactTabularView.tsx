@@ -54,6 +54,7 @@ import ContactEventsCard from "./cards/ContactEventsCard";
 import ContactTimelineFeed from "./cards/ContactTimelineFeed";
 import ContactEmailsCard from "./cards/ContactEmailsCard";
 import ContactPastMeetingsCard from "./cards/ContactPastMeetingsCard";
+import { buildContactEmailList } from "./utils/contactEmailUtils";
 import KeyPersonnelCard from "../cards/KeyPersonnelCard";
 import LinkedInPostsCard from "./cards/LinkedInPostsCard";
 import { AskViviContact } from "../askVivi/AskViviContact";
@@ -234,6 +235,13 @@ export default function ContactTabularView({
   crmRedirectUrl,
   providerId,
 }: ContactTabularViewProps) {
+
+  // Full set of the contact's email addresses (primary first, deduped) so the
+  // email + past-meeting cards query every address, not just the primary one.
+  const contactEmailList = useMemo(
+    () => buildContactEmailList(contactData?.data, email).all,
+    [contactData?.data?.email, contactData?.data?.email_ids, email]
+  );
 
   // SAL-597: the contact's persisted stage is read from the detail API (0116A665, below).
   const stageContactId = selectedContactId || contactData?.data?.id;
@@ -2062,6 +2070,7 @@ export default function ContactTabularView({
           key="contact-timeline-feed"
           contactId={cId}
           contactEmail={contactData?.data?.email}
+          contactEmails={contactEmailList}
           outreachCooldown={outreachCooldown}
           onMeetingClick={onMeetingClick}
         />
@@ -2126,12 +2135,12 @@ export default function ContactTabularView({
     if (contactEmail) {
       col2Cards.push(
         <div key="contact-emails" className="mb-4">
-          <ContactEmailsCard contactEmail={contactEmail} />
+          <ContactEmailsCard contactEmail={contactEmail} contactEmails={contactEmailList} />
         </div>
       );
       col2Cards.push(
         <div key="contact-past-meetings" className="mb-4">
-          <ContactPastMeetingsCard emailId={contactEmail} onMeetingClick={onMeetingClick} />
+          <ContactPastMeetingsCard emailId={contactEmail} contactEmails={contactEmailList} onMeetingClick={onMeetingClick} />
         </div>
       );
     }
@@ -2169,6 +2178,7 @@ export default function ContactTabularView({
             <ContactTimelineFeed
               contactId={contactId}
               contactEmail={contactEmail}
+              contactEmails={contactEmailList}
               outreachCooldown={outreachCooldown}
               onMeetingClick={onMeetingClick}
             />
@@ -2342,6 +2352,7 @@ export default function ContactTabularView({
           personId={contactData?.data?.id}
           contactName={contactData?.data?.display_name}
           contactEmail={contactData?.data?.email}
+          contactEmails={contactEmailList}
         />
       );
     }
@@ -2709,6 +2720,7 @@ export default function ContactTabularView({
                   <ContactTimelineFeed
                     contactId={selectedContactId}
                     contactEmail={contactData?.data?.email || email}
+                    contactEmails={contactEmailList}
                     outreachCooldown={outreachCooldown}
                     onMeetingClick={onMeetingClick}
                   />
@@ -2881,6 +2893,7 @@ export default function ContactTabularView({
                     <ContactTimelineFeed
                       contactId={selectedContactId}
                       contactEmail={email}
+                      contactEmails={contactEmailList}
                       outreachCooldown={outreachCooldown}
                       onMeetingClick={onMeetingClick}
                     />

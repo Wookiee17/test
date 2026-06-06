@@ -5,6 +5,7 @@ import MeetingsModal from "../../modals/MeetingsModal";
 import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import CardActions from "@/components/ui/CardActions";
 import { useContactCardData } from "../hooks/useContactCardData";
+import { buildEmailSetCacheKey, fetchPastMeetingsAcrossEmails } from "../utils/contactEmailUtils";
 
 interface EventAttendee {
   id: string;
@@ -28,17 +29,12 @@ interface Meeting {
   eventAttendees: EventAttendee[];
 }
 
-interface MeetingsResponse {
-  events: Meeting[];
-  currentPage: number;
-  pageSize: number;
-  totalEvents: number;
-  totalPages: number;
-  hasMore: boolean;
-}
-
 interface ContactPastMeetingsCardProps {
   emailId: string;
+  /** All of the contact's email addresses (primary first). When the contact has
+   *  more than one, meetings are fetched per address and merged. Defaults to
+   *  [emailId]. */
+  contactEmails?: string[];
   onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
 }
 
@@ -48,31 +44,29 @@ interface PastMeetingsCacheData {
   hasMore: boolean;
 }
 
-export default function ContactPastMeetingsCard({ emailId, onMeetingClick }: ContactPastMeetingsCardProps) {
+export default function ContactPastMeetingsCard({ emailId, contactEmails, onMeetingClick }: ContactPastMeetingsCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
 
+  // Query every address the contact has, not just the primary one. The meetings
+  // API filters by a single emailId, so multiple addresses are merged client-side.
+  const allEmails = contactEmails && contactEmails.length ? contactEmails : (emailId ? [emailId] : []);
+  const emailSetKey = emailId ? buildEmailSetCacheKey(emailId, allEmails) : "";
+
   const { data, isLoading: loading, error } = useContactCardData<PastMeetingsCacheData>({
-    contactId: emailId,
+    contactId: emailSetKey || emailId,
     cardType: "pastMeetings",
     enabled: !!emailId,
     fetchFn: async (signal) => {
-      const apiUrl = `${API_BASE_URL}/ADF2E767?emailId=${emailId}&page=1&pageSize=3`;
-      const response = await fetch(apiUrl, {
-        headers: {
-          authtoken: localStorage.getItem("authToken") || "",
-          "content-type": "application/json",
-        },
+      const merged = await fetchPastMeetingsAcrossEmails({
+        emails: allEmails,
+        pageSize: 3,
         signal,
       });
-      if (!response.ok) {
-        throw new Error(`Error fetching past meetings: ${response.status}`);
-      }
-      const respData: MeetingsResponse = await response.json();
       return {
-        meetings: respData.events || [],
-        totalEvents: respData.totalEvents || 0,
-        hasMore: respData.hasMore || false,
+        meetings: merged.events as unknown as Meeting[],
+        totalEvents: merged.totalEvents,
+        hasMore: merged.hasMore,
       };
     },
   });

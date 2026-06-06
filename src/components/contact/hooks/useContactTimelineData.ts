@@ -4,6 +4,11 @@ import { Contact } from "@/types";
 import type { ContactActivity } from "@/api/activityApi";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { useContactCardData } from "./useContactCardData";
+import {
+  buildContactEmailsParam,
+  buildEmailSetCacheKey,
+  fetchPastMeetingsAcrossEmails,
+} from "../utils/contactEmailUtils";
 import type {
   TimelineActivityItem,
   ContactTimelineState,
@@ -209,7 +214,8 @@ interface MeetingsCacheData {
 
 export function useContactTimelineData(
   contactId: string,
-  contactEmail?: string
+  contactEmail?: string,
+  contactEmails?: string[]
 ): ContactTimelineState {
   const [interactionItems, setInteractionItems] = useState<TimelineActivityItem[]>([]);
   const [interactionError, setInteractionError] = useState<string | null>(null);
@@ -220,14 +226,20 @@ export function useContactTimelineData(
   const [reloadToken, setReloadToken] = useState(0);
   const mountedRef = useRef(true);
 
+  // Full set of the contact's email addresses (primary first), used to query all
+  // of them rather than just the primary. Falls back to the single primary email.
+  const allEmails = (contactEmails && contactEmails.length ? contactEmails : (contactEmail ? [contactEmail] : []));
+  const emailSetKey = contactEmail ? buildEmailSetCacheKey(contactEmail, allEmails) : "";
+
   // ── Emails via useContactCardData ──
   const { data: emailsData, isLoading: emailsLoading, error: emailsError } = useContactCardData<EmailsCacheData>({
-    contactId: contactEmail || contactId,
+    contactId: emailSetKey || contactId,
     cardType: "emails",
     enabled: !!contactEmail,
     fetchFn: async (signal) => {
+      const emailsParam = buildContactEmailsParam(contactEmail!, allEmails);
       const res = await fetch(
-        `${API_BASE_URL}/F9F0A1B2?contactEmail=${encodeURIComponent(contactEmail!)}&page=${emailPage}&pageSize=20`,
+        `${API_BASE_URL}/F9F0A1B2?contactEmail=${encodeURIComponent(contactEmail!)}${emailsParam}&page=${emailPage}&pageSize=20`,
         { headers: { authToken: localStorage.getItem("authToken") || "" }, signal }
       );
       if (!res.ok) throw new Error(`Emails API error: ${res.status}`);
@@ -248,22 +260,24 @@ export function useContactTimelineData(
   }, [emailsData, emailPage]);
 
   // ── Meetings via useContactCardData ──
+  // The meetings API (ADF2E767) only filters by a single emailId, so we fetch it
+  // once per address and merge + dedupe client-side to cover all of the contact's
+  // email addresses.
   const { data: meetingsData, isLoading: meetingsLoading, error: meetingsError } = useContactCardData<MeetingsCacheData>({
-    contactId: contactEmail || contactId,
+    contactId: emailSetKey || contactId,
     cardType: "pastMeetings",
     enabled: !!contactEmail,
     fetchFn: async (signal) => {
-      const res = await fetch(
-        `${API_BASE_URL}/ADF2E767?emailId=${encodeURIComponent(contactEmail!)}&page=1&pageSize=10`,
-        { headers: { authToken: localStorage.getItem("authToken") || "" }, signal }
-      );
-      if (res.status === 404) return { meetings: [], hasMore: false };
-      if (!res.ok) throw new Error(`Meetings API error: ${res.status}`);
-      const json = await res.json();
-      const meetings: RawMeeting[] = json.events || json.data || [];
-      const crmProviderId =
-        typeof json.crmProviderId === "string" ? json.crmProviderId : undefined;
-      return { meetings, hasMore: !!json.hasMore, crmProviderId };
+      const merged = await fetchPastMeetingsAcrossEmails({
+        emails: allEmails,
+        pageSize: 10,
+        signal,
+      });
+      return {
+        meetings: merged.events as unknown as RawMeeting[],
+        hasMore: merged.hasMore,
+        crmProviderId: merged.crmProviderId,
+      };
     },
   });
 
