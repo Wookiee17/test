@@ -334,7 +334,12 @@ export default function ContactTimelineFeed({
                     </button>
                   </div>
                 ) : (() => {
-                  const fullBody = extractEmailBody(emailDetail);
+                  // SAL-596: prefer the fetched detail body, but fall back to the
+                  // full body already present in the F9F0A1B2 list payload (Graph
+                  // emails carry no activity GUID, so no detail fetch runs for them).
+                  const fullBody =
+                    extractEmailBody(emailDetail) ||
+                    extractEmailBody(selectedEmail as Record<string, unknown>);
                   if (!fullBody) {
                     return <p className="text-sm text-teams-foreground-muted py-2">No content available.</p>;
                   }
