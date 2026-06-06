@@ -2604,6 +2604,15 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     [toast]
   );
 
+  // After a deal is created, surface it in the list the same way the contact page
+  // does (handleContactAdded): set the search box to the new deal's name. The
+  // debounced deals-search effect then refetches and shows it — otherwise a new
+  // deal lands at its alphabetical position (server filter=alphabetical, pageSize 20)
+  // and is invisible until the user scrolls/paginates to it.
+  const handleDealAdded = useCallback((deal: Deal) => {
+    setDealsSearchValue(deal?.name || "");
+  }, []);
+
   // Function to fetch deal data by ID
   const fetchDealById = useCallback(
     async (dealId: string) => {
@@ -9798,6 +9807,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                     selectedMemberUserIds={dealsMemberUserIds}
                     onMemberFilterChange={handleDealsMemberFilterChange}
                     onDealDeleted={handleDealDeleted}
+                    onDealCreated={handleDealAdded}
                   />
                 </div>
 
