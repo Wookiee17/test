@@ -1,5 +1,4 @@
-// TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
-// import { RichTextEditor } from '@/components/common/RichTextEditor';
+import { RichTextEditor } from '@/components/common/RichTextEditor';
 import {
   Select,
   SelectContent,
@@ -12,6 +11,7 @@ import { MEETING_OUTCOMES, type MeetingOutcome } from '@/api/activityApi';
 export interface MeetingFormData {
   meetingOutcome: MeetingOutcome | '';
   meetingStartTime: string;
+  meetingDurationMinutes: string;
   meetingNotes: string;
   attendees: string;
 }
@@ -74,7 +74,20 @@ export function MeetingTabForm({ data, onChange, contactName }: MeetingTabFormPr
         />
       </div>
 
-      {/* TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+      {/* Duration (minutes) */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium">Duration (minutes)</label>
+        <input
+          type="number"
+          min={0}
+          value={data.meetingDurationMinutes}
+          onChange={(e) => onChange({ ...data, meetingDurationMinutes: e.target.value })}
+          placeholder="e.g. 30"
+          className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+
+      {/* Notes */}
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Notes</label>
         <RichTextEditor
@@ -83,7 +96,6 @@ export function MeetingTabForm({ data, onChange, contactName }: MeetingTabFormPr
           placeholder="Start typing to log a meeting..."
         />
       </div>
-      */}
     </div>
   );
 }

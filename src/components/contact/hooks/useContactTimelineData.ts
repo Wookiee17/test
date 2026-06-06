@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { API_BASE_URL } from "@/lib/utils";
 import { Contact } from "@/types";
+import type { ContactActivity } from "@/api/activityApi";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { useContactCardData } from "./useContactCardData";
 import type {
@@ -31,11 +32,56 @@ interface TimelineEntry {
   timestamp: string;
   source: string;
   providerId?: string | null;
+  [key: string]: unknown;
 }
 
 function normalizeTimelineEntries(raw: unknown): TimelineEntry[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((e) => e && typeof e === "object") as TimelineEntry[];
+}
+
+// SAL-600: detect rep-logged (mutable) activities and surface their activityId + a
+// pre-fill record. Read several candidate raw keys (exact field confirmed at runtime — R1).
+const MANUAL_SOURCE_RE = /manual|local|saleslife/i;
+
+function pickString(...vals: unknown[]): string | undefined {
+  for (const v of vals) {
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return undefined;
+}
+
+function deriveMutability(
+  entry: TimelineEntry,
+  timestamp: string
+): { activityId?: string; isManual: boolean; activity?: ContactActivity } {
+  const activityId = pickString(
+    entry.activityId,
+    entry.activity_id,
+    entry.contactActivityId,
+    entry.id
+  );
+  const sourceStr = pickString(entry.source, entry.sourceLabel, entry.origin) || "";
+  const isManual =
+    entry.isManual === true ||
+    entry.manual === true ||
+    MANUAL_SOURCE_RE.test(sourceStr);
+
+  if (!isManual || !activityId) return { isManual: false };
+
+  const metadata =
+    entry.metadata && typeof entry.metadata === "object"
+      ? (entry.metadata as Record<string, unknown>)
+      : {};
+  const activity: ContactActivity = {
+    activityId,
+    activityType: (pickString(entry.activityType) || "NOTE").toUpperCase() as ContactActivity["activityType"],
+    occurredAt: timestamp,
+    note: pickString(entry.note, entry.activityText) || "",
+    metadata,
+    source: sourceStr || undefined,
+  };
+  return { activityId, isManual: true, activity };
 }
 
 // ─── Email helpers ────────────────────────────────────────────────────────────
@@ -246,6 +292,7 @@ export function useContactTimelineData(
 
         timelineEntries.forEach((entry, idx) => {
           const ts = entry.timestamp || new Date().toISOString();
+          const { activityId, isManual, activity } = deriveMutability(entry, ts);
           items.push({
             id: `timeline-${entry.id || idx}-${ts}`,
             type: "interaction",
@@ -258,6 +305,9 @@ export function useContactTimelineData(
               activityType: entry.activityType,
               sourceLabel: entry.source,
               providerId: normalizeProviderId(entry.providerId),
+              activityId,
+              isManual,
+              activity,
               raw: entry as unknown as Record<string, unknown>,
             } as InteractionPayload,
           });
