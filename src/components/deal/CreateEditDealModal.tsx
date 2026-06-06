@@ -102,13 +102,27 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
         d.companyDomain ||  // use domain as display fallback from list API
         "";
 
+      // Build the selected-contact chips from any of the shapes the API returns:
+      //  - PascalCase Contacts[]:        { ContactId, ContactName }
+      //  - camelCase contacts[] (old):   { contactId, contactName }
+      //  - camelCase contacts[] (new):   { id, firstName, lastName }
+      //  - crmContacts[]:                { id, crmId, name }
       const existingContactNames: Record<string, string> = {};
-      (deal.Contacts || []).forEach((c) => {
-        existingContactNames[c.ContactId] = c.ContactName || c.ContactId;
-      });
+      const orderedIds: string[] = [];
+      const addContact = (id?: string, name?: string) => {
+        if (!id) return;
+        if (!(id in existingContactNames)) orderedIds.push(id);
+        existingContactNames[id] = name || existingContactNames[id] || id;
+      };
+
+      (deal.Contacts || []).forEach((c) => addContact(c.ContactId, c.ContactName));
       (deal.contacts || []).forEach((c) => {
-        existingContactNames[c.contactId] = c.contactName || c.contactId;
+        const id = c.id || c.contactId;
+        const name =
+          c.contactName || `${c.firstName || ""} ${c.lastName || ""}`.trim() || undefined;
+        addContact(id, name);
       });
+      (deal.crmContacts || []).forEach((c) => addContact(c.id, c.name));
 
       setForm({
         name: deal.name || "",
@@ -117,10 +131,7 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
         closedDate: parseDealDate(rawDate),
         companyId,
         companyName,
-        contactIds: [
-          ...(deal.Contacts || []).map((c) => c.ContactId),
-          ...(deal.contacts || []).map((c) => c.contactId),
-        ].filter((v, i, a) => v && a.indexOf(v) === i),
+        contactIds: orderedIds,
         contactNames: existingContactNames,
         description: deal.description || "",
       });
