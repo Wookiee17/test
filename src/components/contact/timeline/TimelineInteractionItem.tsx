@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import {
   Mail20Regular,
   Chat20Regular,
@@ -20,6 +20,12 @@ interface TimelineInteractionItemProps {
   timestamp: string;
   onEdit?: (item: InteractionPayload) => void;
   onDelete?: (item: InteractionPayload) => void;
+}
+
+// SAL-596: only DM-style interactions support inline full-text expansion.
+export function isExpandableDmType(type: string | undefined): boolean {
+  const normalized = (type || "").toLowerCase().replace(/\s+/g, "");
+  return normalized === "dm" || normalized === "directmessage" || normalized === "message";
 }
 
 function getInteractionDetails(type: string): { Icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>; color: string; label: string } {
@@ -73,6 +79,22 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
   const originalText = item.activityText || label;
   const [displayText] = useState(originalText);
 
+  // SAL-596: inline expand/collapse for DM full text (no fetch — text is already
+  // in the payload). Toggle shows only when the text overflows the 2-line clamp.
+  const isDm = isExpandableDmType(item.interactionType);
+  const [expanded, setExpanded] = useState(false);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+  const textRef = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el || !isDm || expanded) return;
+    // While clamped, an overflowing element's scrollHeight exceeds its clientHeight.
+    setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
+  }, [displayText, isDm, expanded]);
+
+  const showToggle = isDm && (isOverflowing || expanded);
+
   const canMutate = !!(item.isManual && item.activityId);
 
   // Task-specific fields (from the pre-fill record when present).
@@ -105,8 +127,23 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-1">
-          <p className={`text-teams-foreground text-sm leading-snug break-words line-clamp-2 ${isCompleted ? "line-through opacity-70" : ""}`}>{displayText}</p>
+          <p
+            ref={textRef}
+            className={`text-teams-foreground text-sm leading-snug break-words ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"} ${isCompleted ? "line-through opacity-70" : ""}`}
+          >
+            {displayText}
+          </p>
         </div>
+        {showToggle && (
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            aria-expanded={expanded}
+            className="mt-0.5 text-xs font-medium text-teams-primary hover:underline"
+          >
+            {expanded ? "Show less" : "Show more"}
+          </button>
+        )}
         {isTask && (dueDate || isCompleted) && (
           <div className="flex items-center gap-2 mt-0.5 text-xs text-teams-foreground-muted">
             {dueDate && <span>Due {dueDate}</span>}

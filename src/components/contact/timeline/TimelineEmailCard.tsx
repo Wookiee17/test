@@ -25,6 +25,8 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
     <button
       type="button"
       onClick={() => onOpen(email.raw)}
+      title="Open full email"
+      aria-label={`Open full email: ${email.subject || "(no subject)"}`}
       className="w-full flex items-start gap-3 px-3 py-2 text-left hover:bg-muted/50 transition-colors rounded cursor-pointer group"
     >
       {/* Icon */}
