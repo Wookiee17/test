@@ -1,0 +1,293 @@
+/**
+ * SAL-600 — single source of truth for mapping per-type activity form data to/from
+ * the create payload (POST /F3A1B290) and the generic edit patch (PATCH /D4E5F6A7).
+ * Shared by LogActivityDialog in both "create" and "edit" modes.
+ */
+import type {
+  LogActivityRequest,
+  UpdateActivityRequest,
+  ContactActivity,
+  CreateActivityTab,
+  CallOutcome,
+  CallDirection,
+  EmailDirection,
+  MeetingOutcome,
+} from '@/api/activityApi';
+import type { CallFormData } from './CallTabForm';
+import type { EmailFormData } from './EmailTabForm';
+import type { MeetingFormData } from './MeetingTabForm';
+import type { SimpleFormData } from './SimpleTabForm';
+import type { NoteFormData } from './NoteTabForm';
+import type { TaskFormData } from './TaskTabForm';
+
+export interface ActivityForms {
+  CALL: CallFormData;
+  EMAIL: EmailFormData;
+  MEETING: MeetingFormData;
+  DM: SimpleFormData;
+  NOTE: NoteFormData;
+  TASK: TaskFormData;
+}
+
+/** Local datetime string suitable for <input type="datetime-local"> (YYYY-MM-DDTHH:mm). */
+export function getLocalDatetime(date?: Date): string {
+  const now = date ?? new Date();
+  const offset = now.getTimezoneOffset();
+  const local = new Date(now.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+function toIso(localValue: string): string | undefined {
+  if (!localValue) return undefined;
+  const d = new Date(localValue);
+  return isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+function minutesToSeconds(minutes: string): number | undefined {
+  const n = Number(minutes);
+  return minutes.trim() !== '' && !isNaN(n) && n >= 0 ? Math.round(n * 60) : undefined;
+}
+
+/** Empty form state for every tab (used to initialise create mode). */
+export function emptyForms(): ActivityForms {
+  const occurredAt = getLocalDatetime();
+  return {
+    CALL: { callOutcome: '', callDirection: '', callNotes: '', callDurationMinutes: '', occurredAt },
+    EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt },
+    MEETING: { meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees: '' },
+    DM: { subject: '', body: '', occurredAt },
+    NOTE: { body: '', occurredAt },
+    TASK: { body: '', dueDate: '', isCompleted: false },
+  };
+}
+
+/** Required-field rule per tab (FR-007). Returns true when the tab's required input is present. */
+export function isTabValid(tab: CreateActivityTab, forms: ActivityForms): boolean {
+  switch (tab) {
+    case 'CALL':
+      return !!forms.CALL.callOutcome;
+    case 'EMAIL':
+      return forms.EMAIL.subject.trim().length > 0;
+    case 'MEETING':
+      return !!forms.MEETING.meetingStartTime;
+    case 'DM':
+      return forms.DM.body.trim().length > 0;
+    case 'NOTE':
+      return forms.NOTE.body.trim().length > 0;
+    case 'TASK':
+      return forms.TASK.body.trim().length > 0;
+    default:
+      return false;
+  }
+}
+
+/** Build the POST /F3A1B290 create payload for the given tab. */
+export function buildCreatePayload(
+  tab: CreateActivityTab,
+  forms: ActivityForms,
+  contactId: string,
+  contactEmail?: string
+): LogActivityRequest {
+  const base: LogActivityRequest = { contactId, activityType: tab };
+
+  switch (tab) {
+    case 'CALL': {
+      const d = forms.CALL;
+      return {
+        ...base,
+        occurredAt: toIso(d.occurredAt),
+        callOutcome: (d.callOutcome || undefined) as CallOutcome | undefined,
+        callDirection: (d.callDirection || undefined) as CallDirection | undefined,
+        callDurationSeconds: minutesToSeconds(d.callDurationMinutes),
+        callNotes: d.callNotes.trim() || undefined,
+      };
+    }
+    case 'EMAIL': {
+      const d = forms.EMAIL;
+      return {
+        ...base,
+        occurredAt: toIso(d.occurredAt),
+        subject: d.subject.trim() || undefined,
+        emailBody: d.emailBody.trim() || undefined,
+        emailDirection: (d.emailDirection || undefined) as EmailDirection | undefined,
+      };
+    }
+    case 'MEETING': {
+      const d = forms.MEETING;
+      const attendeeList = d.attendees
+        ? d.attendees.split(',').map((a) => a.trim()).filter(Boolean)
+        : contactEmail
+          ? [contactEmail]
+          : [];
+      return {
+        ...base,
+        meetingStartTime: toIso(d.meetingStartTime),
+        meetingOutcome: (d.meetingOutcome || undefined) as MeetingOutcome | undefined,
+        meetingDurationSeconds: minutesToSeconds(d.meetingDurationMinutes),
+        meetingNotes: d.meetingNotes.trim() || undefined,
+        attendees: attendeeList.length > 0 ? attendeeList : undefined,
+      };
+    }
+    case 'DM': {
+      const d = forms.DM;
+      return { ...base, occurredAt: toIso(d.occurredAt), subject: d.subject.trim() || undefined, body: d.body.trim() || undefined };
+    }
+    case 'NOTE': {
+      const d = forms.NOTE;
+      return { ...base, occurredAt: toIso(d.occurredAt), body: d.body.trim() || undefined };
+    }
+    case 'TASK': {
+      const d = forms.TASK;
+      return {
+        ...base,
+        body: d.body.trim() || undefined,
+        dueDate: d.dueDate ? new Date(d.dueDate).toISOString() : undefined,
+        isCompleted: d.isCompleted,
+      };
+    }
+    default:
+      return base;
+  }
+}
+
+/**
+ * Build the PATCH /D4E5F6A7 body. The contract is { note (required), metadata (replaces) }.
+ * Primary text → note; ALL other type-specific fields → metadata (full set, since it replaces).
+ */
+export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): UpdateActivityRequest {
+  switch (tab) {
+    case 'CALL': {
+      const d = forms.CALL;
+      return {
+        note: d.callNotes.trim(),
+        metadata: {
+          activityType: 'CALL',
+          callOutcome: d.callOutcome || undefined,
+          callDirection: d.callDirection || undefined,
+          callDurationSeconds: minutesToSeconds(d.callDurationMinutes),
+          occurredAt: toIso(d.occurredAt),
+        },
+      };
+    }
+    case 'EMAIL': {
+      const d = forms.EMAIL;
+      return {
+        note: d.emailBody.trim(),
+        metadata: {
+          activityType: 'EMAIL',
+          subject: d.subject.trim() || undefined,
+          emailDirection: d.emailDirection || undefined,
+          occurredAt: toIso(d.occurredAt),
+        },
+      };
+    }
+    case 'MEETING': {
+      const d = forms.MEETING;
+      return {
+        note: d.meetingNotes.trim(),
+        metadata: {
+          activityType: 'MEETING',
+          meetingOutcome: d.meetingOutcome || undefined,
+          meetingStartTime: toIso(d.meetingStartTime),
+          meetingDurationSeconds: minutesToSeconds(d.meetingDurationMinutes),
+          attendees: d.attendees ? d.attendees.split(',').map((a) => a.trim()).filter(Boolean) : undefined,
+        },
+      };
+    }
+    case 'DM': {
+      const d = forms.DM;
+      return { note: d.body.trim(), metadata: { activityType: 'DM', subject: d.subject.trim() || undefined, occurredAt: toIso(d.occurredAt) } };
+    }
+    case 'NOTE': {
+      const d = forms.NOTE;
+      return { note: d.body.trim(), metadata: { activityType: 'NOTE', occurredAt: toIso(d.occurredAt) } };
+    }
+    case 'TASK': {
+      const d = forms.TASK;
+      return {
+        note: d.body.trim(),
+        metadata: {
+          activityType: 'TASK',
+          dueDate: d.dueDate ? new Date(d.dueDate).toISOString() : undefined,
+          isCompleted: d.isCompleted,
+        },
+      };
+    }
+    default:
+      return { note: '' };
+  }
+}
+
+function str(v: unknown): string {
+  return typeof v === 'string' ? v : '';
+}
+
+function localFromIso(iso: unknown): string {
+  const s = str(iso);
+  if (!s) return getLocalDatetime();
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? getLocalDatetime() : getLocalDatetime(d);
+}
+
+function dateOnly(iso: unknown): string {
+  const s = str(iso);
+  if (!s) return '';
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+}
+
+/** Pre-fill: build full ActivityForms with the given activity's values mapped into its tab. */
+export function formsFromActivity(activity: ContactActivity): ActivityForms {
+  const forms = emptyForms();
+  const m = (activity.metadata || {}) as Record<string, unknown>;
+  const note = str(activity.note);
+  const occurredLocal = localFromIso(activity.occurredAt ?? m.occurredAt);
+
+  switch (activity.activityType) {
+    case 'CALL':
+      forms.CALL = {
+        callOutcome: (str(m.callOutcome) || '') as CallFormData['callOutcome'],
+        callDirection: (str(m.callDirection) || '') as CallFormData['callDirection'],
+        callNotes: note,
+        callDurationMinutes: typeof m.callDurationSeconds === 'number' ? String(Math.round(m.callDurationSeconds / 60)) : '',
+        occurredAt: occurredLocal,
+      };
+      break;
+    case 'EMAIL':
+      forms.EMAIL = {
+        subject: str(m.subject),
+        emailBody: note,
+        emailDirection: (str(m.emailDirection) || '') as EmailFormData['emailDirection'],
+        occurredAt: occurredLocal,
+      };
+      break;
+    case 'MEETING':
+      forms.MEETING = {
+        meetingOutcome: (str(m.meetingOutcome) || '') as MeetingFormData['meetingOutcome'],
+        meetingStartTime: localFromIso(m.meetingStartTime ?? activity.occurredAt),
+        meetingDurationMinutes: typeof m.meetingDurationSeconds === 'number' ? String(Math.round(m.meetingDurationSeconds / 60)) : '',
+        meetingNotes: note,
+        attendees: Array.isArray(m.attendees) ? (m.attendees as string[]).join(', ') : '',
+      };
+      break;
+    case 'DM':
+    case 'MESSAGE':
+      forms.DM = { subject: str(m.subject), body: note, occurredAt: occurredLocal };
+      break;
+    case 'NOTE':
+      forms.NOTE = { body: note, occurredAt: occurredLocal };
+      break;
+    case 'TASK':
+      forms.TASK = { body: note, dueDate: dateOnly(m.dueDate), isCompleted: m.isCompleted === true };
+      break;
+  }
+  return forms;
+}
+
+/** Map an activity type to the create-dialog tab it edits under (MESSAGE folds into DM). */
+export function tabForActivityType(type: string): CreateActivityTab {
+  const t = (type || '').toUpperCase();
+  if (t === 'MESSAGE') return 'DM';
+  if (t === 'CALL' || t === 'EMAIL' || t === 'MEETING' || t === 'DM' || t === 'NOTE' || t === 'TASK') return t;
+  return 'NOTE';
+}

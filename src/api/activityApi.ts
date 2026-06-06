@@ -5,8 +5,14 @@ import { captureApiError } from '@/utils/errorTracking';
 const BASE = config.apis.main;
 
 /* ─── Activity Types ─── */
-export const ACTIVITY_TYPES = ['CALL', 'EMAIL', 'MEETING', 'DM', 'MESSAGE'] as const;
+// Union keeps 'MESSAGE' because synced feed sources may still emit it; the create
+// UI only offers the tabs in CREATE_ACTIVITY_TABS below.
+export const ACTIVITY_TYPES = ['CALL', 'EMAIL', 'MEETING', 'DM', 'NOTE', 'TASK', 'MESSAGE'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+
+// Activity types offered as tabs in the Log/Edit Activity dialog (SAL-600).
+export const CREATE_ACTIVITY_TABS = ['CALL', 'EMAIL', 'MEETING', 'DM', 'NOTE', 'TASK'] as const;
+export type CreateActivityTab = (typeof CREATE_ACTIVITY_TABS)[number];
 
 /* ─── Call Enums ─── */
 export const CALL_OUTCOMES = [
@@ -61,15 +67,39 @@ export interface LogActivityRequest {
   meetingStartTime?: string;
   meetingDurationSeconds?: number;
   meetingNotes?: string;
-  // DM / Message (generic)
+  // DM / Note / Message (generic)
   subject?: string;
   body?: string;
+  // Task-specific
+  dueDate?: string;
+  isCompleted?: boolean;
 }
 
 export interface LogActivityResponse {
   success: boolean;
   activityId: string;
   taskId: string;
+  crmSyncStatus?: string;
+  crmSyncError?: string;
+}
+
+/* ─── Entity + Update types (SAL-600) ─── */
+export interface ContactActivity {
+  activityId: string;
+  activityType: ActivityType;
+  occurredAt?: string;
+  note?: string;
+  metadata?: Record<string, unknown>;
+  crmSyncStatus?: string;
+  crmSyncError?: string;
+  source?: string;
+  [key: string]: unknown;
+}
+
+// Generic PATCH contract: note required, metadata optional and REPLACES existing.
+export interface UpdateActivityRequest {
+  note: string;
+  metadata?: Record<string, unknown>;
 }
 
 /* ─── Helpers ─── */
@@ -128,5 +158,69 @@ export const activityApi = {
       throw new Error(`${res.status}`);
     }
     return res.json();
+  },
+
+  // GET B2C3D4E5/contacts/{contactId}/activities — list activities (local + CRM)
+  listContactActivities: async (
+    contactId: string,
+    opts: { page?: number; pageSize?: number; type?: string } = {}
+  ): Promise<ContactActivity[]> => {
+    const query = new URLSearchParams();
+    query.set('page', String(opts.page ?? 1));
+    query.set('pageSize', String(opts.pageSize ?? 50));
+    if (opts.type) query.set('type', opts.type);
+    const startTime = Date.now();
+    const res = await fetch(
+      `${BASE}/B2C3D4E5/contacts/${encodeURIComponent(contactId)}/activities?${query.toString()}`,
+      { headers: { authToken: localStorage.getItem('authToken') || '' } }
+    );
+    if (!res.ok) {
+      captureApiError({ endpoint: '/B2C3D4E5', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      throw new Error(`${res.status}`);
+    }
+    const json = await res.json();
+    // Endpoint may return an array or a paged envelope; normalise to an array.
+    if (Array.isArray(json)) return json as ContactActivity[];
+    return (json?.activities || json?.data || json?.items || []) as ContactActivity[];
+  },
+
+  // GET C3D4E5F6/{activityId} — fetch a single activity
+  getActivity: async (activityId: string): Promise<ContactActivity> => {
+    const startTime = Date.now();
+    const res = await fetch(`${BASE}/C3D4E5F6/${encodeURIComponent(activityId)}`, {
+      headers: { authToken: localStorage.getItem('authToken') || '' },
+    });
+    if (!res.ok) {
+      captureApiError({ endpoint: '/C3D4E5F6', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      throw new Error(`${res.status}`);
+    }
+    return res.json();
+  },
+
+  // PATCH D4E5F6A7/{activityId} — update an activity (note required; metadata replaces)
+  updateActivity: async (activityId: string, body: UpdateActivityRequest): Promise<void> => {
+    const startTime = Date.now();
+    const res = await fetch(`${BASE}/D4E5F6A7/${encodeURIComponent(activityId)}`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      captureApiError({ endpoint: '/D4E5F6A7', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      throw new Error(`${res.status}`);
+    }
+  },
+
+  // DELETE E5F6A7B8/{activityId} — delete an activity
+  deleteActivity: async (activityId: string): Promise<void> => {
+    const startTime = Date.now();
+    const res = await fetch(`${BASE}/E5F6A7B8/${encodeURIComponent(activityId)}`, {
+      method: 'DELETE',
+      headers: { authToken: localStorage.getItem('authToken') || '' },
+    });
+    if (!res.ok) {
+      captureApiError({ endpoint: '/E5F6A7B8', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      throw new Error(`${res.status}`);
+    }
   },
 };

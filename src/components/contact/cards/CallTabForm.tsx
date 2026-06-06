@@ -1,5 +1,4 @@
-// TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
-// import { RichTextEditor } from '@/components/common/RichTextEditor';
+import { RichTextEditor } from '@/components/common/RichTextEditor';
 import {
   Select,
   SelectContent,
@@ -18,6 +17,7 @@ export interface CallFormData {
   callOutcome: CallOutcome | '';
   callDirection: CallDirection | '';
   callNotes: string;
+  callDurationMinutes: string;
   occurredAt: string;
 }
 
@@ -80,6 +80,19 @@ export function CallTabForm({ data, onChange, contactName }: CallTabFormProps) {
         </Select>
       </div>
 
+      {/* Duration (minutes) */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium">Duration (minutes)</label>
+        <input
+          type="number"
+          min={0}
+          value={data.callDurationMinutes}
+          onChange={(e) => onChange({ ...data, callDurationMinutes: e.target.value })}
+          placeholder="e.g. 5"
+          className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+
       {/* Activity Date/Time */}
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Date &amp; Time</label>
@@ -91,7 +104,7 @@ export function CallTabForm({ data, onChange, contactName }: CallTabFormProps) {
         />
       </div>
 
-      {/* TEMPORARILY DISABLED: Notes field - will be re-enabled in future iteration
+      {/* Notes */}
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Notes</label>
         <RichTextEditor
@@ -100,7 +113,6 @@ export function CallTabForm({ data, onChange, contactName }: CallTabFormProps) {
           placeholder="Start typing to log a call..."
         />
       </div>
-      */}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 // Timeline shared types for ContactTimelineFeed and sub-components
+import type { ContactActivity } from '@/api/activityApi';
 
 export type TimelineActivityItemType =
   | 'interaction'        // From API B9C4E2A7: DMs, calls, voice notes, video notes, email log, meeting log
@@ -15,6 +16,10 @@ export interface InteractionPayload {
   activityType?: string;
   sourceLabel?: string;
   providerId?: string;
+  // SAL-600: present only for rep-logged contact_activity rows that can be edited/deleted.
+  activityId?: string;
+  isManual?: boolean;
+  activity?: ContactActivity; // pre-fill source for the edit form
   raw: Record<string, unknown>;
 }
 

@@ -1,6 +1,5 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { handleAuthFailure } from "@/utils/authUtils";
-import { differenceInDays } from "date-fns";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
 import AppHeader from "@/components/AppHeader";
@@ -100,6 +99,7 @@ import {
   CompanyApiResponseSetE,
   CompanyApiResponseSetF,
   Contact,
+  ContactStage,
   ContactApiResponse,
   PersonalityInsightsApiResponse,
   PlaybookResponseModel,
@@ -223,6 +223,7 @@ import DealView from "@/components/deal/DealView";
 // DealTabWrapper imported below
 import DealTabWrapper from "@/components/deal/DealTabWrapper";
 import ContactListSimple from "@/components/contact/ContactListSimple";
+import { getContactStage } from "@/components/contact/utils/contactStage";
 import CompanyTabWrapper from "@/components/company/CompanyTabWrapper";
 import ReportsPage from "@/components/reports/ReportsPage";
 import FilesPageView from "@/components/files/FilesPageView";
@@ -267,17 +268,6 @@ interface SuccessEntry {
 
 interface DashboardProps {
   initialMenu?: string;
-}
-
-// Returns the activity stage for a contact based on lastActivityTime.lastTime
-// Green: < 3 days, Yellow: 3–7 days, Red: > 7 days. Null if no lastTime data.
-function getContactActivityStage(contact: Contact): 'green' | 'yellow' | 'red' | null {
-  const lastTime = contact.lastActivityTime?.lastTime;
-  if (!lastTime) return null;
-  const days = differenceInDays(new Date(), new Date(lastTime));
-  if (days < 3) return 'green';
-  if (days <= 7) return 'yellow';
-  return 'red';
 }
 
 const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
@@ -515,7 +505,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const [contactsSearchValue, setContactsSearchValue] = useState("");
   const [contactsIsSearching, setContactsIsSearching] = useState(false);
   const [contactsIndustryFilter, setContactsIndustryFilter] = useState<string | null>(null);
-  const [contactsStageFilter, setContactsStageFilter] = useState<'green' | 'yellow' | 'red' | null>(null);
+  const [contactsStageFilter, setContactsStageFilter] = useState<ContactStage | null>(null);
   const [contactsRoleFilterId, setContactsRoleFilterId] = useState<string | null>(null);
   const [contactsMemberUserIds, setContactsMemberUserIds] = useState<string[]>([]);
   const contactsMemberUserIdsRef = useRef<string[]>([]);
@@ -4210,7 +4200,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Handle contact stage filter change — filtering is client-side via stageFilteredContacts
   const handleContactStageFilterChange = (stage: string | null) => {
-    setContactsStageFilter(stage as 'green' | 'yellow' | 'red' | null);
+    setContactsStageFilter(stage as ContactStage | null);
 
     // Clear industry filter when stage is set (mutual exclusivity)
     if (stage && contactsIndustryFilter) {
@@ -9478,7 +9468,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
 
   // Client-side stage filter: derive filtered contacts from already-loaded list
   const stageFilteredContacts = contactsStageFilter
-    ? contacts.filter(c => getContactActivityStage(c) === contactsStageFilter)
+    ? contacts.filter(c => getContactStage(c) === contactsStageFilter)
     : contacts;
 
   // Overlay enrichment from contactApiResponse onto the currently-selected contact at

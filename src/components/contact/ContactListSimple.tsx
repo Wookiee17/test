@@ -9,10 +9,11 @@ import { addContactToCache, updateContactInCache, removeContactFromCache, saveCo
 import { trackEvent } from "@/utils/tracking";
 import { toast } from "@/components/ui/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Contact, TeamMember } from "@/types";
+import { Contact, ContactStage, TeamMember } from "@/types";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/colors";
+import { getContactStage, STAGE_META } from "./utils/contactStage";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import type { RoleFilterItem } from "@/hooks/useRoleFiltersForList";
 
@@ -133,15 +134,13 @@ function getContactInteractions(contact: Contact): Array<{ type: string; date: s
   return interactions;
 }
 
+// SAL-597: reflect the effective stage (manual override wins over activity-derived, incl. grey).
 function getStageIndicator(contact: Contact) {
-  const lastTime = contact.lastActivityTime?.lastTime;
-  if (!lastTime) {
+  const stage = getContactStage(contact);
+  if (!stage) {
     return { color: null, title: '' };
   }
-  const days = differenceInDays(new Date(), new Date(lastTime));
-  if (days < 3) return { color: COLORS.STATUS.SUCCESS, title: 'Active' };
-  if (days <= 7) return { color: COLORS.STATUS.WARNING, title: 'Warm' };
-  return { color: COLORS.STATUS.ERROR, title: 'Cold' };
+  return { color: STAGE_META[stage].color, title: STAGE_META[stage].label };
 }
 
 function getInteractionTimeInfo(dateString: string) {
@@ -198,7 +197,7 @@ type SecondaryNavProps = {
   onSortChange?: (sortBy: 'name' | 'date', order: 'asc' | 'desc') => void; // New prop for sorting
   onViewFilterChange?: (viewFilter: "alphabetical" | "mydeals") => void; // New prop for view filter (All Contacts / My Deals)
   selectedIndustryFilter?: string | null; // Controlled industry filter from parent
-  selectedStageFilter?: 'green' | 'yellow' | 'red' | null; // Controlled stage filter from parent
+  selectedStageFilter?: ContactStage | null; // Controlled stage filter from parent (SAL-597: incl. 'grey')
   selectedViewFilter?: 'all' | 'mydeals'; // Controlled view filter from parent
   roleFilters?: RoleFilterItem[];
   selectedRoleFilterId?: string | null;
@@ -813,7 +812,7 @@ export default function ContactListSimple({
                     className="absolute -top-1 -right-1 w-3 h-3 rounded-full border border-white"
                     style={{
                       backgroundColor: selectedStage
-                        ? (selectedStage === 'green' ? '#10B981' : selectedStage === 'yellow' ? '#F59E0B' : '#EF4444')
+                        ? (COLORS.STAGE[selectedStage as ContactStage] ?? COLORS.STATUS.ERROR)
                         : '#EF4444'
                     }}
                   />
@@ -1003,9 +1002,10 @@ export default function ContactListSimple({
             {stageFilterExpanded && (
               <div className="flex flex-col gap-1 mt-1 mb-2">
                 {[
-                  { value: 'green', label: 'Green', color: '#10B981' },
-                  { value: 'yellow', label: 'Yellow', color: '#F59E0B' },
-                  { value: 'red', label: 'Red', color: '#EF4444' },
+                  { value: 'green', label: STAGE_META.green.label, color: STAGE_META.green.color },
+                  { value: 'yellow', label: STAGE_META.yellow.label, color: STAGE_META.yellow.color },
+                  { value: 'red', label: STAGE_META.red.label, color: STAGE_META.red.color },
+                  { value: 'grey', label: STAGE_META.grey.label, color: STAGE_META.grey.color },
                 ].map((stage) => (
                   <button
                     key={stage.value}
@@ -1167,9 +1167,9 @@ export default function ContactListSimple({
                 )}
                 {selectedStage && (
                   <span className="px-2 py-1 text-white text-xs rounded-md flex items-center gap-1" style={{
-                    backgroundColor: selectedStage === 'green' ? COLORS.STATUS.SUCCESS : selectedStage === 'yellow' ? COLORS.STATUS.WARNING : COLORS.STATUS.ERROR
+                    backgroundColor: COLORS.STAGE[selectedStage as ContactStage] ?? COLORS.STATUS.ERROR
                   }}>
-                    Stage: {selectedStage.charAt(0).toUpperCase() + selectedStage.slice(1)}
+                    Stage: {STAGE_META[selectedStage as ContactStage]?.label ?? selectedStage}
                   </span>
                 )}
                 {selectedRoleFilterId && (
@@ -1372,11 +1372,17 @@ export default function ContactListSimple({
                       const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.date);
                       const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
                       const recencyColor = getInteractionRecencyColor(latestInteraction.date);
+                      // SAL-597: drive the latest-interaction colour from the effective stage
+                      // (outreachCooldown-aware), falling back to recency only when no stage.
+                      const indicatorColor = stageIndicator.color ?? recencyColor;
 
+                      // SAL-597: the dot reflects the effective stage (outreachCooldown-aware,
+                      // then manual/derived), falling back to interaction recency only if no stage.
                       const stageDot = (
                         <div
                           className="w-3 h-3 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: recencyColor }}
+                          style={{ backgroundColor: stageIndicator.color ?? recencyColor }}
+                          title={stageIndicator.title}
                         />
                       );
 
@@ -1420,10 +1426,10 @@ export default function ContactListSimple({
                           {stageDot}
                           <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-transparent">
                             <span className="flex items-center gap-1 text-xs">
-                              <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
+                              <LatestIcon primaryFill={indicatorColor} className="w-4 h-4" aria-hidden="true" />
                               <span className="sr-only">{label}</span>
                             </span>
-                            <span className="text-xs whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
+                            <span className="text-xs whitespace-nowrap" style={{ color: indicatorColor }}>{timestampLabel}</span>
                           </div>
                           {showPanel && interactionPanelPosition && (
                             <div
@@ -1442,11 +1448,11 @@ export default function ContactListSimple({
                               <div className="space-y-2 text-xs">
                                 <div className={`flex items-center justify-between py-1${channelInteractions.filter((entry) => entry.type !== latestInteraction.type).length > 0 ? ' border-b border-teams-border pb-2' : ''}`}>
                                   <div className="flex items-center gap-2">
-                                    <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
+                                    <LatestIcon primaryFill={indicatorColor} className="w-4 h-4" aria-hidden="true" />
                                     <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
                                     <span className="sr-only">Latest {label}</span>
                                   </div>
-                                  <span className="whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
+                                  <span className="whitespace-nowrap" style={{ color: indicatorColor }}>{timestampLabel}</span>
                                 </div>
                                 {[...channelInteractions]
                                   .filter((entry) => entry.type !== latestInteraction.type)
