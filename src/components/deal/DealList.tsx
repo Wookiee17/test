@@ -68,6 +68,7 @@ type SecondaryNavProps = {
   selectedMemberUserIds?: string[];
   onMemberFilterChange?: (ids: string[]) => void;
   onDealDeleted?: (id: string) => void;
+  onDealCreated?: (deal: Deal) => void;
 };
 
 export default function DealList({
@@ -93,6 +94,7 @@ export default function DealList({
   selectedMemberUserIds = [],
   onMemberFilterChange,
   onDealDeleted,
+  onDealCreated,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -542,7 +544,14 @@ export default function DealList({
         onClose={() => setShowAddModal(false)}
         onSuccess={(deal) => {
           setShowAddModal(false);
-          refreshDeals(1, true);
+          // Surface the new deal in the list (mirrors the contact page): searching
+          // by its name brings it to the top regardless of alphabetical sort/paging.
+          // Falls back to a plain refresh if no creation handler is wired.
+          if (onDealCreated) {
+            onDealCreated(deal);
+          } else {
+            refreshDeals(1, true);
+          }
           handleGroupClick(deal.id);
         }}
       />
