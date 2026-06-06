@@ -1,15 +1,17 @@
-import React from "react";
-import { Check, ChevronDown } from "lucide-react";
+import React, { useState } from "react";
+import { Check, ChevronDown, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import type { Contact } from "@/types";
 import { STAGE_META, STAGE_ORDER } from "./utils/contactStage";
 import { useContactStageUpdate } from "./hooks/useContactStageUpdate";
+import LogInteractionDialog from "./LogInteractionDialog";
 
 interface ContactStageControlProps {
   contact: Contact;
@@ -17,6 +19,8 @@ interface ContactStageControlProps {
   onStageChanged?: (updated: Contact) => void;
   /** Called after a successful save — wire to a data refetch (SAL-597). */
   onSaved?: (updated: Contact) => void;
+  /** Called after a manual interaction is logged — wire to a timeline refresh. */
+  onInteractionLogged?: () => void;
   size?: "sm" | "md";
   className?: string;
 }
@@ -33,6 +37,7 @@ export default function ContactStageControl({
   contact,
   onStageChanged,
   onSaved,
+  onInteractionLogged,
   size = "sm",
   className,
 }: ContactStageControlProps) {
@@ -40,11 +45,13 @@ export default function ContactStageControl({
     onStageChanged,
     onSaved,
   });
+  const [logOpen, setLogOpen] = useState(false);
 
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
   const currentMeta = displayStage ? STAGE_META[displayStage] : null;
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={isSaving}
@@ -85,7 +92,23 @@ export default function ContactStageControl({
             </DropdownMenuItem>
           );
         })}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => setLogOpen(true)}
+          className="flex items-center gap-2 text-sm cursor-pointer"
+        >
+          <PlusCircle className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
+          <span className="flex-1">Log interaction…</span>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+
+    <LogInteractionDialog
+      contactId={contact.id}
+      open={logOpen}
+      onOpenChange={setLogOpen}
+      onSuccess={onInteractionLogged}
+    />
+    </>
   );
 }

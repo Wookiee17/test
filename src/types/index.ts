@@ -65,13 +65,23 @@ export interface Deal {
     companyDomain: string;
     companyId: string;
   }[];
-  // Support both naming conventions for contacts
+  // Support both naming conventions for contacts.
+  // Newer list/detail API returns SalesLife contacts as { id, firstName, lastName }
+  // plus a separate crmContacts array; older payloads used contactId/contactName.
   Contacts?: DealContactModel[];
   contacts?: {
-    contactName: string;
-    contactEmail: string;
-    contactId: string;
-    linkedinUrl: string;
+    id?: string;
+    firstName?: string;
+    lastName?: string;
+    contactName?: string;
+    contactEmail?: string;
+    contactId?: string;
+    linkedinUrl?: string;
+  }[];
+  crmContacts?: {
+    id?: string;
+    crmId?: string;
+    name?: string;
   }[];
 
   // Keep these fields for backward compatibility with existing code

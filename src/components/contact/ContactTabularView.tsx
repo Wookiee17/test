@@ -286,6 +286,7 @@ export default function ContactTabularView({
       contact={stageContact}
       onStageChanged={handleStageChanged}
       onSaved={() => refetchContactDetailRef.current?.()}
+      onInteractionLogged={() => refetchContactDetailRef.current?.()}
       size="md"
     />
   ) : null;
