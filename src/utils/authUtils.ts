@@ -1,5 +1,5 @@
 import { clearAllUserData } from '@/utils/indexedDB';
-import { clearUser, addBreadcrumb } from '@/utils/errorTracking';
+import { clearUser, addBreadcrumb, captureApiError } from '@/utils/errorTracking';
 
 let isRedirecting = false;
 
@@ -30,6 +30,12 @@ export function setupFetchInterceptor(): void {
     const response = await originalFetch(...args);
     if (response.status === 401) {
       handleAuthFailure();
+    } else if (response.status >= 500) {
+      // Global fallback — catches 5xx from any fetch not already handled by an
+      // explicit captureApiError call in the API layer. Network-level failures
+      // (which reject before a response) are captured at the call sites instead.
+      const url = typeof args[0] === 'string' ? args[0] : (args[0] as Request).url;
+      captureApiError({ endpoint: url, httpStatus: response.status, responseTimeMs: 0 });
     }
     return response;
   };

@@ -67,6 +67,7 @@ type SecondaryNavProps = {
   teamMembers?: TeamMember[];
   selectedMemberUserIds?: string[];
   onMemberFilterChange?: (ids: string[]) => void;
+  onDealDeleted?: (id: string) => void;
 };
 
 export default function DealList({
@@ -91,6 +92,7 @@ export default function DealList({
   teamMembers = [],
   selectedMemberUserIds = [],
   onMemberFilterChange,
+  onDealDeleted,
 }: SecondaryNavProps) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -561,9 +563,10 @@ export default function DealList({
         deal={selectedDealForAction}
         open={showDeleteConfirm}
         onClose={() => { setShowDeleteConfirm(false); setSelectedDealForAction(null); }}
-        onSuccess={() => {
+        onSuccess={(id) => {
           setShowDeleteConfirm(false);
           setSelectedDealForAction(null);
+          onDealDeleted?.(id);
           refreshDeals(1, true);
         }}
       />

@@ -26,7 +26,9 @@ export const agendaApi = {
       }
     );
     if (!res.ok) {
-      captureApiError({ endpoint: `/${AGENDA_ENDPOINT}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: `/${AGENDA_ENDPOINT}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`Agenda API error: ${res.status}`);
     }
     const json = await res.json();
@@ -55,7 +57,9 @@ export const agendaApi = {
       }
     );
     if (!res.ok) {
-      captureApiError({ endpoint: `/${COMPANY_LOGO_ENDPOINT}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: `/${COMPANY_LOGO_ENDPOINT}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       return null;
     }
     const json = await res.json();
@@ -76,7 +80,9 @@ export const agendaApi = {
       }
     );
     if (!res.ok) {
-      captureApiError({ endpoint: `/${PROFILE_PIC_ENDPOINT}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: `/${PROFILE_PIC_ENDPOINT}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       return null;
     }
     const json = await res.json();

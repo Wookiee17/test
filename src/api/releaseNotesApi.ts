@@ -25,7 +25,9 @@ export const releaseNotesApi = {
       { headers: authHeaders() }
     );
     if (!res.ok) {
-      captureApiError({ endpoint: '/E5B8F2C4', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/E5B8F2C4', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -37,7 +39,9 @@ export const releaseNotesApi = {
       headers: authHeaders(),
     });
     if (!res.ok) {
-      captureApiError({ endpoint: `/F6C9A3D5/${id}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: `/F6C9A3D5/${id}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -51,7 +55,9 @@ export const releaseNotesApi = {
       body: JSON.stringify(data),
     });
     if (!res.ok) {
-      captureApiError({ endpoint: '/D4A7E1B3', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/D4A7E1B3', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -65,7 +71,9 @@ export const releaseNotesApi = {
       body: JSON.stringify(data),
     });
     if (!res.ok) {
-      captureApiError({ endpoint: `/A7D4B5E6/${id}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: `/A7D4B5E6/${id}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -78,7 +86,9 @@ export const releaseNotesApi = {
       headers: authHeaders(),
     });
     if (!res.ok) {
-      captureApiError({ endpoint: `/B8E5C6F7/${id}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: `/B8E5C6F7/${id}`, httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -90,7 +100,9 @@ export const releaseNotesApi = {
       headers: authHeaders(),
     });
     if (!res.ok) {
-      captureApiError({ endpoint: '/C3D8F9B1', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/C3D8F9B1', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();

@@ -156,6 +156,8 @@ interface DealEvent {
 interface DealViewProps {
   deal?: Deal | null;
   dealId?: string;
+  /** True when this deal was deleted while open — shows a "deleted" state instead of stale content. */
+  isDeleted?: boolean;
   onCompanyClick?: (
     companyId: string,
     companyName: string,
@@ -187,6 +189,7 @@ interface DealViewProps {
 const DealView = ({
   deal: initialDeal,
   dealId: propDealId,
+  isDeleted = false,
   onCompanyClick,
   onContactClick,
 
@@ -532,6 +535,21 @@ const DealView = ({
       onOrgChartClick(orgChartCompanyId, orgChartCompanyName, orgChartCompanyDomain ?? undefined);
     }
   };
+
+  // Early return when the deal was deleted while open in the detail panel.
+  // Checked before loading/not-found so it wins even if stale data is still cached.
+  if (isDeleted) {
+    return (
+      <div className="p-4 text-center">
+        <div className={`p-4 rounded-md ${getStatusBadgeClasses('error')}`}>
+          <h3 className="text-lg font-medium flex items-center justify-center gap-2">
+            <XCircle className="w-5 h-5" /> Deal Deleted
+          </h3>
+          <p>This deal has been deleted and is no longer available.</p>
+        </div>
+      </div>
+    );
+  }
 
   // Early return for loading state
   if (isLoading) {
