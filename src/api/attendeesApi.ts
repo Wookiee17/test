@@ -175,7 +175,9 @@ export async function createOtherAttendee(
 
   if (!response.ok) {
     const kind = mapStatusToErrorKind(response.status);
-    captureApiError({ endpoint: `/${API_ENDPOINTS.CREATE_OTHER_ATTENDEE}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+    if (response.status >= 500 || response.status === 0) {
+      captureApiError({ endpoint: `/${API_ENDPOINTS.CREATE_OTHER_ATTENDEE}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+    }
     throw new AddOtherAttendeeError(
       kind,
       `Create-Other-Attendee failed: ${response.status} ${response.statusText}`,

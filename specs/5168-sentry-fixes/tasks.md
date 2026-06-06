@@ -26,8 +26,8 @@ Frontend-only single `src/` tree (Vite). Tests co-located as `*.test.ts` next to
 
 **Purpose**: Confirm the environment can build/type-check/test before touching code.
 
-- [ ] T001 Confirm on branch `5168-sentry-fixes` and baseline is green: run `npx tsc --noEmit`, `npm run build`, and `npm run lint`; record any pre-existing errors so they are not attributed to this work.
-- [ ] T002 Verify the test runner is available: confirm a `test` script exists in `package.json` and Vitest (or the configured runner) executes; if absent, note it in the PR and fall back to manual verification per quickstart.md.
+- [X] T001 Confirm on branch `5168-sentry-fixes` and baseline is green: run `npx tsc --noEmit`, `npm run build`, and `npm run lint`; record any pre-existing errors so they are not attributed to this work.
+- [X] T002 Verify the test runner is available: confirm a `test` script exists in `package.json` and Vitest (or the configured runner) executes; if absent, note it in the PR and fall back to manual verification per quickstart.md.
 
 ---
 
@@ -47,11 +47,11 @@ Frontend-only single `src/` tree (Vite). Tests co-located as `*.test.ts` next to
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] In `src/main.tsx`, add `import { setUser } from '@/utils/errorTracking';` and, immediately after the `Sentry.init({...})` call and before `createRoot(...)`, read `const storedUserId = localStorage.getItem('userId');` and call `setUser(storedUserId)` only when it is a non-empty string. Keep it best-effort (no try/catch needed — `setUser` already guards internally, and `localStorage.getItem` does not throw for a missing key).
+- [X] T003 [US1] In `src/main.tsx`, add `import { setUser } from '@/utils/errorTracking';` and, immediately after the `Sentry.init({...})` call and before `createRoot(...)`, read `const storedUserId = localStorage.getItem('userId');` and call `setUser(storedUserId)` only when it is a non-empty string. Keep it best-effort (no try/catch needed — `setUser` already guards internally, and `localStorage.getItem` does not throw for a missing key).
 
 ### Tests for User Story 1
 
-- [ ] T004 [P] [US1] Add `src/main.startup.test.ts` (or co-located test) that mocks `@/utils/errorTracking` and `localStorage`: asserts `setUser('u123')` is called when `userId='u123'` is present, and is NOT called when the key is absent or empty. (Isolate the restore logic — extract a tiny `restoreSentryUser()` helper in `main.tsx` if needed to make it unit-testable without rendering the app.)
+- [X] T004 [P] [US1] Add `src/main.startup.test.ts` (or co-located test) that mocks `@/utils/errorTracking` and `localStorage`: asserts `setUser('u123')` is called when `userId='u123'` is present, and is NOT called when the key is absent or empty. (Isolate the restore logic — extract a tiny `restoreSentryUser()` helper in `main.tsx` if needed to make it unit-testable without rendering the app.)
 
 **Checkpoint**: US1 fully functional — reloaded sessions are no longer anonymous in Sentry.
 
@@ -65,11 +65,11 @@ Frontend-only single `src/` tree (Vite). Tests co-located as `*.test.ts` next to
 
 ### Implementation for User Story 2
 
-- [ ] T005 [US2] In `src/utils/authUtils.ts`, add `import { captureApiError } from '@/utils/errorTracking';` (extend the existing import line from `@/utils/errorTracking`). In `setupFetchInterceptor`, after the existing `if (response.status === 401) { handleAuthFailure(); }`, add `else if (response.status >= 500) { const url = typeof args[0] === 'string' ? args[0] : (args[0] as Request).url; captureApiError({ endpoint: url, httpStatus: response.status, responseTimeMs: 0 }); }`. Do not alter the returned `response` or the 401 branch.
+- [X] T005 [US2] In `src/utils/authUtils.ts`, add `import { captureApiError } from '@/utils/errorTracking';` (extend the existing import line from `@/utils/errorTracking`). In `setupFetchInterceptor`, after the existing `if (response.status === 401) { handleAuthFailure(); }`, add `else if (response.status >= 500) { const url = typeof args[0] === 'string' ? args[0] : (args[0] as Request).url; captureApiError({ endpoint: url, httpStatus: response.status, responseTimeMs: 0 }); }`. Do not alter the returned `response` or the 401 branch.
 
 ### Tests for User Story 2
 
-- [ ] T006 [P] [US2] Add `src/utils/authUtils.test.ts` that installs the interceptor with a mocked `window.fetch` and mocked `@/utils/errorTracking`/`@/utils/indexedDB`: asserts (a) status 503 → `captureApiError` called with `{ endpoint, httpStatus: 503, responseTimeMs: 0 }` and the original response returned; (b) status 401 → `handleAuthFailure` path triggered, `captureApiError` NOT called; (c) status 200 and 404 → neither called; (d) `Request` object as first arg with `.url` → endpoint extracted from `.url`. Avoid asserting the actual `window.location` redirect (jsdom) — assert the breadcrumb/`clearUser` side of the 401 path or guard `handleAuthFailure`.
+- [X] T006 [P] [US2] Add `src/utils/authUtils.test.ts` that installs the interceptor with a mocked `window.fetch` and mocked `@/utils/errorTracking`/`@/utils/indexedDB`: asserts (a) status 503 → `captureApiError` called with `{ endpoint, httpStatus: 503, responseTimeMs: 0 }` and the original response returned; (b) status 401 → `handleAuthFailure` path triggered, `captureApiError` NOT called; (c) status 200 and 404 → neither called; (d) `Request` object as first arg with `.url` → endpoint extracted from `.url`. Avoid asserting the actual `window.location` redirect (jsdom) — assert the breadcrumb/`clearUser` side of the 401 path or guard `handleAuthFailure`.
 
 **Checkpoint**: US2 functional — server errors from any fetch reach Sentry; 401 flow unchanged.
 
@@ -83,11 +83,11 @@ Frontend-only single `src/` tree (Vite). Tests co-located as `*.test.ts` next to
 
 ### Implementation for User Story 3
 
-- [ ] T007 [US3] In `src/utils/errorTracking.ts`, add `import config from '@/config/env';` and add `baseUrl: config.apis.main` to the `extra` object inside `captureApiError` (line ~60). Signature of `ApiErrorParams` and all call sites remain unchanged. Keep the try/catch best-effort wrapper.
+- [X] T007 [US3] In `src/utils/errorTracking.ts`, add `import config from '@/config/env';` and add `baseUrl: config.apis.main` to the `extra` object inside `captureApiError` (line ~60). Signature of `ApiErrorParams` and all call sites remain unchanged. Keep the try/catch best-effort wrapper.
 
 ### Tests for User Story 3
 
-- [ ] T008 [P] [US3] Add `src/utils/errorTracking.test.ts` that mocks `@sentry/react` and `@/config/env` (e.g. `config.apis.main = 'https://staging.main.saleslife.ai'`): asserts that for `httpStatus: 500` the captured event's `extra.baseUrl` equals the mocked base, and for a 4xx the breadcrumb `data.baseUrl` is also present. Confirm a thrown Sentry call cannot escape (best-effort).
+- [X] T008 [P] [US3] Add `src/utils/errorTracking.test.ts` that mocks `@sentry/react` and `@/config/env` (e.g. `config.apis.main = 'https://staging.main.saleslife.ai'`): asserts that for `httpStatus: 500` the captured event's `extra.baseUrl` equals the mocked base, and for a 4xx the breadcrumb `data.baseUrl` is also present. Confirm a thrown Sentry call cannot escape (best-effort).
 
 **Checkpoint**: US3 functional — every captured API error is environment-attributable. (US2-interceptor-captured 5xx events also inherit `baseUrl` for free once T007 lands.)
 
@@ -114,17 +114,17 @@ Frontend-only single `src/` tree (Vite). Tests co-located as `*.test.ts` next to
 
 ### Implementation for User Story 4 (one task per file — all [P], different files)
 
-- [ ] T009 [P] [US4] `src/api/activityApi.ts` — wrap the `captureApiError(...)` call inside each of the 6 `if (!res.ok)` blocks (lines ~141, 157, 178, 194, 209, 222) in an inner `if (res.status >= 500 || res.status === 0)`; leave the `throw new Error(...)` and the early-return `if (!res.ok) return [...ACTIVITY_TYPES]` block (line ~121, which has no capture) untouched.
-- [ ] T010 [P] [US4] `src/api/agendaApi.ts` — wrap the `captureApiError(...)` call inside each of the 3 `if (!res.ok)` blocks (lines ~29, 58, 79) in the inner 5xx check; preserve the throws.
-- [ ] T011 [P] [US4] `src/api/releaseNotesApi.ts` — wrap the `captureApiError(...)` call inside each of the 6 `if (!res.ok)` blocks (lines ~28, 40, 54, 68, 81, 93) in the inner 5xx check; preserve the throws.
-- [ ] T012 [P] [US4] `src/api/chatApi.ts` — wrap the `captureApiError(...)` call inside each of the 5 `if (!response.ok)` blocks (lines ~77, 107, 145, 189, 225) in the inner 5xx check; preserve the throws and the existing `if (response.status === 404) return null;` early return (line ~144).
-- [ ] T013 [P] [US4] `src/api/filesApi.ts` — wrap the `captureApiError(...)` call inside each of the 6 `if (!response.ok)` blocks (lines ~78, 117, 218, 266, 310, 353) in the inner 5xx check; preserve the errorMessage extraction and `throw new ApiError(...)`.
-- [ ] T014 [P] [US4] `src/api/promptsApi.ts` — in `throwApiError` (line ~240), wrap the single unconditional `captureApiError(...)` line in `if (response.status >= 500 || response.status === 0)`; leave the `throw new ApiError(...)` and message extraction intact.
-- [ ] T015 [P] [US4] `src/api/attendeesApi.ts` — wrap the `captureApiError(...)` in the `if (!response.ok)` block (line ~178) in the inner 5xx check; **leave untouched** the intentional `httpStatus: 0` capture in the `catch` block (line ~156, network failure — already correct) and the deliberate `if (response.status === 409)` capture (line ~168, a meaningful business breadcrumb, out of scope for the generic 4xx cleanup). Note the 409 decision in the PR description for reviewer awareness.
+- [X] T009 [P] [US4] `src/api/activityApi.ts` — wrap the `captureApiError(...)` call inside each of the 6 `if (!res.ok)` blocks (lines ~141, 157, 178, 194, 209, 222) in an inner `if (res.status >= 500 || res.status === 0)`; leave the `throw new Error(...)` and the early-return `if (!res.ok) return [...ACTIVITY_TYPES]` block (line ~121, which has no capture) untouched.
+- [X] T010 [P] [US4] `src/api/agendaApi.ts` — wrap the `captureApiError(...)` call inside each of the 3 `if (!res.ok)` blocks (lines ~29, 58, 79) in the inner 5xx check; preserve the throws.
+- [X] T011 [P] [US4] `src/api/releaseNotesApi.ts` — wrap the `captureApiError(...)` call inside each of the 6 `if (!res.ok)` blocks (lines ~28, 40, 54, 68, 81, 93) in the inner 5xx check; preserve the throws.
+- [X] T012 [P] [US4] `src/api/chatApi.ts` — wrap the `captureApiError(...)` call inside each of the 5 `if (!response.ok)` blocks (lines ~77, 107, 145, 189, 225) in the inner 5xx check; preserve the throws and the existing `if (response.status === 404) return null;` early return (line ~144).
+- [X] T013 [P] [US4] `src/api/filesApi.ts` — wrap the `captureApiError(...)` call inside each of the 6 `if (!response.ok)` blocks (lines ~78, 117, 218, 266, 310, 353) in the inner 5xx check; preserve the errorMessage extraction and `throw new ApiError(...)`.
+- [X] T014 [P] [US4] `src/api/promptsApi.ts` — in `throwApiError` (line ~240), wrap the single unconditional `captureApiError(...)` line in `if (response.status >= 500 || response.status === 0)`; leave the `throw new ApiError(...)` and message extraction intact.
+- [X] T015 [P] [US4] `src/api/attendeesApi.ts` — wrap the `captureApiError(...)` in the `if (!response.ok)` block (line ~178) in the inner 5xx check; **leave untouched** the intentional `httpStatus: 0` capture in the `catch` block (line ~156, network failure — already correct) and the deliberate `if (response.status === 409)` capture (line ~168, a meaningful business breadcrumb, out of scope for the generic 4xx cleanup). Note the 409 decision in the PR description for reviewer awareness.
 
 ### Tests for User Story 4
 
-- [ ] T016 [P] [US4] Add a representative test (e.g. `src/api/activityApi.test.ts`) mocking `@/utils/errorTracking` and `fetch`: assert that a 404 response does NOT call `captureApiError` but still throws, and a 500 response DOES call `captureApiError` and throws. One representative file is sufficient since the pattern is identical across files.
+- [X] T016 [P] [US4] Add a representative test (e.g. `src/api/activityApi.test.ts`) mocking `@/utils/errorTracking` and `fetch`: assert that a 404 response does NOT call `captureApiError` but still throws, and a 500 response DOES call `captureApiError` and throws. One representative file is sufficient since the pattern is identical across files.
 
 **Checkpoint**: US4 functional — 4xx no longer generate breadcrumb noise; 5xx/network capture and all throws preserved.
 
@@ -132,9 +132,9 @@ Frontend-only single `src/` tree (Vite). Tests co-located as `*.test.ts` next to
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T017 Run the full gate: `npx tsc --noEmit` (clean), `npm run build` (succeeds), `npm run lint` (clean), and the unit tests added above (green).
-- [ ] T018 Execute quickstart.md verification for each story (US1 reload attribution, US2 503 net + 401 unchanged, US3 baseUrl present, US4 404 silent / 5xx captured). Manual Sentry-dashboard confirmation for the attribution scenarios.
-- [ ] T019 Stage and commit **non-test source changes separately from test files** (per project rule: don't push tests with code changes). Commit message format `[subir] sentry observability follow-up fixes`.
+- [X] T017 Run the full gate: `npx tsc --noEmit` (clean), `npm run build` (succeeds), `npm run lint` (clean), and the unit tests added above (green).
+- [X] T018 Execute quickstart.md verification for each story (US1 reload attribution, US2 503 net + 401 unchanged, US3 baseUrl present, US4 404 silent / 5xx captured). Manual Sentry-dashboard confirmation for the attribution scenarios.
+- [X] T019 Stage and commit **non-test source changes separately from test files** (per project rule: don't push tests with code changes). Commit message format `[subir] sentry observability follow-up fixes`.
 
 ---
 

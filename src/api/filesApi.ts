@@ -75,7 +75,9 @@ export const uploadFile = async (file: File, myFiles: boolean): Promise<void> =>
             } catch (e) {
                 // Ignore JSON parsing error
             }
-            captureApiError({ endpoint: "/AEE22A80", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: "/AEE22A80", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            }
             throw new ApiError(errorMessage, { status: response.status });
         }
     } catch (error) {
@@ -114,7 +116,9 @@ export const deleteFile = async (fileId: string): Promise<void> => {
             } catch (e) {
                 // Ignore JSON parsing error
             }
-            captureApiError({ endpoint: `/0D2EE8A1/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: `/0D2EE8A1/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            }
             throw new ApiError(errorMessage, { status: response.status });
         }
     } catch (error) {
@@ -215,7 +219,9 @@ export const getFiles = async (
             } catch (e) {
                 // Ignore JSON parsing error
             }
-            captureApiError({ endpoint: "/1BBE34A2", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: "/1BBE34A2", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            }
             throw new ApiError(errorMessage, { status: response.status });
         }
 
@@ -263,7 +269,9 @@ export const getFileProgress = async (fileIds: string[]): Promise<FileProgress[]
             } catch (e) {
                 // Ignore JSON parsing error
             }
-            captureApiError({ endpoint: "/C2F0D6A9", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: "/C2F0D6A9", httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            }
             throw new ApiError(errorMessage, { status: response.status });
         }
 
@@ -307,7 +315,9 @@ export const getFileDownloadUrl = async (fileId: string): Promise<string> => {
             } catch (e) {
                 // Ignore JSON parsing error
             }
-            captureApiError({ endpoint: `/D4E5F6A7/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: `/D4E5F6A7/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            }
             throw new ApiError(errorMessage, { status: response.status });
         }
 
@@ -350,7 +360,9 @@ export const retryFileProcessing = async (fileId: string): Promise<void> => {
             } catch (e) {
                 // Ignore JSON parsing error
             }
-            captureApiError({ endpoint: `/F3A7B9C2/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: `/F3A7B9C2/${fileId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime, errorMessage });
+            }
             throw new ApiError(errorMessage, { status: response.status });
         }
     } catch (error) {

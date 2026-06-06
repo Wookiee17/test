@@ -237,7 +237,9 @@ async function throwApiError(response: Response, fallbackMessage: string, startT
     }
 
     const endpoint = new URL(response.url).pathname;
-    captureApiError({ endpoint, httpStatus: response.status, responseTimeMs: startTime ? Date.now() - startTime : 0, errorMessage: serverMsg });
+    if (response.status >= 500 || response.status === 0) {
+      captureApiError({ endpoint, httpStatus: response.status, responseTimeMs: startTime ? Date.now() - startTime : 0, errorMessage: serverMsg });
+    }
 
     throw new ApiError(serverMsg || fallbackMessage, { status: response.status, code: serverCode });
 }

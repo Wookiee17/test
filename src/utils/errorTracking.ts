@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/react";
+import config from "@/config/env";
 
 type EntityTagType = "contactId" | "dealId" | "meetingId";
 export type BreadcrumbCategory = "auth" | "enrichment" | "vivi" | "signalr";
@@ -21,6 +22,20 @@ export function setUser(userId: string): void {
 export function clearUser(): void {
   try {
     Sentry.setUser(null);
+  } catch {
+    // best-effort
+  }
+}
+
+// Restore Sentry user context from the persisted session on app startup, so
+// errors after a page reload / new tab are attributable to the logged-in user
+// (setUser is only called on the login flow otherwise). Best-effort — never throws.
+export function restoreSentryUser(): void {
+  try {
+    const storedUserId = localStorage.getItem("userId");
+    if (storedUserId) {
+      setUser(storedUserId);
+    }
   } catch {
     // best-effort
   }
@@ -57,7 +72,13 @@ export function addBreadcrumb(
 export function captureApiError(params: ApiErrorParams): void {
   try {
     const { endpoint, httpStatus, responseTimeMs, errorMessage } = params;
-    const extra = { endpoint, httpStatus, responseTimeMs, errorMessage };
+    const extra = {
+      endpoint,
+      httpStatus,
+      responseTimeMs,
+      errorMessage,
+      baseUrl: config.apis.main,
+    };
     if (httpStatus >= 500 || httpStatus === 0) {
       Sentry.captureEvent({
         message: `API error: ${endpoint} → ${httpStatus}`,
