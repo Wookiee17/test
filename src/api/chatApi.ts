@@ -74,7 +74,9 @@ export const chatApi = {
         });
 
         if (!response.ok) {
-            captureApiError({ endpoint: "/7A3C9F12", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: "/7A3C9F12", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+            }
             throw new Error(`Failed to create session: ${response.status}`);
         }
 
@@ -104,7 +106,9 @@ export const chatApi = {
             });
 
             if (!response.ok) {
-                captureApiError({ endpoint: "/5D8B1A44", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+                if (response.status >= 500 || response.status === 0) {
+                    captureApiError({ endpoint: "/5D8B1A44", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+                }
                 throw new Error(`Failed to fetch sessions: ${response.status}`);
             }
 
@@ -142,7 +146,9 @@ export const chatApi = {
 
             if (!response.ok) {
                 if (response.status === 404) return null;
-                captureApiError({ endpoint: `/3E0F6C8B/${sessionId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+                if (response.status >= 500 || response.status === 0) {
+                    captureApiError({ endpoint: `/3E0F6C8B/${sessionId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+                }
                 throw new Error(`Failed to fetch session details: ${response.status}`);
             }
 
@@ -186,7 +192,9 @@ export const chatApi = {
             });
 
             if (!response.ok) {
-                captureApiError({ endpoint: `/9C12D7E0/${sessionId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+                if (response.status >= 500 || response.status === 0) {
+                    captureApiError({ endpoint: `/9C12D7E0/${sessionId}`, httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+                }
                 throw new Error(`Failed to delete session: ${response.status}`);
             }
         } catch (error) {
@@ -222,7 +230,9 @@ export const chatApi = {
         });
 
         if (!response.ok) {
-            captureApiError({ endpoint: "/2FFCDDD8", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+            if (response.status >= 500 || response.status === 0) {
+                captureApiError({ endpoint: "/2FFCDDD8", httpStatus: response.status, responseTimeMs: Date.now() - startTime });
+            }
             if (response.status === 400) {
                 throw new Error("Unexpected error occurred. Please contact administrator.");
             }

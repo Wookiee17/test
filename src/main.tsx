@@ -6,6 +6,7 @@ import './styles/markdown.css'
 import { TagsProvider } from './contexts/TagsContext'
 import * as Sentry from "@sentry/react";
 import config from './config/env';
+import { restoreSentryUser } from './utils/errorTracking';
 
 setupFetchInterceptor();
 
@@ -17,6 +18,10 @@ Sentry.init({
     return 1.0;
   }
 });
+
+// Restore Sentry user context from the persisted session on page load, so
+// errors after a reload / new tab are attributed to the logged-in user.
+restoreSentryUser();
 
 createRoot(document.getElementById("root")!).render(
   <TagsProvider>

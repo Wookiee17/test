@@ -138,7 +138,9 @@ export const activityApi = {
       }
     );
     if (!res.ok) {
-      captureApiError({ endpoint: '/F3A1B290', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/F3A1B290', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -154,7 +156,9 @@ export const activityApi = {
       headers: { authToken: localStorage.getItem('authToken') || '' },
     });
     if (!res.ok) {
-      captureApiError({ endpoint: '/D4E5F6A7', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/D4E5F6A7', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -175,7 +179,9 @@ export const activityApi = {
       { headers: { authToken: localStorage.getItem('authToken') || '' } }
     );
     if (!res.ok) {
-      captureApiError({ endpoint: '/B2C3D4E5', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/B2C3D4E5', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     const json = await res.json();
@@ -191,7 +197,9 @@ export const activityApi = {
       headers: { authToken: localStorage.getItem('authToken') || '' },
     });
     if (!res.ok) {
-      captureApiError({ endpoint: '/C3D4E5F6', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/C3D4E5F6', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
     return res.json();
@@ -220,7 +228,9 @@ export const activityApi = {
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      captureApiError({ endpoint: '/D4E5F6A7', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/D4E5F6A7', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
   },
@@ -233,7 +243,9 @@ export const activityApi = {
       headers: { authToken: localStorage.getItem('authToken') || '' },
     });
     if (!res.ok) {
-      captureApiError({ endpoint: '/E5F6A7B8', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      if (res.status >= 500 || res.status === 0) {
+        captureApiError({ endpoint: '/E5F6A7B8', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      }
       throw new Error(`${res.status}`);
     }
   },

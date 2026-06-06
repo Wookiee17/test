@@ -53,6 +53,7 @@ interface ContactDataType {
 interface TabManagerProps {
   selectedCompany: Company | null;
   selectedDeal: Deal | null;
+  deletedDealId?: string | null;
   selectedContact?: Contact | null;
   selectedMeeting?: MeetingModel | null;
   companyData: CompanyDataType | null;
@@ -69,7 +70,7 @@ interface TabManagerProps {
 /**
  * TabManager component that manages the Chrome-like tab system
  */
-const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData, onToggleMeetingList, isMeetingListCollapsed, onContactTabClose }) => {
+const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, deletedDealId, selectedContact, selectedMeeting, companyData, onDealClick, fetchCompanyData, fetchContactData, contactData, onToggleMeetingList, isMeetingListCollapsed, onContactTabClose }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [tabs, setTabs] = useState<Tab[]>([]);
@@ -877,6 +878,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
               : undefined
           }
           dealData={selectedDeal ? { deal: selectedDeal } : undefined}
+          deletedDealId={deletedDealId}
           activeCompanyId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'company' ? String(tabs.find((t) => t.id === activeTabId)?.data?.companyId) : undefined}
           activeContactId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'contact' ? String(tabs.find((t) => t.id === activeTabId)?.data?.contactId) : undefined}
           onCompanyClick={handleCompanyClick}
