@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, PlusCircle } from "lucide-react";
+import { Activity, PlusCircle, Loader2, RefreshCw } from "lucide-react";
 import LogActivityDialog from "./LogActivityDialog";
 import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
 import type { ContactActivity } from "@/api/activityApi";
@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useContactTimelineData } from "../hooks/useContactTimelineData";
+import { useEmailDetail, getEmailActivityUuid, extractEmailBody } from "../hooks/useEmailDetail";
+import { sanitizeEmailHtml, looksLikeHtml } from "@/utils/sanitizeHtml";
 import TimelineSkeletonRows from "../timeline/TimelineSkeletonRows";
 import TimelineInteractionItem from "../timeline/TimelineInteractionItem";
 import TimelineEmailCard from "../timeline/TimelineEmailCard";
@@ -44,12 +46,13 @@ function getEmailBody(email: RawEmail): string {
     email.content ||
     email.Content;
 
+  // SAL-596: no character cap — the full view must show the complete body.
   if (typeof raw === "string") {
-    return raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 2000);
+    return raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   }
   if (raw && typeof raw === "object") {
     const content = (raw as Record<string, unknown>).content || (raw as Record<string, unknown>).Content;
-    if (typeof content === "string") return content.replace(/<[^>]+>/g, " ").trim().slice(0, 2000);
+    if (typeof content === "string") return content.replace(/<[^>]+>/g, " ").trim();
   }
   return email.bodyPreview as string || email.BodyPreview as string || "";
 }
@@ -94,6 +97,17 @@ export default function ContactTimelineFeed({
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // SAL-596: full email body for the open modal. Keyed by activity id; enabled
+  // only while the modal is open, so a late response can't paint a closed modal.
+  const emailUuid = getEmailActivityUuid(selectedEmail);
+  const {
+    data: emailDetail,
+    isLoading: emailDetailLoading,
+    isError: emailDetailError,
+    error: emailDetailErrorObj,
+    refetch: refetchEmailDetail,
+  } = useEmailDetail(emailUuid, !!selectedEmail);
 
   function stripHtml(s?: string): string {
     if (!s) return "";
@@ -291,9 +305,46 @@ export default function ContactTimelineFeed({
                 <div><span className="font-medium">To:</span> {getEmailTo(selectedEmail)}</div>
               </div>
               <div className="border-t border-teams-border pt-3">
-                <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">
-                  {getEmailBody(selectedEmail) || "No content available."}
-                </p>
+                {emailDetailLoading ? (
+                  // SAL-596 (FR-005): loading while the full body is fetched.
+                  <div className="flex items-center gap-2 py-6 text-sm text-teams-foreground-muted">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Loading full email…</span>
+                  </div>
+                ) : emailDetailError ? (
+                  // SAL-596 (FR-006/FR-012): error + retry, with 403/404 specific copy.
+                  <div className="py-4 text-sm">
+                    <p className="text-teams-foreground-muted">
+                      {String(emailDetailErrorObj instanceof Error ? emailDetailErrorObj.message : "") === "403"
+                        ? "You don't have access to the full content of this email."
+                        : String(emailDetailErrorObj instanceof Error ? emailDetailErrorObj.message : "") === "404"
+                        ? "This message is no longer available."
+                        : "Couldn't load the full email."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => refetchEmailDetail()}
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-teams-primary hover:underline"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> Retry
+                    </button>
+                  </div>
+                ) : (() => {
+                  const fullBody = extractEmailBody(emailDetail);
+                  if (!fullBody) {
+                    return <p className="text-sm text-teams-foreground-muted py-2">No content available.</p>;
+                  }
+                  return looksLikeHtml(fullBody) ? (
+                    <div
+                      className="text-sm text-teams-foreground break-words leading-relaxed [&_a]:text-teams-primary [&_a]:underline [&_img]:max-w-full"
+                      dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fullBody) }}
+                    />
+                  ) : (
+                    <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">
+                      {fullBody}
+                    </p>
+                  );
+                })()}
               </div>
               {Array.isArray(selectedEmail.replies) && selectedEmail.replies.length > 0 && (
                 <div className="border-t border-teams-border pt-3">

@@ -197,6 +197,20 @@ export const activityApi = {
     return res.json();
   },
 
+  // GET A8B9C0D1/{activityId} — fetch full email/activity detail (complete body)
+  // SAL-596: used by the contact-timeline email full view to load the untruncated body.
+  getEmailDetail: async (activityId: string): Promise<Record<string, unknown>> => {
+    const startTime = Date.now();
+    const res = await fetch(`${BASE}/A8B9C0D1/${encodeURIComponent(activityId)}`, {
+      headers: { authToken: localStorage.getItem('authToken') || '' },
+    });
+    if (!res.ok) {
+      captureApiError({ endpoint: '/A8B9C0D1', httpStatus: res.status, responseTimeMs: Date.now() - startTime });
+      throw new Error(`${res.status}`);
+    }
+    return res.json();
+  },
+
   // PATCH D4E5F6A7/{activityId} — update an activity (note required; metadata replaces)
   updateActivity: async (activityId: string, body: UpdateActivityRequest): Promise<void> => {
     const startTime = Date.now();
