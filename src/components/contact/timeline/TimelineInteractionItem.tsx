@@ -106,8 +106,9 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
   // Task-specific fields (from the pre-fill record when present).
   const isTask = item.interactionType?.toLowerCase().replace(/\s+/g, "") === "task";
   const meta = (item.activity?.metadata || {}) as Record<string, unknown>;
-  const dueDate = isTask ? formatDueDate(meta.dueDate) : null;
-  const isCompleted = isTask && meta.isCompleted === true;
+  const raw = (item.raw || {}) as Record<string, unknown>;
+  const dueDate = isTask ? formatDueDate(meta.dueDate ?? raw.dueDate ?? raw.due_date) : null;
+  const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
 
   return (
     <div className="group flex items-start gap-3 px-3 py-2 text-sm">

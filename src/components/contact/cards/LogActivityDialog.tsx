@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -73,25 +73,20 @@ export default function LogActivityDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFetchingFull, setIsFetchingFull] = useState(false);
   const { updateActivity } = useActivityMutations();
-  const fetchedIdRef = useRef<string | null>(null);
 
   // Re-seed form state whenever the dialog opens or the target activity changes.
-  // For edit mode: fetch full activity from C3D4E5F6 so all fields (subject,
-  // direction, notes, etc.) are available — the timeline payload only has activityText.
+  // Always fetch full activity from C3D4E5F6 on every open — the timeline payload
+  // only has activityText and no type-specific fields (dueDate, callOutcome, etc.).
   useEffect(() => {
     if (!open) return;
     if (isEdit && activity) {
       const activityId = activity.activityId;
       setActiveTab(tabForActivityType(activity.activityType));
-      // Seed immediately with what we have, then enrich from the detail API.
-      setForms(formsFromActivity(activity));
-      if (activityId && fetchedIdRef.current !== activityId) {
+      setForms(formsFromActivity(activity)); // seed immediately with what we have
+      if (activityId) {
         setIsFetchingFull(true);
         activityApi.getActivity(activityId)
-          .then((full) => {
-            fetchedIdRef.current = activityId;
-            setForms(formsFromActivity(full));
-          })
+          .then((full) => setForms(formsFromActivity(full)))
           .catch(() => { /* keep the seed form on failure */ })
           .finally(() => setIsFetchingFull(false));
       }
