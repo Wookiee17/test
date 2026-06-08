@@ -93,7 +93,7 @@ export default function LogInteractionDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
             Cancel
           </Button>
-          <Button onClick={handleLog} disabled={!typeId || isSaving}>
+          <Button onClick={handleLog} disabled={!typeId || isSaving} style={{ backgroundColor: "#444791", borderColor: "#444791" }}>
             {isSaving ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

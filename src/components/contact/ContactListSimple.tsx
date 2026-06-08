@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import type { ComponentType, SVGProps, MouseEvent as ReactMouseEvent, FocusEvent as ReactFocusEvent } from "react";
 import { Search, Filter, Plus, MoreHorizontal, X, Loader2, Pencil, Trash2, ChevronDown, ChevronUp, Check, ChevronsUpDown, ArrowUpDown, Linkedin } from "lucide-react";
-import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular } from "@fluentui/react-icons";
+import { Mail20Regular, Chat20Regular, CalendarLtr20Regular, Video20Regular, Mic20Regular, Call20Regular, Note20Regular, TaskListSquareLtr20Regular } from "@fluentui/react-icons";
 import { GridLoader, SyncLoader } from "react-spinners";
 import { format, parseISO, compareDesc, formatDistanceToNow, differenceInHours, differenceInDays } from "date-fns";
 import { API_BASE_URL, GoLang_API_BASE_URL, API_ENDPOINTS, cn, CreateContact, EditContact, DeleteContact, GetContacts, SearchContacts, GetContactsPaginated, getAppVersionParam, Person_enrichment_GoLang_API_BASE_URL } from "@/lib/utils";
@@ -45,8 +45,8 @@ function getOutreachCooldownFromContact(contact: Partial<Contact> & { OutreachCo
 }
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
-type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote';
-const CHANNEL_ORDER: InteractionChannel[] = ['email', 'dm', 'voiceNote', 'videoNote', 'call', 'meeting'];
+type InteractionChannel = 'email' | 'dm' | 'meeting' | 'call' | 'videoNote' | 'voiceNote' | 'note' | 'task';
+const CHANNEL_ORDER: InteractionChannel[] = ['email', 'dm', 'voiceNote', 'videoNote', 'call', 'meeting', 'note', 'task'];
 const INTERACTION_PANEL_WIDTH = 320; // Tailwind w-80
 const INTERACTION_PANEL_BASE_HEIGHT = 56; // header + padding
 const INTERACTION_PANEL_ROW_HEIGHT = 28; // per interaction row
@@ -95,6 +95,10 @@ function getInteractionDetails(type: string): { Icon: IconComponent; color: stri
       return { Icon: Chat20Regular, color: '#06B6D4', label: 'DM' };
     case 'call':
       return { Icon: Call20Regular, color: '#EC4899', label: 'Call' };
+    case 'note':
+      return { Icon: Note20Regular, color: '#0EA5E9', label: 'Note' };
+    case 'task':
+      return { Icon: TaskListSquareLtr20Regular, color: '#22C55E', label: 'Task' };
     default:
       return { Icon: Chat20Regular, color: '#6B7280', label: type };
   }
@@ -113,6 +117,8 @@ function getContactInteractions(contact: Contact): Array<{ type: string; date: s
     call: contact.lastActivityTime.call,
     videoNote: contact.lastActivityTime.videoNote,
     voiceNote: contact.lastActivityTime.voiceNote,
+    note: contact.lastActivityTime.note,
+    task: contact.lastActivityTime.task,
   };
   
   for (const [type, date] of Object.entries(activityMap)) {
