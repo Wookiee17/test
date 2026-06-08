@@ -1949,3 +1949,21 @@ export interface ContactDealsResponse {
   hasNextPage: boolean;
 }
 
+// SAL-626: Contact Associated Companies
+
+export interface ContactAssociatedCompany {
+  companyId: string;
+  companyName: string;
+  domain: string | null;
+  role: string | null;
+  associatedAt: string | null; // ISO 8601
+}
+
+export interface ContactCompaniesResponse {
+  data: ContactAssociatedCompany[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasNextPage: boolean;
+}
+
