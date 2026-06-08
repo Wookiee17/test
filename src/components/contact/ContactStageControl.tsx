@@ -49,7 +49,7 @@ export default function ContactStageControl({
   const [logStage, setLogStage] = useState<import("@/types").ContactStage | null>(null);
 
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
-  const currentMeta = displayStage ? STAGE_META[displayStage] : null;
+  const currentMeta = STAGE_META[displayStage];
 
   return (
     <>
@@ -57,8 +57,8 @@ export default function ContactStageControl({
       <DropdownMenuTrigger
         disabled={isSaving}
         onClick={(e) => e.stopPropagation()}
-        aria-label={`Contact stage${currentMeta ? `: ${currentMeta.label}` : ""}`}
-        title={currentMeta ? `Stage: ${currentMeta.label}` : "Set stage"}
+        aria-label={`Contact stage: ${currentMeta.label}`}
+        title={`Stage: ${currentMeta.label}`}
         className={cn(
           "inline-flex items-center gap-0.5 rounded-full p-0.5 outline-none transition-opacity hover:opacity-80 focus-visible:ring-1 focus-visible:ring-ring",
           isSaving && "opacity-60",
@@ -67,7 +67,7 @@ export default function ContactStageControl({
       >
         <span
           className={cn("rounded-full border border-black/10", dotSize)}
-          style={{ backgroundColor: currentMeta?.color ?? "transparent" }}
+          style={{ backgroundColor: currentMeta.color }}
         />
         <ChevronDown className="w-3 h-3 text-muted-foreground" />
       </DropdownMenuTrigger>

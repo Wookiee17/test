@@ -140,12 +140,9 @@ function getContactInteractions(contact: Contact): Array<{ type: string; date: s
   return interactions;
 }
 
-// SAL-597: reflect the effective stage (manual override wins over activity-derived, incl. grey).
+// SAL-597: reflect the effective stage — always returns a color (grey = #9CA3AF fallback).
 function getStageIndicator(contact: Contact) {
   const stage = getContactStage(contact);
-  if (!stage) {
-    return { color: null, title: '' };
-  }
   return { color: STAGE_META[stage].color, title: STAGE_META[stage].label };
 }
 
@@ -1365,29 +1362,25 @@ export default function ContactListSimple({
                       const latestInteraction = sortedInteractions[0];
 
                       if (!latestInteraction || !latestInteraction.date) {
-                        return stageIndicator.color ? (
+                        return (
                           <div
                             className="w-3 h-3 rounded-full"
                             style={{ backgroundColor: stageIndicator.color }}
                             title={stageIndicator.title}
                           />
-                        ) : null;
+                        );
                       }
 
                       const { Icon: LatestIcon, color, label } = getInteractionDetails(latestInteraction.type);
                       const { relativeLabel, exactLabel, showExactTime } = getInteractionTimeInfo(latestInteraction.date);
                       const timestampLabel = showExactTime ? `${relativeLabel} • ${exactLabel}` : relativeLabel;
                       const recencyColor = getInteractionRecencyColor(latestInteraction.date);
-                      // SAL-597: drive the latest-interaction colour from the effective stage
-                      // (outreachCooldown-aware), falling back to recency only when no stage.
-                      const indicatorColor = stageIndicator.color ?? recencyColor;
+                      const indicatorColor = stageIndicator.color;
 
-                      // SAL-597: the dot reflects the effective stage (outreachCooldown-aware,
-                      // then manual/derived), falling back to interaction recency only if no stage.
                       const stageDot = (
                         <div
                           className="w-3 h-3 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: stageIndicator.color ?? recencyColor }}
+                          style={{ backgroundColor: stageIndicator.color }}
                           title={stageIndicator.title}
                         />
                       );
