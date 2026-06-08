@@ -54,6 +54,7 @@ interface TabContentProps {
     description?: string;
   }) => void;
   onOrgChartClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
+  onDealClick?: (dealId: string) => void;
   onDealHealthClick?: (dealId: string) => void;
   onShowSampleDealHealth?: (dealId: string) => void;
   contactData?: {
@@ -79,7 +80,7 @@ interface TabContentProps {
   onTabTitleUpdate?: (tabId: string, title: string) => void;
 }
 
-const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, deletedDealId, activeCompanyId, activeContactId, contactData, onCompanyClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed, onTabTitleUpdate }) => {
+const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, deletedDealId, activeCompanyId, activeContactId, contactData, onCompanyClick, onDealClick, onContactClick, onMeetingClick, onOrgChartClick, onDealHealthClick, onShowSampleDealHealth, onToggleMeetingList, isMeetingListCollapsed, onTabTitleUpdate }) => {
   if (!tab) return null;
 
   switch (tab.type) {
@@ -198,6 +199,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, del
             phone={contactData.phone || ''}
             linkedinFromList={typeof tab.data?.linkedinUrl === 'string' ? tab.data.linkedinUrl : ''}
             onCompanyClick={onCompanyClick}
+            onDealClick={onDealClick}
             onMeetingClick={onMeetingClick}
             contacts={contactData.contacts}
             crmRedirectUrl={typeof tab.data?.crmRedirectUrl === 'string' ? tab.data.crmRedirectUrl : undefined}

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
 import { Briefcase } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import CardActions from "@/components/ui/CardActions";
 import { useContactDeals } from "../hooks/useContactDeals";
@@ -8,6 +7,7 @@ import type { ContactAssociatedDeal } from "@/types";
 
 interface ContactDealsCardProps {
   contactId: string;
+  onDealClick?: (dealId: string) => void;
   onLoadingComplete?: (data: ContactAssociatedDeal[]) => void;
   onLoadingError?: (err: Error) => void;
 }
@@ -27,7 +27,7 @@ function formatAssociatedAt(dateStr: string | null): string {
 
 interface DealRowProps {
   deal: ContactAssociatedDeal;
-  onClick: (dealId: string) => void;
+  onClick?: (dealId: string) => void;
 }
 
 function DealRow({ deal, onClick }: DealRowProps) {
@@ -67,10 +67,10 @@ function DealRow({ deal, onClick }: DealRowProps) {
 
 export default function ContactDealsCard({
   contactId,
+  onDealClick,
   onLoadingComplete,
   onLoadingError,
 }: ContactDealsCardProps) {
-  const navigate = useNavigate();
   const sentinelRef = useRef<HTMLDivElement>(null);
   const onLoadingCompleteRef = useRef(onLoadingComplete);
   const onLoadingErrorRef = useRef(onLoadingError);
@@ -118,7 +118,7 @@ export default function ContactDealsCard({
   }, [hasNextPage, loadMore]);
 
   const handleDealClick = (dealId: string) => {
-    navigate(`/d/${dealId}`);
+    onDealClick?.(dealId);
   };
 
   return (

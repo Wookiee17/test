@@ -626,6 +626,11 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     setActiveTabId(meetingTabId);
   };
 
+  // Handle deal click from ContactDealsCard — delegates to parent Dashboard handler
+  const handleDealClick = (dealId: string) => {
+    onDealClick?.(dealId);
+  };
+
   // Handle company click from DealView
   const handleCompanyClick = async (companyId: string, companyName: string, companyWebsite?: string) => {
     // Create a new tab for the company
@@ -882,6 +887,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           activeCompanyId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'company' ? String(tabs.find((t) => t.id === activeTabId)?.data?.companyId) : undefined}
           activeContactId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'contact' ? String(tabs.find((t) => t.id === activeTabId)?.data?.contactId) : undefined}
           onCompanyClick={handleCompanyClick}
+          onDealClick={handleDealClick}
           onContactClick={handleContactClick}
           onMeetingClick={handleMeetingClick}
           onOrgChartClick={handleOrgChartClick}

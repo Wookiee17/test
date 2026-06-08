@@ -185,6 +185,7 @@ interface ContactTabularViewProps {
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
+  onDealClick?: (dealId: string) => void; // Callback to open deal in same-page tabular view
   onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
   contacts?: Contact[]; // Contacts list from parent for interaction history data
   crmRedirectUrl?: string;
@@ -233,6 +234,7 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
   onCompanyClick,
+  onDealClick,
   onMeetingClick,
   contacts = [],
   crmRedirectUrl,
@@ -1811,6 +1813,7 @@ export default function ContactTabularView({
         <ContactDealsCard
           key="deals"
           contactId={selectedContactId}
+          onDealClick={onDealClick}
           onLoadingComplete={(data) => handleCardDataComplete('contactDeals', data)}
           onLoadingError={(error) => failCardLoading('contactDeals', error)}
         />
