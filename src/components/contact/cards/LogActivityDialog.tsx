@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -71,14 +71,30 @@ export default function LogActivityDialog({
     isEdit ? formsFromActivity(activity!) : emptyForms()
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFetchingFull, setIsFetchingFull] = useState(false);
   const { updateActivity } = useActivityMutations();
+  const fetchedIdRef = useRef<string | null>(null);
 
   // Re-seed form state whenever the dialog opens or the target activity changes.
+  // For edit mode: fetch full activity from C3D4E5F6 so all fields (subject,
+  // direction, notes, etc.) are available — the timeline payload only has activityText.
   useEffect(() => {
     if (!open) return;
-    if (isEdit) {
-      setForms(formsFromActivity(activity!));
-      setActiveTab(tabForActivityType(activity!.activityType));
+    if (isEdit && activity) {
+      const activityId = activity.activityId;
+      setActiveTab(tabForActivityType(activity.activityType));
+      // Seed immediately with what we have, then enrich from the detail API.
+      setForms(formsFromActivity(activity));
+      if (activityId && fetchedIdRef.current !== activityId) {
+        setIsFetchingFull(true);
+        activityApi.getActivity(activityId)
+          .then((full) => {
+            fetchedIdRef.current = activityId;
+            setForms(formsFromActivity(full));
+          })
+          .catch(() => { /* keep the seed form on failure */ })
+          .finally(() => setIsFetchingFull(false));
+      }
     } else {
       setForms(emptyForms());
       setActiveTab(lastSelectedTab);
@@ -188,11 +204,11 @@ export default function LogActivityDialog({
         </Tabs>
 
         <DialogFooter className="gap-2 pt-2">
-          <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
+          <Button variant="outline" onClick={handleClose} disabled={isSubmitting || isFetchingFull}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit} style={{ backgroundColor: '#444791', borderColor: '#444791' }}>
-            {isSubmitting ? 'Saving...' : isEdit ? 'Save Changes' : 'Log Activity'}
+          <Button onClick={handleSubmit} disabled={!canSubmit || isFetchingFull} style={{ backgroundColor: '#444791', borderColor: '#444791' }}>
+            {isFetchingFull ? 'Loading…' : isSubmitting ? 'Saving...' : isEdit ? 'Save Changes' : 'Log Activity'}
           </Button>
         </DialogFooter>
       </DialogContent>
