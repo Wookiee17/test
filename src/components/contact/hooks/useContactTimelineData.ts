@@ -76,13 +76,26 @@ function deriveMutability(
 
   if (!isManual || !activityId) return { isManual: false };
 
-  const metadata =
+  const metadata: Record<string, unknown> =
     entry.metadata && typeof entry.metadata === "object"
-      ? (entry.metadata as Record<string, unknown>)
+      ? { ...(entry.metadata as Record<string, unknown>) }
       : {};
+  // Lift task-specific top-level fields into metadata so TimelineInteractionItem
+  // can render the due date and completion state without a separate API fetch.
+  const activityTypeStr = (pickString(entry.activityType) || "").toUpperCase();
+  if (activityTypeStr === "TASK") {
+    if (!metadata.dueDate) {
+      const due = entry.dueDate ?? entry.due_date ?? entry.duedate;
+      if (due) metadata.dueDate = due;
+    }
+    if (metadata.isCompleted === undefined) {
+      const completed = entry.isCompleted ?? entry.is_completed ?? entry.completed;
+      if (completed !== undefined) metadata.isCompleted = completed;
+    }
+  }
   const activity: ContactActivity = {
     activityId,
-    activityType: (pickString(entry.activityType) || "NOTE").toUpperCase() as ContactActivity["activityType"],
+    activityType: (activityTypeStr || "NOTE") as ContactActivity["activityType"],
     occurredAt: timestamp,
     note: pickString(entry.note, entry.activityText) || "",
     metadata,
