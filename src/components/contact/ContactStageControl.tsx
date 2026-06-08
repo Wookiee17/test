@@ -80,6 +80,7 @@ export default function ContactStageControl({
               onSelect={(e) => {
                 e.preventDefault();
                 selectStage(stage);
+                if (stage !== "grey") setLogOpen(true);
               }}
               className="flex items-center gap-2 text-sm cursor-pointer"
             >
