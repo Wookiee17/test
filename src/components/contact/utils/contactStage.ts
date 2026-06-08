@@ -49,10 +49,14 @@ export function getContactActivityStage(contact: Contact): ContactStage | null {
 }
 
 /**
- * Effective stage shown in the UI: the manual override if set, otherwise the
- * activity-derived stage. Unknown/invalid manual values fall back to derived.
+ * Effective stage shown in the UI.
+ * outreachCooldown always wins when present — it is the authoritative signal
+ * from the backend (future=green, today=yellow, overdue=red).
+ * contact.stage (manual override) is only used when there is no cooldown.
+ * Falls back to lastActivityTime recency when neither is set.
  */
 export function getContactStage(contact: Contact): ContactStage | null {
+  if (contact.outreachCooldown) return getContactActivityStage(contact);
   if (contact.stage && STAGE_META[contact.stage]) return contact.stage;
   return getContactActivityStage(contact);
 }
