@@ -249,51 +249,77 @@ function dateOnly(iso: unknown): string {
   return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
 }
 
-/** Pre-fill: build full ActivityForms with the given activity's values mapped into its tab. */
+/** Pre-fill: build full ActivityForms with the given activity's values mapped into its tab.
+ *  Reads from metadata first, then from top-level activity fields as fallback
+ *  (C3D4E5F6 returns flat fields; timeline payload stores everything in metadata). */
 export function formsFromActivity(activity: ContactActivity): ActivityForms {
   const forms = emptyForms();
   const m = (activity.metadata || {}) as Record<string, unknown>;
-  const rawNote = str(activity.note);
-  // When note was sourced from activityText it carries a "Type: " prefix — strip it.
+  // Top-level activity fields (from C3D4E5F6 detail response)
+  const a = activity as Record<string, unknown>;
+  const rawNote = str(activity.note) || str(a.activityText) || str(a.body) || '';
   const body = extractBody(rawNote) || rawNote;
-  const occurredLocal = localFromIso(activity.occurredAt ?? m.occurredAt);
+  const occurredLocal = localFromIso(activity.occurredAt ?? m.occurredAt ?? a.occurredAt);
+
+  // Helper: prefer metadata field, fall back to top-level activity field
+  function field(key: string): string {
+    return str(m[key]) || str(a[key]);
+  }
+  function numField(key: string): number | undefined {
+    const v = m[key] ?? a[key];
+    return typeof v === 'number' ? v : undefined;
+  }
 
   switch (activity.activityType) {
     case 'CALL':
       forms.CALL = {
-        callOutcome: (str(m.callOutcome) || '') as CallFormData['callOutcome'],
-        callDirection: (str(m.callDirection) || '') as CallFormData['callDirection'],
-        callNotes: extractBody(rawNote),
-        callDurationMinutes: typeof m.callDurationSeconds === 'number' ? String(Math.round(m.callDurationSeconds / 60)) : '',
+        callOutcome: (field('callOutcome') || '') as CallFormData['callOutcome'],
+        callDirection: (field('callDirection') || '') as CallFormData['callDirection'],
+        callNotes: extractBody(rawNote) || str(a.callNotes) || str(m.callNotes),
+        callDurationMinutes: (() => {
+          const s = numField('callDurationSeconds');
+          return s !== undefined ? String(Math.round(s / 60)) : '';
+        })(),
         occurredAt: occurredLocal,
       };
       break;
     case 'EMAIL':
       forms.EMAIL = {
-        subject: str(m.subject),
-        emailBody: extractBody(rawNote),
-        emailDirection: (str(m.emailDirection) || '') as EmailFormData['emailDirection'],
+        subject: field('subject') || extractBody(rawNote),
+        emailBody: str(a.emailBody) || str(m.emailBody),
+        emailDirection: (field('emailDirection') || '') as EmailFormData['emailDirection'],
         occurredAt: occurredLocal,
       };
       break;
     case 'MEETING':
       forms.MEETING = {
-        meetingOutcome: (str(m.meetingOutcome) || '') as MeetingFormData['meetingOutcome'],
-        meetingStartTime: localFromIso(m.meetingStartTime ?? activity.occurredAt),
-        meetingDurationMinutes: typeof m.meetingDurationSeconds === 'number' ? String(Math.round(m.meetingDurationSeconds / 60)) : '',
-        meetingNotes: extractBody(rawNote),
-        attendees: Array.isArray(m.attendees) ? (m.attendees as string[]).join(', ') : '',
+        meetingOutcome: (field('meetingOutcome') || '') as MeetingFormData['meetingOutcome'],
+        meetingStartTime: localFromIso(m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt),
+        meetingDurationMinutes: (() => {
+          const s = numField('meetingDurationSeconds');
+          return s !== undefined ? String(Math.round(s / 60)) : '';
+        })(),
+        meetingNotes: extractBody(rawNote) || str(a.meetingNotes) || str(m.meetingNotes),
+        attendees: Array.isArray(m.attendees)
+          ? (m.attendees as string[]).join(', ')
+          : Array.isArray(a.attendees)
+            ? (a.attendees as string[]).join(', ')
+            : '',
       };
       break;
     case 'DM':
     case 'MESSAGE':
-      forms.DM = { subject: str(m.subject), body, occurredAt: occurredLocal };
+      forms.DM = { subject: field('subject'), body, occurredAt: occurredLocal };
       break;
     case 'NOTE':
       forms.NOTE = { body, occurredAt: occurredLocal };
       break;
     case 'TASK':
-      forms.TASK = { body, dueDate: dateOnly(m.dueDate), isCompleted: m.isCompleted === true };
+      forms.TASK = {
+        body,
+        dueDate: dateOnly(m.dueDate ?? a.dueDate),
+        isCompleted: (m.isCompleted ?? a.isCompleted) === true,
+      };
       break;
   }
   return forms;

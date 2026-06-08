@@ -319,6 +319,13 @@ export default function ContactListSimple({
 
   useWebSocket({ onContactUpdated: handleRealtimeContactUpdate });
 
+  // Refresh list (and active search) after any interaction is logged or edited.
+  useEffect(() => {
+    const handler = () => { if (refreshContacts) refreshContacts(1, true); };
+    window.addEventListener("contact-activity-logged", handler);
+    return () => window.removeEventListener("contact-activity-logged", handler);
+  }, [refreshContacts]);
+
   // Debug logging for industries state
   useEffect(() => {
     console.log('Industries state updated:', industries);
