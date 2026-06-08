@@ -98,6 +98,9 @@ function deriveMutability(
     activityType: (activityTypeStr || "NOTE") as ContactActivity["activityType"],
     occurredAt: timestamp,
     note: pickString(entry.note, entry.activityText) || "",
+    // Keep activityText so formsFromActivity can recover the body via extractBody
+    // (e.g. "Task: test" → "test") if a later merge leaves note empty.
+    activityText: pickString(entry.activityText),
     subject: pickString(entry.subject, entry.Subject),
     metadata,
     source: sourceStr || undefined,
