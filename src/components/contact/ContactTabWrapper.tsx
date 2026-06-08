@@ -9,7 +9,7 @@ type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 interface ContactTabWrapperProps {
     selectedContact?: Contact | null;
     onContactTabClose?: () => void;
-    onDealClick?: (dealId: string) => void;
+    onDealClick?: (dealId: string, dealName?: string) => void;
     companyData?: {
         companyApiResponse: CompanyApiResponse | null;
         companyApiResponseB: CompanyApiResponseSetB | null;

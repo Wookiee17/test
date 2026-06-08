@@ -7,7 +7,7 @@ import type { ContactAssociatedDeal } from "@/types";
 
 interface ContactDealsCardProps {
   contactId: string;
-  onDealClick?: (dealId: string) => void;
+  onDealClick?: (dealId: string, dealName?: string) => void;
   onLoadingComplete?: (data: ContactAssociatedDeal[]) => void;
   onLoadingError?: (err: Error) => void;
 }
@@ -27,7 +27,7 @@ function formatAssociatedAt(dateStr: string | null): string {
 
 interface DealRowProps {
   deal: ContactAssociatedDeal;
-  onClick?: (dealId: string) => void;
+  onClick?: (dealId: string, dealName: string) => void;
 }
 
 function DealRow({ deal, onClick }: DealRowProps) {
@@ -36,11 +36,11 @@ function DealRow({ deal, onClick }: DealRowProps) {
       role="listitem"
       tabIndex={0}
       className="p-3 bg-teams-card hover:bg-teams-card-hover transition-colors rounded-md border border-teams-divider cursor-pointer"
-      onClick={() => onClick(deal.dealId)}
+      onClick={() => onClick?.(deal.dealId, deal.dealName)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onClick(deal.dealId);
+          onClick?.(deal.dealId, deal.dealName);
         }
       }}
     >
@@ -117,8 +117,8 @@ export default function ContactDealsCard({
     return () => observer.disconnect();
   }, [hasNextPage, loadMore]);
 
-  const handleDealClick = (dealId: string) => {
-    onDealClick?.(dealId);
+  const handleDealClick = (dealId: string, dealName: string) => {
+    onDealClick?.(dealId, dealName);
   };
 
   return (

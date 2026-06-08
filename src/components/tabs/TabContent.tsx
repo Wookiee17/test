@@ -54,7 +54,7 @@ interface TabContentProps {
     description?: string;
   }) => void;
   onOrgChartClick?: (companyId: string, companyName: string, companyWebsite?: string) => void;
-  onDealClick?: (dealId: string) => void;
+  onDealClick?: (dealId: string, dealName?: string) => void;
   onDealHealthClick?: (dealId: string) => void;
   onShowSampleDealHealth?: (dealId: string) => void;
   contactData?: {

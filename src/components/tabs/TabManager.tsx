@@ -57,7 +57,7 @@ interface TabManagerProps {
   selectedContact?: Contact | null;
   selectedMeeting?: MeetingModel | null;
   companyData: CompanyDataType | null;
-  onDealClick?: (dealId: string) => void;
+  onDealClick?: (dealId: string, dealName?: string) => void;
   onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;
   fetchContactData?: (contactData: Contact, refreshData: boolean) => Promise<void>;
@@ -626,9 +626,21 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     setActiveTabId(meetingTabId);
   };
 
-  // Handle deal click from ContactDealsCard — delegates to parent Dashboard handler
-  const handleDealClick = (dealId: string) => {
-    onDealClick?.(dealId);
+  // Handle deal click from ContactDealsCard — opens deal as a tab within the same view
+  const handleDealClick = (dealId: string, dealName?: string) => {
+    const dealTabId = `deal-${dealId}`;
+    const newTab: Tab = {
+      id: dealTabId,
+      title: dealName || 'Deal',
+      type: 'deal',
+      data: { dealId },
+      icon: <FileText size={16} />,
+    };
+    setTabs(prev => {
+      if (prev.some(t => t.id === dealTabId)) return prev;
+      return [...prev, newTab];
+    });
+    setActiveTabId(dealTabId);
   };
 
   // Handle company click from DealView
