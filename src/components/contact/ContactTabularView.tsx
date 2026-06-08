@@ -40,6 +40,7 @@ import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
 import ContactStageControl from "./ContactStageControl";
 import ContactInfoCard from "./cards/ContactInfoCard";
 import ContactWorkCard from "./cards/ContactWorkCard";
+import ContactDealsCard from "./cards/ContactDealsCard";
 import ContactEducationCard from "./cards/ContactEducationCard";
 import ContactLanguagesCard from "./cards/ContactLanguagesCard";
 import ContactLocationsCard from "./cards/ContactLocationsCard";
@@ -184,6 +185,7 @@ interface ContactTabularViewProps {
   companyId?: string; // Company ID for org chart API
   designation?: string; // Designation from D19EDEBA API for org chart
   onCompanyClick?: (companyId: string, companyName: string, companyWebsite?: string) => void; // Callback to open company in tab
+  onDealClick?: (dealId: string, dealName?: string) => void; // Callback to open deal in same-page tabular view
   onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
   contacts?: Contact[]; // Contacts list from parent for interaction history data
   crmRedirectUrl?: string;
@@ -232,6 +234,7 @@ export default function ContactTabularView({
   companyId = "",
   designation = "",
   onCompanyClick,
+  onDealClick,
   onMeetingClick,
   contacts = [],
   crmRedirectUrl,
@@ -1803,6 +1806,17 @@ export default function ContactTabularView({
       // Work card
       contactCards.some((card) => card.name === "Work Experience") && (
         <ContactWorkCard key="work" data={contactData.data} onCompanyClick={onCompanyClick} />
+      ),
+
+      // Deals card (SAL-624) — rendered unconditionally; no server-driven card config entry needed
+      !!selectedContactId && (
+        <ContactDealsCard
+          key="deals"
+          contactId={selectedContactId}
+          onDealClick={onDealClick}
+          onLoadingComplete={(data) => handleCardDataComplete('contactDeals', data)}
+          onLoadingError={(error) => failCardLoading('contactDeals', error)}
+        />
       ),
 
       // Education card

@@ -257,9 +257,12 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
   const m = (activity.metadata || {}) as Record<string, unknown>;
   // Top-level activity fields (from C3D4E5F6 detail response)
   const a = activity as Record<string, unknown>;
+  // Normalize activityType — C3D4E5F6 returns "Email"/"Call" (PascalCase); switch needs uppercase.
+  const activityTypeNorm = (str(activity.activityType) || '').toUpperCase() as ContactActivity['activityType'];
   const rawNote = str(activity.note) || str(a.activityText) || str(a.body) || '';
   const body = extractBody(rawNote) || rawNote;
-  const occurredLocal = localFromIso(activity.occurredAt ?? m.occurredAt ?? a.occurredAt);
+  // C3D4E5F6 may return "timestamp" instead of "occurredAt"
+  const occurredLocal = localFromIso(activity.occurredAt ?? a.timestamp ?? m.occurredAt ?? a.occurredAt);
 
   // Helper: prefer metadata field, fall back to top-level activity field
   function field(key: string): string {
@@ -270,7 +273,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
     return typeof v === 'number' ? v : undefined;
   }
 
-  switch (activity.activityType) {
+  switch (activityTypeNorm) {
     case 'CALL':
       forms.CALL = {
         callOutcome: (field('callOutcome') || '') as CallFormData['callOutcome'],
@@ -294,7 +297,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
     case 'MEETING':
       forms.MEETING = {
         meetingOutcome: (field('meetingOutcome') || '') as MeetingFormData['meetingOutcome'],
-        meetingStartTime: localFromIso(m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt),
+        meetingStartTime: localFromIso(m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt ?? a.timestamp),
         meetingDurationMinutes: (() => {
           const s = numField('meetingDurationSeconds');
           return s !== undefined ? String(Math.round(s / 60)) : '';

@@ -57,7 +57,7 @@ interface TabManagerProps {
   selectedContact?: Contact | null;
   selectedMeeting?: MeetingModel | null;
   companyData: CompanyDataType | null;
-  onDealClick?: (dealId: string) => void;
+  onDealClick?: (dealId: string, dealName?: string) => void;
   onContactClick?: (contactId: string, contactName: string, contactEmail?: string, linkedinUrl?: string) => void;
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;
   fetchContactData?: (contactData: Contact, refreshData: boolean) => Promise<void>;
@@ -626,6 +626,24 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
     setActiveTabId(meetingTabId);
   };
 
+  // Handle deal click from ContactDealsCard — opens deal as a tab within the same view
+  const handleDealClick = (dealId: string, dealName?: string) => {
+    const dealTabId = `deal-${dealId}`;
+    const newTab: Tab = {
+      id: dealTabId,
+      title: dealName || 'Deal',
+      type: 'deal',
+      data: { dealId },
+      icon: <FileText size={16} />,
+      closable: true,
+    };
+    setTabs(prev => {
+      if (prev.some(t => t.id === dealTabId)) return prev;
+      return [...prev, newTab];
+    });
+    setActiveTabId(dealTabId);
+  };
+
   // Handle company click from DealView
   const handleCompanyClick = async (companyId: string, companyName: string, companyWebsite?: string) => {
     // Create a new tab for the company
@@ -882,6 +900,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
           activeCompanyId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'company' ? String(tabs.find((t) => t.id === activeTabId)?.data?.companyId) : undefined}
           activeContactId={activeTabId && tabs.find((t) => t.id === activeTabId)?.type === 'contact' ? String(tabs.find((t) => t.id === activeTabId)?.data?.contactId) : undefined}
           onCompanyClick={handleCompanyClick}
+          onDealClick={handleDealClick}
           onContactClick={handleContactClick}
           onMeetingClick={handleMeetingClick}
           onOrgChartClick={handleOrgChartClick}

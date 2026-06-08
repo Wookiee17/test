@@ -1930,3 +1930,22 @@ export type MeetingSearchResponse = {
   pagination: MeetingSearchPagination;
 };
 
+// SAL-624: Contact Associated Deals
+
+export interface ContactAssociatedDeal {
+  dealId: string;
+  dealName: string;
+  companyName: string;
+  stage: string;
+  role: string | null;
+  associatedAt: string | null; // ISO 8601
+}
+
+export interface ContactDealsResponse {
+  data: ContactAssociatedDeal[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasNextPage: boolean;
+}
+
