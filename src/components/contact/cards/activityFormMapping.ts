@@ -352,3 +352,30 @@ export function tabForActivityType(type: string): CreateActivityTab {
   if (t === 'CALL' || t === 'EMAIL' || t === 'MEETING' || t === 'DM' || t === 'NOTE' || t === 'TASK') return t;
   return 'NOTE';
 }
+
+/** A value worth overriding a base field with — skips null/undefined/empty string/empty array. */
+function isMeaningful(v: unknown): boolean {
+  if (v === null || v === undefined) return false;
+  if (typeof v === 'string') return v.trim() !== '';
+  if (Array.isArray(v)) return v.length > 0;
+  return true;
+}
+
+/**
+ * Merge a C3D4E5F6 detail record over the (already-rich) timeline activity,
+ * letting the detail fill gaps WITHOUT clobbering good list values with
+ * empty/null/[] stubs (e.g. subject, note). Metadata is merged the same way.
+ */
+export function mergeActivity(base: ContactActivity, full: ContactActivity): ContactActivity {
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(full as Record<string, unknown>)) {
+    if (k === 'metadata') continue;
+    if (isMeaningful(v)) out[k] = v;
+  }
+  const meta: Record<string, unknown> = { ...(base.metadata || {}) };
+  for (const [k, v] of Object.entries((full.metadata || {}) as Record<string, unknown>)) {
+    if (isMeaningful(v)) meta[k] = v;
+  }
+  out.metadata = meta;
+  return out as ContactActivity;
+}

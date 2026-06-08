@@ -24,6 +24,7 @@ import {
   buildCreatePayload,
   buildEditPatch,
   isTabValid,
+  mergeActivity,
 } from './activityFormMapping';
 import { useActivityMutations } from '../hooks/useActivityMutations';
 import { Phone, Mail, Users, MessageSquare, StickyNote, CheckSquare } from 'lucide-react';
@@ -88,11 +89,7 @@ export default function LogActivityDialog({
         activityApi.getActivity(activityId)
           // Merge over the (now-rich) list payload so fields the list provides
           // (e.g. subject) survive when C3D4E5F6 returns them empty/absent.
-          .then((full) => setForms(formsFromActivity({
-            ...activity,
-            ...full,
-            metadata: { ...(activity.metadata || {}), ...(full.metadata || {}) },
-          })))
+          .then((full) => setForms(formsFromActivity(mergeActivity(activity, full))))
           .catch(() => { /* keep the seed form on failure */ })
           .finally(() => setIsFetchingFull(false));
       }
