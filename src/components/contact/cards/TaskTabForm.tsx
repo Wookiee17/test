@@ -39,17 +39,6 @@ export function TaskTabForm({ data, onChange }: TaskTabFormProps) {
         />
       </div>
 
-      {/* Due date */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Due Date</label>
-        <input
-          type="date"
-          value={data.dueDate}
-          onChange={(e) => onChange({ ...data, dueDate: e.target.value })}
-          className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-        />
-      </div>
-
       {/* Completion state */}
       <div className="flex items-center gap-2">
         <Checkbox
