@@ -285,8 +285,8 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
       break;
     case 'EMAIL':
       forms.EMAIL = {
-        subject: field('subject'),
-        emailBody: extractBody(rawNote) || str(a.emailBody) || str(m.emailBody),
+        subject: field('subject') || extractBody(rawNote),
+        emailBody: str(a.emailBody) || str(m.emailBody),
         emailDirection: (field('emailDirection') || '') as EmailFormData['emailDirection'],
         occurredAt: occurredLocal,
       };
