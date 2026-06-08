@@ -57,7 +57,7 @@ export function emptyForms(): ActivityForms {
     MEETING: { meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees: '' },
     DM: { subject: '', body: '', occurredAt },
     NOTE: { body: '', occurredAt },
-    TASK: { body: '', dueDate: '', isCompleted: false },
+    TASK: { body: '', dueDate: '', isCompleted: false, occurredAt },
   };
 }
 
@@ -143,6 +143,7 @@ export function buildCreatePayload(
         body: d.body.trim() || undefined,
         dueDate: d.dueDate ? new Date(d.dueDate).toISOString() : undefined,
         isCompleted: d.isCompleted,
+        ...(d.occurredAt && { occurredAt: toIso(d.occurredAt) }),
       };
     }
     default:
@@ -210,6 +211,7 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
           activityType: 'TASK',
           dueDate: d.dueDate ? new Date(d.dueDate).toISOString() : undefined,
           isCompleted: d.isCompleted,
+          occurredAt: toIso(d.occurredAt),
         },
       };
     }
@@ -322,6 +324,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         body,
         dueDate: dateOnly(m.dueDate ?? m.due_date ?? m.deadline ?? a.dueDate ?? a.due_date ?? a.deadline),
         isCompleted: (m.isCompleted ?? m.is_completed ?? a.isCompleted ?? a.is_completed) === true,
+        occurredAt: localFromIso(activity.occurredAt ?? a.timestamp ?? m.occurredAt),
       };
       break;
   }

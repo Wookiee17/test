@@ -5,6 +5,7 @@ export interface TaskFormData {
   body: string;
   dueDate: string;
   isCompleted: boolean;
+  occurredAt?: string;
 }
 
 interface TaskTabFormProps {
@@ -24,6 +25,17 @@ export function TaskTabForm({ data, onChange }: TaskTabFormProps) {
           value={data.body}
           onChange={(v) => onChange({ ...data, body: v })}
           placeholder="e.g. Send follow-up deck"
+        />
+      </div>
+
+      {/* Date & Time (when the task was logged) */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium">Date &amp; Time</label>
+        <input
+          type="datetime-local"
+          value={data.occurredAt || ''}
+          onChange={(e) => onChange({ ...data, occurredAt: e.target.value })}
+          className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 
