@@ -46,6 +46,7 @@ export default function ContactStageControl({
     onSaved,
   });
   const [logOpen, setLogOpen] = useState(false);
+  const [logStage, setLogStage] = useState<import("@/types").ContactStage | null>(null);
 
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
   const currentMeta = displayStage ? STAGE_META[displayStage] : null;
@@ -80,7 +81,7 @@ export default function ContactStageControl({
               onSelect={(e) => {
                 e.preventDefault();
                 selectStage(stage);
-                if (stage !== "grey") setLogOpen(true);
+                if (stage !== "grey") { setLogStage(stage); setLogOpen(true); }
               }}
               className="flex items-center gap-2 text-sm cursor-pointer"
             >
@@ -95,7 +96,7 @@ export default function ContactStageControl({
         })}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onSelect={() => setLogOpen(true)}
+          onSelect={() => { setLogStage(null); setLogOpen(true); }}
           className="flex items-center gap-2 text-sm cursor-pointer"
         >
           <PlusCircle className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
@@ -109,6 +110,7 @@ export default function ContactStageControl({
       open={logOpen}
       onOpenChange={setLogOpen}
       onSuccess={onInteractionLogged}
+      selectedStage={logStage}
     />
     </>
   );
