@@ -266,18 +266,22 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
   // C3D4E5F6 may return "timestamp" instead of "occurredAt"
   const occurredLocal = localFromIso(activity.occurredAt ?? a.timestamp ?? m.occurredAt ?? a.occurredAt);
 
-  // Safely read a metadata or top-level field — returns "" for arrays/objects (schema stubs).
+  // Read a field from metadata OR top-level — checking each source independently so
+  // an empty-array metadata stub (e.g. metadata.subject = []) does NOT shadow a real
+  // top-level value (activity.subject). `??` would wrongly keep the [] over the string.
   function field(...keys: string[]): string {
     for (const key of keys) {
-      const v = m[key] ?? a[key];
-      if (typeof v === 'string' && v) return v;
+      const mv = m[key];
+      if (typeof mv === 'string' && mv.trim()) return mv;
+      const av = a[key];
+      if (typeof av === 'string' && av.trim()) return av;
     }
     return '';
   }
   function numField(...keys: string[]): number | undefined {
     for (const key of keys) {
-      const v = m[key] ?? a[key];
-      if (typeof v === 'number') return v;
+      if (typeof m[key] === 'number') return m[key] as number;
+      if (typeof a[key] === 'number') return a[key] as number;
     }
     return undefined;
   }
