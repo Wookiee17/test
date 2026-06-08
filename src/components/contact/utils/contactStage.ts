@@ -25,23 +25,19 @@ export const STAGE_ORDER: ContactStage[] = ["green", "yellow", "red", "grey"];
 /**
  * Activity-derived stage.
  *
- * SAL-597: when `outreachCooldown` (the next-outreach due date) is present, it
- * drives the stage — future → green, due today → yellow, overdue → red.
- * Otherwise fall back to recency of `lastActivityTime.lastTime`
- * (green < 3 days, yellow 3–7 days, red > 7 days). Null if neither is available.
- * (Grey is never derived — it is only ever set manually.)
+ * outreachCooldown always wins when present (future→green, today→yellow, overdue→red).
+ * Falls back to recency of lastActivityTime.lastTime (green<3d, yellow 3-7d, red>7d).
+ * Returns 'grey' when neither signal is available — contact has no recorded activity.
  */
-export function getContactActivityStage(contact: Contact): ContactStage | null {
-  // Prefer the outreach cooldown / due date when available.
+export function getContactActivityStage(contact: Contact): ContactStage {
   if (contact.outreachCooldown) {
-    const status = getOutreachStatus(contact.outreachCooldown); // 'future' | 'today' | 'overdue' | null
+    const status = getOutreachStatus(contact.outreachCooldown);
     if (status === "future") return "green";
     if (status === "today") return "yellow";
     if (status === "overdue") return "red";
   }
-  // Fallback: recency of last activity.
   const lastTime = contact.lastActivityTime?.lastTime;
-  if (!lastTime) return null;
+  if (!lastTime) return "grey";
   const days = differenceInDays(new Date(), new Date(lastTime));
   if (days < 3) return "green";
   if (days <= 7) return "yellow";
@@ -50,12 +46,11 @@ export function getContactActivityStage(contact: Contact): ContactStage | null {
 
 /**
  * Effective stage shown in the UI.
- * outreachCooldown always wins when present — it is the authoritative signal
- * from the backend (future=green, today=yellow, overdue=red).
- * contact.stage (manual override) is only used when there is no cooldown.
- * Falls back to lastActivityTime recency when neither is set.
+ * outreachCooldown always wins when present.
+ * contact.stage (manual override) is used when there is no cooldown.
+ * Always returns a stage — 'grey' is the fallback for contacts with no activity data.
  */
-export function getContactStage(contact: Contact): ContactStage | null {
+export function getContactStage(contact: Contact): ContactStage {
   if (contact.outreachCooldown) return getContactActivityStage(contact);
   if (contact.stage && STAGE_META[contact.stage]) return contact.stage;
   return getContactActivityStage(contact);

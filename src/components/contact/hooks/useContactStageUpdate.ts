@@ -22,7 +22,7 @@ export function useContactStageUpdate(
   contact: Contact,
   { onStageChanged, onSaved }: UseContactStageUpdateOptions = {}
 ) {
-  const [displayStage, setDisplayStage] = useState<ContactStage | null>(() => getContactStage(contact));
+  const [displayStage, setDisplayStage] = useState<ContactStage>(() => getContactStage(contact));
   const [isSaving, setIsSaving] = useState(false);
 
   // Keep in sync when the contact (or its effective stage) changes from outside.
