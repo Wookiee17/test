@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, CalendarIcon } from "lucide-react";
+import { format, isSameDay } from "date-fns";
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/dist/style.css";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +11,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -19,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import type { ContactStage } from "@/types";
 import {
@@ -35,13 +44,7 @@ import {
   type MeetingOutcome,
 } from "@/api/activityApi";
 
-interface LogInteractionDialogProps {
-  contactId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSuccess?: () => void;
-  selectedStage?: ContactStage | null;
-}
+/* ─── Stage date bounds ─── */
 
 const STAGE_COLORS: Record<string, string> = {
   green: '#10B981',
@@ -49,26 +52,168 @@ const STAGE_COLORS: Record<string, string> = {
   red: '#EF4444',
 };
 
-function toDateTimeLocal(d: Date): string {
-  // Format: "YYYY-MM-DDTHH:mm" required by datetime-local input
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-function toDateLocal(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function daysAgo(n: number): Date {
+  return startOfDay(new Date(Date.now() - n * 86400000));
 }
 
-function getStageDateBounds(stage: ContactStage | null | undefined): { min?: string; max?: string; color?: string } {
+interface DateBounds {
+  fromDate?: Date;
+  toDate?: Date;
+  color?: string;
+}
+
+function getStageDateBounds(stage: ContactStage | null | undefined): DateBounds {
   if (!stage || stage === 'grey') return {};
-  const now = new Date();
-  const daysAgo = (n: number) => new Date(now.getTime() - n * 86400000);
   const color = STAGE_COLORS[stage];
-  if (stage === 'green')  return { min: toDateTimeLocal(daysAgo(3)), max: toDateTimeLocal(now), color };
-  if (stage === 'yellow') return { min: toDateTimeLocal(daysAgo(7)), max: toDateTimeLocal(daysAgo(3)), color };
-  if (stage === 'red')    return { max: toDateTimeLocal(daysAgo(7)), color };
+  const today = startOfDay(new Date());
+  if (stage === 'green')  return { fromDate: daysAgo(3), toDate: today, color };
+  if (stage === 'yellow') return { fromDate: daysAgo(7), toDate: daysAgo(3), color };
+  if (stage === 'red')    return { toDate: daysAgo(7), color };
   return {};
+}
+
+/* ─── StageDatePicker ─── */
+
+interface StageDatePickerProps {
+  value: string;           // "YYYY-MM-DDTHH:mm" or ""
+  onChange: (v: string) => void;
+  bounds: DateBounds;
+  placeholder?: string;
+}
+
+function StageDatePicker({ value, onChange, bounds, placeholder = "Pick date & time" }: StageDatePickerProps) {
+  const [open, setOpen] = useState(false);
+
+  const selectedDate = value ? new Date(value) : undefined;
+  const timeValue = value ? value.slice(11, 16) : "12:00";
+
+  const handleDayClick = (day: Date) => {
+    const time = timeValue || "12:00";
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const dateStr = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}T${time}`;
+    onChange(dateStr);
+  };
+
+  const handleTimeChange = (t: string) => {
+    if (!value) {
+      // pick today if no date yet
+      const today = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      onChange(`${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}T${t}`);
+    } else {
+      onChange(value.slice(0, 11) + t);
+    }
+  };
+
+  // Dates in the allowed range get the stage color background
+  const inRange = (day: Date) => {
+    const d = startOfDay(day);
+    const from = bounds.fromDate ? startOfDay(bounds.fromDate) : null;
+    const to = bounds.toDate ? startOfDay(bounds.toDate) : null;
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  };
+
+  const isDisabled = (day: Date) => bounds.fromDate || bounds.toDate ? !inRange(day) : false;
+
+  const modifiers = bounds.color ? {
+    stageRange: (day: Date) => inRange(day) && !(selectedDate && isSameDay(day, selectedDate)),
+    stageSelected: (day: Date) => !!(selectedDate && isSameDay(day, selectedDate)),
+  } : {};
+
+  const modifiersStyles = bounds.color ? {
+    stageRange: {
+      backgroundColor: `${bounds.color}28`,
+      color: bounds.color,
+      fontWeight: '600',
+      borderRadius: '50%',
+    },
+    stageSelected: {
+      backgroundColor: bounds.color,
+      color: '#fff',
+      fontWeight: '700',
+      borderRadius: '50%',
+    },
+  } : {};
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "flex items-center gap-2 w-full rounded-md border px-3 py-2 text-sm text-left transition-colors",
+            "bg-background hover:bg-accent/30",
+            value ? "text-foreground" : "text-muted-foreground",
+          )}
+          style={bounds.color ? {
+            borderColor: bounds.color,
+            backgroundColor: `${bounds.color}12`,
+          } : undefined}
+        >
+          <CalendarIcon className="w-4 h-4 shrink-0" style={{ color: bounds.color }} />
+          <span className="flex-1">
+            {value
+              ? format(new Date(value), "MMM d, yyyy • hh:mm a")
+              : placeholder}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start" onClick={(e) => e.stopPropagation()}>
+        <DayPicker
+          mode="single"
+          selected={selectedDate}
+          onDayClick={handleDayClick}
+          disabled={isDisabled}
+          modifiers={modifiers}
+          modifiersStyles={modifiersStyles}
+          defaultMonth={bounds.toDate ?? new Date()}
+          classNames={{
+            months: "p-3",
+            caption: "flex justify-center items-center mb-2 relative",
+            caption_label: "text-sm font-semibold",
+            nav: "flex items-center gap-1",
+            nav_button: "h-7 w-7 rounded-md border flex items-center justify-center opacity-60 hover:opacity-100 bg-background",
+            nav_button_previous: "absolute left-1",
+            nav_button_next: "absolute right-1",
+            table: "w-full border-collapse",
+            head_row: "flex",
+            head_cell: "text-muted-foreground w-9 text-center text-xs font-normal pb-1",
+            row: "flex w-full mt-1",
+            cell: "h-9 w-9 text-center p-0",
+            day: "h-9 w-9 text-sm rounded-full flex items-center justify-center cursor-pointer hover:bg-accent transition-colors",
+            day_disabled: "opacity-25 cursor-not-allowed hover:bg-transparent",
+            day_today: "font-bold",
+          }}
+        />
+        {/* Time picker */}
+        <div className="border-t px-3 py-2 flex items-center gap-2">
+          <span className="text-xs text-muted-foreground w-10">Time</span>
+          <Input
+            type="time"
+            value={timeValue}
+            onChange={(e) => handleTimeChange(e.target.value)}
+            className="h-8 text-sm"
+          />
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/* ─── Dialog ─── */
+
+interface LogInteractionDialogProps {
+  contactId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
+  selectedStage?: ContactStage | null;
 }
 
 const TYPE_LABELS: Record<CreateActivityTab, string> = {
@@ -88,32 +233,28 @@ export default function LogInteractionDialog({
   selectedStage,
 }: LogInteractionDialogProps) {
   const dateBounds = getStageDateBounds(selectedStage);
+
   const [activityType, setActivityType] = useState<CreateActivityTab | "">("");
   const [isSaving, setIsSaving] = useState(false);
 
-  // Call fields
   const [callNotes, setCallNotes] = useState("");
   const [callOutcome, setCallOutcome] = useState<CallOutcome | "">("");
   const [callDirection, setCallDirection] = useState<CallDirection | "">("");
   const [callDuration, setCallDuration] = useState("");
   const [occurredAt, setOccurredAt] = useState("");
 
-  // Email fields
   const [subject, setSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
   const [emailDirection, setEmailDirection] = useState<EmailDirection | "">("");
 
-  // Meeting fields
   const [meetingNotes, setMeetingNotes] = useState("");
   const [meetingOutcome, setMeetingOutcome] = useState<MeetingOutcome | "">("");
   const [meetingStartTime, setMeetingStartTime] = useState("");
   const [meetingDuration, setMeetingDuration] = useState("");
 
-  // DM fields
   const [dmSubject, setDmSubject] = useState("");
   const [dmBody, setDmBody] = useState("");
 
-  // Note / Task body
   const [body, setBody] = useState("");
   const [dueDate, setDueDate] = useState("");
 
@@ -158,11 +299,7 @@ export default function LogInteractionDialog({
           ...(meetingDuration && { meetingDurationSeconds: Number(meetingDuration) }),
         };
       } else if (activityType === "DM") {
-        payload = {
-          ...base,
-          ...(dmSubject && { subject: dmSubject }),
-          ...(dmBody && { body: dmBody }),
-        };
+        payload = { ...base, ...(dmSubject && { subject: dmSubject }), ...(dmBody && { body: dmBody }) };
       } else if (activityType === "NOTE") {
         payload = { ...base, ...(body && { body }) };
       } else if (activityType === "TASK") {
@@ -199,7 +336,6 @@ export default function LogInteractionDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-3">
-          {/* Type selector */}
           <div className={fieldClass}>
             <Label className={labelClass}>Type</Label>
             <Select value={activityType} onValueChange={(v) => setActivityType(v as CreateActivityTab)}>
@@ -244,18 +380,7 @@ export default function LogInteractionDialog({
                 </div>
                 <div className={fieldClass}>
                   <Label className={labelClass}>Occurred at</Label>
-                  <Input
-                    type="datetime-local"
-                    value={occurredAt}
-                    onChange={(e) => setOccurredAt(e.target.value)}
-                    min={dateBounds.min}
-                    max={dateBounds.max}
-                    style={dateBounds.color ? {
-                      borderColor: dateBounds.color,
-                      backgroundColor: `${dateBounds.color}18`,
-                      boxShadow: `0 0 0 1px ${dateBounds.color}40`,
-                    } : undefined}
-                  />
+                  <StageDatePicker value={occurredAt} onChange={setOccurredAt} bounds={dateBounds} />
                 </div>
               </div>
               <div className={fieldClass}>
@@ -296,18 +421,7 @@ export default function LogInteractionDialog({
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
                   <Label className={labelClass}>Start time</Label>
-                  <Input
-                    type="datetime-local"
-                    value={meetingStartTime}
-                    onChange={(e) => setMeetingStartTime(e.target.value)}
-                    min={dateBounds.min}
-                    max={dateBounds.max}
-                    style={dateBounds.color ? {
-                      borderColor: dateBounds.color,
-                      backgroundColor: `${dateBounds.color}18`,
-                      boxShadow: `0 0 0 1px ${dateBounds.color}40`,
-                    } : undefined}
-                  />
+                  <StageDatePicker value={meetingStartTime} onChange={setMeetingStartTime} bounds={dateBounds} />
                 </div>
                 <div className={fieldClass}>
                   <Label className={labelClass}>Outcome</Label>
