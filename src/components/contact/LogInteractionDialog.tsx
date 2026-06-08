@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
+import type { ContactStage } from "@/types";
 import {
   activityApi,
   CREATE_ACTIVITY_TABS,
@@ -39,6 +40,35 @@ interface LogInteractionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
+  selectedStage?: ContactStage | null;
+}
+
+const STAGE_COLORS: Record<string, string> = {
+  green: '#10B981',
+  yellow: '#F59E0B',
+  red: '#EF4444',
+};
+
+function toDateTimeLocal(d: Date): string {
+  // Format: "YYYY-MM-DDTHH:mm" required by datetime-local input
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toDateLocal(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function getStageDateBounds(stage: ContactStage | null | undefined): { min?: string; max?: string; color?: string } {
+  if (!stage || stage === 'grey') return {};
+  const now = new Date();
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86400000);
+  const color = STAGE_COLORS[stage];
+  if (stage === 'green')  return { min: toDateTimeLocal(daysAgo(3)), max: toDateTimeLocal(now), color };
+  if (stage === 'yellow') return { min: toDateTimeLocal(daysAgo(7)), max: toDateTimeLocal(daysAgo(3)), color };
+  if (stage === 'red')    return { max: toDateTimeLocal(daysAgo(7)), color };
+  return {};
 }
 
 const TYPE_LABELS: Record<CreateActivityTab, string> = {
@@ -55,7 +85,9 @@ export default function LogInteractionDialog({
   open,
   onOpenChange,
   onSuccess,
+  selectedStage,
 }: LogInteractionDialogProps) {
+  const dateBounds = getStageDateBounds(selectedStage);
   const [activityType, setActivityType] = useState<CreateActivityTab | "">("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -212,7 +244,18 @@ export default function LogInteractionDialog({
                 </div>
                 <div className={fieldClass}>
                   <Label className={labelClass}>Occurred at</Label>
-                  <Input type="datetime-local" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} />
+                  <Input
+                    type="datetime-local"
+                    value={occurredAt}
+                    onChange={(e) => setOccurredAt(e.target.value)}
+                    min={dateBounds.min}
+                    max={dateBounds.max}
+                    style={dateBounds.color ? {
+                      borderColor: dateBounds.color,
+                      backgroundColor: `${dateBounds.color}18`,
+                      boxShadow: `0 0 0 1px ${dateBounds.color}40`,
+                    } : undefined}
+                  />
                 </div>
               </div>
               <div className={fieldClass}>
@@ -253,7 +296,18 @@ export default function LogInteractionDialog({
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
                   <Label className={labelClass}>Start time</Label>
-                  <Input type="datetime-local" value={meetingStartTime} onChange={(e) => setMeetingStartTime(e.target.value)} />
+                  <Input
+                    type="datetime-local"
+                    value={meetingStartTime}
+                    onChange={(e) => setMeetingStartTime(e.target.value)}
+                    min={dateBounds.min}
+                    max={dateBounds.max}
+                    style={dateBounds.color ? {
+                      borderColor: dateBounds.color,
+                      backgroundColor: `${dateBounds.color}18`,
+                      boxShadow: `0 0 0 1px ${dateBounds.color}40`,
+                    } : undefined}
+                  />
                 </div>
                 <div className={fieldClass}>
                   <Label className={labelClass}>Outcome</Label>
