@@ -7,6 +7,7 @@ export interface Tab {
   type: 'deal' | 'dealHealth' | 'company' | 'contact' | 'meeting' | 'other';
   data: Record<string, unknown>; // This will store the data needed for the tab content (dealId, companyId, meetingId, etc.)
   icon?: React.ReactNode;
+  closable?: boolean; // Override default close-button visibility (deal tabs suppress × by default)
 }
 
 interface TabsContainerProps {
@@ -99,8 +100,8 @@ const TabsContainer: React.FC<TabsContainerProps> = ({
             {/^(no\s+name\s*)+$/i.test((tab.title || '').trim()) ? 'no name' : tab.title}
           </span>
           
-          {/* Close button - Hide for deal type tabs */}
-          {tab.type !== 'deal'  && (
+          {/* Close button - hidden for deal tabs unless explicitly marked closable */}
+          {(tab.type !== 'deal' || tab.closable) && (
             <button
               className={`ml-1.5 p-0.5 rounded-full absolute right-1.5
                 ${activeTabId === tab.id 

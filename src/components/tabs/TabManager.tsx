@@ -635,6 +635,7 @@ const TabManager: React.FC<TabManagerProps> = ({ selectedCompany, selectedDeal, 
       type: 'deal',
       data: { dealId },
       icon: <FileText size={16} />,
+      closable: true,
     };
     setTabs(prev => {
       if (prev.some(t => t.id === dealTabId)) return prev;
