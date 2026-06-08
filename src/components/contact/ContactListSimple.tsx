@@ -1362,12 +1362,18 @@ export default function ContactListSimple({
                       const latestInteraction = sortedInteractions[0];
 
                       if (!latestInteraction || !latestInteraction.date) {
+                        const isGrey = getContactStage(contact) === 'grey';
                         return (
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: stageIndicator.color }}
-                            title={stageIndicator.title}
-                          />
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-3 h-3 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: stageIndicator.color }}
+                              title={stageIndicator.title}
+                            />
+                            {isGrey && (
+                              <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
+                            )}
+                          </div>
                         );
                       }
 
@@ -1386,10 +1392,13 @@ export default function ContactListSimple({
                       );
 
                       if (!hasChannelData) {
+                        const isGrey = getContactStage(contact) === 'grey';
                         return (
                           <div className="flex items-center gap-2">
                             {stageDot}
-                            <span className="text-xs text-muted-foreground">No interactions recorded yet</span>
+                            <span className="text-xs" style={isGrey ? { color: stageIndicator.color } : undefined}>
+                              {isGrey ? 'Not interested' : 'No interactions recorded yet'}
+                            </span>
                           </div>
                         );
                       }
