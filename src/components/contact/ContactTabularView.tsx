@@ -40,6 +40,7 @@ import ContactBasicInfoCard from "./cards/ContactBasicInfoCard";
 import ContactStageControl from "./ContactStageControl";
 import ContactInfoCard from "./cards/ContactInfoCard";
 import ContactWorkCard from "./cards/ContactWorkCard";
+import ContactDealsCard from "./cards/ContactDealsCard";
 import ContactEducationCard from "./cards/ContactEducationCard";
 import ContactLanguagesCard from "./cards/ContactLanguagesCard";
 import ContactLocationsCard from "./cards/ContactLocationsCard";
@@ -1803,6 +1804,16 @@ export default function ContactTabularView({
       // Work card
       contactCards.some((card) => card.name === "Work Experience") && (
         <ContactWorkCard key="work" data={contactData.data} onCompanyClick={onCompanyClick} />
+      ),
+
+      // Deals card (SAL-624) — rendered unconditionally; no server-driven card config entry needed
+      !!selectedContactId && (
+        <ContactDealsCard
+          key="deals"
+          contactId={selectedContactId}
+          onLoadingComplete={(data) => handleCardDataComplete('contactDeals', data)}
+          onLoadingError={(error) => failCardLoading('contactDeals', error)}
+        />
       ),
 
       // Education card

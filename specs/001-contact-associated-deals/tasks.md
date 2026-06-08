@@ -16,7 +16,7 @@
 
 **Purpose**: Confirm environment and reference patterns before writing code
 
-- [ ] T001 Verify src/utils/indexedDB.ts exports `getFromIndexedDB`, `saveToIndexedDB`, `DEFAULT_CARD_CACHE_TTL`, and that `contact_card_cache` is a registered store (reference ContactPastMeetingsCard pattern while scaffolding T004/T005)
+- [x] T001 Verify src/utils/indexedDB.ts exports `getFromIndexedDB`, `saveToIndexedDB`, `DEFAULT_CARD_CACHE_TTL`, and that `contact_card_cache` is a registered store (reference ContactPastMeetingsCard pattern while scaffolding T004/T005)
 
 ---
 
@@ -26,9 +26,9 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T003 Add `ContactAssociatedDeal` and `ContactDealsResponse` interfaces to src/types/index.ts — shapes defined in data-model.md (dealId, dealName, companyName, stage, role, associatedAt; data[], totalCount, page, pageSize, hasNextPage)
-- [ ] T004 [P] Create src/components/contact/hooks/useContactDeals.ts — scaffold only: import types from T003, declare state variables (deals, totalCount, hasNextPage, currentPage, isLoading, isRevalidating, isFetchingMore, error), export empty `useContactDeals(contactId: string)` hook returning all state + stub `loadMore()` and `retry()`
-- [ ] T005 [P] Create src/components/contact/cards/ContactDealsCard.tsx — scaffold only: import types, define props interface `{ contactId: string; onLoadingComplete?: (data: ContactAssociatedDeal[]) => void; onLoadingError?: (err: Error) => void }`, return loading skeleton placeholder
+- [x] T003 Add `ContactAssociatedDeal` and `ContactDealsResponse` interfaces to src/types/index.ts — shapes defined in data-model.md (dealId, dealName, companyName, stage, role, associatedAt; data[], totalCount, page, pageSize, hasNextPage)
+- [x] T004 [P] Create src/components/contact/hooks/useContactDeals.ts — scaffold only: import types from T003, declare state variables (deals, totalCount, hasNextPage, currentPage, isLoading, isRevalidating, isFetchingMore, error), export empty `useContactDeals(contactId: string)` hook returning all state + stub `loadMore()` and `retry()`
+- [x] T005 [P] Create src/components/contact/cards/ContactDealsCard.tsx — scaffold only: import types, define props interface `{ contactId: string; onLoadingComplete?: (data: ContactAssociatedDeal[]) => void; onLoadingError?: (err: Error) => void }`, return loading skeleton placeholder
 
 **Checkpoint**: Types defined, both new files exist and compile — user story implementation can now begin
 
@@ -42,16 +42,16 @@
 
 ### Implementation
 
-- [ ] T006 [US1] Implement IndexedDB cache read in src/components/contact/hooks/useContactDeals.ts — on mount call `getFromIndexedDB('contact_card_cache', \`contactDeals_${contactId}\`)`; if result exists and timestamp is within `DEFAULT_CARD_CACHE_TTL`, set `deals`, `totalCount`, `hasNextPage` from cached data and set `isLoading=false`
-- [ ] T007 [US1] Implement `fetchDealsPage(contactId, page)` function in src/components/contact/hooks/useContactDeals.ts — `GET /F3A9B2C6/contacts/${contactId}/deals?page=${page}&pageSize=20` with `authToken` header from `localStorage`, return typed `ContactDealsResponse`
-- [ ] T008 [US1] Implement stale-while-revalidate mount effect in src/components/contact/hooks/useContactDeals.ts — always fire background `fetchDealsPage(contactId, 1)` on mount regardless of cache hit; on response: **only replace `deals[]` if `currentPage === 1`** (user has not scrolled past page 1 — avoids discarding infinite-scroll pages); always update `totalCount`/`hasNextPage` and write cache (`saveToIndexedDB('contact_card_cache', \`contactDeals_${contactId}\`, { data, totalCount, hasNextPage, timestamp: Date.now() })`); set `isRevalidating=false`; on error: set `error` only if no cached data was shown (cache miss path)
-- [ ] T009 [US1] Implement `retry()` in src/components/contact/hooks/useContactDeals.ts — clear `error`, set `isLoading=true`, call `fetchDealsPage(contactId, 1)` and update state on response
-- [ ] T010 [US1] Implement loading skeleton in src/components/contact/cards/ContactDealsCard.tsx — when `isLoading=true`, render 3 `<Skeleton>` rows (shadcn/ui Skeleton) inside a card wrapper matching the height of a deal row
-- [ ] T011 [US1] Implement empty state in src/components/contact/cards/ContactDealsCard.tsx — when `!isLoading && !error && deals.length === 0`, render a centered message: "No deals associated with this contact"
-- [ ] T012 [US1] Implement error state in src/components/contact/cards/ContactDealsCard.tsx — when `error` is set, render error message and a "Retry" button that calls `retry()`; clear error on retry
-- [ ] T013 [US1] Implement `DealRow` inline sub-component in src/components/contact/cards/ContactDealsCard.tsx — renders one row with: `dealName` (primary text), `companyName` (secondary text), `stage` as a plain styled `<span>` (no shadcn Badge — use custom Tailwind span consistent with ContactEmailsCard/ContactDMsCard badge pattern), `role` (small label, show "—" if null), and `associatedAt` formatted with `toLocaleDateString({ month: "short", day: "numeric", year: "numeric" })` (show "—" if null)
-- [ ] T014 [US1] Implement card header and populated list in src/components/contact/cards/ContactDealsCard.tsx — header shows "Deals ({totalCount})"; map `deals` to `<DealRow>` with `key={deal.dealId}`; call `onLoadingComplete(deals)` after first successful data load, `onLoadingError(error)` when error state is set
-- [ ] T015 [P] [US1] Register ContactDealsCard in src/components/contact/ContactTabularView.tsx — add import, then add render block after `ContactWorkCard` section rendered **unconditionally** (no `contactCards.some()` gate — card config is server-driven from `askViviCards` localStorage and has no entry for this card): `{selectedContactId && (<div className="mb-4"><ContactDealsCard contactId={selectedContactId} onLoadingComplete={(data) => handleCardDataComplete('contactDeals', data)} onLoadingError={(error) => failCardLoading('contactDeals', error)} /></div>)}`
+- [x] T006 [US1] Implement IndexedDB cache read in src/components/contact/hooks/useContactDeals.ts — on mount call `getFromIndexedDB('contact_card_cache', \`contactDeals_${contactId}\`)`; if result exists and timestamp is within `DEFAULT_CARD_CACHE_TTL`, set `deals`, `totalCount`, `hasNextPage` from cached data and set `isLoading=false`
+- [x] T007 [US1] Implement `fetchDealsPage(contactId, page)` function in src/components/contact/hooks/useContactDeals.ts — `GET /F3A9B2C6/contacts/${contactId}/deals?page=${page}&pageSize=20` with `authToken` header from `localStorage`, return typed `ContactDealsResponse`
+- [x] T008 [US1] Implement stale-while-revalidate mount effect in src/components/contact/hooks/useContactDeals.ts — always fire background `fetchDealsPage(contactId, 1)` on mount regardless of cache hit; on response: **only replace `deals[]` if `currentPage === 1`** (user has not scrolled past page 1 — avoids discarding infinite-scroll pages); always update `totalCount`/`hasNextPage` and write cache (`saveToIndexedDB('contact_card_cache', \`contactDeals_${contactId}\`, { data, totalCount, hasNextPage, timestamp: Date.now() })`); set `isRevalidating=false`; on error: set `error` only if no cached data was shown (cache miss path)
+- [x] T009 [US1] Implement `retry()` in src/components/contact/hooks/useContactDeals.ts — clear `error`, set `isLoading=true`, call `fetchDealsPage(contactId, 1)` and update state on response
+- [x] T010 [US1] Implement loading skeleton in src/components/contact/cards/ContactDealsCard.tsx — when `isLoading=true`, render 3 `<Skeleton>` rows (shadcn/ui Skeleton) inside a card wrapper matching the height of a deal row
+- [x] T011 [US1] Implement empty state in src/components/contact/cards/ContactDealsCard.tsx — when `!isLoading && !error && deals.length === 0`, render a centered message: "No deals associated with this contact"
+- [x] T012 [US1] Implement error state in src/components/contact/cards/ContactDealsCard.tsx — when `error` is set, render error message and a "Retry" button that calls `retry()`; clear error on retry
+- [x] T013 [US1] Implement `DealRow` inline sub-component in src/components/contact/cards/ContactDealsCard.tsx — renders one row with: `dealName` (primary text), `companyName` (secondary text), `stage` as a plain styled `<span>` (no shadcn Badge — use custom Tailwind span consistent with ContactEmailsCard/ContactDMsCard badge pattern), `role` (small label, show "—" if null), and `associatedAt` formatted with `toLocaleDateString({ month: "short", day: "numeric", year: "numeric" })` (show "—" if null)
+- [x] T014 [US1] Implement card header and populated list in src/components/contact/cards/ContactDealsCard.tsx — header shows "Deals ({totalCount})"; map `deals` to `<DealRow>` with `key={deal.dealId}`; call `onLoadingComplete(deals)` after first successful data load, `onLoadingError(error)` when error state is set
+- [x] T015 [P] [US1] Register ContactDealsCard in src/components/contact/ContactTabularView.tsx — add import, then add render block after `ContactWorkCard` section rendered **unconditionally** (no `contactCards.some()` gate — card config is server-driven from `askViviCards` localStorage and has no entry for this card): `{selectedContactId && (<div className="mb-4"><ContactDealsCard contactId={selectedContactId} onLoadingComplete={(data) => handleCardDataComplete('contactDeals', data)} onLoadingError={(error) => failCardLoading('contactDeals', error)} /></div>)}`
 
 **Checkpoint**: User Story 1 fully functional — Deals card shows on contact detail, handles all states, header shows total count
 
@@ -65,8 +65,8 @@
 
 ### Implementation
 
-- [ ] T016 [US2] Add click navigation to `DealRow` in src/components/contact/cards/ContactDealsCard.tsx — import `useNavigate` from `react-router-dom`, pass `onClick={() => navigate(\`/d/${deal.dealId}\`)}` to each row
-- [ ] T017 [US2] Add interactive styles to `DealRow` in src/components/contact/cards/ContactDealsCard.tsx — `cursor-pointer`, `hover:bg-muted/50` Tailwind classes; add `tabIndex={0}` and `onKeyDown` handler (trigger on Enter/Space) for keyboard accessibility
+- [x] T016 [US2] Add click navigation to `DealRow` in src/components/contact/cards/ContactDealsCard.tsx — import `useNavigate` from `react-router-dom`, pass `onClick={() => navigate(\`/d/${deal.dealId}\`)}` to each row
+- [x] T017 [US2] Add interactive styles to `DealRow` in src/components/contact/cards/ContactDealsCard.tsx — `cursor-pointer`, `hover:bg-muted/50` Tailwind classes; add `tabIndex={0}` and `onKeyDown` handler (trigger on Enter/Space) for keyboard accessibility
 
 **Checkpoint**: User Stories 1 and 2 both work — list displays AND deal rows are clickable and navigate correctly
 
@@ -80,8 +80,8 @@
 
 ### Implementation
 
-- [ ] T018 [US3] Implement `loadMore()` in src/components/contact/hooks/useContactDeals.ts — guard: return early if `!hasNextPage` or `isFetchingMore`; set `isFetchingMore=true`; call `fetchDealsPage(contactId, currentPage + 1)`; on response append results to `deals[]`, update `hasNextPage`, increment `currentPage`, set `isFetchingMore=false`
-- [ ] T019 [P] [US3] Add infinite scroll trigger to src/components/contact/cards/ContactDealsCard.tsx — declare `sentinelRef = useRef<HTMLDivElement>(null)`; add `useEffect` with `IntersectionObserver` that calls `loadMore()` when sentinel enters viewport; render `<div ref={sentinelRef} />` below the deal list; render a small spinner when `isFetchingMore=true`; observer must disconnect on component unmount
+- [x] T018 [US3] Implement `loadMore()` in src/components/contact/hooks/useContactDeals.ts — guard: return early if `!hasNextPage` or `isFetchingMore`; set `isFetchingMore=true`; call `fetchDealsPage(contactId, currentPage + 1)`; on response append results to `deals[]`, update `hasNextPage`, increment `currentPage`, set `isFetchingMore=false`
+- [x] T019 [P] [US3] Add infinite scroll trigger to src/components/contact/cards/ContactDealsCard.tsx — declare `sentinelRef = useRef<HTMLDivElement>(null)`; add `useEffect` with `IntersectionObserver` that calls `loadMore()` when sentinel enters viewport; render `<div ref={sentinelRef} />` below the deal list; render a small spinner when `isFetchingMore=true`; observer must disconnect on component unmount
 
 **Checkpoint**: All three user stories are independently functional — list shows, rows navigate, infinite scroll appends pages
 
@@ -91,8 +91,8 @@
 
 **Purpose**: Final quality pass across all stories
 
-- [ ] T020 [P] Confirm `associatedAt` date formatting in src/components/contact/cards/ContactDealsCard.tsx uses `toLocaleDateString({ month: "short", day: "numeric", year: "numeric" })` consistent with ContactEmailsCard — verify output matches "Mar 15, 2026" pattern
-- [ ] T021 [P] Add `aria-label="Associated deals"` to the deal list container and `role="list"`/`role="listitem"` to the list and each row in src/components/contact/cards/ContactDealsCard.tsx (quality improvement — aligns with SC-004 no blank screens or uncaught exceptions)
+- [x] T020 [P] Confirm `associatedAt` date formatting in src/components/contact/cards/ContactDealsCard.tsx uses `toLocaleDateString({ month: "short", day: "numeric", year: "numeric" })` consistent with ContactEmailsCard — verify output matches "Mar 15, 2026" pattern
+- [x] T021 [P] Add `aria-label="Associated deals"` to the deal list container and `role="list"`/`role="listitem"` to the list and each row in src/components/contact/cards/ContactDealsCard.tsx (quality improvement — aligns with SC-004 no blank screens or uncaught exceptions)
 - [ ] T022 Manual verification pass — run through all 7 items in the quickstart.md testing checklist; additionally verify: (a) deals render newest-first (FR-011 sort order), (b) cached load renders without spinner on revisit and live fetch completes under 2 seconds on standard network (SC-002)
 
 ---
