@@ -320,8 +320,8 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
     case 'TASK':
       forms.TASK = {
         body,
-        dueDate: dateOnly(m.dueDate ?? a.dueDate),
-        isCompleted: (m.isCompleted ?? a.isCompleted) === true,
+        dueDate: dateOnly(m.dueDate ?? m.due_date ?? m.deadline ?? a.dueDate ?? a.due_date ?? a.deadline),
+        isCompleted: (m.isCompleted ?? m.is_completed ?? a.isCompleted ?? a.is_completed) === true,
       };
       break;
   }
