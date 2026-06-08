@@ -66,6 +66,8 @@ A sales rep viewing a contact with many deal associations can scroll through the
 - What happens when the API returns a partial page (fewer items than pageSize)? → All returned items are shown; pagination ends normally
 - What happens when the user scrolls rapidly past the bottom trigger multiple times? → Requests are debounced/guarded; only one in-flight request at a time, no duplicate pages appended
 - What happens when a contact has no `contactId` (invalid route)? → Dealt with by existing contact 404 handling; deals section does not attempt to load
+- What happens when the user navigates from contact A to contact B? → The hook resets and re-fetches using the new contactId; stale data from contact A is not shown
+- What happens when the `role` or `associatedAt` field is null or missing in an API response item? → Display "—" in place of the missing field; the row still renders with the remaining data intact
 
 ## Requirements *(mandatory)*
 
@@ -81,8 +83,9 @@ A sales rep viewing a contact with many deal associations can scroll through the
 - **FR-008**: When the response indicates more pages exist (`hasNextPage = true`), the section MUST automatically fetch and append the next page of deals when the user scrolls to the bottom of the list (infinite scroll)
 - **FR-009**: The Deals section MUST display the total deal count (from `totalCount`) alongside the section title or heading
 - **FR-010**: Pagination MUST use page size of 20 as provided by the API, starting on page 1
-- **FR-011**: Deals MUST be displayed in descending order by association date — most recently associated deal appears first
-- **FR-012**: The Deals section MUST use a stale-while-revalidate caching strategy — cached data (TTL 30 minutes) is shown immediately on open, a background API request is fired on every open, and the displayed list updates silently when the fresh response arrives
+- **FR-011**: Deals MUST be displayed in descending order by association date — most recently associated deal appears first; when two deals share the same `associatedAt` timestamp, server-defined order is preserved (no client-side tiebreaker)
+- **FR-012**: The Deals section MUST use a stale-while-revalidate caching strategy — cached data (TTL 30 minutes) is shown immediately on open, a background API request is fired on every open, and the displayed list updates in-place without scroll reset or flash when fresh data arrives; no loading indicator is shown during background revalidation
+- **FR-013**: Deal rows MUST be keyboard-accessible — each row must be focusable via Tab and activatable via Enter or Space, navigating to the deal detail page
 
 ### Key Entities
 
@@ -95,7 +98,7 @@ A sales rep viewing a contact with many deal associations can scroll through the
 ### Measurable Outcomes
 
 - **SC-001**: Sales reps can see all deals associated with a contact without leaving the contact detail page, eliminating the need to search each deal individually
-- **SC-002**: The Deals section loads and displays results in under 2 seconds on a standard connection for contacts with up to 20 deals
+- **SC-002**: The Deals section loads and displays the first deal row in under 2 seconds on a standard broadband connection (~10 Mbps) for contacts with up to 20 deals; this criterion applies to the initial page only
 - **SC-003**: Clicking a deal in the Deals section successfully navigates to the correct deal detail page 100% of the time
 - **SC-004**: The Deals section correctly handles all response states (loading, empty, error, populated, paginated) without blank screens or uncaught exceptions
 - **SC-005**: Users can browse the complete list of associated deals for contacts with more than 20 deals using pagination without data loss or duplication
@@ -115,7 +118,9 @@ A sales rep viewing a contact with many deal associations can scroll through the
 - Deal-level access is enforced server-side; the API returns only deals the current user is permitted to see — the frontend renders all returned results without additional filtering
 - Deal navigation uses the existing deal detail route (e.g., `/d/:dealId`); no new routes are needed
 - The Deals section is additive — it does not replace any existing section (no existing deals section on contact detail pages confirmed by codebase review)
-- The `associatedAt` date is displayed in a human-readable format consistent with other date displays in the app
+- The `associatedAt` date is formatted as "Mon D, YYYY" (e.g., "Mar 15, 2026") using `toLocaleDateString({ month: "short", day: "numeric", year: "numeric" })`, consistent with ContactEmailsCard
+- The `stage` field is displayed as a plain styled label (no stage-specific colour coding); consistent with the custom `<span>` badge pattern used in other contact cards
 - Page size is fixed at 20 per the API contract; no user-configurable page size is required
+- The Deals card renders unconditionally whenever a contactId is available — it does not require registration in the server-driven `askViviCards` card configuration
 - The stale-while-revalidate background fetch always fetches page 1; the cached list is only replaced when the user is still on page 1 — if the user has scrolled beyond page 1, the background refresh updates `totalCount`/`hasNextPage` metadata only, preserving the accumulated deal list
 - The section is positioned within the contact detail card grid following the same layout conventions as other existing cards

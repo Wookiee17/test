@@ -49,7 +49,7 @@
 - [ ] T010 [US1] Implement loading skeleton in src/components/contact/cards/ContactDealsCard.tsx — when `isLoading=true`, render 3 `<Skeleton>` rows (shadcn/ui Skeleton) inside a card wrapper matching the height of a deal row
 - [ ] T011 [US1] Implement empty state in src/components/contact/cards/ContactDealsCard.tsx — when `!isLoading && !error && deals.length === 0`, render a centered message: "No deals associated with this contact"
 - [ ] T012 [US1] Implement error state in src/components/contact/cards/ContactDealsCard.tsx — when `error` is set, render error message and a "Retry" button that calls `retry()`; clear error on retry
-- [ ] T013 [US1] Implement `DealRow` inline sub-component in src/components/contact/cards/ContactDealsCard.tsx — renders one row with: `dealName` (primary text), `companyName` (secondary text), `stage` as a `<Badge>`, `role` (small label), and `associatedAt` formatted as a relative or short date string consistent with other cards
+- [ ] T013 [US1] Implement `DealRow` inline sub-component in src/components/contact/cards/ContactDealsCard.tsx — renders one row with: `dealName` (primary text), `companyName` (secondary text), `stage` as a plain styled `<span>` (no shadcn Badge — use custom Tailwind span consistent with ContactEmailsCard/ContactDMsCard badge pattern), `role` (small label, show "—" if null), and `associatedAt` formatted with `toLocaleDateString({ month: "short", day: "numeric", year: "numeric" })` (show "—" if null)
 - [ ] T014 [US1] Implement card header and populated list in src/components/contact/cards/ContactDealsCard.tsx — header shows "Deals ({totalCount})"; map `deals` to `<DealRow>` with `key={deal.dealId}`; call `onLoadingComplete(deals)` after first successful data load, `onLoadingError(error)` when error state is set
 - [ ] T015 [P] [US1] Register ContactDealsCard in src/components/contact/ContactTabularView.tsx — add import, then add render block after `ContactWorkCard` section rendered **unconditionally** (no `contactCards.some()` gate — card config is server-driven from `askViviCards` localStorage and has no entry for this card): `{selectedContactId && (<div className="mb-4"><ContactDealsCard contactId={selectedContactId} onLoadingComplete={(data) => handleCardDataComplete('contactDeals', data)} onLoadingError={(error) => failCardLoading('contactDeals', error)} /></div>)}`
 
@@ -91,7 +91,7 @@
 
 **Purpose**: Final quality pass across all stories
 
-- [ ] T020 [P] Confirm `associatedAt` date formatting in src/components/contact/cards/ContactDealsCard.tsx uses the same utility as other contact cards (e.g., `formatDate()` or `dayjs` from existing imports) — check one other card and match the format exactly
+- [ ] T020 [P] Confirm `associatedAt` date formatting in src/components/contact/cards/ContactDealsCard.tsx uses `toLocaleDateString({ month: "short", day: "numeric", year: "numeric" })` consistent with ContactEmailsCard — verify output matches "Mar 15, 2026" pattern
 - [ ] T021 [P] Add `aria-label="Associated deals"` to the deal list container and `role="list"`/`role="listitem"` to the list and each row in src/components/contact/cards/ContactDealsCard.tsx (quality improvement — aligns with SC-004 no blank screens or uncaught exceptions)
 - [ ] T022 Manual verification pass — run through all 7 items in the quickstart.md testing checklist; additionally verify: (a) deals render newest-first (FR-011 sort order), (b) cached load renders without spinner on revisit and live fetch completes under 2 seconds on standard network (SC-002)
 
