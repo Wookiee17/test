@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
-import { API_BASE_URL, API_ENDPOINTS, DEAL_STAGE_OPTIONS, SearchContacts, SearchCompaniesPaginated, cn } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, DEAL_STAGE_OPTIONS, SearchContacts, SearchCompaniesPaginated, GetContactsPaginated, GetCompaniesPaginated, cn } from "@/lib/utils";
 import { Deal, Contact, Company } from "@/types";
 import { useDealMutations } from "./hooks/useDealMutations";
 
@@ -145,7 +145,9 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
     else setLoadingCompanies(true);
     try {
       const authToken = localStorage.getItem("authToken") || "";
-      const url = `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(search)}&page=${page}&pageSize=${PAGE_SIZE}`;
+      const url = search.trim()
+        ? `${API_BASE_URL}/${SearchCompaniesPaginated}?query=${encodeURIComponent(search)}&page=${page}&pageSize=${PAGE_SIZE}`
+        : `${API_BASE_URL}/${GetCompaniesPaginated}?page=${page}&pageSize=${PAGE_SIZE}&filter=`;
       const res = await fetch(url, { headers: { authToken } });
       if (res.ok) {
         const data = await res.json();
@@ -169,7 +171,9 @@ export default function CreateEditDealModal({ mode, deal, open, onClose, onSucce
     else setLoadingContacts(true);
     try {
       const authToken = localStorage.getItem("authToken") || "";
-      const url = `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(search)}&page=${page}&pageSize=${PAGE_SIZE}`;
+      const url = search.trim()
+        ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(search)}&page=${page}&pageSize=${PAGE_SIZE}`
+        : `${API_BASE_URL}/${GetContactsPaginated}?page=${page}&pageSize=${PAGE_SIZE}&filter=`;
       const res = await fetch(url, { headers: { authToken } });
       if (res.ok) {
         const data = await res.json();
