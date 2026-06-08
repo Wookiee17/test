@@ -76,7 +76,13 @@ function formatDueDate(iso: unknown): string | null {
 
 export default function TimelineInteractionItem({ item, timestamp, onEdit, onDelete }: TimelineInteractionItemProps) {
   const { Icon, color, label } = getInteractionDetails(item.interactionType);
-  const originalText = item.activityText || label;
+  // Strip "TypeName: " / "TypeName sent: " prefix — show only the user-written content.
+  function stripTypePrefix(text: string): string {
+    const colonIdx = text.indexOf(': ');
+    return colonIdx !== -1 ? text.slice(colonIdx + 2).trim() : text;
+  }
+  const rawText = item.activityText || label;
+  const originalText = stripTypePrefix(rawText) || rawText;
   const [displayText] = useState(originalText);
 
   // SAL-596: inline expand/collapse for DM full text (no fetch — text is already

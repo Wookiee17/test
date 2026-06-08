@@ -222,6 +222,19 @@ function str(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
+/**
+ * Strip the "TypeName: " or "TypeName sent: " prefix from activityText so only
+ * the user-written body is pre-filled into the edit form.
+ * e.g. "Note: My note" → "My note", "Task: Task 1" → "Task 1",
+ *      "DM sent: Hi there" → "Hi there", "Email logged" → "" (no content).
+ */
+function extractBody(raw: string): string {
+  if (!raw) return '';
+  const colonIdx = raw.indexOf(': ');
+  if (colonIdx === -1) return ''; // "Email logged" / "Call logged" — no user content
+  return raw.slice(colonIdx + 2).trim();
+}
+
 function localFromIso(iso: unknown): string {
   const s = str(iso);
   if (!s) return getLocalDatetime();
@@ -240,7 +253,9 @@ function dateOnly(iso: unknown): string {
 export function formsFromActivity(activity: ContactActivity): ActivityForms {
   const forms = emptyForms();
   const m = (activity.metadata || {}) as Record<string, unknown>;
-  const note = str(activity.note);
+  const rawNote = str(activity.note);
+  // When note was sourced from activityText it carries a "Type: " prefix — strip it.
+  const body = extractBody(rawNote) || rawNote;
   const occurredLocal = localFromIso(activity.occurredAt ?? m.occurredAt);
 
   switch (activity.activityType) {
@@ -248,7 +263,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
       forms.CALL = {
         callOutcome: (str(m.callOutcome) || '') as CallFormData['callOutcome'],
         callDirection: (str(m.callDirection) || '') as CallFormData['callDirection'],
-        callNotes: note,
+        callNotes: extractBody(rawNote),
         callDurationMinutes: typeof m.callDurationSeconds === 'number' ? String(Math.round(m.callDurationSeconds / 60)) : '',
         occurredAt: occurredLocal,
       };
@@ -256,7 +271,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
     case 'EMAIL':
       forms.EMAIL = {
         subject: str(m.subject),
-        emailBody: note,
+        emailBody: extractBody(rawNote),
         emailDirection: (str(m.emailDirection) || '') as EmailFormData['emailDirection'],
         occurredAt: occurredLocal,
       };
@@ -266,19 +281,19 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         meetingOutcome: (str(m.meetingOutcome) || '') as MeetingFormData['meetingOutcome'],
         meetingStartTime: localFromIso(m.meetingStartTime ?? activity.occurredAt),
         meetingDurationMinutes: typeof m.meetingDurationSeconds === 'number' ? String(Math.round(m.meetingDurationSeconds / 60)) : '',
-        meetingNotes: note,
+        meetingNotes: extractBody(rawNote),
         attendees: Array.isArray(m.attendees) ? (m.attendees as string[]).join(', ') : '',
       };
       break;
     case 'DM':
     case 'MESSAGE':
-      forms.DM = { subject: str(m.subject), body: note, occurredAt: occurredLocal };
+      forms.DM = { subject: str(m.subject), body, occurredAt: occurredLocal };
       break;
     case 'NOTE':
-      forms.NOTE = { body: note, occurredAt: occurredLocal };
+      forms.NOTE = { body, occurredAt: occurredLocal };
       break;
     case 'TASK':
-      forms.TASK = { body: note, dueDate: dateOnly(m.dueDate), isCompleted: m.isCompleted === true };
+      forms.TASK = { body, dueDate: dateOnly(m.dueDate), isCompleted: m.isCompleted === true };
       break;
   }
   return forms;
