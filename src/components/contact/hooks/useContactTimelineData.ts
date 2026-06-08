@@ -98,6 +98,7 @@ function deriveMutability(
     activityType: (activityTypeStr || "NOTE") as ContactActivity["activityType"],
     occurredAt: timestamp,
     note: pickString(entry.note, entry.activityText) || "",
+    subject: pickString(entry.subject, entry.Subject),
     metadata,
     source: sourceStr || undefined,
   };

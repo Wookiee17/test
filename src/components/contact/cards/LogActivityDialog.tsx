@@ -86,7 +86,13 @@ export default function LogActivityDialog({
       if (activityId) {
         setIsFetchingFull(true);
         activityApi.getActivity(activityId)
-          .then((full) => setForms(formsFromActivity(full)))
+          // Merge over the (now-rich) list payload so fields the list provides
+          // (e.g. subject) survive when C3D4E5F6 returns them empty/absent.
+          .then((full) => setForms(formsFromActivity({
+            ...activity,
+            ...full,
+            metadata: { ...(activity.metadata || {}), ...(full.metadata || {}) },
+          })))
           .catch(() => { /* keep the seed form on failure */ })
           .finally(() => setIsFetchingFull(false));
       }
