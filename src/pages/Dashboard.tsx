@@ -10068,6 +10068,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       setSelectedContactPhone(null);
                       setSelectedSecondaryItem(null);
                     }}
+                    onDealClick={(dealId) => fetchDealById(dealId)}
                     selectedContact={
                       // Always resolve by unique ID to support contacts with duplicate names.
                       // Overlay contactApiResponse fields on top so the tab chip title

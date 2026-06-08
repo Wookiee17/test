@@ -9,6 +9,7 @@ type Interval = '5m' | '15m' | '30m' | '1h' | '1d' | '1wk' | '1mo' | '3mo';
 interface ContactTabWrapperProps {
     selectedContact?: Contact | null;
     onContactTabClose?: () => void;
+    onDealClick?: (dealId: string, dealName?: string) => void;
     companyData?: {
         companyApiResponse: CompanyApiResponse | null;
         companyApiResponseB: CompanyApiResponseSetB | null;
@@ -56,6 +57,7 @@ interface ContactTabWrapperProps {
 const ContactTabWrapper: React.FC<ContactTabWrapperProps> = ({
     selectedContact,
     onContactTabClose,
+    onDealClick,
     companyData,
     fetchCompanyData,
     fetchContactData,
@@ -68,6 +70,7 @@ const ContactTabWrapper: React.FC<ContactTabWrapperProps> = ({
                 selectedDeal={null}
                 selectedContact={selectedContact}
                 onContactTabClose={onContactTabClose}
+                onDealClick={onDealClick}
                 companyData={companyData}
                 fetchCompanyData={fetchCompanyData}
                 fetchContactData={fetchContactData}
