@@ -1050,8 +1050,10 @@ export type Contact = {
     call: string | null;
     videoNote: string | null;
     voiceNote: string | null;
-    lastType: string;
-    lastTime: string;
+    note: string | null;
+    task: string | null;
+    lastType: string | null;
+    lastTime: string | null;
   };
   isActive: boolean;
   userId: string; // Guid as string

@@ -197,6 +197,8 @@ const INTERACTION_HISTORY_CHANNELS: Array<keyof NonNullable<Contact['lastActivit
   'videoNote',
   'call',
   'meeting',
+  'note',
+  'task',
 ];
 
 const ENRICHMENT_LOADING_MESSAGES = [
