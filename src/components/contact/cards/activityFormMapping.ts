@@ -266,23 +266,37 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
   // C3D4E5F6 may return "timestamp" instead of "occurredAt"
   const occurredLocal = localFromIso(activity.occurredAt ?? a.timestamp ?? m.occurredAt ?? a.occurredAt);
 
-  // Helper: prefer metadata field, fall back to top-level activity field
-  function field(key: string): string {
-    return str(m[key]) || str(a[key]);
+  // Read a field from metadata OR top-level — checking each source independently so
+  // an empty-array metadata stub (e.g. metadata.subject = []) does NOT shadow a real
+  // top-level value (activity.subject). `??` would wrongly keep the [] over the string.
+  function field(...keys: string[]): string {
+    for (const key of keys) {
+      const mv = m[key];
+      if (typeof mv === 'string' && mv.trim()) return mv;
+      const av = a[key];
+      if (typeof av === 'string' && av.trim()) return av;
+    }
+    return '';
   }
-  function numField(key: string): number | undefined {
-    const v = m[key] ?? a[key];
-    return typeof v === 'number' ? v : undefined;
+  function numField(...keys: string[]): number | undefined {
+    for (const key of keys) {
+      if (typeof m[key] === 'number') return m[key] as number;
+      if (typeof a[key] === 'number') return a[key] as number;
+    }
+    return undefined;
   }
+  // Raw note is clean from the API (no "Type: " prefix needed)
+  const cleanNote = str(activity.note) || extractBody(rawNote) || rawNote;
 
   switch (activityTypeNorm) {
     case 'CALL':
       forms.CALL = {
-        callOutcome: (field('callOutcome') || '') as CallFormData['callOutcome'],
-        callDirection: (field('callDirection') || '') as CallFormData['callDirection'],
-        callNotes: extractBody(rawNote) || str(a.callNotes) || str(m.callNotes),
+        // metadata keys: "outcome", "direction", "duration" (short names)
+        callOutcome: (field('callOutcome', 'outcome') || '') as CallFormData['callOutcome'],
+        callDirection: (field('callDirection', 'direction') || '') as CallFormData['callDirection'],
+        callNotes: cleanNote,
         callDurationMinutes: (() => {
-          const s = numField('callDurationSeconds');
+          const s = numField('callDurationSeconds', 'duration');
           return s !== undefined ? String(Math.round(s / 60)) : '';
         })(),
         occurredAt: occurredLocal,
@@ -290,38 +304,42 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
       break;
     case 'EMAIL':
       forms.EMAIL = {
+        // subject is top-level; note holds the email body
         subject: field('subject') || extractBody(rawNote),
-        emailBody: str(a.emailBody) || str(m.emailBody),
-        emailDirection: (field('emailDirection') || '') as EmailFormData['emailDirection'],
+        emailBody: cleanNote,
+        emailDirection: (field('emailDirection', 'direction') || '') as EmailFormData['emailDirection'],
         occurredAt: occurredLocal,
       };
       break;
     case 'MEETING':
       forms.MEETING = {
-        meetingOutcome: (field('meetingOutcome') || '') as MeetingFormData['meetingOutcome'],
-        meetingStartTime: localFromIso(m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt ?? a.timestamp),
+        meetingOutcome: (field('meetingOutcome', 'outcome') || '') as MeetingFormData['meetingOutcome'],
+        meetingStartTime: localFromIso(
+          m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt ?? a.timestamp
+        ),
         meetingDurationMinutes: (() => {
-          const s = numField('meetingDurationSeconds');
+          const s = numField('meetingDurationSeconds', 'duration');
           return s !== undefined ? String(Math.round(s / 60)) : '';
         })(),
-        meetingNotes: extractBody(rawNote) || str(a.meetingNotes) || str(m.meetingNotes),
-        attendees: Array.isArray(m.attendees)
+        meetingNotes: cleanNote,
+        attendees: Array.isArray(m.attendees) && m.attendees.length > 0
           ? (m.attendees as string[]).join(', ')
-          : Array.isArray(a.attendees)
+          : Array.isArray(a.attendees) && (a.attendees as unknown[]).length > 0
             ? (a.attendees as string[]).join(', ')
             : '',
       };
       break;
     case 'DM':
     case 'MESSAGE':
-      forms.DM = { subject: field('subject'), body, occurredAt: occurredLocal };
+      // subject is top-level; note holds the message body
+      forms.DM = { subject: field('subject'), body: cleanNote, occurredAt: occurredLocal };
       break;
     case 'NOTE':
-      forms.NOTE = { body, occurredAt: occurredLocal };
+      forms.NOTE = { body: cleanNote, occurredAt: occurredLocal };
       break;
     case 'TASK':
       forms.TASK = {
-        body,
+        body: cleanNote,
         dueDate: dateOnly(m.dueDate ?? m.due_date ?? m.deadline ?? a.dueDate ?? a.due_date ?? a.deadline),
         isCompleted: (m.isCompleted ?? m.is_completed ?? a.isCompleted ?? a.is_completed) === true,
         occurredAt: localFromIso(activity.occurredAt ?? a.timestamp ?? m.occurredAt),
@@ -337,4 +355,31 @@ export function tabForActivityType(type: string): CreateActivityTab {
   if (t === 'MESSAGE') return 'DM';
   if (t === 'CALL' || t === 'EMAIL' || t === 'MEETING' || t === 'DM' || t === 'NOTE' || t === 'TASK') return t;
   return 'NOTE';
+}
+
+/** A value worth overriding a base field with — skips null/undefined/empty string/empty array. */
+function isMeaningful(v: unknown): boolean {
+  if (v === null || v === undefined) return false;
+  if (typeof v === 'string') return v.trim() !== '';
+  if (Array.isArray(v)) return v.length > 0;
+  return true;
+}
+
+/**
+ * Merge a C3D4E5F6 detail record over the (already-rich) timeline activity,
+ * letting the detail fill gaps WITHOUT clobbering good list values with
+ * empty/null/[] stubs (e.g. subject, note). Metadata is merged the same way.
+ */
+export function mergeActivity(base: ContactActivity, full: ContactActivity): ContactActivity {
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(full as Record<string, unknown>)) {
+    if (k === 'metadata') continue;
+    if (isMeaningful(v)) out[k] = v;
+  }
+  const meta: Record<string, unknown> = { ...(base.metadata || {}) };
+  for (const [k, v] of Object.entries((full.metadata || {}) as Record<string, unknown>)) {
+    if (isMeaningful(v)) meta[k] = v;
+  }
+  out.metadata = meta;
+  return out as ContactActivity;
 }
