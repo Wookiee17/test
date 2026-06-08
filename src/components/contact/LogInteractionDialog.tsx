@@ -289,6 +289,7 @@ export default function LogInteractionDialog({
           ...(subject && { subject }),
           ...(emailBody && { emailBody }),
           ...(emailDirection && { emailDirection }),
+          ...(occurredAt && { occurredAt: new Date(occurredAt).toISOString() }),
         };
       } else if (activityType === "MEETING") {
         payload = {
@@ -299,9 +300,9 @@ export default function LogInteractionDialog({
           ...(meetingDuration && { meetingDurationSeconds: Number(meetingDuration) }),
         };
       } else if (activityType === "DM") {
-        payload = { ...base, ...(dmSubject && { subject: dmSubject }), ...(dmBody && { body: dmBody }) };
+        payload = { ...base, ...(dmSubject && { subject: dmSubject }), ...(dmBody && { body: dmBody }), ...(occurredAt && { occurredAt: new Date(occurredAt).toISOString() }) };
       } else if (activityType === "NOTE") {
-        payload = { ...base, ...(body && { body }) };
+        payload = { ...base, ...(body && { body }), ...(occurredAt && { occurredAt: new Date(occurredAt).toISOString() }) };
       } else if (activityType === "TASK") {
         payload = {
           ...base,
@@ -409,6 +410,10 @@ export default function LogInteractionDialog({
                 </div>
               </div>
               <div className={fieldClass}>
+                <Label className={labelClass}>Date &amp; Time</Label>
+                <StageDatePicker value={occurredAt} onChange={setOccurredAt} bounds={dateBounds} placeholder="When was the email?" />
+              </div>
+              <div className={fieldClass}>
                 <Label className={labelClass}>Body</Label>
                 <Textarea placeholder="Email content…" value={emailBody} onChange={(e) => setEmailBody(e.target.value)} rows={3} />
               </div>
@@ -452,6 +457,10 @@ export default function LogInteractionDialog({
                 <Input placeholder="Subject" value={dmSubject} onChange={(e) => setDmSubject(e.target.value)} />
               </div>
               <div className={fieldClass}>
+                <Label className={labelClass}>Date &amp; Time</Label>
+                <StageDatePicker value={occurredAt} onChange={setOccurredAt} bounds={dateBounds} placeholder="When was the DM?" />
+              </div>
+              <div className={fieldClass}>
                 <Label className={labelClass}>Message</Label>
                 <Textarea placeholder="Message…" value={dmBody} onChange={(e) => setDmBody(e.target.value)} rows={3} />
               </div>
@@ -460,10 +469,16 @@ export default function LogInteractionDialog({
 
           {/* NOTE */}
           {activityType === "NOTE" && (
-            <div className={fieldClass}>
-              <Label className={labelClass}>Note</Label>
-              <Textarea placeholder="Note content…" value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
-            </div>
+            <>
+              <div className={fieldClass}>
+                <Label className={labelClass}>Date &amp; Time</Label>
+                <StageDatePicker value={occurredAt} onChange={setOccurredAt} bounds={dateBounds} placeholder="When was the note?" />
+              </div>
+              <div className={fieldClass}>
+                <Label className={labelClass}>Note</Label>
+                <Textarea placeholder="Note content…" value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
+              </div>
+            </>
           )}
 
           {/* TASK */}
