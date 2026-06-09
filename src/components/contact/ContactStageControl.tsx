@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, PlusCircle } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -94,14 +94,6 @@ export default function ContactStageControl({
             </DropdownMenuItem>
           );
         })}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => { setLogStage(null); setLogOpen(true); }}
-          className="flex items-center gap-2 text-sm cursor-pointer"
-        >
-          <PlusCircle className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
-          <span className="flex-1">Log interaction…</span>
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
 
