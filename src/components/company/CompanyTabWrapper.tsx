@@ -20,6 +20,7 @@ interface CompanyTabWrapperProps {
     tickerNewsResponse: YahooFinanceNewsData | null;
     companyApiResponseKeyPersonnel: KeyPersonnelResponse | null;
     companyApiResponsePeopleYouKnow: PeopleYouKnowResponse | null;
+    companyApiResponsePYK: PeopleYouKnowResponse | null;
     selectedItemName: string | null;
     selectedCompanyDomain: string | null;
     selectedCompanyId: string | null;
@@ -38,6 +39,7 @@ interface CompanyTabWrapperProps {
       setF: boolean;
       keyPersonnel: boolean;
       peopleYouKnow: boolean;
+      pyk: boolean;
     };
   };
   fetchCompanyData?: (website: string, company_id: string) => Promise<void>;

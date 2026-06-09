@@ -23,6 +23,7 @@ interface CompanyDataType {
   tickerNewsResponse: YahooFinanceNewsData | null;
   companyApiResponseKeyPersonnel: KeyPersonnelResponse | null;
   companyApiResponsePeopleYouKnow: PeopleYouKnowResponse | null;
+  companyApiResponsePYK: PeopleYouKnowResponse | null;
   selectedItemName: string | null;
   selectedCompanyDomain: string | null;
   selectedCompanyId: string | null;

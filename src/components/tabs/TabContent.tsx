@@ -24,6 +24,7 @@ interface TabContentProps {
     tickerNewsResponse: YahooFinanceNewsData | null;
     companyApiResponseKeyPersonnel: KeyPersonnelResponse | null;
     companyApiResponsePeopleYouKnow: PeopleYouKnowResponse | null;
+    companyApiResponsePYK: PeopleYouKnowResponse | null;
     selectedItemName: string | null;
     selectedCompanyDomain: string | null;
     selectedCompanyId: string | null;
@@ -141,6 +142,7 @@ const TabContent: React.FC<TabContentProps> = ({ tab, companyData, dealData, del
             tickerNewsResponse={companyData.tickerNewsResponse}
             companyApiResponseKeyPersonnel={companyData.companyApiResponseKeyPersonnel}
             companyApiResponsePeopleYouKnow={companyData.companyApiResponsePeopleYouKnow}
+            companyApiResponsePYK={companyData.companyApiResponsePYK}
             selectedItemName={tab.title || companyData.selectedItemName || ''}
             selectedCompanyDomain={typeof tab.data?.companyWebsite === 'string' ? tab.data.companyWebsite : companyData.selectedCompanyDomain || null}
             selectedCompanyId={companyId || ''}
