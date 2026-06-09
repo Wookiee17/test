@@ -12,6 +12,17 @@ interface ContactCompaniesCacheData {
   hasNextPage: boolean;
 }
 
+// API returns companyDomain; type uses domain. Accept both.
+function normalizeCompany(row: any): ContactAssociatedCompany {
+  return {
+    companyId: String(row.companyId ?? row.id ?? ""),
+    companyName: row.companyName ?? row.name ?? "",
+    domain: row.domain ?? row.companyDomain ?? null,
+    role: row.role ?? null,
+    associatedAt: row.associatedAt ?? null,
+  };
+}
+
 interface UseContactCompaniesReturn {
   companies: ContactAssociatedCompany[];
   totalCount: number;
@@ -40,7 +51,7 @@ export function useContactCompanies(contactId: string): UseContactCompaniesRetur
         const url = `${API_BASE_URL}/E7B4C3D9/contacts/${contactId}/companies?page=1&pageSize=${PAGE_SIZE}`;
         const res = await fetch(url, {
           headers: {
-            authtoken: localStorage.getItem("authToken") || "",
+            authToken: localStorage.getItem("authToken") || "",
             "content-type": "application/json",
           },
           signal,
@@ -48,7 +59,7 @@ export function useContactCompanies(contactId: string): UseContactCompaniesRetur
         if (!res.ok) throw new Error(`Failed to fetch companies: ${res.status}`);
         const json: ContactCompaniesResponse = await res.json();
         return {
-          companies: json.data ?? [],
+          companies: (json.data ?? []).map(normalizeCompany),
           totalCount: json.totalCount ?? 0,
           hasNextPage: json.hasNextPage ?? false,
         };
@@ -86,13 +97,13 @@ export function useContactCompanies(contactId: string): UseContactCompaniesRetur
       const url = `${API_BASE_URL}/E7B4C3D9/contacts/${contactId}/companies?page=${nextPage}&pageSize=${PAGE_SIZE}`;
       const res = await fetch(url, {
         headers: {
-          authtoken: localStorage.getItem("authToken") || "",
+          authToken: localStorage.getItem("authToken") || "",
           "content-type": "application/json",
         },
       });
       if (!res.ok) throw new Error(`Failed to load more companies: ${res.status}`);
       const json: ContactCompaniesResponse = await res.json();
-      setAllCompanies((prev) => [...prev, ...(json.data ?? [])]);
+      setAllCompanies((prev) => [...prev, ...(json.data ?? []).map(normalizeCompany)]);
       setHasNextPage(json.hasNextPage ?? false);
       setTotalCount(json.totalCount ?? 0);
       setCurrentPage(nextPage);
