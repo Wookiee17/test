@@ -106,7 +106,7 @@ export function CallTabForm({ data, onChange, contactName }: CallTabFormProps) {
 
       {/* Notes */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Notes</label>
+        <label className="text-sm font-medium">Notes <span className="text-destructive">*</span></label>
         <RichTextEditor
           value={data.callNotes}
           onChange={(v) => onChange({ ...data, callNotes: v })}

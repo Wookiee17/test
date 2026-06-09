@@ -20,15 +20,16 @@ interface MeetingTabFormProps {
   data: MeetingFormData;
   onChange: (data: MeetingFormData) => void;
   contactName?: string;
+  isEdit?: boolean;
 }
 
-export function MeetingTabForm({ data, onChange, contactName }: MeetingTabFormProps) {
+export function MeetingTabForm({ data, onChange, contactName, isEdit }: MeetingTabFormProps) {
   return (
     <div className="flex flex-col gap-4">
       {/* Attendees */}
       <div className="flex flex-col gap-1">
         <label className="text-sm font-medium">Attendees</label>
-        {contactName ? (
+        {!isEdit && !data.attendees && contactName ? (
           <div className="border border-input rounded-md px-3 py-2 text-sm bg-muted text-muted-foreground">
             {contactName}
           </div>
@@ -89,7 +90,7 @@ export function MeetingTabForm({ data, onChange, contactName }: MeetingTabFormPr
 
       {/* Notes */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Notes</label>
+        <label className="text-sm font-medium">Notes <span className="text-destructive">*</span></label>
         <RichTextEditor
           value={data.meetingNotes}
           onChange={(v) => onChange({ ...data, meetingNotes: v })}
