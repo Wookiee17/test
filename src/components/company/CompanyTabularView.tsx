@@ -119,6 +119,7 @@ import PastMeetingsCard from "../cards/PastMeetingsCard";
 import CompanyMeetingsTab from "./CompanyMeetingsTab";
 import CompanyInsightsTab from "./CompanyInsightsTab";
 import { CompanyContactsCard } from "./CompanyContactsCard";
+import CompanyAssociatedContactsCard from "./CompanyAssociatedContactsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { getRoleColor } from "@/components/company/orgChartComponents/utils/roleUtils";
@@ -1894,6 +1895,22 @@ export default function CompanyTabularView({
                   companyCards.some((card) => card.name === "Emails") && (
                     <CompanyEmailsCard key="company-emails" domain={selectedCompanyDomain} />
                   )}
+                {/* Associated Contacts (SAL-628) — cross-domain stakeholders; rendered
+                    unconditionally when a companyId exists. Opens the contact directly in
+                    the tabular tab view via the wired TabManager handler. At runtime the
+                    handler arrives as onContactClick2 (onContactClick is usually undefined),
+                    so prefer onContactClick and fall back to onContactClick2. These contacts
+                    already have real ids, so we open the tab directly (no create-contact POST). */}
+                {!!selectedCompanyId && (
+                  <CompanyAssociatedContactsCard
+                    key="company-associated-contacts"
+                    companyId={selectedCompanyId}
+                    onContactClick={(contactId, name, email, linkedin) => {
+                      const open = onContactClick || onContactClick2;
+                      open?.(contactId, name, email, linkedin);
+                    }}
+                  />
+                )}
               </div>
             </div>
             <CompanyInsightsTab

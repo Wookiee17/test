@@ -10,14 +10,14 @@ Reference implementation to mirror: `src/components/contact/cards/ContactCompani
 
 ## Phase 1: Setup
 
-- [ ] T001 Read the reference SAL-626 files to anchor the mirror: `src/components/contact/cards/ContactCompaniesCard.tsx`, `src/components/contact/hooks/useContactCompanies.ts`, and `src/components/contact/hooks/useContactCardData.ts` — note the card shell, hook contract, and SWR engine to reuse
-- [ ] T002 Confirm `src/components/company/hooks/` exists; if not, it will be created when adding the hook file in Phase 3
+- [X] T001 Read the reference SAL-626 files to anchor the mirror: `src/components/contact/cards/ContactCompaniesCard.tsx`, `src/components/contact/hooks/useContactCompanies.ts`, and `src/components/contact/hooks/useContactCardData.ts` — note the card shell, hook contract, and SWR engine to reuse
+- [X] T002 Confirm `src/components/company/hooks/` exists; if not, it will be created when adding the hook file in Phase 3
 
 ---
 
 ## Phase 2: Foundational (blocking prerequisites)
 
-- [ ] T003 Add `CompanyAssociatedContact` and `CompanyAssociatedContactsResponse` interfaces to `src/types/index.ts` per [data-model.md](data-model.md) (fields: `contactId`, `name`, `email`, `jobTitle: string | null`, `linkedin?`; response envelope `data/totalCount/page/pageSize/hasNextPage`)
+- [X] T003 Add `CompanyAssociatedContact` and `CompanyAssociatedContactsResponse` interfaces to `src/types/index.ts` per [data-model.md](data-model.md) (fields: `contactId`, `name`, `email`, `jobTitle: string | null`, `linkedin?`; response envelope `data/totalCount/page/pageSize/hasNextPage`)
 - [ ] T004 **[VERIFY API]** Confirm the live `GET {API_BASE_URL}/B1D6E3A7/companies/{companyId}/associated-contacts?page=1&pageSize=20` response shape against a real company (valid `authToken`) or a captured payload; record the actual field names in [contracts/company-associated-contacts-api.md](contracts/company-associated-contacts-api.md) and tighten the normalizer/types in T003/T006 if they differ from the assumed shape. (Resolves the clarification deferred from `/clarify`.)
 
 **Checkpoint**: Types compile (`npx tsc --noEmit`); API shape confirmed.
@@ -30,13 +30,13 @@ Reference implementation to mirror: `src/components/contact/cards/ContactCompani
 
 **Independent Test**: Open a company that has cross-domain associated contacts → tile renders a populated list (name + email + job title + badge). Open one with none → empty state. Force an API error → error + Retry.
 
-- [ ] T005 [US1] Create `src/components/company/hooks/useCompanyAssociatedContacts.ts` — hook mirroring `useContactCompanies`: delegate page-1 SWR to `useContactCardData({ contactId: companyId, cardType: "companyAssociatedContacts", enabled: !!companyId, fetchFn })`; `fetchFn` calls `${API_BASE_URL}/B1D6E3A7/companies/${companyId}/associated-contacts?page=1&pageSize=20` with `authToken` header
-- [ ] T006 [US1] In the same hook, implement `normalizeContact(row)` per [data-model.md](data-model.md) (tolerant aliases: `contactId`/`id`, `name`/`displayName`/first+last, `jobTitle`/`designation`/`title`, `linkedin`/`linkedInUrl`; skip rows with no id) and apply it to `json.data ?? json.contacts ?? []`; return `{ contacts, totalCount, hasNextPage, isLoading, isRefreshing, isFetchingMore, error, loadMore }`
-- [ ] T007 [US1] Add the page-1 sync effect to the hook (mirror `useContactCompanies`): on `companyId` change → full reset; on page 1 → replace list; on page 2+ → update `totalCount`/`hasNextPage` only, preserve accumulated list
-- [ ] T008 [US1] Create `src/components/company/CompanyAssociatedContactsCard.tsx` card shell mirroring `ContactCompaniesCard`: wrapper `div.bg-teams...`, header with `Users` icon + "Associated Contacts (N)" (count only when `!isLoading && totalCount > 0`), 3× `Skeleton` loading state, error text + Retry (`window.location.reload`), empty state "No associated contacts for this company", and `<CardActions cardName="Associated Contacts" />`
-- [ ] T009 [US1] Implement the inline `ContactRow` sub-component: render `name` (line-clamp-1, fallback email local-part/"no name"), `email` (muted, line-clamp-1), `jobTitle ?? "—"` (muted xs), and a subtle external-domain badge (Lucide `ExternalLink` icon or muted "External" pill) on every row per FR-013
-- [ ] T010 [US1] Wire `onLoadingComplete`/`onLoadingError` callbacks in the card (mirror SAL-626 effect pattern) so the company page card-loading tracker is notified (optional props; safe no-op if not passed)
-- [ ] T011 [US1] Render the card in `src/components/company/CompanyTabularView.tsx` Overview right column, immediately after the `CompanyContactsCard`/`CompanyEmailsCard` block (~line 1893): `{!!selectedCompanyId && <CompanyAssociatedContactsCard key="company-associated-contacts" companyId={selectedCompanyId} onContactClick={onContactClick} />}` plus the import
+- [X] T005 [US1] Create `src/components/company/hooks/useCompanyAssociatedContacts.ts` — hook mirroring `useContactCompanies`: delegate page-1 SWR to `useContactCardData({ contactId: companyId, cardType: "companyAssociatedContacts", enabled: !!companyId, fetchFn })`; `fetchFn` calls `${API_BASE_URL}/B1D6E3A7/companies/${companyId}/associated-contacts?page=1&pageSize=20` with `authToken` header
+- [X] T006 [US1] In the same hook, implement `normalizeContact(row)` per [data-model.md](data-model.md) (tolerant aliases: `contactId`/`id`, `name`/`displayName`/first+last, `jobTitle`/`designation`/`title`, `linkedin`/`linkedInUrl`; skip rows with no id) and apply it to `json.data ?? json.contacts ?? []`; return `{ contacts, totalCount, hasNextPage, isLoading, isRefreshing, isFetchingMore, error, loadMore }`
+- [X] T007 [US1] Add the page-1 sync effect to the hook (mirror `useContactCompanies`): on `companyId` change → full reset; on page 1 → replace list; on page 2+ → update `totalCount`/`hasNextPage` only, preserve accumulated list
+- [X] T008 [US1] Create `src/components/company/CompanyAssociatedContactsCard.tsx` card shell mirroring `ContactCompaniesCard`: wrapper `div.bg-teams...`, header with `Users` icon + "Associated Contacts (N)" (count only when `!isLoading && totalCount > 0`), 3× `Skeleton` loading state, error text + Retry (`window.location.reload`), empty state "No associated contacts for this company", and `<CardActions cardName="Associated Contacts" />`
+- [X] T009 [US1] Implement the inline `ContactRow` sub-component: render `name` (line-clamp-1, fallback email local-part/"no name"), `email` (muted, line-clamp-1), `jobTitle ?? "—"` (muted xs), and a subtle external-domain badge (Lucide `ExternalLink` icon or muted "External" pill) on every row per FR-013
+- [X] T010 [US1] Wire `onLoadingComplete`/`onLoadingError` callbacks in the card (mirror SAL-626 effect pattern) so the company page card-loading tracker is notified (optional props; safe no-op if not passed)
+- [X] T011 [US1] Render the card in `src/components/company/CompanyTabularView.tsx` Overview right column, immediately after the `CompanyContactsCard`/`CompanyEmailsCard` block (~line 1893): `{!!selectedCompanyId && <CompanyAssociatedContactsCard key="company-associated-contacts" companyId={selectedCompanyId} onContactClick={onContactClick} />}` plus the import
 
 **Checkpoint**: Tile renders populated/empty/error states on a real company; `npx tsc --noEmit` clean.
 
@@ -48,9 +48,9 @@ Reference implementation to mirror: `src/components/contact/cards/ContactCompani
 
 **Independent Test**: Click any contact row → the contact opens in a new tab in the tabular view with the correct contact; rows without a `contactId` do not open a broken tab.
 
-- [ ] T012 [US2] In `ContactRow` (`CompanyAssociatedContactsCard.tsx`), add `onClick` → `onClick?.(contact.contactId, contact.name, contact.email, contact.linkedin)`; make the row interactive only when `contact.contactId` is present (cursor-pointer + handler), non-interactive otherwise
-- [ ] T013 [US2] Add keyboard accessibility to `ContactRow` per FR-012: `role="listitem"`, `tabIndex={0}` (only when interactive), and `onKeyDown` Enter/Space → same handler with `preventDefault`
-- [ ] T014 [US2] Verify `onContactClick` flows into `CompanyAssociatedContactsCard` from `CompanyTabularView` (prop already declared at line 213 and wired to `TabManager`); confirm it is the direct tab-open handler — NOT `handlePersonClick` (which POSTs to create a contact). Adjust the integration from T011 if needed
+- [X] T012 [US2] In `ContactRow` (`CompanyAssociatedContactsCard.tsx`), add `onClick` → `onClick?.(contact.contactId, contact.name, contact.email, contact.linkedin)`; make the row interactive only when `contact.contactId` is present (cursor-pointer + handler), non-interactive otherwise
+- [X] T013 [US2] Add keyboard accessibility to `ContactRow` per FR-012: `role="listitem"`, `tabIndex={0}` (only when interactive), and `onKeyDown` Enter/Space → same handler with `preventDefault`
+- [X] T014 [US2] Verify `onContactClick` flows into `CompanyAssociatedContactsCard` from `CompanyTabularView` (prop already declared at line 213 and wired to `TabManager`); confirm it is the direct tab-open handler — NOT `handlePersonClick` (which POSTs to create a contact). Adjust the integration from T011 if needed
 
 **Checkpoint**: Row click + keyboard both open the correct contact tab.
 
@@ -62,8 +62,8 @@ Reference implementation to mirror: `src/components/contact/cards/ContactCompani
 
 **Independent Test**: Company with >20 associated contacts → first 20 shown; scroll to bottom appends the next 20 without duplicates; no further loading when `hasNextPage=false`.
 
-- [ ] T015 [US3] Implement `loadMore()` in `useCompanyAssociatedContacts.ts` (mirror `useContactCompanies`): guard `!hasNextPage || isFetchingMore || !companyId`; fetch `page=currentPage+1`; normalize + append to `contacts[]`; update `hasNextPage`/`totalCount`; bump `currentPage`; swallow pagination errors
-- [ ] T016 [US3] Add the `IntersectionObserver` infinite-scroll sentinel to `CompanyAssociatedContactsCard.tsx` (mirror SAL-626): `sentinelRef` div rendered when `hasNextPage`, threshold 0.1, calls `loadMore()` on intersect; show the small spinner while `isFetchingMore`
+- [X] T015 [US3] Implement `loadMore()` in `useCompanyAssociatedContacts.ts` (mirror `useContactCompanies`): guard `!hasNextPage || isFetchingMore || !companyId`; fetch `page=currentPage+1`; normalize + append to `contacts[]`; update `hasNextPage`/`totalCount`; bump `currentPage`; swallow pagination errors
+- [X] T016 [US3] Add the `IntersectionObserver` infinite-scroll sentinel to `CompanyAssociatedContactsCard.tsx` (mirror SAL-626): `sentinelRef` div rendered when `hasNextPage`, threshold 0.1, calls `loadMore()` on intersect; show the small spinner while `isFetchingMore`
 
 **Checkpoint**: Paginated company loads all pages via scroll, no duplicates, clean stop.
 
@@ -71,8 +71,8 @@ Reference implementation to mirror: `src/components/contact/cards/ContactCompani
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T017 [P] Run `npx tsc --noEmit` and fix any type errors introduced by the new files/types
-- [ ] T018 [P] Run `npm run build` and confirm a clean production build
+- [X] T017 [P] Run `npx tsc --noEmit` and fix any type errors introduced by the new files/types
+- [X] T018 [P] Run `npm run build` and confirm a clean production build
 - [ ] T019 [P] Manual QA pass against [quickstart.md](quickstart.md) testing checklist: populated/empty/error, click→tab, keyboard, infinite scroll, SWR cache revisit (<100ms, no flash), company A→B reset
 - [ ] T020 Visual consistency check: the tile matches the existing company cards (spacing, `bg-teams` tokens, header style) and sits correctly next to the domain-matching Contacts tile in the Overview right column
 
