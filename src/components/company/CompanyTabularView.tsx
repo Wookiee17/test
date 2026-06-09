@@ -119,6 +119,7 @@ import PastMeetingsCard from "../cards/PastMeetingsCard";
 import CompanyMeetingsTab from "./CompanyMeetingsTab";
 import CompanyInsightsTab from "./CompanyInsightsTab";
 import { CompanyContactsCard } from "./CompanyContactsCard";
+import CompanyAssociatedContactsCard from "./CompanyAssociatedContactsCard";
 import { SyncLoader } from "react-spinners";
 import { API_BASE_URL, getAppVersionParam } from "@/lib/utils";
 import { getRoleColor } from "@/components/company/orgChartComponents/utils/roleUtils";
@@ -1172,6 +1173,21 @@ export default function CompanyTabularView({
         />
       ),
 
+      // Associated Contacts (SAL-628) — cross-domain stakeholders; rendered
+      // unconditionally when a companyId exists, alongside My Contacts / People You Know.
+      // Opens the contact directly in the tabular tab view via the wired handler
+      // (onContactClick2 at runtime); these contacts already have ids, so no create POST.
+      !!selectedCompanyId && (
+        <CompanyAssociatedContactsCard
+          key="company-associated-contacts"
+          companyId={selectedCompanyId}
+          onContactClick={(contactId, name, email, linkedin) => {
+            const open = onContactClick || onContactClick2;
+            open?.(contactId, name, email, linkedin);
+          }}
+        />
+      ),
+
       companyCards &&
       companyCards.some((card) => card.name === "Company Wide Priorities") &&
       setDData &&
@@ -2204,7 +2220,7 @@ export default function CompanyTabularView({
           padding-right: 0;
         }
         .masonry-grid_column > div {
-          margin-bottom: 0;
+          margin-bottom: 16px;
           max-width: 100%;
           width: 100%;
           box-sizing: border-box;
