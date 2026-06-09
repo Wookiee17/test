@@ -1173,6 +1173,21 @@ export default function CompanyTabularView({
         />
       ),
 
+      // Associated Contacts (SAL-628) — cross-domain stakeholders; rendered
+      // unconditionally when a companyId exists, alongside My Contacts / People You Know.
+      // Opens the contact directly in the tabular tab view via the wired handler
+      // (onContactClick2 at runtime); these contacts already have ids, so no create POST.
+      !!selectedCompanyId && (
+        <CompanyAssociatedContactsCard
+          key="company-associated-contacts"
+          companyId={selectedCompanyId}
+          onContactClick={(contactId, name, email, linkedin) => {
+            const open = onContactClick || onContactClick2;
+            open?.(contactId, name, email, linkedin);
+          }}
+        />
+      ),
+
       companyCards &&
       companyCards.some((card) => card.name === "Company Wide Priorities") &&
       setDData &&
@@ -1895,22 +1910,6 @@ export default function CompanyTabularView({
                   companyCards.some((card) => card.name === "Emails") && (
                     <CompanyEmailsCard key="company-emails" domain={selectedCompanyDomain} />
                   )}
-                {/* Associated Contacts (SAL-628) — cross-domain stakeholders; rendered
-                    unconditionally when a companyId exists. Opens the contact directly in
-                    the tabular tab view via the wired TabManager handler. At runtime the
-                    handler arrives as onContactClick2 (onContactClick is usually undefined),
-                    so prefer onContactClick and fall back to onContactClick2. These contacts
-                    already have real ids, so we open the tab directly (no create-contact POST). */}
-                {!!selectedCompanyId && (
-                  <CompanyAssociatedContactsCard
-                    key="company-associated-contacts"
-                    companyId={selectedCompanyId}
-                    onContactClick={(contactId, name, email, linkedin) => {
-                      const open = onContactClick || onContactClick2;
-                      open?.(contactId, name, email, linkedin);
-                    }}
-                  />
-                )}
               </div>
             </div>
             <CompanyInsightsTab
@@ -2221,7 +2220,7 @@ export default function CompanyTabularView({
           padding-right: 0;
         }
         .masonry-grid_column > div {
-          margin-bottom: 0;
+          margin-bottom: 16px;
           max-width: 100%;
           width: 100%;
           box-sizing: border-box;

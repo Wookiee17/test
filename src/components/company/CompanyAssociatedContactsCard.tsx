@@ -131,7 +131,7 @@ export default function CompanyAssociatedContactsCard({
   }, [hasNextPage, loadMore]);
 
   return (
-    <div className="bg-teams rounded-lg shadow-md p-4 mb-4 border border-teams-divider">
+    <div className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider">
       {/* Header */}
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xs font-semibold flex items-center">
