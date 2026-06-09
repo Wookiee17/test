@@ -40,7 +40,7 @@ export function useContactCompanies(contactId: string): UseContactCompaniesRetur
         const url = `${API_BASE_URL}/E7B4C3D9/contacts/${contactId}/companies?page=1&pageSize=${PAGE_SIZE}`;
         const res = await fetch(url, {
           headers: {
-            authtoken: localStorage.getItem("authToken") || "",
+            authToken: localStorage.getItem("authToken") || "",
             "content-type": "application/json",
           },
           signal,
@@ -86,7 +86,7 @@ export function useContactCompanies(contactId: string): UseContactCompaniesRetur
       const url = `${API_BASE_URL}/E7B4C3D9/contacts/${contactId}/companies?page=${nextPage}&pageSize=${PAGE_SIZE}`;
       const res = await fetch(url, {
         headers: {
-          authtoken: localStorage.getItem("authToken") || "",
+          authToken: localStorage.getItem("authToken") || "",
           "content-type": "application/json",
         },
       });

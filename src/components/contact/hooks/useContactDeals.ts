@@ -40,7 +40,7 @@ export function useContactDeals(contactId: string): UseContactDealsReturn {
         const url = `${API_BASE_URL}/F3A9B2C6/contacts/${contactId}/deals?page=1&pageSize=${PAGE_SIZE}`;
         const res = await fetch(url, {
           headers: {
-            authtoken: localStorage.getItem("authToken") || "",
+            authToken: localStorage.getItem("authToken") || "",
             "content-type": "application/json",
           },
           signal,
@@ -86,7 +86,7 @@ export function useContactDeals(contactId: string): UseContactDealsReturn {
       const url = `${API_BASE_URL}/F3A9B2C6/contacts/${contactId}/deals?page=${nextPage}&pageSize=${PAGE_SIZE}`;
       const res = await fetch(url, {
         headers: {
-          authtoken: localStorage.getItem("authToken") || "",
+          authToken: localStorage.getItem("authToken") || "",
           "content-type": "application/json",
         },
       });
