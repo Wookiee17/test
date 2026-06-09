@@ -15,7 +15,7 @@
 
 **Purpose**: Confirm full prop-chain scope before making any changes.
 
-- [ ] T001 Read `src/components/tabs/TabManager.tsx` around line 25 and confirm `companyApiResponsePeopleYouKnow` appears in the props interface and is forwarded to `TabContent` or `CompanyTabularView` — record the exact prop-forward line for T009
+- [x] T001 Read `src/components/tabs/TabManager.tsx` around line 25 and confirm `companyApiResponsePeopleYouKnow` appears in the props interface and is forwarded to `TabContent` or `CompanyTabularView` — record the exact prop-forward line for T009
 
 ---
 
@@ -25,15 +25,15 @@
 
 **⚠️ CRITICAL**: All Phase 3+ work depends on this phase.
 
-- [ ] T002 In `src/pages/Dashboard.tsx` near line 531, add new state declaration: `const [companyApiResponsePYK, setCompanyApiResponsePYK] = useState<PeopleYouKnowResponse | null>(null);`
+- [x] T002 In `src/pages/Dashboard.tsx` near line 531, add new state declaration: `const [companyApiResponsePYK, setCompanyApiResponsePYK] = useState<PeopleYouKnowResponse | null>(null);`
 
-- [ ] T003 In `src/pages/Dashboard.tsx` at line 363, add `pyk: false` to the `companyApiErrors` initial value object so it becomes `{ setA, setB, setC, setD, setE, setF, keyPersonnel, peopleYouKnow, pyk }`
+- [x] T003 In `src/pages/Dashboard.tsx` at line 363, add `pyk: false` to the `companyApiErrors` initial value object so it becomes `{ setA, setB, setC, setD, setE, setF, keyPersonnel, peopleYouKnow, pyk }`
 
-- [ ] T004 In `src/pages/Dashboard.tsx` after the existing `setPeopleYouKnowPromise` fetch block (after line 4838), add a new fetch for `B2D1F9A3` following the identical pattern — GET `${GoLang_API_BASE_URL}/B2D1F9A3?domain=${domain}&x-client=saleslife` with `authToken` header, on error call `setCompanyApiErrors((prev) => ({ ...prev, pyk: true }))`, on success call `setCompanyApiResponsePYK(data)`
+- [x] T004 In `src/pages/Dashboard.tsx` after the existing `setPeopleYouKnowPromise` fetch block (after line 4838), add a new fetch for `B2D1F9A3` following the identical pattern — GET `${GoLang_API_BASE_URL}/B2D1F9A3?domain=${domain}&x-client=saleslife` with `authToken` header, on error call `setCompanyApiErrors((prev) => ({ ...prev, pyk: true }))`, on success call `setCompanyApiResponsePYK(data)`
 
-- [ ] T005 In `src/pages/Dashboard.tsx`, find the `Promise.all` or parallel fetch array (around line 4948) that includes `setPeopleYouKnowPromise` and add `setPYKPromise` to it so the new fetch runs in parallel with existing fetches
+- [x] T005 In `src/pages/Dashboard.tsx`, find the `Promise.all` or parallel fetch array (around line 4948) that includes `setPeopleYouKnowPromise` and add `setPYKPromise` to it so the new fetch runs in parallel with existing fetches
 
-- [ ] T006 In `src/pages/Dashboard.tsx`, find all four reset sites for `companyApiResponsePeopleYouKnow` (lines 1036, 4503, 8079, 8209) and add `setCompanyApiResponsePYK(null)` alongside each. Also find the `setCompanyApiErrors({...})` full-reset call (line 4513) and include `pyk: false` in it.
+- [x] T006 In `src/pages/Dashboard.tsx`, find all four reset sites for `companyApiResponsePeopleYouKnow` (lines 1036, 4503, 8079, 8209) and add `setCompanyApiResponsePYK(null)` alongside each. Also find the `setCompanyApiErrors({...})` full-reset call (line 4513) and include `pyk: false` in it.
 
 **Checkpoint**: Dashboard now fetches from both endpoints independently. `companyApiResponsePYK` populates when B2D1F9A3 responds.
 
@@ -43,13 +43,13 @@
 
 **Purpose**: Thread `companyApiResponsePYK` through the Company Page prop chain. All four files can be updated in parallel since they are independent files.
 
-- [ ] T007 [P] In `src/components/company/CompanyTabWrapper.tsx` at line 22 (inside `companyData` interface), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and forward it wherever `companyApiResponsePeopleYouKnow` is forwarded to `TabManager`
+- [x] T007 [P] In `src/components/company/CompanyTabWrapper.tsx` at line 22 (inside `companyData` interface), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and forward it wherever `companyApiResponsePeopleYouKnow` is forwarded to `TabManager`
 
-- [ ] T008 [P] In `src/components/tabs/TabManager.tsx` at line 25 (props interface), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and forward it wherever `companyApiResponsePeopleYouKnow` is passed to `TabContent` or `CompanyTabularView`
+- [x] T008 [P] In `src/components/tabs/TabManager.tsx` at line 25 (props interface), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and forward it wherever `companyApiResponsePeopleYouKnow` is passed to `TabContent` or `CompanyTabularView`
 
-- [ ] T009 [P] In `src/components/tabs/TabContent.tsx` at line 26 (inline `companyData` type), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and pass `companyApiResponsePYK={companyData.companyApiResponsePYK}` alongside the existing `companyApiResponsePeopleYouKnow` prop at line 143
+- [x] T009 [P] In `src/components/tabs/TabContent.tsx` at line 26 (inline `companyData` type), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and pass `companyApiResponsePYK={companyData.companyApiResponsePYK}` alongside the existing `companyApiResponsePeopleYouKnow` prop at line 143
 
-- [ ] T010 [P] In `src/pages/Dashboard.tsx`, at every Company Page call site that passes `companyApiResponsePeopleYouKnow` as a prop or inside a `companyData` object (lines 9605–9606, 9759, 9832–9833, 10124, 10960–10961), add `companyApiResponsePYK={companyApiResponsePYK}` alongside it
+- [x] T010 [P] In `src/pages/Dashboard.tsx`, at every Company Page call site that passes `companyApiResponsePeopleYouKnow` as a prop or inside a `companyData` object (lines 9605–9606, 9759, 9832–9833, 10124, 10960–10961), add `companyApiResponsePYK={companyApiResponsePYK}` alongside it
 
 **Checkpoint**: `companyApiResponsePYK` now flows from Dashboard through the full prop chain to `CompanyTabularView`.
 
@@ -61,11 +61,11 @@
 
 **Independent Test**: Navigate to a company page — verify "People You Know" tile shows completed-meeting contacts; "My Contacts" tile is unaffected and still shows all CRM contacts.
 
-- [ ] T011 [US1] In `src/components/company/CompanyTabularView.tsx` at line 191 (props interface), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and destructure it in the component body at line 408
+- [x] T011 [US1] In `src/components/company/CompanyTabularView.tsx` at line 191 (props interface), add `companyApiResponsePYK: PeopleYouKnowResponse | null;` and destructure it in the component body at line 408
 
-- [ ] T012 [US1] In `src/components/company/CompanyTabularView.tsx` at line 692 (alongside `const peopleYouKnowData`), add `const pykData = companyApiResponsePYK?.data;`
+- [x] T012 [US1] In `src/components/company/CompanyTabularView.tsx` at line 692 (alongside `const peopleYouKnowData`), add `const pykData = companyApiResponsePYK?.data;`
 
-- [ ] T013 [US1] In `src/components/company/CompanyTabularView.tsx` at lines 1164–1174 (the "People You Know" `PeopleYouKnowCard`), update three props:
+- [x] T013 [US1] In `src/components/company/CompanyTabularView.tsx` at lines 1164–1174 (the "People You Know" `PeopleYouKnowCard`), update three props:
   - `data` from `(peopleYouKnowData?.contacts ?? []).filter((c) => !c.is_contact)` → `(pykData?.contacts ?? []).filter((c) => !c.is_contact)`
   - `isLoading` from `isNewCompanyLoading && !companyApiResponsePeopleYouKnow` → `isNewCompanyLoading && !companyApiResponsePYK`
   - `error` from `companyApiErrors?.peopleYouKnow ? "Could not load contacts" : null` → `companyApiErrors?.pyk ? "Could not load contacts" : null`
@@ -81,11 +81,11 @@
 
 **Independent Test**: With DevTools throttling or a blocked network request for `B2D1F9A3` — verify loading skeleton appears, then error message appears. My Contacts tile is unaffected.
 
-- [ ] T014 [US2] Verify `PeopleYouKnowCard` loading skeleton: In `src/components/cards/PeopleYouKnowCard.tsx`, confirm the `isLoading` prop already renders `<Skeleton>` rows (line 43–47) — no code change needed; confirm it works with the new `companyApiResponsePYK` wiring from T013
+- [x] T014 [US2] Verify `PeopleYouKnowCard` loading skeleton: In `src/components/cards/PeopleYouKnowCard.tsx`, confirm the `isLoading` prop already renders `<Skeleton>` rows (line 43–47) — no code change needed; confirm it works with the new `companyApiResponsePYK` wiring from T013
 
-- [ ] T015 [US2] Verify error state: Confirm `PeopleYouKnowCard` renders the `XCircle` + error message (line 48–51) when `companyApiErrors.pyk` is true — no code change needed; confirm `setCompanyApiErrors((prev) => ({ ...prev, pyk: true }))` from the T004 fetch correctly triggers this
+- [x] T015 [US2] Verify error state: Confirm `PeopleYouKnowCard` renders the `XCircle` + error message (line 48–51) when `companyApiErrors.pyk` is true — no code change needed; confirm `setCompanyApiErrors((prev) => ({ ...prev, pyk: true }))` from the T004 fetch correctly triggers this
 
-- [ ] T016 [US2] Verify empty state: Confirm `PeopleYouKnowCard` renders "No contacts found" (line 53–57) when `pykData?.contacts` is an empty array — no code change needed; this is the natural behavior when the new endpoint returns zero results
+- [x] T016 [US2] Verify empty state: Confirm `PeopleYouKnowCard` renders "No contacts found" (line 53–57) when `pykData?.contacts` is an empty array — no code change needed; this is the natural behavior when the new endpoint returns zero results
 
 **Checkpoint**: All three edge states (loading, error, empty) verified for the new fetch path without any changes to `PeopleYouKnowCard`.
 
@@ -93,7 +93,7 @@
 
 ## Phase 6: Polish & Verification
 
-- [ ] T017 Run `npx tsc --noEmit` from repo root and fix any TypeScript errors introduced by the new prop additions (most likely missing `companyApiResponsePYK` in intermediate prop-pass call sites)
+- [x] T017 Run `npx tsc --noEmit` from repo root and fix any TypeScript errors introduced by the new prop additions (most likely missing `companyApiResponsePYK` in intermediate prop-pass call sites)
 
 - [ ] T018 [P] Smoke test — Company Page: Load a company page with known PYK contacts → verify "People You Know" tile shows only contacts with completed meetings; verify "My Contacts" tile unchanged
 
