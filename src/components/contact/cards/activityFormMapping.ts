@@ -67,7 +67,7 @@ export function emptyForms(): ActivityForms {
 export function isTabValid(tab: CreateActivityTab, forms: ActivityForms): boolean {
   switch (tab) {
     case 'CALL':
-      return forms.CALL.callNotes.trim().length > 0;
+      return forms.CALL.callOutcome.trim().length > 0;
     case 'EMAIL':
       return forms.EMAIL.subject.trim().length > 0;
     case 'MEETING':
