@@ -2,9 +2,10 @@
 
 **Endpoint**: `GET {API_BASE_URL}/B1D6E3A7/companies/{companyId}/associated-contacts`
 **Auth**: `authToken` header (localStorage key `authToken`)
-**Backend**: Assumed implemented — frontend integration only
+**Backend**: Implemented — frontend integration only
 
-> ⚠️ **Verification pending (deferred from `/clarify`)**: exact response field names were not probed live during planning. The hook uses a defensive normalizer (see data-model.md). A `/implement` task confirms the live shape and tightens the model.
+> ✅ **Envelope confirmed (2026-06-09)** against the live endpoint: `{"data":[],"totalCount":0,"page":1,"pageSize":20,"hasNextPage":false}` — `data`/`totalCount`/`page`/`pageSize`/`hasNextPage` match the assumed shape exactly.
+> ⚠️ **Row fields still pending**: the test company returned an empty `data[]`, so the per-row field names are not yet confirmed. The hook uses a defensive normalizer (see data-model.md); confirm against a company that has cross-domain contacts and tighten the model if any field name differs.
 
 ## Request
 

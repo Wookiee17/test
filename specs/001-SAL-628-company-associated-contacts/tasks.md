@@ -18,7 +18,7 @@ Reference implementation to mirror: `src/components/contact/cards/ContactCompani
 ## Phase 2: Foundational (blocking prerequisites)
 
 - [X] T003 Add `CompanyAssociatedContact` and `CompanyAssociatedContactsResponse` interfaces to `src/types/index.ts` per [data-model.md](data-model.md) (fields: `contactId`, `name`, `email`, `jobTitle: string | null`, `linkedin?`; response envelope `data/totalCount/page/pageSize/hasNextPage`)
-- [ ] T004 **[VERIFY API]** Confirm the live `GET {API_BASE_URL}/B1D6E3A7/companies/{companyId}/associated-contacts?page=1&pageSize=20` response shape against a real company (valid `authToken`) or a captured payload; record the actual field names in [contracts/company-associated-contacts-api.md](contracts/company-associated-contacts-api.md) and tighten the normalizer/types in T003/T006 if they differ from the assumed shape. (Resolves the clarification deferred from `/clarify`.)
+- [~] T004 **[VERIFY API]** Confirm the live `GET {API_BASE_URL}/B1D6E3A7/companies/{companyId}/associated-contacts?page=1&pageSize=20` response shape. **Envelope confirmed 2026-06-09** (`data/totalCount/page/pageSize/hasNextPage` — exact match). **Row fields still pending**: live test company returned empty `data[]`; confirm per-row field names against a company that has cross-domain contacts and tighten the normalizer/types in T006 if they differ.
 
 **Checkpoint**: Types compile (`npx tsc --noEmit`); API shape confirmed.
 
