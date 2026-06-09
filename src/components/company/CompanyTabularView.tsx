@@ -189,6 +189,7 @@ interface CompanyTabularViewProps {
   tickerNewsResponse?: YahooFinanceNewsData | null;
   companyApiResponseKeyPersonnel: KeyPersonnelResponse | null;
   companyApiResponsePeopleYouKnow: PeopleYouKnowResponse | null;
+  companyApiResponsePYK: PeopleYouKnowResponse | null;
   onAddContact: (person: Personnel) => Promise<void>;
   onPersonClick?: (
     contactId: string,
@@ -236,6 +237,7 @@ interface CompanyTabularViewProps {
     setF: boolean;
     keyPersonnel: boolean;
     peopleYouKnow: boolean;
+    pyk: boolean;
   };
   crmRedirectUrl?: string;
   providerId?: string;
@@ -406,6 +408,7 @@ export default function CompanyTabularView({
   tickerNewsResponse,
   companyApiResponseKeyPersonnel,
   companyApiResponsePeopleYouKnow,
+  companyApiResponsePYK,
   selectedItemName,
   selectedCompanyDomain,
   selectedCompanyId,
@@ -690,6 +693,7 @@ export default function CompanyTabularView({
   const setFData = companyApiResponseF?.data;
   const keyPersonnelData = companyApiResponseKeyPersonnel?.data;
   const peopleYouKnowData = companyApiResponsePeopleYouKnow?.data;
+  const pykData = companyApiResponsePYK?.data;
   const stockGraphData = stockGraphApiResponse;
 
   // Workforce overview override from new API (uses linkedin from SetB digital_presence)
@@ -1166,9 +1170,9 @@ export default function CompanyTabularView({
         <PeopleYouKnowCard
           key="people-you-know-corp"
           title="People You Know"
-          data={(peopleYouKnowData?.contacts ?? []).filter((c) => !c.is_contact)}
-          isLoading={isNewCompanyLoading && !companyApiResponsePeopleYouKnow}
-          error={companyApiErrors?.peopleYouKnow ? "Could not load contacts" : null}
+          data={(pykData?.contacts ?? []).filter((c) => !c.is_contact)}
+          isLoading={isNewCompanyLoading && !companyApiResponsePYK}
+          error={companyApiErrors?.pyk ? "Could not load contacts" : null}
           onPersonClick={(person) => handlePersonClick(person.id, person.name, person.email, person.linked_in)}
         />
       ),

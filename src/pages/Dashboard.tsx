@@ -369,6 +369,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setF: false,
     keyPersonnel: false,
     peopleYouKnow: false,
+    pyk: false,
   });
 
   // Ref to track pending company fetch so we can abort it when selecting a new company
@@ -530,6 +531,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     useState<KeyPersonnelResponse | null>();
   const [companyApiResponsePeopleYouKnow, setCompanyApiResponsePeopleYouKnow] =
     useState<PeopleYouKnowResponse | null>();
+  const [companyApiResponsePYK, setCompanyApiResponsePYK] =
+    useState<PeopleYouKnowResponse | null>(null);
   const [stockGraphApiResponse, setStockGraphApiResponse] =
     useState<YahooFinanceStockData | null>();
   const [currentInterval, setCurrentInterval] = useState<
@@ -1034,6 +1037,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setCompanyApiResponseF(null);
         setCompanyApiResponseKeyPersonnel(null);
         setCompanyApiResponsePeopleYouKnow(null);
+        setCompanyApiResponsePYK(null);
         setStockGraphApiResponse(null);
         setTickerNewsResponse(null);
         // Fetch companies to populate the list
@@ -4501,6 +4505,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompanyApiResponseF(null);
     setCompanyApiResponseKeyPersonnel(null);
     setCompanyApiResponsePeopleYouKnow(null);
+    setCompanyApiResponsePYK(null);
 
     // Set loading states
     setLoading(true);
@@ -4519,6 +4524,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setF: false,
       keyPersonnel: false,
       peopleYouKnow: false,
+      pyk: false,
     });
 
     // Cleanup function to handle component unmount
@@ -4837,6 +4843,37 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
       });
 
+      // Fetch People You Know (new endpoint — completed meetings only, Company Page only)
+      const setPYKPromise = fetch(
+        `${GoLang_API_BASE_URL}/B2D1F9A3?domain=${domain}&x-client=saleslife`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            authToken: localStorage.getItem("authToken") || "",
+          },
+        }
+      ).then(async (response) => {
+        if (!response.ok) {
+          console.error(`People You Know (PYK) HTTP error! status: ${response.status}`);
+          setCompanyApiErrors((prev) => ({ ...prev, pyk: true }));
+          return null;
+        }
+        const text = await response.text();
+        if (!text || text.trim() === '') {
+          console.log('People You Know (PYK) response was empty');
+          return null;
+        }
+        try {
+          const data = JSON.parse(text);
+          setCompanyApiResponsePYK(data);
+          return data;
+        } catch (error) {
+          console.error('Error parsing People You Know (PYK) JSON:', error);
+          return null;
+        }
+      });
+
       // Fetch Set E
       const setEPromise = fetch(
         `${GoLang_API_BASE_URL}/E28F68DC?x-client=saleslife`,
@@ -4946,6 +4983,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         setDPromise,
         setKeyPersonnelPromise,
         setPeopleYouKnowPromise,
+        setPYKPromise,
         setEPromise,
         setFPromise,
       ]);
@@ -8077,6 +8115,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
     setCompanyApiResponseF(null);
     setCompanyApiResponseKeyPersonnel(null);
     setCompanyApiResponsePeopleYouKnow(null);
+    setCompanyApiResponsePYK(null);
     setStockGraphApiResponse(null);
     setTickerNewsResponse(null);
 
@@ -8207,6 +8246,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setCompanyApiResponseF(null);
       setCompanyApiResponseKeyPersonnel(null);
       setCompanyApiResponsePeopleYouKnow(null);
+      setCompanyApiResponsePYK(null);
       setStockGraphApiResponse(null);
       setTickerNewsResponse(null);
 
@@ -9604,6 +9644,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         companyApiResponseKeyPersonnel,
                       companyApiResponsePeopleYouKnow:
                         companyApiResponsePeopleYouKnow,
+                      companyApiResponsePYK: companyApiResponsePYK,
                       selectedItemName: selectedItemName,
                       selectedCompanyDomain: selectedCompanyDomain,
                       selectedCompanyId: selectedCompanyId,
@@ -9757,6 +9798,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               companyApiResponseF={companyApiResponseF}
               companyApiResponseKeyPersonnel={companyApiResponseKeyPersonnel}
               companyApiResponsePeopleYouKnow={companyApiResponsePeopleYouKnow}
+              companyApiResponsePYK={companyApiResponsePYK}
               stockGraphApiResponse={stockGraphApiResponse}
               tickerNewsResponse={tickerNewsResponse}
               selectedItemName={selectedCompany}
@@ -9831,6 +9873,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         companyApiResponseKeyPersonnel,
                       companyApiResponsePeopleYouKnow:
                         companyApiResponsePeopleYouKnow,
+                      companyApiResponsePYK: companyApiResponsePYK,
                       selectedItemName: selectedItemName,
                       selectedCompanyDomain: selectedCompanyDomain,
                       selectedCompanyId: selectedCompanyId,
@@ -10122,6 +10165,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       tickerNewsResponse: tickerNewsResponse,
                       companyApiResponseKeyPersonnel: companyApiResponseKeyPersonnel,
                       companyApiResponsePeopleYouKnow: companyApiResponsePeopleYouKnow,
+                      companyApiResponsePYK: companyApiResponsePYK,
                       selectedItemName: selectedItemName,
                       selectedCompanyDomain: selectedCompanyDomain,
                       selectedCompanyId: selectedCompanyId,
@@ -10959,6 +11003,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         companyApiResponseKeyPersonnel,
                       companyApiResponsePeopleYouKnow:
                         companyApiResponsePeopleYouKnow,
+                      companyApiResponsePYK: companyApiResponsePYK,
                       selectedItemName: selectedItemName,
                       selectedCompanyDomain: selectedCompanyDomain,
                       selectedCompanyId: selectedCompanyId,
