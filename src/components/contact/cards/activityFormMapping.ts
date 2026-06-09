@@ -61,17 +61,19 @@ export function emptyForms(): ActivityForms {
   };
 }
 
-/** Required-field rule per tab (FR-007). Returns true when the tab's required input is present. */
+/** Required-field rule per tab.
+ *  Types with a subject field → subject required.
+ *  Types without a subject field → note/body required. */
 export function isTabValid(tab: CreateActivityTab, forms: ActivityForms): boolean {
   switch (tab) {
     case 'CALL':
-      return !!forms.CALL.callOutcome;
+      return forms.CALL.callNotes.trim().length > 0;
     case 'EMAIL':
       return forms.EMAIL.subject.trim().length > 0;
     case 'MEETING':
-      return !!forms.MEETING.meetingStartTime;
+      return forms.MEETING.meetingNotes.trim().length > 0;
     case 'DM':
-      return forms.DM.body.trim().length > 0;
+      return forms.DM.subject.trim().length > 0;
     case 'NOTE':
       return forms.NOTE.body.trim().length > 0;
     case 'TASK':
@@ -251,6 +253,13 @@ function dateOnly(iso: unknown): string {
   return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
 }
 
+/** Returns true when a note value is a backend-generated placeholder ("Call logged",
+ *  "Email logged", "Meeting logged", etc.) rather than user-written content. */
+function isPlaceholderNote(note: string): boolean {
+  const n = note.trim().toLowerCase();
+  return /^(call|email|meeting|dm|note|task|message|voicenote|videonote)\s+logged$/.test(n);
+}
+
 /** Pre-fill: build full ActivityForms with the given activity's values mapped into its tab.
  *  Reads from metadata first, then from top-level activity fields as fallback
  *  (C3D4E5F6 returns flat fields; timeline payload stores everything in metadata). */
@@ -262,7 +271,6 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
   // Normalize activityType — C3D4E5F6 returns "Email"/"Call" (PascalCase); switch needs uppercase.
   const activityTypeNorm = (str(activity.activityType) || '').toUpperCase() as ContactActivity['activityType'];
   const rawNote = str(activity.note) || str(a.activityText) || str(a.body) || '';
-  const body = extractBody(rawNote) || rawNote;
   // C3D4E5F6 may return "timestamp" instead of "occurredAt"
   const occurredLocal = localFromIso(activity.occurredAt ?? a.timestamp ?? m.occurredAt ?? a.occurredAt);
 
@@ -285,8 +293,11 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
     }
     return undefined;
   }
-  // Raw note is clean from the API (no "Type: " prefix needed)
-  const cleanNote = str(activity.note) || extractBody(rawNote) || rawNote;
+  // Strip backend-generated placeholder notes ("Call logged", "Email logged", etc.)
+  // before falling back to extractBody. C3D4E5F6 sometimes returns these as note
+  // even when the user wrote no notes, which would pre-fill the edit form incorrectly.
+  const noteStr = str(activity.note);
+  const cleanNote = (noteStr && !isPlaceholderNote(noteStr)) ? noteStr : extractBody(rawNote);
 
   switch (activityTypeNorm) {
     case 'CALL':
@@ -311,7 +322,23 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         occurredAt: occurredLocal,
       };
       break;
-    case 'MEETING':
+    case 'MEETING': {
+      function toAttendeeList(v: unknown): string[] {
+        if (Array.isArray(v)) {
+          return (v as unknown[]).flatMap((e) => {
+            if (typeof e === 'string' && e.trim()) return [e.trim()];
+            if (e && typeof e === 'object') {
+              const obj = e as Record<string, unknown>;
+              const email = typeof obj.email === 'string' ? obj.email.trim() : typeof obj.emailAddress === 'string' ? obj.emailAddress.trim() : '';
+              return email ? [email] : [];
+            }
+            return [];
+          });
+        }
+        if (typeof v === 'string' && v.trim()) return v.split(',').map((s) => s.trim()).filter(Boolean);
+        return [];
+      }
+      const validAttendees = toAttendeeList(m.attendees).length > 0 ? toAttendeeList(m.attendees) : toAttendeeList(a.attendees);
       forms.MEETING = {
         meetingOutcome: (field('meetingOutcome', 'outcome') || '') as MeetingFormData['meetingOutcome'],
         meetingStartTime: localFromIso(
@@ -322,13 +349,10 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
           return s !== undefined ? String(Math.round(s / 60)) : '';
         })(),
         meetingNotes: cleanNote,
-        attendees: Array.isArray(m.attendees) && m.attendees.length > 0
-          ? (m.attendees as string[]).join(', ')
-          : Array.isArray(a.attendees) && (a.attendees as unknown[]).length > 0
-            ? (a.attendees as string[]).join(', ')
-            : '',
+        attendees: validAttendees.join(', '),
       };
       break;
+    }
     case 'DM':
     case 'MESSAGE':
       // subject is top-level; note holds the message body
@@ -357,18 +381,25 @@ export function tabForActivityType(type: string): CreateActivityTab {
   return 'NOTE';
 }
 
-/** A value worth overriding a base field with — skips null/undefined/empty string/empty array. */
+/** A value worth overriding a base field with — skips null/undefined/empty string/empty array/empty object. */
 function isMeaningful(v: unknown): boolean {
   if (v === null || v === undefined) return false;
   if (typeof v === 'string') return v.trim() !== '';
   if (Array.isArray(v)) return v.length > 0;
+  if (typeof v === 'object') return Object.keys(v as object).length > 0;
   return true;
+}
+
+/** Returns true when an array contains at least one non-empty string (valid email list). */
+function hasValidEmails(v: unknown): boolean {
+  return Array.isArray(v) && (v as unknown[]).some((e) => typeof e === 'string' && e.trim().length > 0);
 }
 
 /**
  * Merge a C3D4E5F6 detail record over the (already-rich) timeline activity,
  * letting the detail fill gaps WITHOUT clobbering good list values with
  * empty/null/[] stubs (e.g. subject, note). Metadata is merged the same way.
+ * Attendees are protected: only override if the full provides a valid email array.
  */
 export function mergeActivity(base: ContactActivity, full: ContactActivity): ContactActivity {
   const out: Record<string, unknown> = { ...base };
@@ -378,6 +409,14 @@ export function mergeActivity(base: ContactActivity, full: ContactActivity): Con
   }
   const meta: Record<string, unknown> = { ...(base.metadata || {}) };
   for (const [k, v] of Object.entries((full.metadata || {}) as Record<string, unknown>)) {
+    if (k === 'attendees') {
+      // Only override attendees if the full provides a non-empty valid email list.
+      // C3D4E5F6 sometimes returns attendees as {}, [], null, or a non-string array
+      // which would wipe out the valid list from the timeline payload.
+      if (hasValidEmails(v)) meta[k] = v;
+      // else: keep the base value untouched
+      continue;
+    }
     if (isMeaningful(v)) meta[k] = v;
   }
   out.metadata = meta;

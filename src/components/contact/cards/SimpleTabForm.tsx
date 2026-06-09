@@ -53,9 +53,7 @@ export function SimpleTabForm({ data, onChange, contactName, placeholder }: Simp
 
       {/* Message body */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">
-          Message <span className="text-destructive">*</span>
-        </label>
+        <label className="text-sm font-medium">Message</label>
         <RichTextEditor
           value={data.body}
           onChange={(v) => onChange({ ...data, body: v })}

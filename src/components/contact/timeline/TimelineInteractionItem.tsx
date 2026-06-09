@@ -74,6 +74,21 @@ function formatDueDate(iso: unknown): string | null {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+function getSubject(item: InteractionPayload): string {
+  const actMeta = ((item.activity?.metadata) || {}) as Record<string, unknown>;
+  const raw = (item.raw || {}) as Record<string, unknown>;
+  const rawMeta = ((raw.metadata) || {}) as Record<string, unknown>;
+  for (const v of [item.activity?.subject, actMeta.subject, raw.subject, rawMeta.subject]) {
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return '';
+}
+
+function isSubjectType(type: string): boolean {
+  const n = (type || '').toLowerCase().replace(/\s+/g, '');
+  return n === 'email' || n === 'dm' || n === 'directmessage' || n === 'message' || n === 'meeting';
+}
+
 export default function TimelineInteractionItem({ item, timestamp, onEdit, onDelete }: TimelineInteractionItemProps) {
   const { Icon, color, label } = getInteractionDetails(item.interactionType);
   // Strip "TypeName: " / "TypeName sent: " prefix — show only the user-written content.
@@ -84,6 +99,8 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
   const rawText = item.activityText || label;
   const originalText = stripTypePrefix(rawText) || rawText;
   const [displayText] = useState(originalText);
+
+  const subject = isSubjectType(item.interactionType) ? getSubject(item) : '';
 
   // SAL-596: inline expand/collapse for DM full text (no fetch — text is already
   // in the payload). Toggle shows only when the text overflows the 2-line clamp.
@@ -134,12 +151,28 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-start gap-1">
-          <p
-            ref={textRef}
-            className={`text-teams-foreground text-sm leading-snug break-words ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"} ${isCompleted ? "line-through opacity-70" : ""}`}
-          >
-            {displayText}
-          </p>
+          {subject ? (
+            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+              <p className={`text-teams-foreground text-sm font-medium leading-snug break-words line-clamp-1 ${isCompleted ? "line-through opacity-70" : ""}`}>
+                {subject}
+              </p>
+              {displayText && displayText !== subject && (
+                <p
+                  ref={textRef}
+                  className={`text-teams-foreground-muted text-xs leading-snug break-words ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"}`}
+                >
+                  {displayText}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p
+              ref={textRef}
+              className={`text-teams-foreground text-sm leading-snug break-words ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"} ${isCompleted ? "line-through opacity-70" : ""}`}
+            >
+              {displayText}
+            </p>
+          )}
         </div>
         {showToggle && (
           <button
