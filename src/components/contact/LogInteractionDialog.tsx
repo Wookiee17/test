@@ -490,7 +490,7 @@ export default function LogInteractionDialog({
               </div>
               <div className={fieldClass}>
                 <Label className={labelClass}>Due date</Label>
-                <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                <StageDatePicker value={dueDate} onChange={setDueDate} bounds={dateBounds} placeholder="Pick due date & time" />
               </div>
             </>
           )}
