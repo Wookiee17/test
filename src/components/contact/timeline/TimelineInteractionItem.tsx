@@ -156,12 +156,12 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
               <p className={`text-teams-foreground text-sm font-medium leading-snug break-words line-clamp-1 ${isCompleted ? "line-through opacity-70" : ""}`}>
                 {subject}
               </p>
-              {item.activity?.note?.trim() && (
+              {typeof item.raw?.note === 'string' && (item.raw.note as string).trim() && (
                 <p
                   ref={textRef}
                   className={`text-teams-foreground-muted text-xs leading-snug break-words ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"}`}
                 >
-                  {item.activity.note.trim()}
+                  {(item.raw.note as string).trim()}
                 </p>
               )}
             </div>
