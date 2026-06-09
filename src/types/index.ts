@@ -1967,3 +1967,21 @@ export interface ContactCompaniesResponse {
   hasNextPage: boolean;
 }
 
+// SAL-628: Company Page — Associated Contacts Tile (mirror of SAL-626 on the company side)
+// A cross-domain contact (email domain != company domain) associated with a company.
+export interface CompanyAssociatedContact {
+  contactId: string;        // real CRM contact id — used to open the contact tab
+  name: string;             // display name (normalized; may fall back to email local-part)
+  email: string;            // contact email (cross-domain relative to the company)
+  jobTitle: string | null;  // job title / designation; null when missing → display "—"
+  linkedin?: string;        // optional, passed to onContactClick for tab context
+}
+
+export interface CompanyAssociatedContactsResponse {
+  data: any[];              // raw contact rows — normalized by useCompanyAssociatedContacts
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasNextPage: boolean;
+}
+
