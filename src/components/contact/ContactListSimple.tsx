@@ -1368,6 +1368,23 @@ export default function ContactListSimple({
 
                       const latestInteraction = sortedInteractions[0];
 
+                      if (!contact.outreachCooldown && contact.stage === 'grey') {
+                        return (
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-3 h-3 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: stageIndicator.color }}
+                              title={stageIndicator.title}
+                            />
+                            <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
+                          </div>
+                        );
+                      }
+
+                      if (!contact.lastActivityTime?.lastTime && !contact.outreachCooldown && !contact.stage) {
+                        return null;
+                      }
+
                       if (!latestInteraction || !latestInteraction.date) {
                         const isGrey = getContactStage(contact) === 'grey';
                         return (
