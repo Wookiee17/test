@@ -12,6 +12,13 @@ Company detail pages already surface contacts whose email domain matches the com
 
 This feature adds an "Associated Contacts" tile directly on the company record. It mirrors the established Associated Companies tile pattern from SAL-626 (the inverse feature on the Contact page) — same card shell, caching, pagination, loading/empty/error states — but lists contacts for a company instead of companies for a contact. Clicking a contact opens that contact's detail in the tab-based ("tabular") view, exactly as SAL-626 opens a company on click.
 
+## Clarifications
+
+### Session 2026-06-09
+
+- Q: How should the Associated Contacts tile be shown/gated on the Company page? → A: Rendered unconditionally whenever a companyId is available (like SAL-626) — no server card-config entry required; placed in the Overview tab near the existing Contacts/Emails column.
+- Q: What is the shape of each contact row in the API response? → A: Confirm later from the live API — row field names are left as an assumption now and will be locked into the data model during `/plan` by verifying the live endpoint.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - View Associated Contacts on Company Page (Priority: P1)
@@ -90,7 +97,7 @@ A sales rep viewing a company with many associated contacts can scroll through t
 - **FR-011**: The Associated Contacts tile MUST use a stale-while-revalidate caching strategy — cached data (TTL 30 minutes) is shown immediately on open, a background API request is fired on every open, and the displayed list updates in-place without scroll reset or flash when fresh data arrives; no loading indicator is shown during background revalidation
 - **FR-012**: Contact rows MUST be keyboard-accessible — each row must be focusable via Tab and activatable via Enter or Space, opening the contact in the tabular tab view
 - **FR-013**: Each contact row MUST display a subtle external-domain badge indicating the contact is a cross-domain stakeholder (email domain differs from the company domain), distinguishing this tile from the existing "Contacts" / "People You Know" tiles
-- **FR-014**: The Associated Contacts tile MUST be positioned on the company detail page following the same layout conventions as the other company cards (alongside / below the existing contact-oriented tiles)
+- **FR-014**: The Associated Contacts tile MUST be rendered unconditionally whenever a companyId is available (no server card-config entry required), positioned in the company Overview tab near the existing Contacts/Emails column, following the same layout conventions as the other company cards
 
 ### Key Entities
 
@@ -117,6 +124,7 @@ A sales rep viewing a company with many associated contacts can scroll through t
 - The Associated Contacts tile is additive — it does not replace the existing domain-matching "Contacts" / "People You Know" tiles
 - The `email`, `jobTitle`, and `name` fields display a sensible fallback ("—", or the email local-part for a missing name) when null or missing; the row still renders with remaining data intact
 - Page size is fixed at 20 per the API contract; no user-configurable page size is required
-- The tile renders whenever a companyId is available, following the same convention used by SAL-626's tile (renders unconditionally) unless the existing company card configuration dictates a "Contacts"-style gate; final placement/gating mirrors the established company-card pattern
+- The tile renders unconditionally whenever a companyId is available (confirmed in Clarifications) — it does not depend on a server-driven company card-config entry; it is placed in the Overview tab near the existing Contacts/Emails column
+- The exact API response row field names (e.g. contact id / name / email / job-title keys) are treated as an assumption in this spec and will be verified against the live endpoint and locked into the data model during `/plan` (confirmed in Clarifications)
 - The stale-while-revalidate background fetch always fetches page 1; the cached list is only replaced when the user is still on page 1 — if the user has scrolled beyond page 1, the background refresh updates `totalCount`/`hasNextPage` metadata only, preserving the accumulated contact list
 - This tile mirrors SAL-626 (Contact → Associated Companies) on the company side; component shell, caching, pagination, and interaction patterns are intentionally kept identical for consistency
