@@ -181,7 +181,7 @@ export default function LogActivityDialog({
           )}
           {visibleTabs.includes('MEETING') && (
             <TabsContent value="MEETING" forceMount className={activeTab !== 'MEETING' ? 'hidden' : 'pt-4'}>
-              <MeetingTabForm data={forms.MEETING} onChange={(d) => updateTab('MEETING', d)} contactName={contactName} />
+              <MeetingTabForm data={forms.MEETING} onChange={(d) => updateTab('MEETING', d)} contactName={contactName} isEdit={isEdit} />
             </TabsContent>
           )}
           {visibleTabs.includes('DM') && (
