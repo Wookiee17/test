@@ -1200,6 +1200,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                 existingContact.displayName ||
                 [existingContact.firstName, existingContact.lastName].filter(Boolean).join(" ")
               );
+            } else {
+              setSelectedContact(null);
             }
           }
         }
@@ -3695,6 +3697,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         // Set the current contact ID to track which contact we're fetching data for
         currentContactIdRef.current = contactId;
         console.log(`Setting current contact ID to: ${contactId}`);
+
+        // Immediately update identity state so no stale name/id from previous contact is shown
+        const immediateDisplayName = contactData.displayName ||
+          [contactData.firstName, contactData.lastName].filter(Boolean).join(" ") || null;
+        setSelectedContact(immediateDisplayName);
+        setSelectedContactId(contactId);
+        if (contactData.email) setSelectedContactEmail(contactData.email);
 
         // Clear previous contact data immediately to prevent showing stale data
         // This is especially important when opening contacts without LinkedIn URLs
