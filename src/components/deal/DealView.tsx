@@ -36,8 +36,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import DealHeader from "./DealHeader";
 import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
-import { DealContactsCard } from "./cards/DealContactsCard";
-import { DealAccountCard } from "./cards/DealAccountCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
 import { AssociateActivityModal } from "./cards/AssociateActivityModal";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
@@ -812,20 +810,8 @@ const DealView = ({
 
           </div>{/* end left section */}
 
-          {/* ── Column 3: Account + Contacts + Future Events + ELT + People You Should Know ── */}
+          {/* ── Column 3: Future Events + ELT + People You Should Know ── */}
           <div className="flex flex-col gap-4">
-
-          {/* Account */}
-          <DealAccountCard
-            deal={deal}
-            onCompanyClick={onCompanyClick}
-          />
-
-          {/* Deal Contacts */}
-          <DealContactsCard
-            deal={deal}
-            onContactClick={onContactClick}
-          />
 
           {/* Future Events */}
           <Card className="relative">
