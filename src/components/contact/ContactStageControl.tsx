@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import type { Contact } from "@/types";
-import { STAGE_META, STAGE_ORDER, MEETING_FOLLOWUP_OUTREACH_TYPE_ID } from "./utils/contactStage";
+import { STAGE_META, STAGE_ORDER, ACTIVITY_TYPE_TO_OUTREACH_ID } from "./utils/contactStage";
 import { useContactStageUpdate } from "./hooks/useContactStageUpdate";
 import LogInteractionDialog from "./LogInteractionDialog";
 
@@ -99,14 +99,14 @@ export default function ContactStageControl({
           setLogOpen(o);
           if (!o) setPendingStage(null); // cancelled — clear pending stage
         }}
-        onSuccess={() => {
+        onQuickLog={(activityType) => {
           if (pendingStage) {
-            selectStage(pendingStage); // F7C3A291 fires only after modal confirmed
+            const outreachTypeId = ACTIVITY_TYPE_TO_OUTREACH_ID[activityType];
+            selectStage(pendingStage, outreachTypeId); // F7C3A291 with mapped outreachTypeId
             setPendingStage(null);
           }
-          onInteractionLogged?.();
         }}
-        outreachTypeId={MEETING_FOLLOWUP_OUTREACH_TYPE_ID}
+        onSuccess={onInteractionLogged}
       />
     </>
   );
