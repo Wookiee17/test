@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -42,6 +42,11 @@ export default function ContactStageControl({
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
   const currentMeta = STAGE_META[displayStage];
 
+  // Same condition as list view: no activity time and no manual override → nothing to show
+  if (!contact.lastActivityTime?.lastTime && !contact.manualOverride) {
+    return null;
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -56,11 +61,17 @@ export default function ContactStageControl({
             className
           )}
         >
-          <span
-            className={cn("rounded-full border border-black/10", dotSize)}
-            style={{ backgroundColor: currentMeta.color }}
-          />
-          <ChevronDown className="w-3 h-3 text-muted-foreground" />
+          {isSaving ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+          ) : (
+            <>
+              <span
+                className={cn("rounded-full border border-black/10", dotSize)}
+                style={{ backgroundColor: currentMeta.color }}
+              />
+              <ChevronDown className="w-3 h-3 text-muted-foreground" />
+            </>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-[8rem]" onClick={(e) => e.stopPropagation()}>
           {STAGE_ORDER.map((stage) => {
