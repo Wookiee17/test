@@ -283,7 +283,7 @@ export function PlaybookScorecardCard({
         setLoading(true);
         setError(false);
 
-        const url = `${MEETINGS_DATA_API_BASE_URL}/api/v1/E3F1A290?company_id=${encodeURIComponent(companyId)}&deal_id=${encodeURIComponent(dealId ?? "")}`;
+        const url = `${MEETINGS_DATA_API_BASE_URL}/api/v1/E3F1A290?company_id=${encodeURIComponent(companyId)}&deal_id=${encodeURIComponent(dealId ?? "")}${meetingId ? `&call_id=${encodeURIComponent(meetingId)}` : ""}`;
         const response = await fetch(url, {
           headers: {
             authToken: localStorage.getItem("authToken") || "",
