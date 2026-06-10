@@ -816,10 +816,16 @@ const DealView = ({
           <div className="flex flex-col gap-4">
 
           {/* Account */}
-          <DealAccountCard deal={deal} />
+          <DealAccountCard
+            deal={deal}
+            onCompanyClick={onCompanyClick}
+          />
 
           {/* Deal Contacts */}
-          <DealContactsCard deal={deal} />
+          <DealContactsCard
+            deal={deal}
+            onContactClick={onContactClick}
+          />
 
           {/* Future Events */}
           <Card className="relative">
