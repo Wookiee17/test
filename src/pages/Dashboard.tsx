@@ -245,6 +245,8 @@ import FilesPageView from "@/components/files/FilesPageView";
 import AccessDenied from "@/components/common/AccessDenied";
 import ForecastCommitTab from "@/components/dashboard/ForecastCommitTab";
 import TeamPerformanceTab from "@/components/dashboard/TeamPerformanceTab";
+import PipelineForecastTab from "@/components/dashboard/PipelineForecastTab";
+
 
 // Define the HubSpot success entry interface
 interface TagType {
@@ -9623,6 +9625,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                         { id: "cro-command-center", label: "CRO Command Center", icon: <ShieldCheck className="w-4 h-4" /> },
                         { id: "rep-command-center", label: "Rep Command Center", icon: <ShieldCheck className="w-4 h-4" /> },
                         { id: "all-deals", label: "All Deals", icon: <LayoutDashboard className="w-4 h-4" /> },
+                        { id: "pipeline-forecast", label: "Pipeline & Forecast", icon: <TrendingUp className="w-4 h-4" /> },
                         { id: "deal-workspace", label: "Deal Workspace", icon: <Briefcase className="w-4 h-4" /> },
                         { id: "forecast-commit", label: "Forecast & Commit", icon: <TrendingUp className="w-4 h-4" /> },
 
@@ -9801,6 +9804,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                       </div>
                     ) : dashboardsSubTab === "all-deals" ? (
                       <AllDealsDashboard deals={deals} />
+                    ) : dashboardsSubTab === "pipeline-forecast" ? (
+                      <PipelineForecastTab deals={deals} />
                     ) : dashboardsSubTab === "forecast-commit" ? (
                       <ForecastCommitTab />
                     ) : dashboardsSubTab === "team-performance" ? (

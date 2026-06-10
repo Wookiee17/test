@@ -23,7 +23,7 @@ import {
   XCircle,
   MoreVertical
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, DEAL_STAGE_OPTIONS } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DealHealthScoreCard } from "./DealHealthScoreCard";
@@ -43,19 +43,26 @@ interface Deal {
   risk?: "at-risk" | "stalled" | "accelerating" | "highly-engaged";
   nextAction: string;
   championStrength: number;
+  _syntheticFields: Set<string>;
 }
 
-const STAGES = [
-  "Prospecting",
-  "Discovery",
-  "Qualification",
-  "Proposal",
-  "Security Review",
-  "Procurement",
-  "Negotiation",
-  "Closed Won",
-  "Closed Lost"
-];
+/** Standard stages from the API, used as canonical Kanban columns */
+const STANDARD_STAGES: string[] = [...DEAL_STAGE_OPTIONS];
+
+/**
+ * Superscript indicator for synthetic (non-API) data.
+ * Renders a styled "¹" with a title tooltip.
+ */
+function Sup1({ label }: { label?: string }) {
+  return (
+    <sup
+      className="text-[8px] text-amber-500/80 font-bold ml-0.5 cursor-help select-none"
+      title={label || "Synthetic — not sourced from CRM/API"}
+    >
+      ¹
+    </sup>
+  );
+}
 
 const MOCK_DEALS: Deal[] = [
   {
@@ -67,10 +74,11 @@ const MOCK_DEALS: Deal[] = [
     engagementScore: 61,
     lastActivity: "2h ago",
     expectedClose: "Jun 30, 2026",
-    stage: "Legal Review",
+    stage: "Proposal",
     risk: "at-risk",
     nextAction: "Push for CFO introduction",
-    championStrength: 48
+    championStrength: 48,
+    _syntheticFields: new Set(["probability", "healthScore", "engagementScore", "lastActivity", "risk", "nextAction", "championStrength"])
   },
   {
     id: "meridian",
@@ -81,10 +89,11 @@ const MOCK_DEALS: Deal[] = [
     engagementScore: 88,
     lastActivity: "1h ago",
     expectedClose: "Jul 5, 2026",
-    stage: "Business Review",
+    stage: "Negotiation",
     risk: "highly-engaged",
     nextAction: "Confirm final contract redlines",
-    championStrength: 82
+    championStrength: 82,
+    _syntheticFields: new Set(["probability", "healthScore", "engagementScore", "lastActivity", "risk", "nextAction", "championStrength"])
   },
   {
     id: "apex",
@@ -98,11 +107,13 @@ const MOCK_DEALS: Deal[] = [
     stage: "Proposal",
     risk: "at-risk",
     nextAction: "Re-engage IT Lead on budget",
-    championStrength: 41
+    championStrength: 41,
+    _syntheticFields: new Set(["probability", "healthScore", "engagementScore", "lastActivity", "risk", "nextAction", "championStrength"])
   }
 ];
 
 function DealCard({ deal }: { deal: Deal }) {
+  const isSynthetic = (field: string) => deal._syntheticFields.has(field);
   return (
     <div 
       className={cn(
@@ -119,7 +130,9 @@ function DealCard({ deal }: { deal: Deal }) {
           <div className="flex items-center gap-2 mt-1">
             <span className="text-xs font-medium">{deal.value}</span>
             <span className="text-[10px] text-muted-foreground">•</span>
-            <span className="text-[10px] font-medium text-muted-foreground">{deal.probability}% probability</span>
+            <span className="text-[10px] font-medium text-muted-foreground">
+              {deal.probability}% probability{isSynthetic("probability") && <Sup1 />}
+            </span>
           </div>
         </div>
         <button className="p-1 hover:bg-muted rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 transition-all">
@@ -129,7 +142,9 @@ function DealCard({ deal }: { deal: Deal }) {
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <div className="p-2 rounded-lg bg-muted/30 border border-muted/50">
-          <div className="text-[9px] uppercase tracking-wider text-muted-foreground mb-1">Health Score</div>
+          <div className="text-[9px] uppercase tracking-wider text-muted-foreground mb-1">
+            Health Score{isSynthetic("healthScore") && <Sup1 />}
+          </div>
           <div className="flex items-center gap-2">
             <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
               <div 
@@ -144,7 +159,9 @@ function DealCard({ deal }: { deal: Deal }) {
           </div>
         </div>
         <div className="p-2 rounded-lg bg-muted/30 border border-muted/50">
-          <div className="text-[9px] uppercase tracking-wider text-muted-foreground mb-1">Engagement</div>
+          <div className="text-[9px] uppercase tracking-wider text-muted-foreground mb-1">
+            Engagement{isSynthetic("engagementScore") && <Sup1 />}
+          </div>
           <div className="flex items-center gap-2">
             <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
               <div 
@@ -163,7 +180,7 @@ function DealCard({ deal }: { deal: Deal }) {
       <div className="flex items-center justify-between mb-3 text-[10px]">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Clock className="w-3 h-3" />
-          Last active {deal.lastActivity}
+          Last active {deal.lastActivity}{isSynthetic("lastActivity") && <Sup1 />}
         </div>
         <div className="flex items-center gap-1.5 font-medium">
           <Calendar className="w-3 h-3" />
@@ -177,7 +194,9 @@ function DealCard({ deal }: { deal: Deal }) {
             <Sparkles className="w-3 h-3 text-teams-accent" />
           </div>
           <div className="flex-1">
-            <div className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">Next Recommended Action</div>
+            <div className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">
+              Next Recommended Action{isSynthetic("nextAction") && <Sup1 />}
+            </div>
             <div className="text-[10px] font-medium line-clamp-1">{deal.nextAction}</div>
           </div>
           <ArrowRight className="w-3 h-3 text-muted-foreground group-hover:translate-x-1 transition-transform" />
@@ -196,7 +215,7 @@ function DealCard({ deal }: { deal: Deal }) {
               "bg-amber-500/10 text-amber-600"
             )}
           >
-            {deal.risk.replace('-', ' ')}
+            {deal.risk.replace('-', ' ')}{isSynthetic("risk") && <Sup1 />}
           </Badge>
         </div>
       )}
@@ -233,7 +252,10 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
     }
 
     return deals.map((d: any) => {
-      // Resolve company name
+      // Track which fields are synthetically generated
+      const syntheticFields = new Set<string>();
+
+      // Resolve company name (from API)
       let companyName = "Unknown Company";
       if (d.companies && d.companies.length > 0) {
         companyName = d.companies[0].companyName;
@@ -243,7 +265,7 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
         companyName = d.name.split("-")[0].trim();
       }
 
-      // Resolve value
+      // Resolve value (from API)
       let formattedValue = "$0";
       if (d.amount !== undefined && d.amount !== null) {
         const numeric = typeof d.amount === "number" ? d.amount : parseFloat(String(d.amount).replace(/[^0-9.]/g, ''));
@@ -255,6 +277,7 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
       }
 
       // Generate deterministic metrics based on deal id/hash
+      // These are ALL synthetic — no API provides health/engagement scores yet
       let hash = 0;
       const idStr = String(d.id || d.crmdealid || companyName);
       for (let i = 0; i < idStr.length; i++) {
@@ -267,11 +290,23 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
       };
 
       const healthScore = getDeterministicScore(40, 95, 1);
-      const engagementScore = getDeterministicScore(45, 95, 2);
-      const probability = d.probability !== undefined ? d.probability : getDeterministicScore(30, 90, 3);
-      const championStrength = getDeterministicScore(40, 90, 4);
+      syntheticFields.add("healthScore");
 
-      // Determine risk level based on health score
+      const engagementScore = getDeterministicScore(45, 95, 2);
+      syntheticFields.add("engagementScore");
+
+      let probability: number;
+      if (d.probability !== undefined) {
+        probability = d.probability;
+      } else {
+        probability = getDeterministicScore(30, 90, 3);
+        syntheticFields.add("probability");
+      }
+
+      const championStrength = getDeterministicScore(40, 90, 4);
+      syntheticFields.add("championStrength");
+
+      // Determine risk level based on synthetic health score
       let risk: "at-risk" | "stalled" | "accelerating" | "highly-engaged" = "stalled";
       if (healthScore > 80 && engagementScore > 80) {
         risk = "highly-engaged";
@@ -280,8 +315,9 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
       } else if (healthScore < 50) {
         risk = "at-risk";
       }
+      syntheticFields.add("risk");
 
-      // Format expected close date
+      // Format expected close date (from API)
       let expectedClose = "Next 30 Days";
       if (d.closeddate) {
         try {
@@ -298,14 +334,16 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
         expectedClose = d.closedDate;
       }
 
-      // Stage lookup/cleanup (capitalize first letter)
-      let stage = d.stage || "Prospecting";
-      // Match one of the STAGES if possible, otherwise clean it
-      const matchedStage = STAGES.find(s => s.toLowerCase() === stage.toLowerCase()) || stage;
+      // Stage lookup/cleanup — match against standard stages, keep original if no match
+      let stage = d.stage || "Discovery";
+      const matchedStage = STANDARD_STAGES.find(s => s.toLowerCase() === stage.toLowerCase()) || stage;
 
+      // Synthetic: next action and last activity
       const nextAction = healthScore < 50 
         ? "Re-engage executive stakeholders immediately" 
         : "Schedule final technical review and contract review";
+      syntheticFields.add("nextAction");
+      syntheticFields.add("lastActivity");
 
       return {
         id: d.id,
@@ -319,7 +357,8 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
         stage: matchedStage,
         risk,
         nextAction,
-        championStrength
+        championStrength,
+        _syntheticFields: syntheticFields
       };
     });
   }, [deals]);
@@ -467,6 +506,21 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
       closingThisMonthValue,
       pastDueCount
     };
+  }, [processedDeals]);
+
+  // Compute Kanban columns: standard stages + any extra stages from the data
+  const kanbanStages = useMemo(() => {
+    const extraStages = new Set<string>();
+    processedDeals.forEach(d => {
+      if (!STANDARD_STAGES.includes(d.stage)) {
+        extraStages.add(d.stage);
+      }
+    });
+    // Insert extra stages before "Closed Won" / "Closed Lost" for a logical pipeline flow
+    const closedIdx = STANDARD_STAGES.indexOf("Closed Won");
+    const before = STANDARD_STAGES.slice(0, closedIdx >= 0 ? closedIdx : STANDARD_STAGES.length);
+    const closed = closedIdx >= 0 ? STANDARD_STAGES.slice(closedIdx) : [];
+    return [...before, ...Array.from(extraStages), ...closed];
   }, [processedDeals]);
 
   const formatCompactVal = (num: number) => {
@@ -772,33 +826,40 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
           {/* View Selection Rendering */}
           <div className="flex-1 overflow-hidden">
             {view === "kanban" && (
-              <div className="h-full overflow-x-auto overflow-y-hidden flex p-6 gap-6 bg-muted/10">
-                {STAGES.map((stage) => (
-                  <div key={stage} className="flex-col min-w-[320px] max-w-[320px] flex gap-4 shrink-0">
-                    <div className="flex items-center justify-between px-2">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{stage}</h3>
-                        <Badge variant="outline" className="bg-background/50 text-[10px] px-1.5 py-0 h-4 border-muted-foreground/20">
-                          {filteredDeals.filter(d => d.stage === stage).length}
-                        </Badge>
+              <div className="h-full flex flex-col bg-muted/10">
+                <div className="flex-1 overflow-x-auto overflow-y-hidden flex p-6 gap-6">
+                  {kanbanStages.map((stage) => (
+                    <div key={stage} className="flex-col min-w-[320px] max-w-[320px] flex gap-4 shrink-0">
+                      <div className="flex items-center justify-between px-2">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{stage}</h3>
+                          <Badge variant="outline" className="bg-background/50 text-[10px] px-1.5 py-0 h-4 border-muted-foreground/20">
+                            {filteredDeals.filter(d => d.stage === stage).length}
+                          </Badge>
+                        </div>
+                        <div className="text-[10px] font-medium text-muted-foreground">
+                          ${filteredDeals.filter(d => d.stage === stage).reduce((acc, d) => acc + parseInt(d.value.replace(/[^0-9]/g, '') || "0"), 0).toLocaleString()}
+                        </div>
                       </div>
-                      <div className="text-[10px] font-medium text-muted-foreground">
-                        ${filteredDeals.filter(d => d.stage === stage).reduce((acc, d) => acc + parseInt(d.value.replace(/[^0-9]/g, '') || "0"), 0).toLocaleString()}
-                      </div>
-                    </div>
-                    
-                    <div className="flex-1 overflow-y-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/10 hover:scrollbar-thumb-muted-foreground/20 transition-all">
-                      {filteredDeals.filter(d => d.stage === stage).map((deal) => (
-                        <DealCard key={deal.id} deal={deal} />
-                      ))}
+                      
+                      <div className="flex-1 overflow-y-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/10 hover:scrollbar-thumb-muted-foreground/20 transition-all">
+                        {filteredDeals.filter(d => d.stage === stage).map((deal) => (
+                          <DealCard key={deal.id} deal={deal} />
+                        ))}
 
-                      <button className="w-full py-3 border-2 border-dashed rounded-xl border-muted hover:border-teams-accent/30 hover:bg-teams-accent/5 text-muted-foreground hover:text-teams-accent transition-all flex items-center justify-center gap-2 group">
-                        <Plus className="w-4 h-4 transition-transform group-hover:rotate-90" />
-                        <span className="text-xs font-medium">Add Deal</span>
-                      </button>
+                        <button className="w-full py-3 border-2 border-dashed rounded-xl border-muted hover:border-teams-accent/30 hover:bg-teams-accent/5 text-muted-foreground hover:text-teams-accent transition-all flex items-center justify-center gap-2 group">
+                          <Plus className="w-4 h-4 transition-transform group-hover:rotate-90" />
+                          <span className="text-xs font-medium">Add Deal</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                {/* Synthetic data footnote */}
+                <div className="px-6 py-2 border-t bg-background/50 text-[10px] text-muted-foreground flex items-center gap-1.5 shrink-0">
+                  <span className="text-amber-500/80 font-bold text-[9px]">¹</span>
+                  <span>Synthetic data — not sourced from CRM/API</span>
+                </div>
               </div>
             )}
 
@@ -849,7 +910,9 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
                               </Badge>
                             </td>
                             <td className="px-4 py-4 font-medium text-sm">{deal.value}</td>
-                            <td className="px-4 py-4 text-sm">{deal.probability}%</td>
+                            <td className="px-4 py-4 text-sm">
+                              {deal.probability}%{deal._syntheticFields.has("probability") && <Sup1 />}
+                            </td>
                             <td className="px-4 py-4">
                               <div className="flex items-center gap-2">
                                 <div className="flex-1 max-w-[60px] h-1.5 bg-muted rounded-full overflow-hidden">
@@ -861,7 +924,9 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
                                     style={{ width: `${deal.healthScore}%` }} 
                                   />
                                 </div>
-                                <span className="text-[10px] font-bold">{deal.healthScore}</span>
+                                <span className="text-[10px] font-bold">
+                                  {deal.healthScore}{deal._syntheticFields.has("healthScore") && <Sup1 />}
+                                </span>
                               </div>
                             </td>
                             <td className="px-4 py-4 text-xs font-medium text-muted-foreground">{deal.expectedClose}</td>
@@ -892,6 +957,11 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
                     </tbody>
                   </table>
                 </div>
+                {/* Synthetic data footnote */}
+                <div className="mt-4 px-2 text-[10px] text-muted-foreground flex items-center gap-1.5">
+                  <span className="text-amber-500/80 font-bold text-[9px]">¹</span>
+                  <span>Synthetic data — not sourced from CRM/API</span>
+                </div>
               </div>
             )}
 
@@ -919,7 +989,9 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
                             <div className="flex items-center gap-8">
                               <div className="text-right">
                                 <div className="text-xs font-bold">{deal.value}</div>
-                                <div className="text-[10px] text-emerald-600 font-bold">{deal.probability}% Prob.</div>
+                                <div className="text-[10px] text-emerald-600 font-bold">
+                                  {deal.probability}% Prob.{deal._syntheticFields.has("probability") && <Sup1 />}
+                                </div>
                               </div>
                               <button className="p-2 hover:bg-muted rounded-lg transition-colors">
                                 <ArrowRight className="w-4 h-4 text-muted-foreground" />
@@ -984,7 +1056,9 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
                             <div key={deal.id} className="p-4 grid grid-cols-4 items-center hover:bg-muted/20 transition-colors">
                               <div className="font-bold text-sm">{deal.company}</div>
                               <div className="text-sm font-medium">{deal.value}</div>
-                              <div className="text-sm font-bold text-teams-accent">${weighted.toLocaleString()}</div>
+                              <div className="text-sm font-bold text-teams-accent">
+                                ${weighted.toLocaleString()}{deal._syntheticFields.has("probability") && <Sup1 />}
+                              </div>
                               <div>
                                 <Badge 
                                   variant="secondary" 
@@ -1003,6 +1077,11 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
                         })}
                       </div>
                     </div>
+                  </div>
+                  {/* Synthetic data footnote */}
+                  <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 mt-4">
+                    <span className="text-amber-500/80 font-bold text-[9px]">¹</span>
+                    <span>Synthetic data — not sourced from CRM/API. Weighted values may use synthetic probability.</span>
                   </div>
                 </div>
               </div>
