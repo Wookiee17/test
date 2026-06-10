@@ -24,6 +24,8 @@ import {
   GetContactsPaginated,
   GetCompaniesPaginated,
   SearchCompaniesPaginated,
+  GetCompanyContactActivities,
+  AssociateDealActivities,
 } from "@/lib/utils"
 import { Deal, Contact, Company } from "@/types"
 import { useDealMutations } from "./hooks/useDealMutations"
@@ -64,6 +66,24 @@ interface AssocEvent {
   preview: string
   date: string
   meta: string
+  assocSource: string
+  assocSourceId: string
+}
+
+interface RawActivityItem {
+  id?: string
+  sourceId?: string
+  source?: number
+  type?: number
+  timestamp?: string | number
+  title?: string
+  subject?: string
+  preview?: string
+  direction?: string
+  fromName?: string
+  from?: string | { name?: string; address?: string }
+  providerId?: string | null
+  authoredByUserId?: string | null
 }
 
 interface MockContact {
@@ -72,6 +92,54 @@ interface MockContact {
   color: string
   fg: string
 }
+
+// ─── Raw item → AssocEvent mapper ────────────────────────────────────────────
+
+function toEventType(typeEnum?: number): EventType {
+  if (typeEnum === 4) return "meeting"
+  if (typeEnum === 3) return "calllog"
+  if (typeEnum === 6 || typeEnum === 5) return "note"
+  if (typeEnum === 2 || typeEnum === 7 || typeEnum === 8) return "slack"
+  return "email"
+}
+function toEventDir(typeEnum?: number, direction?: string): EventDir {
+  if (typeEnum === 0) return "out"
+  const dir = (direction || "").toLowerCase()
+  if (dir === "sent" || dir === "outbound") return "out"
+  return "in"
+}
+function toAssocSource(typeEnum?: number, pid?: string | null, fallbackId?: string): { source: string; sourceId: string } {
+  const sid = pid || fallbackId || ""
+  if (typeEnum === 0 || typeEnum === 1) return { source: "Provider", sourceId: sid }
+  if (typeEnum === 4) return { source: "Event", sourceId: sid }
+  if (typeEnum === 2 || typeEnum === 7 || typeEnum === 8) return { source: "DM", sourceId: sid }
+  if (typeEnum === 5 || typeEnum === 6) return { source: "CRM", sourceId: sid }
+  return { source: "ContactActivity", sourceId: sid }
+}
+function rawFromName(item: RawActivityItem): string {
+  if (typeof item.from === "string") return item.from
+  if (item.from) return (item.from as { name?: string; address?: string }).name || (item.from as { name?: string; address?: string }).address || ""
+  return item.fromName || ""
+}
+function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
+  const ts = typeof item.timestamp === "number" ? item.timestamp : item.timestamp ? new Date(item.timestamp).getTime() : Date.now()
+  const rawId = item.sourceId || item.id || `item-${idx}`
+  const { source, sourceId } = toAssocSource(item.type, item.providerId, rawId)
+  return {
+    id: rawId,
+    type: toEventType(item.type),
+    dir: toEventDir(item.type, item.direction),
+    contacts: [],
+    title: item.title || item.subject || "(no subject)",
+    preview: item.preview || "",
+    date: new Date(ts).toISOString(),
+    meta: rawFromName(item),
+    assocSource: source,
+    assocSourceId: sourceId,
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 type EventTypeConfig = {
   label: string
@@ -556,8 +624,8 @@ function CollapseGroup({
   )
 }
 
-function AssociationBar({ selectedIds }: { selectedIds: Set<string> }) {
-  const sel = MOCK_EVENTS.filter(e => selectedIds.has(e.id)).map(e => parseDate(e.date)).sort((a, b) => a.getTime() - b.getTime())
+function AssociationBar({ events, selectedIds }: { events: AssocEvent[]; selectedIds: Set<string> }) {
+  const sel = events.filter(e => selectedIds.has(e.id)).map(e => parseDate(e.date)).sort((a, b) => a.getTime() - b.getTime())
   if (!sel.length) return null
   const first = sel[0], last = sel[sel.length - 1]
   const span = spanBetween(first, last)
@@ -617,9 +685,9 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
   const [selectedContacts, setSelectedContacts] = useState<Contact[]>([])
 
   // Step 2 state
-  const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(
-    () => new Set(MOCK_EVENTS.map(e => e.id))
-  )
+  const [events, setEvents] = useState<AssocEvent[]>([])
+  const [isLoadingEvents, setIsLoadingEvents] = useState(false)
+  const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set())
 
   // Reset on open
   useEffect(() => {
@@ -629,9 +697,34 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       setForm(EMPTY_FORM)
       setSelectedContactIds(new Set())
       setSelectedContacts([])
-      setSelectedEventIds(new Set(MOCK_EVENTS.map(e => e.id)))
+      setEvents([])
+      setSelectedEventIds(new Set())
     }
   }, [open])
+
+  // Fetch activities when entering Step 2
+  useEffect(() => {
+    if (step !== 2 || !account?.id) return
+    const controller = new AbortController()
+    setIsLoadingEvents(true)
+    setEvents([])
+    setSelectedEventIds(new Set())
+    const authToken = localStorage.getItem("authToken") || ""
+    fetch(`${API_BASE_URL}/${GetCompanyContactActivities}/companies/${account.id}/contact-activities?page=1&pageSize=50`, {
+      headers: { authToken },
+      signal: controller.signal,
+    })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(data => {
+        const raw: RawActivityItem[] = data.items || data.data || data.entries || []
+        const mapped = raw.map((item, idx) => mapRawToAssocEvent(item, idx))
+        setEvents(mapped)
+        setSelectedEventIds(new Set(mapped.map(e => e.id)))
+      })
+      .catch(err => { if (err?.name !== "AbortError") setEvents([]) })
+      .finally(() => setIsLoadingEvents(false))
+    return () => controller.abort()
+  }, [step, account?.id])
 
   // Contact handlers
   const addContact = (c: Contact) => {
@@ -656,20 +749,20 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
   }
   const toggleAllEvents = () => {
     setSelectedEventIds(
-      selectedEventIds.size === MOCK_EVENTS.length
+      selectedEventIds.size === events.length
         ? new Set()
-        : new Set(MOCK_EVENTS.map(e => e.id))
+        : new Set(events.map(e => e.id))
     )
   }
 
   const groupedEvents = useMemo(
-    () => EVENT_TYPE_ORDER.map(type => ({ type, events: MOCK_EVENTS.filter(e => e.type === type) })).filter(g => g.events.length > 0),
-    []
+    () => EVENT_TYPE_ORDER.map(type => ({ type, events: events.filter(e => e.type === type) })).filter(g => g.events.length > 0),
+    [events]
   )
 
   const canContinue = !!account && !!form.name.trim()
   const selEventCount = selectedEventIds.size
-  const allEventsSel = selEventCount === MOCK_EVENTS.length
+  const allEventsSel = events.length > 0 && selEventCount === events.length
 
   const handleSave = async () => {
     if (!form.name.trim()) return
@@ -684,6 +777,22 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
         description: null,
         contactIds: [...selectedContactIds],
       })
+
+      // Associate selected activities with the newly created deal
+      if (selectedEventIds.size > 0) {
+        try {
+          const authToken = localStorage.getItem("authToken") || ""
+          const selected = events.filter(e => selectedEventIds.has(e.id))
+          await fetch(`${API_BASE_URL}/${AssociateDealActivities}/deals/${result.id}/activities/associate`, {
+            method: "POST",
+            headers: { authToken, "Content-Type": "application/json" },
+            body: JSON.stringify({ activities: selected.map(e => ({ source: e.assocSource, sourceId: e.assocSourceId })) }),
+          })
+        } catch {
+          // Non-fatal — deal is created; association can be retried via the Past Activities modal
+        }
+      }
+
       toast({ title: "Deal created", description: result.name })
       onSuccess(result)
       navigate(`/d/${result.id}`)
@@ -800,21 +909,35 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
 
           {step === 2 && (
             <div className="max-w-4xl mx-auto px-8 py-6 space-y-4">
-              <AssociationBar selectedIds={selectedEventIds} />
-              <div className="flex items-center justify-between">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-sm font-semibold text-foreground">Activity</span>
-                  <span className="text-xs text-muted-foreground">{selEventCount} of {MOCK_EVENTS.length} selected to associate</span>
+              {isLoadingEvents ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                  <Skeleton className="h-8 w-48" />
+                  {[0,1,2].map(i => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
                 </div>
-                <Button variant="ghost" size="sm" className="text-xs h-7" onClick={toggleAllEvents}>
-                  {allEventsSel ? "Deselect all" : "Select all"}
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {groupedEvents.map(({ type, events }) => (
-                  <CollapseGroup key={type} type={type} events={events} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} />
-                ))}
-              </div>
+              ) : events.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-48 text-muted-foreground text-sm">
+                  No activities found for contacts linked to this account.
+                </div>
+              ) : (
+                <>
+                  <AssociationBar events={events} selectedIds={selectedEventIds} />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-sm font-semibold text-foreground">Activity</span>
+                      <span className="text-xs text-muted-foreground">{selEventCount} of {events.length} selected to associate</span>
+                    </div>
+                    <Button variant="ghost" size="sm" className="text-xs h-7" onClick={toggleAllEvents}>
+                      {allEventsSel ? "Deselect all" : "Select all"}
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {groupedEvents.map(({ type, events: evs }) => (
+                      <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} />
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>
