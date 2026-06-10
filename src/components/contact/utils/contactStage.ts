@@ -78,14 +78,14 @@ export const MEETING_FOLLOWUP_OUTREACH_TYPE_ID = OUTREACH_TYPE_IDS.meeting;
  * (picking the stage already shown).
  *
  *  - pick the current stage  → null (no-op, no request)
- *  - pick grey               → { stage: 'grey' }                                       (cancels pending tasks)
- *  - pick active (g/y/r)     → { stage, manualOverride: false, outreachTypeId }         (seed meeting follow-up)
+ *  - pick grey               → { stage: 'grey' }             (cancels pending tasks)
+ *  - pick active (g/y/r)     → { stage, outreachTypeId }     (creates follow-up task)
  */
 export function buildStageBody(
   current: ContactStage | null,
   picked: ContactStage
-): { stage: ContactStage; manualOverride?: boolean; outreachTypeId?: string } | null {
+): { stage: ContactStage; outreachTypeId?: string } | null {
   if (picked === current) return null; // no-op
   if (picked === "grey") return { stage: "grey" };
-  return { stage: picked, manualOverride: false, outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID };
+  return { stage: picked, outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID };
 }
