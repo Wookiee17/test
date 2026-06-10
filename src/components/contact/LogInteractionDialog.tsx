@@ -214,6 +214,11 @@ interface LogInteractionDialogProps {
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
   selectedStage?: ContactStage | null;
+  /**
+   * Quick-log mode: when provided, only the type selector is shown.
+   * Clicking Log calls onQuickLog(activityType) instead of F3A1B290.
+   */
+  onQuickLog?: (activityType: CreateActivityTab) => void;
 }
 
 const TYPE_LABELS: Record<CreateActivityTab, string> = {
@@ -231,6 +236,7 @@ export default function LogInteractionDialog({
   onOpenChange,
   onSuccess,
   selectedStage,
+  onQuickLog,
 }: LogInteractionDialogProps) {
   const dateBounds = getStageDateBounds(selectedStage);
 
@@ -271,7 +277,15 @@ export default function LogInteractionDialog({
     if (!activityType) return;
     setIsSaving(true);
     try {
-      const base = { contactId, activityType };
+      // Quick mode: delegate to caller (fires F7C3A291 with mapped outreachTypeId, not F3A1B290)
+      if (onQuickLog) {
+        onQuickLog(activityType);
+        reset();
+        onOpenChange(false);
+        onSuccess?.();
+        return;
+      }
+      const base: Record<string, unknown> = { contactId, activityType };
       let payload: Record<string, unknown> = base;
 
       if (activityType === "CALL") {
@@ -351,8 +365,9 @@ export default function LogInteractionDialog({
             </Select>
           </div>
 
+          {/* Type-specific fields — hidden in quick mode (onQuickLog set) */}
           {/* CALL */}
-          {activityType === "CALL" && (
+          {!onQuickLog && activityType === "CALL" && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
@@ -392,7 +407,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* EMAIL */}
-          {activityType === "EMAIL" && (
+          {!onQuickLog && activityType === "EMAIL" && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
@@ -421,7 +436,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* MEETING */}
-          {activityType === "MEETING" && (
+          {!onQuickLog && activityType === "MEETING" && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
@@ -450,7 +465,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* DM */}
-          {activityType === "DM" && (
+          {!onQuickLog && activityType === "DM" && (
             <>
               <div className={fieldClass}>
                 <Label className={labelClass}>Template / subject</Label>
@@ -468,7 +483,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* NOTE */}
-          {activityType === "NOTE" && (
+          {!onQuickLog && activityType === "NOTE" && (
             <>
               <div className={fieldClass}>
                 <Label className={labelClass}>Date &amp; Time</Label>
@@ -482,7 +497,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* TASK */}
-          {activityType === "TASK" && (
+          {!onQuickLog && activityType === "TASK" && (
             <>
               <div className={fieldClass}>
                 <Label className={labelClass}>Task</Label>

@@ -1,5 +1,5 @@
 import { differenceInDays } from "date-fns";
-import { COLORS, getOutreachStatus } from "@/lib/colors";
+import { COLORS } from "@/lib/colors";
 import type { Contact, ContactStage } from "@/types";
 
 /**
@@ -30,12 +30,6 @@ export const STAGE_ORDER: ContactStage[] = ["green", "yellow", "red", "grey"];
  * Returns 'grey' when neither signal is available — contact has no recorded activity.
  */
 export function getContactActivityStage(contact: Contact): ContactStage {
-  if (contact.outreachCooldown) {
-    const status = getOutreachStatus(contact.outreachCooldown);
-    if (status === "future") return "green";
-    if (status === "today") return "yellow";
-    if (status === "overdue") return "red";
-  }
   const lastTime = contact.lastActivityTime?.lastTime;
   if (!lastTime) return "grey";
   const days = differenceInDays(new Date(), new Date(lastTime));
@@ -46,12 +40,11 @@ export function getContactActivityStage(contact: Contact): ContactStage {
 
 /**
  * Effective stage shown in the UI.
- * outreachCooldown always wins when present.
- * contact.stage (manual override) is used when there is no cooldown.
- * Always returns a stage — 'grey' is the fallback for contacts with no activity data.
+ * contact.stage (manual override) wins over activity-derived stage.
+ * Falls back to activity-derived from lastActivityTime.lastTime.
+ * Returns 'grey' when neither signal is available.
  */
 export function getContactStage(contact: Contact): ContactStage {
-  if (contact.outreachCooldown) return getContactActivityStage(contact);
   if (contact.stage && STAGE_META[contact.stage]) return contact.stage;
   return getContactActivityStage(contact);
 }
@@ -72,20 +65,29 @@ export const OUTREACH_TYPE_IDS = {
 /** Outreach type seeded when moving a contact to an active stage (meeting follow-up). */
 export const MEETING_FOLLOWUP_OUTREACH_TYPE_ID = OUTREACH_TYPE_IDS.meeting;
 
+/** Maps the Log Interaction activity type to the outreachTypeId sent to F7C3A291. */
+export const ACTIVITY_TYPE_TO_OUTREACH_ID: Record<string, string> = {
+  EMAIL:   OUTREACH_TYPE_IDS.emailSent,
+  CALL:    OUTREACH_TYPE_IDS.outgoingCall,
+  MEETING: OUTREACH_TYPE_IDS.meeting,
+  DM:      OUTREACH_TYPE_IDS.linkedinMessageSent,
+};
+
 /**
  * SAL-597 request body for a stage change, derived from the contact's current
  * effective stage and the stage the rep picked. Returns null for a no-op
  * (picking the stage already shown).
  *
  *  - pick the current stage  → null (no-op, no request)
- *  - pick grey               → { stage: 'grey' }                                       (cancels pending tasks)
- *  - pick active (g/y/r)     → { stage, manualOverride: false, outreachTypeId }         (seed meeting follow-up)
+ *  - pick grey               → { stage: 'grey' }                       (cancels pending tasks)
+ *  - pick active (g/y/r)     → { stage, outreachTypeId }               (creates follow-up task)
  */
 export function buildStageBody(
   current: ContactStage | null,
-  picked: ContactStage
-): { stage: ContactStage; manualOverride?: boolean; outreachTypeId?: string } | null {
+  picked: ContactStage,
+  outreachTypeId?: string
+): { stage: ContactStage; outreachTypeId?: string } | null {
   if (picked === current) return null; // no-op
   if (picked === "grey") return { stage: "grey" };
-  return { stage: picked, manualOverride: false, outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID };
+  return { stage: picked, outreachTypeId: outreachTypeId ?? MEETING_FOLLOWUP_OUTREACH_TYPE_ID };
 }
