@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building, Users, Handshake } from 'lucide-react';
 import { useAgendaQuery } from './useAgendaQuery';
@@ -35,6 +36,9 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
     !record.pic ? record.linkedIn : null
   );
   const pic = record.pic || linkedInPic;
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => { setImgFailed(false); }, [pic]);
 
   return (
     <div
@@ -42,12 +46,12 @@ function CrmRow({ record, fallbackIcon, onClick }: { record: CrmRecord; fallback
       onClick={onClick}
       className={`flex items-center gap-2 py-1 rounded${onClick ? ' cursor-pointer hover:bg-muted/60 teams-transition' : ''}`}
     >
-      {pic ? (
+      {pic && !imgFailed ? (
         <img
           src={pic}
           alt={record.name || "no name"}
           className="w-7 h-7 rounded-full object-cover flex-shrink-0"
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          onError={() => setImgFailed(true)}
         />
       ) : (
         fallbackIcon
