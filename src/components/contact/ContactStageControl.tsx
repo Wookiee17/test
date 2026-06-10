@@ -37,6 +37,7 @@ export default function ContactStageControl({
     onSaved,
   });
   const [logOpen, setLogOpen] = useState(false);
+  const [pendingStage, setPendingStage] = useState<import("@/types").ContactStage | null>(null);
 
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
   const currentMeta = STAGE_META[displayStage];
@@ -70,8 +71,12 @@ export default function ContactStageControl({
                 key={stage}
                 onSelect={(e) => {
                   e.preventDefault();
-                  selectStage(stage);
-                  if (stage !== "grey") setLogOpen(true);
+                  if (stage === "grey") {
+                    selectStage(stage); // grey has no modal — call immediately
+                  } else {
+                    setPendingStage(stage); // defer until modal is confirmed
+                    setLogOpen(true);
+                  }
                 }}
                 className="flex items-center gap-2 text-sm cursor-pointer"
               >
@@ -90,8 +95,17 @@ export default function ContactStageControl({
       <LogInteractionDialog
         contactId={contact.id}
         open={logOpen}
-        onOpenChange={setLogOpen}
-        onSuccess={onInteractionLogged}
+        onOpenChange={(o) => {
+          setLogOpen(o);
+          if (!o) setPendingStage(null); // cancelled — clear pending stage
+        }}
+        onSuccess={() => {
+          if (pendingStage) {
+            selectStage(pendingStage); // F7C3A291 fires only after modal confirmed
+            setPendingStage(null);
+          }
+          onInteractionLogged?.();
+        }}
         outreachTypeId={MEETING_FOLLOWUP_OUTREACH_TYPE_ID}
       />
     </>
