@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -40,21 +40,8 @@ export default function ContactStageControl({
   const [logOpen, setLogOpen] = useState(false);
   const [pendingStage, setPendingStage] = useState<import("@/types").ContactStage | null>(null);
 
-  // Only offer activity types where the contact has a recorded timestamp in lastActivityTime
-  const allowedActivityTypes = useMemo<CreateActivityTab[] | undefined>(() => {
-    const lat = contact.lastActivityTime;
-    if (!lat) return undefined;
-    const candidates: Array<[keyof typeof lat, CreateActivityTab]> = [
-      ["email", "EMAIL"],
-      ["call", "CALL"],
-      ["dm", "DM"],
-      ["meeting", "MEETING"],
-      ["note", "NOTE"],
-      ["task", "TASK"],
-    ];
-    const allowed = candidates.filter(([key]) => !!lat[key]).map(([, tab]) => tab);
-    return allowed.length > 0 ? allowed : undefined;
-  }, [contact.lastActivityTime]);
+  // Quick-log for stage change only offers the 4 outreach-mapped types (not NOTE/TASK)
+  const allowedActivityTypes = Object.keys(ACTIVITY_TYPE_TO_OUTREACH_ID) as CreateActivityTab[];
 
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
   const currentMeta = STAGE_META[displayStage];
