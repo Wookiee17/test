@@ -649,7 +649,7 @@ function AssociationBar({ events, selectedIds }: { events: AssocEvent[]; selecte
           <div className="text-xs text-muted-foreground whitespace-nowrap">of relationship</div>
         </div>
       </div>
-      <div className="relative h-8 mt-3 mx-1">
+      {/* <div className="relative h-8 mt-3 mx-1">
         <div className="absolute top-[13px] left-0 right-0 h-0.5 bg-[#444791]/30 rounded-full" />
         {sel.map((d, i) => {
           const range = last.getTime() - first.getTime()
@@ -658,7 +658,7 @@ function AssociationBar({ events, selectedIds }: { events: AssocEvent[]; selecte
         })}
         <div className="absolute top-[24px] left-0 text-[10px] text-[#444791] font-semibold leading-none">{fmtDateFull(first)}</div>
         <div className="absolute top-[24px] right-0 text-[10px] text-[#444791] font-semibold leading-none">{fmtDateFull(last)}</div>
-      </div>
+      </div> */}
     </div>
   )
 }
