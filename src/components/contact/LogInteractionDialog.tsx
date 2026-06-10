@@ -219,6 +219,8 @@ interface LogInteractionDialogProps {
    * Clicking Log calls onQuickLog(activityType) instead of F3A1B290.
    */
   onQuickLog?: (activityType: CreateActivityTab) => void;
+  /** In quick-log mode, restrict the type dropdown to these types (derived from lastActivityTime). */
+  allowedActivityTypes?: CreateActivityTab[];
 }
 
 const TYPE_LABELS: Record<CreateActivityTab, string> = {
@@ -237,6 +239,7 @@ export default function LogInteractionDialog({
   onSuccess,
   selectedStage,
   onQuickLog,
+  allowedActivityTypes,
 }: LogInteractionDialogProps) {
   const dateBounds = getStageDateBounds(selectedStage);
 
@@ -358,7 +361,10 @@ export default function LogInteractionDialog({
                 <SelectValue placeholder="Select type…" />
               </SelectTrigger>
               <SelectContent>
-                {CREATE_ACTIVITY_TABS.map((t) => (
+                {(onQuickLog && allowedActivityTypes && allowedActivityTypes.length > 0
+                  ? allowedActivityTypes
+                  : CREATE_ACTIVITY_TABS
+                ).map((t) => (
                   <SelectItem key={t} value={t}>{TYPE_LABELS[t]}</SelectItem>
                 ))}
               </SelectContent>

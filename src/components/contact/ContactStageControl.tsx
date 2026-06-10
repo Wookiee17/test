@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -11,6 +11,7 @@ import type { Contact } from "@/types";
 import { STAGE_META, STAGE_ORDER, ACTIVITY_TYPE_TO_OUTREACH_ID } from "./utils/contactStage";
 import { useContactStageUpdate } from "./hooks/useContactStageUpdate";
 import LogInteractionDialog from "./LogInteractionDialog";
+import type { CreateActivityTab } from "@/api/activityApi";
 
 interface ContactStageControlProps {
   contact: Contact;
@@ -38,6 +39,22 @@ export default function ContactStageControl({
   });
   const [logOpen, setLogOpen] = useState(false);
   const [pendingStage, setPendingStage] = useState<import("@/types").ContactStage | null>(null);
+
+  // Only offer activity types where the contact has a recorded timestamp in lastActivityTime
+  const allowedActivityTypes = useMemo<CreateActivityTab[] | undefined>(() => {
+    const lat = contact.lastActivityTime;
+    if (!lat) return undefined;
+    const candidates: Array<[keyof typeof lat, CreateActivityTab]> = [
+      ["email", "EMAIL"],
+      ["call", "CALL"],
+      ["dm", "DM"],
+      ["meeting", "MEETING"],
+      ["note", "NOTE"],
+      ["task", "TASK"],
+    ];
+    const allowed = candidates.filter(([key]) => !!lat[key]).map(([, tab]) => tab);
+    return allowed.length > 0 ? allowed : undefined;
+  }, [contact.lastActivityTime]);
 
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
   const currentMeta = STAGE_META[displayStage];
@@ -118,6 +135,7 @@ export default function ContactStageControl({
           }
         }}
         onSuccess={onInteractionLogged}
+        allowedActivityTypes={allowedActivityTypes}
       />
     </>
   );
