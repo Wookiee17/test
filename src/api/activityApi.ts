@@ -53,6 +53,7 @@ export type MeetingOutcome = (typeof MEETING_OUTCOMES)[number]['value'];
 export interface LogActivityRequest {
   contactId: string;
   activityType: ActivityType;
+  outreachTypeId?: string;
   occurredAt?: string;
   // Call-specific
   callOutcome?: CallOutcome;

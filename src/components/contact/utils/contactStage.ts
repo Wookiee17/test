@@ -72,20 +72,29 @@ export const OUTREACH_TYPE_IDS = {
 /** Outreach type seeded when moving a contact to an active stage (meeting follow-up). */
 export const MEETING_FOLLOWUP_OUTREACH_TYPE_ID = OUTREACH_TYPE_IDS.meeting;
 
+/** Maps the Log Interaction activity type to the outreachTypeId sent to F7C3A291. */
+export const ACTIVITY_TYPE_TO_OUTREACH_ID: Record<string, string> = {
+  EMAIL:   OUTREACH_TYPE_IDS.emailSent,
+  CALL:    OUTREACH_TYPE_IDS.outgoingCall,
+  MEETING: OUTREACH_TYPE_IDS.meeting,
+  DM:      OUTREACH_TYPE_IDS.linkedinMessageSent,
+};
+
 /**
  * SAL-597 request body for a stage change, derived from the contact's current
  * effective stage and the stage the rep picked. Returns null for a no-op
  * (picking the stage already shown).
  *
  *  - pick the current stage  → null (no-op, no request)
- *  - pick grey               → { stage: 'grey' }                                       (cancels pending tasks)
- *  - pick active (g/y/r)     → { stage, manualOverride: false, outreachTypeId }         (seed meeting follow-up)
+ *  - pick grey               → { stage: 'grey' }                       (cancels pending tasks)
+ *  - pick active (g/y/r)     → { stage, outreachTypeId }               (creates follow-up task)
  */
 export function buildStageBody(
   current: ContactStage | null,
-  picked: ContactStage
-): { stage: ContactStage; manualOverride?: boolean; outreachTypeId?: string } | null {
+  picked: ContactStage,
+  outreachTypeId?: string
+): { stage: ContactStage; outreachTypeId?: string } | null {
   if (picked === current) return null; // no-op
   if (picked === "grey") return { stage: "grey" };
-  return { stage: picked, manualOverride: false, outreachTypeId: MEETING_FOLLOWUP_OUTREACH_TYPE_ID };
+  return { stage: picked, outreachTypeId: outreachTypeId ?? MEETING_FOLLOWUP_OUTREACH_TYPE_ID };
 }

@@ -31,10 +31,10 @@ export function useContactStageUpdate(
   }, [contact]);
 
   const selectStage = useCallback(
-    async (picked: ContactStage) => {
+    async (picked: ContactStage, outreachTypeId?: string) => {
       if (isSaving) return;
       const current = getContactStage(contact);
-      const body = buildStageBody(current, picked);
+      const body = buildStageBody(current, picked, outreachTypeId);
       if (!body) return; // no-op (picked the current stage)
 
       const prevContact = contact;
