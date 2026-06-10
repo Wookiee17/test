@@ -214,6 +214,8 @@ interface LogInteractionDialogProps {
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
   selectedStage?: ContactStage | null;
+  /** When provided, only the type selector is shown and outreachTypeId is included in the payload. */
+  outreachTypeId?: string;
 }
 
 const TYPE_LABELS: Record<CreateActivityTab, string> = {
@@ -231,6 +233,7 @@ export default function LogInteractionDialog({
   onOpenChange,
   onSuccess,
   selectedStage,
+  outreachTypeId,
 }: LogInteractionDialogProps) {
   const dateBounds = getStageDateBounds(selectedStage);
 
@@ -271,7 +274,7 @@ export default function LogInteractionDialog({
     if (!activityType) return;
     setIsSaving(true);
     try {
-      const base = { contactId, activityType };
+      const base: Record<string, unknown> = { contactId, activityType, ...(outreachTypeId && { outreachTypeId }) };
       let payload: Record<string, unknown> = base;
 
       if (activityType === "CALL") {
@@ -351,8 +354,9 @@ export default function LogInteractionDialog({
             </Select>
           </div>
 
+          {/* Type-specific fields — hidden in quick mode (outreachTypeId set) */}
           {/* CALL */}
-          {activityType === "CALL" && (
+          {!outreachTypeId && activityType === "CALL" && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
@@ -392,7 +396,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* EMAIL */}
-          {activityType === "EMAIL" && (
+          {!outreachTypeId && activityType === "EMAIL" && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
@@ -421,7 +425,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* MEETING */}
-          {activityType === "MEETING" && (
+          {!outreachTypeId && activityType === "MEETING" && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div className={fieldClass}>
@@ -450,7 +454,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* DM */}
-          {activityType === "DM" && (
+          {!outreachTypeId && activityType === "DM" && (
             <>
               <div className={fieldClass}>
                 <Label className={labelClass}>Template / subject</Label>
@@ -468,7 +472,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* NOTE */}
-          {activityType === "NOTE" && (
+          {!outreachTypeId && activityType === "NOTE" && (
             <>
               <div className={fieldClass}>
                 <Label className={labelClass}>Date &amp; Time</Label>
@@ -482,7 +486,7 @@ export default function LogInteractionDialog({
           )}
 
           {/* TASK */}
-          {activityType === "TASK" && (
+          {!outreachTypeId && activityType === "TASK" && (
             <>
               <div className={fieldClass}>
                 <Label className={labelClass}>Task</Label>
