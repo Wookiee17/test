@@ -37,6 +37,7 @@ import DealHeader from "./DealHeader";
 import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
+import { AssociateActivityModal } from "./cards/AssociateActivityModal";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
 import DealIntelligencePanel from "@/components/deal-health/DealIntelligencePanel";
 import DealNarrative from "@/components/deal-health/DealNarrative";
@@ -307,6 +308,7 @@ const DealView = ({
   const [pastActivitiesFilter, setPastActivitiesFilter] = useState<PastActivitiesFilter>({ contactIds: [], activityTypes: [] });
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
   const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
+  const [showAssociateActivityModal, setShowAssociateActivityModal] = useState(false);
 
   useEffect(() => {
     setPastActivitiesFilter({ contactIds: [], activityTypes: [] });
@@ -963,6 +965,7 @@ const DealView = ({
                 filter={pastActivitiesFilter}
                 onFilterChange={setPastActivitiesFilter}
                 onShowMore={() => setShowPastActivitiesModal(true)}
+                onAssociateActivity={() => setShowAssociateActivityModal(true)}
                 onItemClick={(item) => {
                   if (item.type === "meetings") {
                     if (item.id?.startsWith("CRM:")) return;
@@ -989,6 +992,11 @@ const DealView = ({
         selection={activityModalSelection}
         onClose={() => setActivityModalSelection(null)}
         dealId={dealId}
+      />
+
+      <AssociateActivityModal
+        open={showAssociateActivityModal}
+        onClose={() => setShowAssociateActivityModal(false)}
       />
 
       {/* Past Activities Full Modal */}
