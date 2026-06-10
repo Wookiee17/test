@@ -1368,7 +1368,7 @@ export default function ContactListSimple({
 
                       const latestInteraction = sortedInteractions[0];
 
-                      if (!contact.outreachCooldown && contact.stage === 'grey') {
+                      if (contact.stage === 'grey') {
                         return (
                           <div className="flex items-center gap-2">
                             <div
@@ -1381,7 +1381,7 @@ export default function ContactListSimple({
                         );
                       }
 
-                      if (!contact.lastActivityTime?.lastTime && !contact.outreachCooldown && !contact.stage) {
+                      if (!contact.lastActivityTime?.lastTime && !contact.stage) {
                         return null;
                       }
 

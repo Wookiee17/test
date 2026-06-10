@@ -1,5 +1,5 @@
 import { differenceInDays } from "date-fns";
-import { COLORS, getOutreachStatus } from "@/lib/colors";
+import { COLORS } from "@/lib/colors";
 import type { Contact, ContactStage } from "@/types";
 
 /**
@@ -30,12 +30,6 @@ export const STAGE_ORDER: ContactStage[] = ["green", "yellow", "red", "grey"];
  * Returns 'grey' when neither signal is available — contact has no recorded activity.
  */
 export function getContactActivityStage(contact: Contact): ContactStage {
-  if (contact.outreachCooldown) {
-    const status = getOutreachStatus(contact.outreachCooldown);
-    if (status === "future") return "green";
-    if (status === "today") return "yellow";
-    if (status === "overdue") return "red";
-  }
   const lastTime = contact.lastActivityTime?.lastTime;
   if (!lastTime) return "grey";
   const days = differenceInDays(new Date(), new Date(lastTime));
@@ -46,12 +40,11 @@ export function getContactActivityStage(contact: Contact): ContactStage {
 
 /**
  * Effective stage shown in the UI.
- * outreachCooldown always wins when present.
- * contact.stage (manual override) is used when there is no cooldown.
- * Always returns a stage — 'grey' is the fallback for contacts with no activity data.
+ * contact.stage (manual override) wins over activity-derived stage.
+ * Falls back to activity-derived from lastActivityTime.lastTime.
+ * Returns 'grey' when neither signal is available.
  */
 export function getContactStage(contact: Contact): ContactStage {
-  if (contact.outreachCooldown) return getContactActivityStage(contact);
   if (contact.stage && STAGE_META[contact.stage]) return contact.stage;
   return getContactActivityStage(contact);
 }
