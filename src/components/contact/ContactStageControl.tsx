@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -6,12 +6,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import type { Contact } from "@/types";
 import { STAGE_META, STAGE_ORDER } from "./utils/contactStage";
 import { useContactStageUpdate } from "./hooks/useContactStageUpdate";
-import LogInteractionDialog from "./LogInteractionDialog";
 
 interface ContactStageControlProps {
   contact: Contact;
@@ -19,8 +17,6 @@ interface ContactStageControlProps {
   onStageChanged?: (updated: Contact) => void;
   /** Called after a successful save — wire to a data refetch (SAL-597). */
   onSaved?: (updated: Contact) => void;
-  /** Called after a manual interaction is logged — wire to a timeline refresh. */
-  onInteractionLogged?: () => void;
   size?: "sm" | "md";
   className?: string;
 }
@@ -37,7 +33,6 @@ export default function ContactStageControl({
   contact,
   onStageChanged,
   onSaved,
-  onInteractionLogged,
   size = "sm",
   className,
 }: ContactStageControlProps) {
@@ -45,14 +40,11 @@ export default function ContactStageControl({
     onStageChanged,
     onSaved,
   });
-  const [logOpen, setLogOpen] = useState(false);
-  const [logStage, setLogStage] = useState<import("@/types").ContactStage | null>(null);
 
   const dotSize = size === "md" ? "w-3.5 h-3.5" : "w-3 h-3";
   const currentMeta = STAGE_META[displayStage];
 
   return (
-    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={isSaving}
@@ -81,7 +73,6 @@ export default function ContactStageControl({
               onSelect={(e) => {
                 e.preventDefault();
                 selectStage(stage);
-                if (stage !== "grey") { setLogStage(stage); setLogOpen(true); }
               }}
               className="flex items-center gap-2 text-sm cursor-pointer"
             >
@@ -96,14 +87,5 @@ export default function ContactStageControl({
         })}
       </DropdownMenuContent>
     </DropdownMenu>
-
-    <LogInteractionDialog
-      contactId={contact.id}
-      open={logOpen}
-      onOpenChange={setLogOpen}
-      onSuccess={onInteractionLogged}
-      selectedStage={logStage}
-    />
-    </>
   );
 }
