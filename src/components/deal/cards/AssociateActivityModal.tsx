@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react"
 import {
-  Link2, X, Plus, ChevronDown, Mail, CalendarIcon, FileText, StickyNote,
+  Link2, X, Plus, ChevronDown, Mail, CalendarIcon, CalendarDays, FileText, StickyNote,
   Hash, Globe, MessageCircle, PhoneCall, ArrowDown, Send, Loader2,
 } from "lucide-react"
 import {
@@ -19,7 +19,7 @@ import { PastActivitiesContact } from "@/types"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type EventType = "email" | "meeting" | "transcript" | "note" | "slack" | "linkedin" | "twitter" | "calllog"
+type EventType = "email" | "meeting" | "event" | "transcript" | "note" | "slack" | "linkedin" | "twitter" | "calllog"
 type EventDir = "in" | "out"
 
 interface AssocEvent {
@@ -40,7 +40,7 @@ interface AssocEvent {
 interface RawActivityItem {
   id?: string
   sourceId?: string
-  source?: number
+  source?: string
   type?: number
   timestamp?: string | number
   title?: string
@@ -69,6 +69,7 @@ type EventTypeConfig = {
 const EVENT_TYPE_CONFIG: Record<EventType, EventTypeConfig> = {
   email:      { label: "Email",           Icon: Mail,          tint: "#0f6cbd", bg: "#ebf3fc" },
   meeting:    { label: "Meeting",         Icon: CalendarIcon,  tint: "#0e7c41", bg: "#e7f5ec" },
+  event:      { label: "Event",           Icon: CalendarDays,  tint: "#7c3aed", bg: "#f5f3ff" },
   transcript: { label: "Call transcript", Icon: FileText,      tint: "#005c6e", bg: "#e7f7fb" },
   note:       { label: "Note",            Icon: StickyNote,    tint: "#bc4b09", bg: "#fdf6e4" },
   slack:      { label: "Slack DM",        Icon: Hash,          tint: "#6b3f8a", bg: "#f1ecf7" },
@@ -78,17 +79,19 @@ const EVENT_TYPE_CONFIG: Record<EventType, EventTypeConfig> = {
 }
 
 const EVENT_TYPE_ORDER: EventType[] = [
-  "email", "meeting", "transcript", "note", "slack", "linkedin", "twitter", "calllog",
+  "email", "meeting", "event", "transcript", "note", "slack", "linkedin", "twitter", "calllog",
 ]
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
 
 // typeEnum: 0=EmailSent, 1=EmailReceived, 2=Dm, 3=Call, 4=Meeting, 5=Task, 6=Note, 7=VoiceNote, 8=VideoNote
-function toEventType(typeEnum?: number): EventType {
-  if (typeEnum === 4) return "meeting"
+// source string: "Meeting" = SalesLife meeting, "Event" = calendar event
+function toEventType(typeEnum?: number, sourceStr?: string): EventType {
+  const src = (sourceStr || "").toLowerCase()
+  if (src === "event") return "event"
+  if (src === "meeting" || typeEnum === 4) return "meeting"
   if (typeEnum === 3) return "calllog"
-  if (typeEnum === 6) return "note"
-  if (typeEnum === 5) return "note"
+  if (typeEnum === 6 || typeEnum === 5) return "note"
   if (typeEnum === 2 || typeEnum === 7 || typeEnum === 8) return "slack"
   return "email"
 }
@@ -119,18 +122,18 @@ function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
   const ts = typeof item.timestamp === "number" ? item.timestamp : item.timestamp ? new Date(item.timestamp).getTime() : Date.now()
   const rawId = item.sourceId || item.id || `item-${idx}`
   const pid = item.providerId || null
-  const { source, sourceId } = toAssocSource(item.type, pid || rawId)
+  const { sourceId } = toAssocSource(item.type, pid || rawId)
 
   return {
     id: rawId,
-    type: toEventType(item.type),
+    type: toEventType(item.type, item.source),
     dir: toEventDir(item.type, item.direction),
     contacts: item.contactIds || item.attendees || [],
     title: item.title || item.subject || "(no subject)",
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
     meta: fromName(item),
-    assocSource: source,
+    assocSource: item.source || "ContactActivity",
     assocSourceId: sourceId || rawId,
   }
 }
