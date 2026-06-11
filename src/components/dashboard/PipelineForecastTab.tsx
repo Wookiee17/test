@@ -605,6 +605,8 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
       // Always prefer real API deals when available; localStorage is only a fallback
       // for stage-level drag-and-drop overrides applied during this session.
+      const toDateOnly = (s: string | null | undefined) => (s ? s.split('T')[0] : '');
+
       const mapApiDeal = (d: any, idx: number): Deal => {
         let amountVal = 0;
         if (d.amount !== undefined && d.amount !== null) {
@@ -627,17 +629,22 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
         const lastInteractionText = d.lastInteractionText || d.lastInteraction || "";
         const lastInteractionDate = d.lastInteractionDate || d.lastActivity || "";
 
+        const companyName =
+          d.Companies?.[0]?.CompanyName ||
+          d.companies?.[0]?.companyName ||
+          d.company || d.companyName || d.accountName || "";
+
         return {
           id: d.id || `deal-${Date.now()}-${idx}`,
           name: d.name || d.dealName || `Deal ${idx + 1}`,
-          company: d.company || d.companyName || d.accountName || "",
-          companyDomain: d.companyDomain || d.domain || "",
-          representative: d.representative || d.ownerName || d.rep || d.ownerFirstName || "",
+          company: companyName,
+          companyDomain: d.companyDomain || d.domain || d.Companies?.[0]?.CompanyDomain || d.companies?.[0]?.companyDomain || "",
+          representative: d.ownerName || d.representative || d.rep || d.ownerFirstName || "",
           amount: amountVal,
           stage: stageName,
           probability: prob,
-          createDate: d.createDate || d.createddate || d.createdDate || new Date().toISOString().split('T')[0],
-          closeDate: d.closeDate || d.closedDate || d.closeddate || d.expectedClose || new Date().toISOString().split('T')[0],
+          createDate: toDateOnly(d.createdate || d.createDate || d.createddate || d.createdDate) || new Date().toISOString().split('T')[0],
+          closeDate: toDateOnly(d.closeddate || d.closedDate || d.closeDate || d.expectedClose) || new Date().toISOString().split('T')[0],
           lastInteractionText,
           lastInteractionDate,
           activities,
@@ -2419,7 +2426,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                     onDragOver={(e) => handleDragOver(e, stage.name)}
                     onDragLeave={handleDragLeave}
                     onDrop={(e) => handleDrop(e, stage.name)}
-                    className={`flex flex-col border rounded-2xl p-3 min-h-[420px] transition-all duration-300 ${isDragOver ? "bg-[#444791]/10 border-[#444791]/40 shadow-2xl scale-[1.01]" : "bg-teams border-border/40"}`}
+                    className={`flex flex-col border rounded-2xl p-3 transition-all duration-300 ${isDragOver ? "bg-[#444791]/10 border-[#444791]/40 shadow-2xl scale-[1.01]" : "bg-teams border-border/40"}`}
                   >
                     
                     {/* Lane Header */}
@@ -2436,7 +2443,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                     </div>
 
                     {/* Cards Wrapper */}
-                    <div className="flex flex-col gap-3 flex-grow">
+                    <div className="flex flex-col gap-2 max-h-[510px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/30 pr-0.5">
                       {colDeals.map(deal => {
                         const initials = (deal.representative || "SC").split(" ").map(n => n[0]).join("").substring(0, 2);
                         
@@ -2446,12 +2453,12 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                             draggable
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
-                            className={`bg-teams-hover border border-border/40 rounded-xl p-3.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
+                            className={`bg-teams-hover border border-border/40 rounded-xl p-2.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
                             onMouseEnter={(e) => handleCardMouseEnter(deal.id, e)}
                             onMouseLeave={handleCardMouseLeave}
                           >
 
-                            <div className="flex justify-between items-center gap-2 mb-2">
+                            <div className="flex justify-between items-center gap-2 mb-1.5">
                               <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider truncate max-w-[70%]">{deal.company}</span>
                               <div
                                 className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-foreground shadow-inner shrink-0"
@@ -2462,7 +2469,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                               </div>
                             </div>
 
-                            <div className="text-xs font-semibold text-foreground mb-2 leading-tight group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
+                            <div className="text-xs font-semibold text-foreground mb-1.5 leading-tight group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
                               {deal.name}
                             </div>
 

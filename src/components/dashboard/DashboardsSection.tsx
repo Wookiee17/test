@@ -88,7 +88,7 @@ export default function DashboardsSection({
   return (
     <div className="flex w-full h-full">
       {/* Left nav panel */}
-      <div className="w-[320px] min-w-[320px] h-full bg-teams border-r border-teams-divider flex flex-col flex-shrink-0">
+      <div className="w-[300px] min-w-[300px] h-full bg-teams border-r border-teams-divider flex flex-col flex-shrink-0">
         <div className="p-4 flex justify-between items-center">
           <h2 className="text-[20px] font-semibold">Dashboards</h2>
         </div>
