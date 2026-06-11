@@ -215,6 +215,10 @@ function spanBetween(a: Date, b: Date) {
   return mo === 1 ? "1 month" : `${mo} months`
 }
 
+function domainToQuery(domain: string): string {
+  return domain.replace(/^www\./i, "").split(".")[0]
+}
+
 function stripHtml(html: string): string {
   if (!html || !html.includes("<")) return html
   return html.replace(/<[^>]*>/g, " ").replace(/&[^;]+;/g, " ").replace(/\s+/g, " ").trim()
@@ -395,7 +399,7 @@ interface ContactsSectionProps {
 }
 
 function ContactsSection({ domain, accountName, selectedIds, selectedContacts, onAdd, onRemove }: ContactsSectionProps) {
-  const [search, setSearch] = useState(domain)
+  const [search, setSearch] = useState(() => domainToQuery(domain))
   const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(false)
   const [page, setPage] = useState(1)
@@ -406,7 +410,7 @@ function ContactsSection({ domain, accountName, selectedIds, selectedContacts, o
     if (append) setLoadingMore(true); else setLoading(true)
     try {
       const authToken = localStorage.getItem("authToken") || ""
-      const q = query.trim() || domain
+      const q = query.trim() || domainToQuery(domain)
       const url = `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(q)}&page=${pg}&pageSize=${PAGE_SIZE}`
       const res = await fetch(url, { headers: { authToken } })
       if (res.ok) {
@@ -423,7 +427,7 @@ function ContactsSection({ domain, accountName, selectedIds, selectedContacts, o
 
   // Reset search + re-fetch when account domain changes
   useEffect(() => {
-    setSearch(domain)
+    setSearch(domainToQuery(domain))
   }, [domain])
 
   // Fetch whenever search query changes
