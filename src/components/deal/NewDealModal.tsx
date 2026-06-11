@@ -20,14 +20,13 @@ import {
   cn,
   API_BASE_URL,
   DEAL_STAGE_OPTIONS,
-  SearchContacts,
-  GetContactsPaginated,
   GetCompaniesPaginated,
   SearchCompaniesPaginated,
+  GetCompanyAssociatedContacts,
   GetUnassociatedActivities,
   AssociateDealActivities,
 } from "@/lib/utils"
-import { Deal, Contact, Company } from "@/types"
+import { Deal, Contact, Company, CompanyAssociatedContact } from "@/types"
 import { useDealMutations } from "./hooks/useDealMutations"
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -386,47 +385,86 @@ function ContactAvatar({ contact, size = 36 }: { contact: Contact; size?: number
 
 // ─── Two-column contacts section ──────────────────────────────────────────────
 
+function assocToContact(c: CompanyAssociatedContact): Contact {
+  const parts = c.name.trim().split(" ")
+  return {
+    id: c.contactId,
+    firstName: parts[0] || "",
+    lastName: parts.slice(1).join(" ") || "",
+    displayName: c.name,
+    email: c.email,
+    designation: c.jobTitle || "",
+    linkedin: c.linkedin || "",
+    phone: "",
+    isActive: true,
+    userId: "",
+    orgId: "",
+    createdDate: "",
+    modifiedDate: "",
+  } as Contact
+}
+
 interface ContactsSectionProps {
+  accountId: string
+  accountName: string
   selectedIds: Set<string>
   selectedContacts: Contact[]
   onAdd: (c: Contact) => void
   onRemove: (id: string) => void
 }
 
-function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: ContactsSectionProps) {
+function ContactsSection({ accountId, accountName, selectedIds, selectedContacts, onAdd, onRemove }: ContactsSectionProps) {
   const [search, setSearch] = useState("")
-  const [contacts, setContacts] = useState<Contact[]>([])
+  const [allContacts, setAllContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
 
-  const fetchContacts = useCallback(async (q: string, pg: number, append: boolean) => {
+  const fetchPage = useCallback(async (pg: number, append: boolean) => {
     if (append) setLoadingMore(true); else setLoading(true)
     try {
       const authToken = localStorage.getItem("authToken") || ""
-      const url = q.trim()
-        ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(q)}&page=${pg}&pageSize=${PAGE_SIZE}`
-        : `${API_BASE_URL}/${GetContactsPaginated}?page=${pg}&pageSize=${PAGE_SIZE}&filter=`
+      const url = `${API_BASE_URL}/${GetCompanyAssociatedContacts}/companies/${accountId}/associated-contacts?page=${pg}&pageSize=${PAGE_SIZE}`
       const res = await fetch(url, { headers: { authToken } })
       if (res.ok) {
         const data = await res.json()
-        const list: Contact[] = Array.isArray(data?.contacts) ? data.contacts : Array.isArray(data) ? data : []
-        setContacts(prev => append ? [...prev, ...list.filter(c => !prev.some(p => p.id === c.id))] : list)
-        setHasMore(list.length === PAGE_SIZE)
+        const rows: CompanyAssociatedContact[] = Array.isArray(data?.data) ? data.data : Array.isArray(data?.contacts) ? data.contacts : []
+        const list = rows
+          .filter(r => r?.contactId || r?.id)
+          .map(r => assocToContact({
+            contactId: r.contactId || (r as any).id || "",
+            name: r.name || (r as any).displayName || `${(r as any).firstName || ""} ${(r as any).lastName || ""}`.trim() || r.email,
+            email: r.email || "",
+            jobTitle: r.jobTitle || (r as any).designation || (r as any).title || null,
+            linkedin: r.linkedin || "",
+          }))
+        setAllContacts(prev => append ? [...prev, ...list.filter(c => !prev.some(p => p.id === c.id))] : list)
+        setHasMore(data?.hasNextPage === true)
         setPage(pg)
       }
     } finally {
       if (append) setLoadingMore(false); else setLoading(false)
     }
-  }, [])
+  }, [accountId])
 
-  useEffect(() => { fetchContacts(search, 1, false) }, [search])
+  useEffect(() => {
+    setAllContacts([])
+    setPage(1)
+    fetchPage(1, false)
+  }, [accountId])
+
+  const contacts = search.trim()
+    ? allContacts.filter(c => {
+        const q = search.toLowerCase()
+        return contactDisplayName(c).toLowerCase().includes(q) || c.email?.toLowerCase().includes(q)
+      })
+    : allContacts
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget
     if (hasMore && !loading && !loadingMore && el.scrollHeight - el.scrollTop - el.clientHeight < 48) {
-      fetchContacts(search, page + 1, true)
+      fetchPage(page + 1, true)
     }
   }
 
@@ -439,7 +477,7 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
-        {/* Left: all contacts */}
+        {/* Left: company contacts */}
         <div className="border border-border rounded-xl overflow-hidden">
           <div className="px-3 py-2 bg-muted/40 border-b border-border flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -450,14 +488,16 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
               className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground px-3 py-1.5 bg-muted/20 border-b border-border">
-            All contacts
+          <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground px-3 py-1.5 bg-muted/20 border-b border-border truncate">
+            {accountName} contacts
           </div>
           <div style={{ maxHeight: 320, overflowY: "auto" }} onScroll={handleScroll} className="p-1.5">
             {loading ? (
               <div className="space-y-1.5 p-1">{[0,1,2,3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
             ) : contacts.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted-foreground">No contacts found.</div>
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                {search.trim() ? "No contacts match your search." : "No associated contacts found."}
+              </div>
             ) : (
               <>
                 {contacts.map(c => {
@@ -467,8 +507,8 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
                       <ContactAvatar contact={c} size={32} />
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
-                        {c.title && <div className="text-[11px] text-muted-foreground truncate">{c.title}</div>}
-                        {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
+                        {c.designation && <div className="text-[11px] text-muted-foreground truncate">{c.designation}</div>}
+                        {c.email && <div className="text-[11px] text-muted-foreground truncate">{c.email}</div>}
                       </div>
                       <Button
                         variant={sel ? "secondary" : "outline"}
@@ -503,8 +543,8 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
                   <ContactAvatar contact={c} size={32} />
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
-                    {c.title && <div className="text-[11px] text-muted-foreground truncate">{c.title}</div>}
-                    {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
+                    {c.designation && <div className="text-[11px] text-muted-foreground truncate">{c.designation}</div>}
+                    {c.email && <div className="text-[11px] text-muted-foreground truncate">{c.email}</div>}
                   </div>
                   <button
                     className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
@@ -982,6 +1022,8 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                   <section>
                     <div className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Contacts</div>
                     <ContactsSection
+                      accountId={account.id}
+                      accountName={account.name}
                       selectedIds={selectedContactIds}
                       selectedContacts={selectedContacts}
                       onAdd={addContact}
