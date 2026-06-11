@@ -409,30 +409,22 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     return result
   }, [events, filterTypes, filterFrom])
 
-  // Auto-deselect items outside the active date filter
-  useEffect(() => {
-    if (!filterFrom) return
-    const from = new Date(filterFrom + "T00:00:00")
-    setSelectedIds(prev => {
-      const s = new Set(prev)
-      events.forEach(e => { if (new Date(e.date) < from) s.delete(e.id) })
-      return s
-    })
-  }, [filterFrom])
-
   const toggleTypeFilter = (type: EventType) => {
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
   }
 
-  // Keep selectedIds in sync with the type filter so counts always match
+  // Single effect: re-compute selection whenever any filter changes.
+  // Clearing a filter re-selects everything that matches the remaining filters.
   useEffect(() => {
     if (events.length === 0) return
-    setSelectedIds(
-      filterTypes.size === 0
-        ? new Set(events.map(e => e.id))
-        : new Set(events.filter(e => filterTypes.has(e.type)).map(e => e.id))
-    )
-  }, [filterTypes, events])
+    setSelectedIds(new Set(
+      events.filter(e => {
+        if (filterTypes.size > 0 && !filterTypes.has(e.type)) return false
+        if (filterFrom && new Date(e.date) < new Date(filterFrom + "T00:00:00")) return false
+        return true
+      }).map(e => e.id)
+    ))
+  }, [filterTypes, filterFrom, events])
 
   const toggleEvent = (id: string) => {
     setSelectedIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })

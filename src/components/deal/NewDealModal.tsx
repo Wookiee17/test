@@ -828,48 +828,24 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     return result
   }, [events, filterTypes, filterFrom, filterContactIds, selectedContactIds.size])
 
-  // Auto-deselect items outside the active date filter
-  useEffect(() => {
-    if (!filterFrom) return
-    const from = new Date(filterFrom + "T00:00:00")
-    setSelectedEventIds(prev => {
-      const s = new Set(prev)
-      events.forEach(e => { if (new Date(e.date) < from) s.delete(e.id) })
-      return s
-    })
-  }, [filterFrom])
-
-  // Sync selection with contact filter — deselect excluded, re-select re-included
-  useEffect(() => {
-    if (filterContactIds.size === 0) return
-    const allActive = filterContactIds.size >= selectedContactIds.size
-    setSelectedEventIds(prev => {
-      const s = new Set(prev)
-      events.forEach(e => {
-        if (e.contacts.length === 0) return // no contact info — don't touch
-        if (allActive || e.contacts.some(id => filterContactIds.has(id))) {
-          s.add(e.id)    // contact included → select
-        } else {
-          s.delete(e.id) // contact excluded → deselect
-        }
-      })
-      return s
-    })
-  }, [filterContactIds])
-
   const toggleTypeFilter = (type: EventType) => {
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
   }
 
-  // Keep selectedEventIds in sync with the type filter so counts always match
+  // Single effect: re-compute selection whenever any filter changes.
+  // Clearing a filter re-selects everything that matches the remaining filters.
   useEffect(() => {
     if (events.length === 0) return
-    setSelectedEventIds(
-      filterTypes.size === 0
-        ? new Set(events.map(e => e.id))
-        : new Set(events.filter(e => filterTypes.has(e.type)).map(e => e.id))
-    )
-  }, [filterTypes, events])
+    const allContactsActive = filterContactIds.size === 0 || filterContactIds.size >= selectedContactIds.size
+    setSelectedEventIds(new Set(
+      events.filter(e => {
+        if (filterTypes.size > 0 && !filterTypes.has(e.type)) return false
+        if (filterFrom && new Date(e.date) < new Date(filterFrom + "T00:00:00")) return false
+        if (!allContactsActive && e.contacts.length > 0 && !e.contacts.some(id => filterContactIds.has(id))) return false
+        return true
+      }).map(e => e.id)
+    ))
+  }, [filterTypes, filterFrom, filterContactIds, events])
   const toggleContactFilter = (id: string) => {
     setFilterContactIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })
   }
