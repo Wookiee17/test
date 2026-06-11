@@ -159,9 +159,9 @@ function getInteractionTimeInfo(dateString: string) {
 // Returns green/yellow/red based on how long ago the interaction occurred
 function getInteractionRecencyColor(dateString: string): string {
   const days = differenceInDays(new Date(), new Date(dateString));
-  if (days <= 14) return '#10B981'; // green  – 0–14 days
-  if (days <= 29) return '#F59E0B'; // yellow – 15–29 days
-  return '#EF4444';                 // red    – 30+ days
+  if (days <= 5) return '#10B981';  // green  – 0–5 days
+  if (days <= 30) return '#F59E0B'; // yellow – 6–30 days
+  return '#EF4444';                 // red    – 31+ days
 }
 
 function getChannelInteractions(contact: Contact): Array<{ type: InteractionChannel; date: string }> {
