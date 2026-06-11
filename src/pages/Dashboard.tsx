@@ -2469,7 +2469,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
         }
 
         const dealsMemberParam = dealsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${dealsMemberUserIdsRef.current.join(",")}` : "";
-        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical${dealsMemberParam}`;
+        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=50&filter=alphabetical${dealsMemberParam}`;
         const searchUrl = dealsSearchValue
           ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
           : apiUrl;
