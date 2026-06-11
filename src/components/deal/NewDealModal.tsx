@@ -466,7 +466,8 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
                       <ContactAvatar contact={c} size={32} />
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
-                        <div className="text-[11px] text-muted-foreground truncate">{c.title || c.email}</div>
+                        {c.title && <div className="text-[11px] text-muted-foreground truncate">{c.title}</div>}
+                        {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
                       </div>
                       <Button
                         variant={sel ? "secondary" : "outline"}
@@ -501,7 +502,8 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
                   <ContactAvatar contact={c} size={32} />
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
-                    <div className="text-[11px] text-muted-foreground truncate">{c.title || c.email}</div>
+                    {c.title && <div className="text-[11px] text-muted-foreground truncate">{c.title}</div>}
+                    {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
                   </div>
                   <button
                     className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
@@ -689,6 +691,11 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
   const [isLoadingEvents, setIsLoadingEvents] = useState(false)
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set())
 
+  // Step 2 filter state
+  const [filterTypes, setFilterTypes] = useState<Set<EventType>>(new Set())
+  const [filterDateMode, setFilterDateMode] = useState<"none" | "exact" | "from">("none")
+  const [filterDate, setFilterDate] = useState("")
+
   // Reset on open
   useEffect(() => {
     if (open) {
@@ -699,6 +706,9 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       setSelectedContacts([])
       setEvents([])
       setSelectedEventIds(new Set())
+      setFilterTypes(new Set())
+      setFilterDateMode("none")
+      setFilterDate("")
     }
   }, [open])
 
@@ -726,6 +736,29 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     return () => controller.abort()
   }, [step, account?.id])
 
+  // Filtered view of events based on active type + date filters
+  const filteredEvents = useMemo(() => {
+    let result = events
+    if (filterTypes.size > 0) {
+      result = result.filter(e => filterTypes.has(e.type))
+    }
+    if (filterDateMode === "exact" && filterDate) {
+      result = result.filter(e => e.date.startsWith(filterDate))
+    } else if (filterDateMode === "from" && filterDate) {
+      const from = new Date(filterDate + "T00:00:00")
+      result = result.filter(e => new Date(e.date) >= from)
+    }
+    return result
+  }, [events, filterTypes, filterDateMode, filterDate])
+
+  const toggleTypeFilter = (type: EventType) => {
+    setFilterTypes(prev => {
+      const s = new Set(prev)
+      s.has(type) ? s.delete(type) : s.add(type)
+      return s
+    })
+  }
+
   // Contact handlers
   const addContact = (c: Contact) => {
     setSelectedContactIds(prev => new Set([...prev, c.id]))
@@ -748,21 +781,28 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     })
   }
   const toggleAllEvents = () => {
-    setSelectedEventIds(
-      selectedEventIds.size === events.length
-        ? new Set()
-        : new Set(events.map(e => e.id))
-    )
+    const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.id))
+    setSelectedEventIds(prev => {
+      const s = new Set(prev)
+      if (allFilteredSel) {
+        filteredEvents.forEach(e => s.delete(e.id))
+      } else {
+        filteredEvents.forEach(e => s.add(e.id))
+      }
+      return s
+    })
   }
 
   const groupedEvents = useMemo(
-    () => EVENT_TYPE_ORDER.map(type => ({ type, events: events.filter(e => e.type === type) })).filter(g => g.events.length > 0),
-    [events]
+    () => EVENT_TYPE_ORDER.map(type => ({ type, events: filteredEvents.filter(e => e.type === type) })).filter(g => g.events.length > 0),
+    [filteredEvents]
   )
 
   const canContinue = !!account && !!form.name.trim()
   const selEventCount = selectedEventIds.size
-  const allEventsSel = events.length > 0 && selEventCount === events.length
+  const hasActiveFilter = filterTypes.size > 0 || (filterDateMode !== "none" && !!filterDate)
+  const filteredSelCount = filteredEvents.filter(e => selectedEventIds.has(e.id)).length
+  const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.id))
 
   const handleSave = async () => {
     if (!form.name.trim()) return
@@ -873,14 +913,6 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Owner</label>
-                        <input
-                          className="w-full h-10 px-3 rounded-lg bg-card border border-border text-sm focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
-                          value={form.owner}
-                          onChange={e => setForm(f => ({ ...f, owner: e.target.value }))}
-                        />
-                      </div>
-                      <div>
                         <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Expected close</label>
                         <input
                           type="date"
@@ -922,19 +954,100 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
               ) : (
                 <>
                   <AssociationBar events={events} selectedIds={selectedEventIds} />
+
+                  {/* Filter bar */}
+                  <div className="border border-border rounded-xl p-3 bg-muted/20 space-y-2.5">
+                    {/* Type filter */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Type</span>
+                      {EVENT_TYPE_ORDER.filter(type => events.some(e => e.type === type)).map(type => {
+                        const cfg = EVENT_TYPE_CONFIG[type]
+                        const active = filterTypes.has(type)
+                        return (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => toggleTypeFilter(type)}
+                            className="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors"
+                            style={active
+                              ? { background: cfg.tint, color: "white" }
+                              : { background: cfg.bg, color: cfg.tint }
+                            }
+                          >
+                            {cfg.label}
+                          </button>
+                        )
+                      })}
+                      {filterTypes.size > 0 && (
+                        <button type="button" onClick={() => setFilterTypes(new Set())} className="ml-auto text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                          Clear
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Date filter */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Date</span>
+                      <div className="flex items-center rounded-lg overflow-hidden border border-border">
+                        {(["none", "exact", "from"] as const).map(mode => {
+                          const modeLabel = mode === "none" ? "All dates" : mode === "exact" ? "Specific date" : "From date"
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              onClick={() => setFilterDateMode(mode)}
+                              className={cn(
+                                "text-[11px] px-2.5 py-1 transition-colors border-r border-border last:border-r-0",
+                                filterDateMode === mode
+                                  ? "bg-[#444791] text-white font-semibold"
+                                  : "text-muted-foreground hover:text-foreground bg-card"
+                              )}
+                            >
+                              {modeLabel}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {filterDateMode !== "none" && (
+                        <input
+                          type="date"
+                          value={filterDate}
+                          onChange={e => setFilterDate(e.target.value)}
+                          className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
+                        />
+                      )}
+                      {filterDateMode === "from" && filterDate && (
+                        <span className="text-[11px] text-muted-foreground">→ today</span>
+                      )}
+                      {filterDateMode !== "none" && filterDate && (
+                        <button type="button" onClick={() => setFilterDate("")} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                          Clear date
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="flex items-center justify-between">
                     <div className="flex items-baseline gap-2">
                       <span className="text-sm font-semibold text-foreground">Activity</span>
-                      <span className="text-xs text-muted-foreground">{selEventCount} of {events.length} selected to associate</span>
+                      <span className="text-xs text-muted-foreground">
+                        {hasActiveFilter
+                          ? `${filteredSelCount} of ${filteredEvents.length} shown · ${selEventCount} total selected`
+                          : `${selEventCount} of ${events.length} selected to associate`
+                        }
+                      </span>
                     </div>
                     <Button variant="ghost" size="sm" className="text-xs h-7" onClick={toggleAllEvents}>
-                      {allEventsSel ? "Deselect all" : "Select all"}
+                      {allFilteredSel ? "Deselect all" : "Select all"}
                     </Button>
                   </div>
                   <div className="space-y-2">
-                    {groupedEvents.map(({ type, events: evs }) => (
-                      <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} />
-                    ))}
+                    {groupedEvents.length === 0
+                      ? <div className="py-8 text-center text-sm text-muted-foreground">No activities match the current filters.</div>
+                      : groupedEvents.map(({ type, events: evs }) => (
+                          <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} />
+                        ))
+                    }
                   </div>
                 </>
               )}

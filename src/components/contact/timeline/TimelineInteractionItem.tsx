@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import React from "react";
 import {
   Mail20Regular,
   Chat20Regular,
@@ -20,6 +20,7 @@ interface TimelineInteractionItemProps {
   timestamp: string;
   onEdit?: (item: InteractionPayload) => void;
   onDelete?: (item: InteractionPayload) => void;
+  onOpen?: (item: InteractionPayload, timestamp: string) => void;
 }
 
 // SAL-596: only DM-style interactions support inline full-text expansion.
@@ -28,7 +29,7 @@ export function isExpandableDmType(type: string | undefined): boolean {
   return normalized === "dm" || normalized === "directmessage" || normalized === "message";
 }
 
-function getInteractionDetails(type: string): { Icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>; color: string; label: string } {
+export function getInteractionDetails(type: string): { Icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>; color: string; label: string } {
   const normalized = type.toLowerCase().replace(/\s+/g, "");
   switch (normalized) {
     case "email":
@@ -57,7 +58,7 @@ function getInteractionDetails(type: string): { Icon: React.ComponentType<{ styl
   }
 }
 
-function formatRelativeTime(timestamp: string): string {
+export function formatRelativeTime(timestamp: string): string {
   try {
     return formatDistanceToNow(new Date(timestamp), { addSuffix: true })
       .replace(/^about /, "")
@@ -74,7 +75,7 @@ function formatDueDate(iso: unknown): string | null {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-function getSubject(item: InteractionPayload): string {
+export function getSubject(item: InteractionPayload): string {
   const actMeta = ((item.activity?.metadata) || {}) as Record<string, unknown>;
   const raw = (item.raw || {}) as Record<string, unknown>;
   const rawMeta = ((raw.metadata) || {}) as Record<string, unknown>;
@@ -84,39 +85,21 @@ function getSubject(item: InteractionPayload): string {
   return '';
 }
 
-function isSubjectType(type: string): boolean {
+export function isSubjectType(type: string): boolean {
   const n = (type || '').toLowerCase().replace(/\s+/g, '');
   return n === 'email' || n === 'dm' || n === 'directmessage' || n === 'message' || n === 'meeting';
 }
 
-export default function TimelineInteractionItem({ item, timestamp, onEdit, onDelete }: TimelineInteractionItemProps) {
+export default function TimelineInteractionItem({ item, timestamp, onEdit, onDelete, onOpen }: TimelineInteractionItemProps) {
   const { Icon, color, label } = getInteractionDetails(item.interactionType);
-  // Strip "TypeName: " / "TypeName sent: " prefix — show only the user-written content.
   function stripTypePrefix(text: string): string {
     const colonIdx = text.indexOf(': ');
     return colonIdx !== -1 ? text.slice(colonIdx + 2).trim() : text;
   }
   const rawText = item.activityText || label;
-  const originalText = stripTypePrefix(rawText) || rawText;
-  const [displayText] = useState(originalText);
+  const displayText = stripTypePrefix(rawText) || rawText;
 
   const subject = isSubjectType(item.interactionType) ? getSubject(item) : '';
-
-  // SAL-596: inline expand/collapse for DM full text (no fetch — text is already
-  // in the payload). Toggle shows only when the text overflows the 2-line clamp.
-  const isDm = isExpandableDmType(item.interactionType);
-  const [expanded, setExpanded] = useState(false);
-  const [isOverflowing, setIsOverflowing] = useState(false);
-  const textRef = useRef<HTMLParagraphElement>(null);
-
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el || !isDm || expanded) return;
-    // While clamped, an overflowing element's scrollHeight exceeds its clientHeight.
-    setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
-  }, [displayText, isDm, expanded]);
-
-  const showToggle = isDm && (isOverflowing || expanded);
 
   const canMutate = !!(item.isManual && item.activityId);
 
@@ -128,7 +111,10 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
   const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
 
   return (
-    <div className="group flex items-start gap-3 px-3 py-2 text-sm">
+    <div
+      className={`group flex items-start gap-3 px-3 py-2 text-sm rounded-lg transition-colors ${onOpen ? "cursor-pointer hover:bg-muted/30" : ""}`}
+      onClick={() => onOpen?.(item, timestamp)}
+    >
       <div
         className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
         style={{ boxShadow: `0 0 0 1.5px ${color}60` }}
@@ -157,33 +143,19 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
                 {subject}
               </p>
               {typeof item.raw?.note === 'string' && (item.raw.note as string).trim() && (
-                <p
-                  ref={textRef}
-                  className={`text-teams-foreground-muted text-xs leading-snug break-words ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"}`}
-                >
+                <p className="text-teams-foreground-muted text-xs leading-snug break-words line-clamp-2">
                   {(item.raw.note as string).trim()}
                 </p>
               )}
             </div>
           ) : (
             <p
-              ref={textRef}
-              className={`text-teams-foreground text-sm leading-snug break-words ${expanded ? "whitespace-pre-wrap" : "line-clamp-2"} ${isCompleted ? "line-through opacity-70" : ""}`}
+              className={`text-teams-foreground text-sm leading-snug break-words line-clamp-2 ${isCompleted ? "line-through opacity-70" : ""}`}
             >
               {displayText}
             </p>
           )}
         </div>
-        {showToggle && (
-          <button
-            type="button"
-            onClick={() => setExpanded((e) => !e)}
-            aria-expanded={expanded}
-            className="mt-0.5 text-xs font-medium text-teams-primary hover:underline"
-          >
-            {expanded ? "Show less" : "Show more"}
-          </button>
-        )}
         {isTask && (dueDate || isCompleted) && (
           <div className="flex items-center gap-2 mt-0.5 text-xs text-teams-foreground-muted">
             {dueDate && <span>Due {dueDate}</span>}
@@ -206,7 +178,7 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
           {onEdit && (
             <button
               type="button"
-              onClick={() => onEdit(item)}
+              onClick={(e) => { e.stopPropagation(); onEdit(item); }}
               title="Edit activity"
               aria-label="Edit activity"
               className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover text-foreground"
@@ -217,7 +189,7 @@ export default function TimelineInteractionItem({ item, timestamp, onEdit, onDel
           {onDelete && (
             <button
               type="button"
-              onClick={() => onDelete(item)}
+              onClick={(e) => { e.stopPropagation(); onDelete(item); }}
               title="Delete activity"
               aria-label="Delete activity"
               className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-red-500 text-foreground hover:text-white"

@@ -14,7 +14,7 @@ import { useContactTimelineData } from "../hooks/useContactTimelineData";
 import { useEmailDetail, getEmailActivityUuid, extractEmailBody } from "../hooks/useEmailDetail";
 import { sanitizeEmailHtml, looksLikeHtml } from "@/utils/sanitizeHtml";
 import TimelineSkeletonRows from "../timeline/TimelineSkeletonRows";
-import TimelineInteractionItem from "../timeline/TimelineInteractionItem";
+import TimelineInteractionItem, { getInteractionDetails, getSubject, isSubjectType, formatRelativeTime } from "../timeline/TimelineInteractionItem";
 import TimelineEmailCard from "../timeline/TimelineEmailCard";
 import TimelineMeetingCard from "../timeline/TimelineMeetingCard";
 import TimelineUpcomingSeparator from "../timeline/TimelineUpcomingSeparator";
@@ -100,6 +100,7 @@ export default function ContactTimelineFeed({
   const [logDialogOpen, setLogDialogOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
+  const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // SAL-596: full email body for the open modal. Keyed by activity id; enabled
@@ -193,6 +194,7 @@ export default function ContactTimelineFeed({
             timestamp={item.timestamp}
             onEdit={handleEditInteraction}
             onDelete={handleDeleteInteraction}
+            onOpen={(payload, ts) => setSelectedInteraction({ payload, timestamp: ts })}
           />
         );
     }
@@ -371,7 +373,7 @@ export default function ContactTimelineFeed({
                   <p className="text-xs font-medium text-teams-foreground-muted mb-2">
                     {selectedEmail.replies.length} {selectedEmail.replies.length === 1 ? "reply" : "replies"}
                   </p>
-                  {selectedEmail.replies.slice(0, 5).map((reply, idx) => (
+                  {selectedEmail.replies.map((reply, idx) => (
                     <div key={idx} className="border-l-2 border-teams-border/50 pl-3 mb-3">
                       <p className="text-xs text-teams-foreground-muted mb-1">{getEmailFrom(reply)}</p>
                       <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">
@@ -393,6 +395,89 @@ export default function ContactTimelineFeed({
           onClose={() => setSelectedMeeting(null)}
         />
       )}
+
+      {/* Timeline note detail modal — shows full activity content without truncation */}
+      <Dialog open={!!selectedInteraction} onOpenChange={(open) => { if (!open) setSelectedInteraction(null); }}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2 pr-8">
+              {selectedInteraction && (() => {
+                const { Icon, color, label } = getInteractionDetails(selectedInteraction.payload.interactionType);
+                return (
+                  <>
+                    <span
+                      className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+                      style={{ background: `${color}20` }}
+                    >
+                      <Icon style={{ color, fontSize: 14 }} />
+                    </span>
+                    {label}
+                  </>
+                );
+              })()}
+            </DialogTitle>
+          </DialogHeader>
+          {selectedInteraction && (() => {
+            const { payload, timestamp } = selectedInteraction;
+            const stripTypePrefix = (text: string) => {
+              const colonIdx = text.indexOf(': ');
+              return colonIdx !== -1 ? text.slice(colonIdx + 2).trim() : text;
+            };
+            const rawEntry = payload.raw || {};
+            const fullText =
+              (typeof rawEntry.note === 'string' && (rawEntry.note as string).trim()) ||
+              (typeof rawEntry.body === 'string' && (rawEntry.body as string).trim()) ||
+              (payload.activity?.note && payload.activity.note.trim()) ||
+              payload.activityText || "";
+            const bodyText = stripTypePrefix(fullText) || fullText;
+            const subject = isSubjectType(payload.interactionType) ? getSubject(payload) : '';
+            const isTask = payload.interactionType?.toLowerCase().replace(/\s+/g, "") === "task";
+            const meta = (payload.activity?.metadata || {}) as Record<string, unknown>;
+            const raw = (payload.raw || {}) as Record<string, unknown>;
+            const formatDueDateLocal = (iso: unknown): string | null => {
+              if (typeof iso !== "string" || !iso) return null;
+              const d = new Date(iso);
+              if (isNaN(d.getTime())) return null;
+              return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+            };
+            const dueDate = isTask ? formatDueDateLocal(meta.dueDate ?? raw.dueDate ?? raw.due_date) : null;
+            const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
+            const noteText = typeof raw.note === 'string' ? (raw.note as string).trim() : '';
+            return (
+              <div className="space-y-3 pt-1">
+                <p className="text-xs text-teams-foreground-muted">{formatRelativeTime(timestamp)}</p>
+                {subject ? (
+                  <>
+                    <p className={`text-sm font-medium text-foreground break-words leading-snug ${isCompleted ? "line-through opacity-70" : ""}`}>
+                      {subject}
+                    </p>
+                    {noteText && (
+                      <p className="text-sm text-teams-foreground-muted whitespace-pre-wrap break-words leading-relaxed">
+                        {noteText}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  bodyText ? (
+                    <p className={`text-sm text-foreground whitespace-pre-wrap break-words leading-relaxed ${isCompleted ? "line-through opacity-70" : ""}`}>
+                      {bodyText}
+                    </p>
+                  ) : null
+                )}
+                {(dueDate || isCompleted) && (
+                  <div className="flex items-center gap-3 text-xs text-teams-foreground-muted border-t border-teams-border pt-2">
+                    {dueDate && <span>Due: {dueDate}</span>}
+                    {isCompleted && <span className="text-green-600">✓ Completed</span>}
+                  </div>
+                )}
+                {payload.sourceLabel && (
+                  <p className="text-xs text-teams-foreground-muted border-t border-teams-border pt-2">{payload.sourceLabel}</p>
+                )}
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
