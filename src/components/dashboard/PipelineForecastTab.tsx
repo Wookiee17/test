@@ -1664,8 +1664,8 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
   return (
     <div className="flex-1 overflow-y-auto w-full h-full bg-background text-foreground font-sans relative no-scrollbar">
 
-      {/* Fixed hover timeline popup — renders outside any overflow container */}
-      {hoveredDealId && hoverRect && (() => {
+      {/* Fixed hover timeline popup — commented out */}
+      {false && hoveredDealId && hoverRect && (() => {
         const POPUP_W = 288;
         const POPUP_H = 260;
         const margin = 8;
@@ -2614,8 +2614,8 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
                 </div>
 
-                {/* Right Form: Activity Logger & History */}
-                <div className="space-y-4">
+                {/* Right Form: Activity Logger & History — commented out */}
+                {false && <div className="space-y-4">
                   <h4 className="text-xs uppercase font-bold tracking-wider text-indigo-400 flex items-center gap-1.5 pb-2 border-b border-b-white/5">
                     <History className="w-3.5 h-3.5" />
                     Activity Timeline & Logger
@@ -2718,7 +2718,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                   </div>
 
 
-                </div>
+                </div>}
 
               </div>
 
