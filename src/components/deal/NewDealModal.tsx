@@ -24,7 +24,7 @@ import {
   GetContactsPaginated,
   GetCompaniesPaginated,
   SearchCompaniesPaginated,
-  GetCompanyContactActivities,
+  GetUnassociatedActivities,
   AssociateDealActivities,
 } from "@/lib/utils"
 import { Deal, Contact, Company } from "@/types"
@@ -84,6 +84,8 @@ interface RawActivityItem {
   from?: string | { name?: string; address?: string }
   providerId?: string | null
   authoredByUserId?: string | null
+  contactIds?: string[]
+  attendees?: string[]
 }
 
 interface MockContact {
@@ -108,14 +110,7 @@ function toEventDir(typeEnum?: number, direction?: string): EventDir {
   if (dir === "sent" || dir === "outbound") return "out"
   return "in"
 }
-function toAssocSource(typeEnum?: number, pid?: string | null, fallbackId?: string): { source: string; sourceId: string } {
-  const sid = pid || fallbackId || ""
-  if (typeEnum === 0 || typeEnum === 1) return { source: "Provider", sourceId: sid }
-  if (typeEnum === 4) return { source: "Event", sourceId: sid }
-  if (typeEnum === 2 || typeEnum === 7 || typeEnum === 8) return { source: "DM", sourceId: sid }
-  if (typeEnum === 5 || typeEnum === 6) return { source: "CRM", sourceId: sid }
-  return { source: "ContactActivity", sourceId: sid }
-}
+const SOURCE_NUM_MAP: Record<number, string> = { 0: "Provider", 1: "CRM", 2: "DM", 3: "Event", 4: "ContactActivity" }
 function rawFromName(item: RawActivityItem): string {
   if (typeof item.from === "string") return item.from
   if (item.from) return (item.from as { name?: string; address?: string }).name || (item.from as { name?: string; address?: string }).address || ""
@@ -124,18 +119,19 @@ function rawFromName(item: RawActivityItem): string {
 function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
   const ts = typeof item.timestamp === "number" ? item.timestamp : item.timestamp ? new Date(item.timestamp).getTime() : Date.now()
   const rawId = item.sourceId || item.id || `item-${idx}`
-  const { source, sourceId } = toAssocSource(item.type, item.providerId, rawId)
+  const assocSource = item.source != null ? (SOURCE_NUM_MAP[item.source] || "ContactActivity") : "ContactActivity"
+  const assocSourceId = item.sourceId || rawId
   return {
-    id: rawId,
+    id: item.id || rawId,
     type: toEventType(item.type),
     dir: toEventDir(item.type, item.direction),
-    contacts: [],
+    contacts: item.contactIds || item.attendees || [],
     title: item.title || item.subject || "(no subject)",
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
     meta: rawFromName(item),
-    assocSource: source,
-    assocSourceId: sourceId,
+    assocSource,
+    assocSourceId,
   }
 }
 
@@ -218,6 +214,11 @@ function spanBetween(a: Date, b: Date) {
   if (days < 31) return `${days} days`
   const mo = Math.round(days / 30)
   return mo === 1 ? "1 month" : `${mo} months`
+}
+
+function stripHtml(html: string): string {
+  if (!html || !html.includes("<")) return html
+  return html.replace(/<[^>]*>/g, " ").replace(/&[^;]+;/g, " ").replace(/\s+/g, " ").trim()
 }
 
 function contactInitials(c: Contact) {
@@ -524,21 +525,48 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
 // ─── Activity sub-components (Step 2) ─────────────────────────────────────────
 
 function ActivityContactStack({ ids }: { ids: string[] }) {
-  const cs = ids.map(id => ACTIVITY_MOCK_CONTACTS[id]).filter(Boolean)
-  const show = cs.slice(0, 3)
+  const [open, setOpen] = useState(false)
+  const show = ids.slice(0, 3)
+  if (!ids.length) return null
   return (
-    <div className="flex items-center">
-      {show.map((c, i) => (
-        <div
-          key={i}
-          className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[9px] font-semibold ring-2 ring-background"
-          style={{ background: c.color, color: c.fg, marginLeft: i === 0 ? 0 : -6, zIndex: show.length - i }}
-          title={c.name}
-        >
-          {c.initials}
+    <div className="relative flex items-center" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      {show.map((id, i) => {
+        const c = ACTIVITY_MOCK_CONTACTS[id]
+        return (
+          <div
+            key={id}
+            className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[9px] font-semibold ring-2 ring-background"
+            style={{
+              background: c ? c.color : "rgba(68,71,145,0.15)",
+              color: c ? c.fg : "#444791",
+              marginLeft: i === 0 ? 0 : -6,
+              zIndex: show.length - i,
+            }}
+          >
+            {c ? c.initials : id.charAt(0).toUpperCase()}
+          </div>
+        )
+      })}
+      {ids.length > 3 && <span className="text-[10px] text-muted-foreground font-medium ml-1">+{ids.length - 3}</span>}
+      {open && (
+        <div className="absolute bottom-full left-0 mb-1.5 z-50 bg-popover border border-border rounded-lg shadow-lg py-1.5 px-2.5 space-y-1 min-w-[150px] pointer-events-none">
+          <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground pb-1 border-b border-border">Attendees</div>
+          {ids.map((id, i) => {
+            const c = ACTIVITY_MOCK_CONTACTS[id]
+            return (
+              <div key={id} className="flex items-center gap-1.5">
+                <div
+                  className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0"
+                  style={{ background: c ? c.color : "rgba(68,71,145,0.15)", color: c ? c.fg : "#444791" }}
+                >
+                  {c ? c.initials : String.fromCharCode(65 + (i % 26))}
+                </div>
+                <span className="text-[11px] text-foreground">{c ? c.name : id.slice(0, 8) + "…"}</span>
+              </div>
+            )
+          })}
         </div>
-      ))}
-      {cs.length > 3 && <span className="text-[10px] text-muted-foreground font-medium ml-1">+{cs.length - 3}</span>}
+      )}
     </div>
   )
 }
@@ -579,7 +607,7 @@ function EventRow({ ev, selected, onToggle }: { ev: AssocEvent; selected: boolea
             {ev.dir === "in" ? "In" : "Out"}
           </span>
         </div>
-        <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{ev.preview}</p>
+        <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{stripHtml(ev.preview)}</p>
         <div className="flex items-center gap-2 mt-1.5">
           <ActivityContactStack ids={ev.contacts} />
           <span className="text-[11px] text-muted-foreground">{ev.meta}</span>
@@ -693,8 +721,8 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
 
   // Step 2 filter state
   const [filterTypes, setFilterTypes] = useState<Set<EventType>>(new Set())
-  const [filterDateMode, setFilterDateMode] = useState<"none" | "exact" | "from">("none")
-  const [filterDate, setFilterDate] = useState("")
+  const [filterFrom, setFilterFrom] = useState("")
+  const [filterTo, setFilterTo] = useState("")
 
   // Reset on open
   useEffect(() => {
@@ -707,20 +735,21 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       setEvents([])
       setSelectedEventIds(new Set())
       setFilterTypes(new Set())
-      setFilterDateMode("none")
-      setFilterDate("")
+      setFilterFrom("")
+      setFilterTo("")
     }
   }, [open])
 
   // Fetch activities when entering Step 2
   useEffect(() => {
-    if (step !== 2 || !account?.id) return
+    if (step !== 2 || !selectedContactIds.size) return
     const controller = new AbortController()
     setIsLoadingEvents(true)
     setEvents([])
     setSelectedEventIds(new Set())
     const authToken = localStorage.getItem("authToken") || ""
-    fetch(`${API_BASE_URL}/${GetCompanyContactActivities}/companies/${account.id}/contact-activities?page=1&pageSize=50`, {
+    const ids = [...selectedContactIds].join(",")
+    fetch(`${API_BASE_URL}/${GetUnassociatedActivities}/contacts/unassociated-activities?contactIds=${ids}`, {
       headers: { authToken },
       signal: controller.signal,
     })
@@ -734,22 +763,38 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       .catch(err => { if (err?.name !== "AbortError") setEvents([]) })
       .finally(() => setIsLoadingEvents(false))
     return () => controller.abort()
-  }, [step, account?.id])
+  }, [step, selectedContactIds])
 
   // Filtered view of events based on active type + date filters
   const filteredEvents = useMemo(() => {
     let result = events
-    if (filterTypes.size > 0) {
-      result = result.filter(e => filterTypes.has(e.type))
-    }
-    if (filterDateMode === "exact" && filterDate) {
-      result = result.filter(e => e.date.startsWith(filterDate))
-    } else if (filterDateMode === "from" && filterDate) {
-      const from = new Date(filterDate + "T00:00:00")
+    if (filterTypes.size > 0) result = result.filter(e => filterTypes.has(e.type))
+    if (filterFrom) {
+      const from = new Date(filterFrom + "T00:00:00")
       result = result.filter(e => new Date(e.date) >= from)
     }
+    if (filterTo) {
+      const to = new Date(filterTo + "T23:59:59")
+      result = result.filter(e => new Date(e.date) <= to)
+    }
     return result
-  }, [events, filterTypes, filterDateMode, filterDate])
+  }, [events, filterTypes, filterFrom, filterTo])
+
+  // Auto-deselect items outside the active date filter
+  useEffect(() => {
+    if (!filterFrom && !filterTo) return
+    setSelectedEventIds(prev => {
+      const s = new Set(prev)
+      events.forEach(e => {
+        const d = new Date(e.date)
+        let inRange = true
+        if (filterFrom) inRange = inRange && d >= new Date(filterFrom + "T00:00:00")
+        if (filterTo) inRange = inRange && d <= new Date(filterTo + "T23:59:59")
+        if (!inRange) s.delete(e.id)
+      })
+      return s
+    })
+  }, [filterFrom, filterTo])
 
   const toggleTypeFilter = (type: EventType) => {
     setFilterTypes(prev => {
@@ -800,7 +845,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
 
   const canContinue = !!account && !!form.name.trim()
   const selEventCount = selectedEventIds.size
-  const hasActiveFilter = filterTypes.size > 0 || (filterDateMode !== "none" && !!filterDate)
+  const hasActiveFilter = filterTypes.size > 0 || !!(filterFrom || filterTo)
   const filteredSelCount = filteredEvents.filter(e => selectedEventIds.has(e.id)).length
   const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.id))
 
@@ -949,7 +994,9 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                 </div>
               ) : events.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-48 text-muted-foreground text-sm">
-                  No activities found for contacts linked to this account.
+                  {selectedContactIds.size === 0
+                    ? "Add contacts in step 1 to see their activities here."
+                    : "No unassociated activities found for the selected contacts."}
                 </div>
               ) : (
                 <>
@@ -988,40 +1035,22 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                     {/* Date filter */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Date</span>
-                      <div className="flex items-center rounded-lg overflow-hidden border border-border">
-                        {(["none", "exact", "from"] as const).map(mode => {
-                          const modeLabel = mode === "none" ? "All dates" : mode === "exact" ? "Specific date" : "From date"
-                          return (
-                            <button
-                              key={mode}
-                              type="button"
-                              onClick={() => setFilterDateMode(mode)}
-                              className={cn(
-                                "text-[11px] px-2.5 py-1 transition-colors border-r border-border last:border-r-0",
-                                filterDateMode === mode
-                                  ? "bg-[#444791] text-white font-semibold"
-                                  : "text-muted-foreground hover:text-foreground bg-card"
-                              )}
-                            >
-                              {modeLabel}
-                            </button>
-                          )
-                        })}
-                      </div>
-                      {filterDateMode !== "none" && (
-                        <input
-                          type="date"
-                          value={filterDate}
-                          onChange={e => setFilterDate(e.target.value)}
-                          className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
-                        />
-                      )}
-                      {filterDateMode === "from" && filterDate && (
-                        <span className="text-[11px] text-muted-foreground">→ today</span>
-                      )}
-                      {filterDateMode !== "none" && filterDate && (
-                        <button type="button" onClick={() => setFilterDate("")} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
-                          Clear date
+                      <input
+                        type="date"
+                        value={filterFrom}
+                        onChange={e => setFilterFrom(e.target.value)}
+                        className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
+                      />
+                      <span className="text-[11px] text-muted-foreground">→</span>
+                      <input
+                        type="date"
+                        value={filterTo}
+                        onChange={e => setFilterTo(e.target.value)}
+                        className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
+                      />
+                      {(filterFrom || filterTo) && (
+                        <button type="button" onClick={() => { setFilterFrom(""); setFilterTo("") }} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                          Clear
                         </button>
                       )}
                     </div>

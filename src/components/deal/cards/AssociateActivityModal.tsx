@@ -52,6 +52,8 @@ interface RawActivityItem {
   authoredByUserId?: string | null
   crmRedirectUrl?: string | null
   link?: string
+  contactIds?: string[]
+  attendees?: string[]
 }
 
 // ─── Event type config ─────────────────────────────────────────────────────────
@@ -122,7 +124,7 @@ function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
     id: rawId,
     type: toEventType(item.type),
     dir: toEventDir(item.type, item.direction),
-    contacts: [],
+    contacts: item.contactIds || item.attendees || [],
     title: item.title || item.subject || "(no subject)",
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
@@ -148,6 +150,36 @@ function spanBetween(a: Date, b: Date) {
   if (days < 31) return `${days} days`
   const mo = Math.round(days / 30)
   return mo === 1 ? "1 month" : `${mo} months`
+}
+
+function stripHtml(html: string): string {
+  if (!html || !html.includes("<")) return html
+  return html.replace(/<[^>]*>/g, " ").replace(/&[^;]+;/g, " ").replace(/\s+/g, " ").trim()
+}
+
+function AttendeeHover({ ids }: { ids: string[] }) {
+  const [open, setOpen] = useState(false)
+  if (!ids.length) return null
+  return (
+    <div className="relative inline-block" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <span className="text-[11px] text-muted-foreground cursor-default hover:text-foreground transition-colors">
+        {ids.length} attendee{ids.length !== 1 ? "s" : ""}
+      </span>
+      {open && (
+        <div className="absolute bottom-full left-0 mb-1.5 z-50 bg-popover border border-border rounded-lg shadow-lg py-1.5 px-2.5 space-y-1 min-w-[150px] pointer-events-none">
+          <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground pb-1 border-b border-border">Attendees</div>
+          {ids.map((id, i) => (
+            <div key={id} className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded-full bg-[#444791]/15 text-[#444791] flex items-center justify-center text-[8px] font-bold shrink-0">
+                {String.fromCharCode(65 + (i % 26))}
+              </div>
+              <span className="text-[11px] text-foreground/70 font-mono">{id.length > 8 ? id.slice(0, 8) + "…" : id}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 // ─── EventGlyph ───────────────────────────────────────────────────────────────
@@ -187,8 +219,11 @@ function EventRow({ ev, selected, onToggle }: { ev: AssocEvent; selected: boolea
             {ev.dir === "in" ? "In" : "Out"}
           </span>
         </div>
-        {ev.preview && <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{ev.preview}</p>}
-        {ev.meta && <div className="text-[11px] text-muted-foreground mt-1.5">{ev.meta}</div>}
+        {ev.preview && <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{stripHtml(ev.preview)}</p>}
+        <div className="flex items-center gap-2 mt-1.5">
+          {ev.contacts.length > 0 && <AttendeeHover ids={ev.contacts} />}
+          {ev.meta && <span className="text-[11px] text-muted-foreground">{ev.meta}</span>}
+        </div>
       </div>
       <div className="text-right shrink-0 pt-0.5">
         <div className="text-xs font-semibold text-foreground">{fmtDate(ev.date)}</div>
@@ -282,6 +317,11 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
   const [isSaving, setIsSaving] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
+  // Filter state
+  const [filterTypes, setFilterTypes] = useState<Set<EventType>>(new Set())
+  const [filterFrom, setFilterFrom] = useState("")
+  const [filterTo, setFilterTo] = useState("")
+
   // Fetch activities on open
   useEffect(() => {
     if (!open || !dealId) return
@@ -289,6 +329,9 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
     setIsLoading(true)
     setEvents([])
     setSelectedIds(new Set())
+    setFilterTypes(new Set())
+    setFilterFrom("")
+    setFilterTo("")
 
     const authToken = localStorage.getItem("authToken") || ""
     fetch(`${API_BASE_URL}/${GetDealContactActivities}/deals/${dealId}/contact-activities?page=1&pageSize=50`, {
@@ -308,6 +351,41 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
     return () => controller.abort()
   }, [open, dealId])
 
+  // Filtered view
+  const filteredEvents = useMemo(() => {
+    let result = events
+    if (filterTypes.size > 0) result = result.filter(e => filterTypes.has(e.type))
+    if (filterFrom) {
+      const from = new Date(filterFrom + "T00:00:00")
+      result = result.filter(e => new Date(e.date) >= from)
+    }
+    if (filterTo) {
+      const to = new Date(filterTo + "T23:59:59")
+      result = result.filter(e => new Date(e.date) <= to)
+    }
+    return result
+  }, [events, filterTypes, filterFrom, filterTo])
+
+  // Auto-deselect items outside the active date filter
+  useEffect(() => {
+    if (!filterFrom && !filterTo) return
+    setSelectedIds(prev => {
+      const s = new Set(prev)
+      events.forEach(e => {
+        const d = new Date(e.date)
+        let inRange = true
+        if (filterFrom) inRange = inRange && d >= new Date(filterFrom + "T00:00:00")
+        if (filterTo) inRange = inRange && d <= new Date(filterTo + "T23:59:59")
+        if (!inRange) s.delete(e.id)
+      })
+      return s
+    })
+  }, [filterFrom, filterTo])
+
+  const toggleTypeFilter = (type: EventType) => {
+    setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
+  }
+
   const toggleEvent = (id: string) => {
     setSelectedIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })
   }
@@ -315,12 +393,18 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
     setSelectedIds(prev => { const s = new Set(prev); selectAll ? ids.forEach(id => s.add(id)) : ids.forEach(id => s.delete(id)); return s })
   }
   const toggleAll = () => {
-    setSelectedIds(selectedIds.size === events.length ? new Set() : new Set(events.map(e => e.id)))
+    const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedIds.has(e.id))
+    setSelectedIds(prev => {
+      const s = new Set(prev)
+      if (allFilteredSel) filteredEvents.forEach(e => s.delete(e.id))
+      else filteredEvents.forEach(e => s.add(e.id))
+      return s
+    })
   }
 
   const groupedEvents = useMemo(
-    () => EVENT_TYPE_ORDER.map(type => ({ type, events: events.filter(e => e.type === type) })).filter(g => g.events.length > 0),
-    [events]
+    () => EVENT_TYPE_ORDER.map(type => ({ type, events: filteredEvents.filter(e => e.type === type) })).filter(g => g.events.length > 0),
+    [filteredEvents]
   )
 
   const handleAssociate = async () => {
@@ -348,7 +432,9 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
   }
 
   const selCount = selectedIds.size
-  const allSel = selCount === events.length
+  const filteredSelCount = filteredEvents.filter(e => selectedIds.has(e.id)).length
+  const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedIds.has(e.id))
+  const hasFilter = filterTypes.size > 0 || !!(filterFrom || filterTo)
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
@@ -379,19 +465,77 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
           ) : (
             <>
               <AssociationBar events={events} selectedIds={selectedIds} />
+
+              {/* Filter bar */}
+              <div className="border border-border rounded-xl p-3 bg-muted/20 space-y-2.5">
+                {/* Type filter */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Type</span>
+                  {EVENT_TYPE_ORDER.filter(type => events.some(e => e.type === type)).map(type => {
+                    const cfg = EVENT_TYPE_CONFIG[type]
+                    const active = filterTypes.has(type)
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => toggleTypeFilter(type)}
+                        className="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors"
+                        style={active ? { background: cfg.tint, color: "white" } : { background: cfg.bg, color: cfg.tint }}
+                      >
+                        {cfg.label}
+                      </button>
+                    )
+                  })}
+                  {filterTypes.size > 0 && (
+                    <button type="button" onClick={() => setFilterTypes(new Set())} className="ml-auto text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {/* Date range filter */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Date</span>
+                  <input
+                    type="date"
+                    value={filterFrom}
+                    onChange={e => setFilterFrom(e.target.value)}
+                    className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
+                  />
+                  <span className="text-[11px] text-muted-foreground">→</span>
+                  <input
+                    type="date"
+                    value={filterTo}
+                    onChange={e => setFilterTo(e.target.value)}
+                    className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
+                  />
+                  {(filterFrom || filterTo) && (
+                    <button type="button" onClick={() => { setFilterFrom(""); setFilterTo("") }} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="flex items-center justify-between">
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm font-semibold text-foreground">Activity</span>
-                  <span className="text-xs text-muted-foreground">{selCount} of {events.length} selected</span>
+                  <span className="text-xs text-muted-foreground">
+                    {hasFilter
+                      ? `${filteredSelCount} of ${filteredEvents.length} shown · ${selCount} total selected`
+                      : `${selCount} of ${events.length} selected`}
+                  </span>
                 </div>
                 <Button variant="ghost" size="sm" className="text-xs h-7" onClick={toggleAll}>
-                  {allSel ? "Deselect all" : "Select all"}
+                  {allFilteredSel ? "Deselect all" : "Select all"}
                 </Button>
               </div>
               <div className="space-y-2">
-                {groupedEvents.map(({ type, events: evs }) => (
-                  <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} />
-                ))}
+                {groupedEvents.length === 0
+                  ? <div className="py-8 text-center text-sm text-muted-foreground">No activities match the current filters.</div>
+                  : groupedEvents.map(({ type, events: evs }) => (
+                      <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} />
+                    ))
+                }
               </div>
             </>
           )}
