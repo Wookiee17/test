@@ -1631,14 +1631,22 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
     <div className="flex-1 overflow-y-auto w-full h-full bg-background text-foreground font-sans relative no-scrollbar">
 
       {/* Fixed hover timeline popup — renders outside any overflow container */}
-      {hoveredDealId && hoverRect && (
+      {hoveredDealId && hoverRect && (() => {
+        const POPUP_W = 288;
+        const POPUP_H = 260;
+        const margin = 8;
+        // Horizontal: center on card, clamp within viewport
+        const rawLeft = hoverRect.left + hoverRect.width / 2 - POPUP_W / 2;
+        const left = Math.max(margin, Math.min(rawLeft, window.innerWidth - POPUP_W - margin));
+        // Vertical: prefer above card, flip below if not enough space
+        const spaceAbove = hoverRect.top - margin;
+        const showBelow = spaceAbove < POPUP_H;
+        const top = showBelow ? hoverRect.bottom + margin : hoverRect.top - margin;
+        const transform = showBelow ? 'none' : 'translateY(-100%)';
+        return (
         <div
           className="fixed z-[9999] w-72 bg-popover border border-border rounded-xl shadow-[0_16px_40px_-8px_rgba(0,0,0,0.85)] backdrop-blur-md p-3 pointer-events-none"
-          style={{
-            left: Math.min(hoverRect.left + hoverRect.width / 2 - 144, window.innerWidth - 296),
-            top: hoverRect.top - 8,
-            transform: 'translateY(-100%)',
-          }}
+          style={{ left, top, transform }}
         >
           <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-border/50">
             <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">Activity Timeline</span>
@@ -1685,7 +1693,8 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Top Banner and Quick Database Actions */}
       <div className="flex justify-between items-center px-6 pt-6 pb-2">
@@ -1971,7 +1980,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* Stage Bar Chart */}
-            <Card className="lg:col-span-2 bg-[#111827]/40 border-[rgba(255,255,255,0.08)] rounded-2xl p-5 flex flex-col space-y-4 shadow-xl">
+            <Card className="lg:col-span-2 bg-teams-hover border border-border/40 rounded-2xl p-5 flex flex-col space-y-4 shadow-xl">
               <div className="flex flex-col space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-foreground tracking-wide">Revenue Forecast by Sales Stage</h3>
@@ -2044,7 +2053,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
             </Card>
 
             {/* Doughnut Allocation Chart */}
-            <Card className="bg-[#111827]/40 border-[rgba(255,255,255,0.08)] rounded-2xl p-5 flex flex-col space-y-4 shadow-xl">
+            <Card className="bg-teams-hover border border-border/40 rounded-2xl p-5 flex flex-col space-y-4 shadow-xl">
               <h3 className="text-sm font-bold text-foreground tracking-wide">Deals Allocation</h3>
               
               <div className="h-[240px] w-full relative flex items-center justify-center">
@@ -2095,7 +2104,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
         )}
 
         {/* Deals Management Filter & Search panel */}
-        <Card className="bg-[#111827]/60 border border-border/50 p-4 rounded-xl shadow-lg">
+        <Card className="bg-teams-hover border border-border/40 p-4 rounded-xl shadow-lg">
           <div className="flex flex-col space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               
@@ -2302,7 +2311,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
         {/* 3. Render List View Table */}
         {currentView === "list" && (
-          <div className="bg-[#111827]/40 border border-border/50 rounded-xl shadow-xl overflow-x-auto">
+          <div className="bg-teams-hover border border-border/40 rounded-xl shadow-xl overflow-x-auto">
             <table className="w-full border-collapse text-left min-w-[700px]">
               <thead>
                 <tr className="border-b border-border/50 bg-white/[0.02] text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
@@ -2418,7 +2427,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                           <select 
                             value={deal.stage} 
                             onChange={(e) => handleInlineStageChange(deal.id, e.target.value)}
-                            className="bg-[#080b11] border border-border text-foreground text-[11px] font-medium rounded px-2 py-1 outline-none focus:border-indigo-500 cursor-pointer"
+                            className="bg-muted border border-border text-foreground text-[11px] font-medium rounded px-2 py-1 outline-none focus:border-indigo-500 cursor-pointer"
                           >
                             {localStages.map(s => (
                               <option key={s.id} value={s.name}>{s.name}</option>
@@ -2448,7 +2457,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                               defaultValue={Math.round(deal.amount).toLocaleString()}
                               onBlur={(e) => handleInlineAmountChange(deal.id, e.target.value)}
                               onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-                              className="w-full bg-[#080b11] border border-border text-foreground text-xs font-semibold rounded px-2 py-1.5 pl-5 text-right outline-none focus:border-indigo-500"
+                              className="w-full bg-muted border border-border text-foreground text-xs font-semibold rounded px-2 py-1.5 pl-5 text-right outline-none focus:border-indigo-500"
                             />
                           </div>
                         </td>
@@ -2515,7 +2524,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                             draggable
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
-                            className={`bg-card border border-border/40 rounded-xl p-3.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
+                            className={`bg-teams-hover border border-border/40 rounded-xl p-3.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
                             onMouseEnter={(e) => handleCardMouseEnter(deal.id, e)}
                             onMouseLeave={handleCardMouseLeave}
                           >
@@ -2837,7 +2846,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                           <Input 
                             value={stage.name} 
                             onChange={(e) => handleStageRename(stage.id, e.target.value)}
-                            className="h-8 bg-[#080b11] border-border text-xs text-foreground focus:border-indigo-500" 
+                            className="h-8 bg-muted border-border text-xs text-foreground focus:border-indigo-500" 
                           />
                         </td>
                         <td className="p-2">
@@ -2848,7 +2857,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                               max="100"
                               value={Math.round(stage.probability * 100)} 
                               onChange={(e) => handleStageProbabilityChange(stage.id, e.target.value)}
-                              className="h-8 bg-[#080b11] border-border text-xs text-foreground focus:border-indigo-500 w-16 text-right" 
+                              className="h-8 bg-muted border-border text-xs text-foreground focus:border-indigo-500 w-16 text-right" 
                             />
                             <span className="text-muted-foreground text-xs">%</span>
                           </div>
