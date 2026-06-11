@@ -158,9 +158,9 @@ function getInteractionTimeInfo(dateString: string) {
 // Returns green/yellow/red based on how long ago the interaction occurred
 function getInteractionRecencyColor(dateString: string): string {
   const days = differenceInDays(new Date(), new Date(dateString));
-  if (days < 3) return '#10B981';  // green  – < 3 days
-  if (days <= 7) return '#F59E0B'; // yellow – 3–7 days
-  return '#EF4444';                // red    – > 7 days
+  if (days <= 14) return '#10B981'; // green  – 0–14 days
+  if (days <= 29) return '#F59E0B'; // yellow – 15–29 days
+  return '#EF4444';                 // red    – 30+ days
 }
 
 function getChannelInteractions(contact: Contact): Array<{ type: InteractionChannel; date: string }> {
@@ -1458,10 +1458,10 @@ export default function ContactListSimple({
                           {stageDot}
                           <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-transparent">
                             <span className="flex items-center gap-1 text-xs">
-                              <LatestIcon primaryFill={indicatorColor} className="w-4 h-4" aria-hidden="true" />
+                              <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
                               <span className="sr-only">{label}</span>
                             </span>
-                            <span className="text-xs whitespace-nowrap" style={{ color: indicatorColor }}>{timestampLabel}</span>
+                            <span className="text-xs whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
                           </div>
                           {showPanel && interactionPanelPosition && (
                             <div
@@ -1480,11 +1480,11 @@ export default function ContactListSimple({
                               <div className="space-y-2 text-xs">
                                 <div className={`flex items-center justify-between py-1${channelInteractions.filter((entry) => entry.type !== latestInteraction.type).length > 0 ? ' border-b border-teams-border pb-2' : ''}`}>
                                   <div className="flex items-center gap-2">
-                                    <LatestIcon primaryFill={indicatorColor} className="w-4 h-4" aria-hidden="true" />
+                                    <LatestIcon primaryFill={recencyColor} className="w-4 h-4" aria-hidden="true" />
                                     <span className="text-[10px] uppercase tracking-wide text-muted-foreground/80" aria-hidden="true">Latest</span>
                                     <span className="sr-only">Latest {label}</span>
                                   </div>
-                                  <span className="whitespace-nowrap" style={{ color: indicatorColor }}>{timestampLabel}</span>
+                                  <span className="whitespace-nowrap" style={{ color: recencyColor }}>{timestampLabel}</span>
                                 </div>
                                 {[...channelInteractions]
                                   .filter((entry) => entry.type !== latestInteraction.type)
