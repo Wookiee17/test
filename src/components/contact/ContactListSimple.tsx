@@ -16,6 +16,7 @@ import { COLORS, getOutreachPriorityColor as getColorFromCooldown } from "@/lib/
 import { getContactStage, STAGE_META } from "./utils/contactStage";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import type { RoleFilterItem } from "@/hooks/useRoleFiltersForList";
+import ContactStageControl from "./ContactStageControl";
 
 // Helper function to generate UUID in browser
 function generateUUID() {
@@ -1368,20 +1369,19 @@ export default function ContactListSimple({
 
                       const latestInteraction = sortedInteractions[0];
 
-                      if (contact.stage === 'grey') {
+                      if (getContactStage(contact) === 'grey') {
                         return (
                           <div className="flex items-center gap-2">
-                            <div
-                              className="w-3 h-3 rounded-full flex-shrink-0"
-                              style={{ backgroundColor: stageIndicator.color }}
-                              title={stageIndicator.title}
+                            <ContactStageControl
+                              contact={contact}
+                              onStageChanged={(updated) => onContactUpdated?.(updated)}
                             />
                             <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
                           </div>
                         );
                       }
 
-                      if (!contact.lastActivityTime?.lastTime && !contact.stage) {
+                      if (!contact.lastActivityTime?.lastTime && !contact.stageColor) {
                         return null;
                       }
 
@@ -1389,10 +1389,9 @@ export default function ContactListSimple({
                         const isGrey = getContactStage(contact) === 'grey';
                         return (
                           <div className="flex items-center gap-2">
-                            <div
-                              className="w-3 h-3 rounded-full flex-shrink-0"
-                              style={{ backgroundColor: stageIndicator.color }}
-                              title={stageIndicator.title}
+                            <ContactStageControl
+                              contact={contact}
+                              onStageChanged={(updated) => onContactUpdated?.(updated)}
                             />
                             {isGrey && (
                               <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
@@ -1408,10 +1407,9 @@ export default function ContactListSimple({
                       const indicatorColor = stageIndicator.color;
 
                       const stageDot = (
-                        <div
-                          className="w-3 h-3 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: stageIndicator.color }}
-                          title={stageIndicator.title}
+                        <ContactStageControl
+                          contact={contact}
+                          onStageChanged={(updated) => onContactUpdated?.(updated)}
                         />
                       );
 

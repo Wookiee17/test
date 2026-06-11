@@ -40,11 +40,12 @@ export function getContactActivityStage(contact: Contact): ContactStage {
 
 /**
  * Effective stage shown in the UI.
- * contact.stage (manual override) wins over activity-derived stage.
+ * stageColor (list endpoint) or stage (individual endpoint) wins over activity-derived stage.
  * Falls back to activity-derived from lastActivityTime.lastTime.
  * Returns 'grey' when neither signal is available.
  */
 export function getContactStage(contact: Contact): ContactStage {
+  if (contact.stageColor && STAGE_META[contact.stageColor]) return contact.stageColor;
   if (contact.stage && STAGE_META[contact.stage]) return contact.stage;
   return getContactActivityStage(contact);
 }
