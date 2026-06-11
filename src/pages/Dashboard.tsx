@@ -5210,7 +5210,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
 
       // Client-side override: Dashboards must appear immediately before Deals
       menuGroupsArray.forEach(group => {
-        const dashIdx = group.items.findIndex(i => i.name.toLowerCase() === 'dashboards');
+        const dashIdx = group.items.findIndex(i => ['dashboard', 'dashboards'].includes(i.name.toLowerCase()));
         const dealsIdx = group.items.findIndex(i => i.name.toLowerCase() === 'deals');
         if (dashIdx !== -1 && dealsIdx !== -1 && dashIdx > dealsIdx) {
           const [dashItem] = group.items.splice(dashIdx, 1);
