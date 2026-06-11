@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react"
 import {
-  Link2, X, ChevronDown, Mail, CalendarIcon, FileText, StickyNote,
+  Link2, X, Plus, ChevronDown, Mail, CalendarIcon, CalendarDays, FileText, StickyNote,
   Hash, Globe, MessageCircle, PhoneCall, ArrowDown, Send, Loader2,
 } from "lucide-react"
 import {
@@ -19,7 +19,7 @@ import { PastActivitiesContact } from "@/types"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type EventType = "email" | "meeting" | "transcript" | "note" | "slack" | "linkedin" | "twitter" | "calllog"
+type EventType = "email" | "meeting" | "event" | "transcript" | "note" | "slack" | "linkedin" | "twitter" | "calllog"
 type EventDir = "in" | "out"
 
 interface AssocEvent {
@@ -40,7 +40,7 @@ interface AssocEvent {
 interface RawActivityItem {
   id?: string
   sourceId?: string
-  source?: number
+  source?: string
   type?: number
   timestamp?: string | number
   title?: string
@@ -69,6 +69,7 @@ type EventTypeConfig = {
 const EVENT_TYPE_CONFIG: Record<EventType, EventTypeConfig> = {
   email:      { label: "Email",           Icon: Mail,          tint: "#0f6cbd", bg: "#ebf3fc" },
   meeting:    { label: "Meeting",         Icon: CalendarIcon,  tint: "#0e7c41", bg: "#e7f5ec" },
+  event:      { label: "Event",           Icon: CalendarDays,  tint: "#7c3aed", bg: "#f5f3ff" },
   transcript: { label: "Call transcript", Icon: FileText,      tint: "#005c6e", bg: "#e7f7fb" },
   note:       { label: "Note",            Icon: StickyNote,    tint: "#bc4b09", bg: "#fdf6e4" },
   slack:      { label: "Slack DM",        Icon: Hash,          tint: "#6b3f8a", bg: "#f1ecf7" },
@@ -78,17 +79,19 @@ const EVENT_TYPE_CONFIG: Record<EventType, EventTypeConfig> = {
 }
 
 const EVENT_TYPE_ORDER: EventType[] = [
-  "email", "meeting", "transcript", "note", "slack", "linkedin", "twitter", "calllog",
+  "email", "meeting", "event", "transcript", "note", "slack", "linkedin", "twitter", "calllog",
 ]
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
 
 // typeEnum: 0=EmailSent, 1=EmailReceived, 2=Dm, 3=Call, 4=Meeting, 5=Task, 6=Note, 7=VoiceNote, 8=VideoNote
-function toEventType(typeEnum?: number): EventType {
-  if (typeEnum === 4) return "meeting"
+// source string: "Meeting" = SalesLife meeting, "Event" = calendar event
+function toEventType(typeEnum?: number, sourceStr?: string): EventType {
+  const src = (sourceStr || "").toLowerCase()
+  if (src === "event") return "event"
+  if (src === "meeting" || typeEnum === 4) return "meeting"
   if (typeEnum === 3) return "calllog"
-  if (typeEnum === 6) return "note"
-  if (typeEnum === 5) return "note"
+  if (typeEnum === 6 || typeEnum === 5) return "note"
   if (typeEnum === 2 || typeEnum === 7 || typeEnum === 8) return "slack"
   return "email"
 }
@@ -119,18 +122,18 @@ function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
   const ts = typeof item.timestamp === "number" ? item.timestamp : item.timestamp ? new Date(item.timestamp).getTime() : Date.now()
   const rawId = item.sourceId || item.id || `item-${idx}`
   const pid = item.providerId || null
-  const { source, sourceId } = toAssocSource(item.type, pid || rawId)
+  const { sourceId } = toAssocSource(item.type, pid || rawId)
 
   return {
     id: rawId,
-    type: toEventType(item.type),
+    type: toEventType(item.type, item.source),
     dir: toEventDir(item.type, item.direction),
     contacts: item.contactIds || item.attendees || [],
     title: item.title || item.subject || "(no subject)",
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
     meta: fromName(item),
-    assocSource: source,
+    assocSource: item.source || "ContactActivity",
     assocSourceId: sourceId || rawId,
   }
 }
@@ -398,31 +401,23 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     return () => controller.abort()
   }, [open, dealId])
 
-  // Filtered view
-  const filteredEvents = useMemo(() => {
-    let result = events
-    if (filterTypes.size > 0) result = result.filter(e => filterTypes.has(e.type))
-    if (filterFrom) {
-      const from = new Date(filterFrom + "T00:00:00")
-      result = result.filter(e => new Date(e.date) >= from)
-    }
-    return result
-  }, [events, filterTypes, filterFrom])
-
-  // Auto-deselect items outside the active date filter
-  useEffect(() => {
-    if (!filterFrom) return
-    const from = new Date(filterFrom + "T00:00:00")
-    setSelectedIds(prev => {
-      const s = new Set(prev)
-      events.forEach(e => { if (new Date(e.date) < from) s.delete(e.id) })
-      return s
-    })
-  }, [filterFrom])
 
   const toggleTypeFilter = (type: EventType) => {
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
   }
+
+  // Single effect: re-compute selection whenever any filter changes.
+  // Clearing a filter re-selects everything that matches the remaining filters.
+  useEffect(() => {
+    if (events.length === 0) return
+    setSelectedIds(new Set(
+      events.filter(e => {
+        if (filterTypes.size > 0 && !filterTypes.has(e.type)) return false
+        if (filterFrom && new Date(e.date) < new Date(filterFrom + "T00:00:00")) return false
+        return true
+      }).map(e => e.id)
+    ))
+  }, [filterTypes, filterFrom, events])
 
   const toggleEvent = (id: string) => {
     setSelectedIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })
@@ -431,18 +426,13 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     setSelectedIds(prev => { const s = new Set(prev); selectAll ? ids.forEach(id => s.add(id)) : ids.forEach(id => s.delete(id)); return s })
   }
   const toggleAll = () => {
-    const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedIds.has(e.id))
-    setSelectedIds(prev => {
-      const s = new Set(prev)
-      if (allFilteredSel) filteredEvents.forEach(e => s.delete(e.id))
-      else filteredEvents.forEach(e => s.add(e.id))
-      return s
-    })
+    setSelectedIds(allSel ? new Set() : new Set(events.map(e => e.id)))
   }
 
+  // Always show all events; filter chips only affect checkbox state (selection), not visibility
   const groupedEvents = useMemo(
-    () => EVENT_TYPE_ORDER.map(type => ({ type, events: filteredEvents.filter(e => e.type === type) })).filter(g => g.events.length > 0),
-    [filteredEvents]
+    () => EVENT_TYPE_ORDER.map(type => ({ type, events: events.filter(e => e.type === type) })).filter(g => g.events.length > 0),
+    [events]
   )
 
   const handleAssociate = async () => {
@@ -470,9 +460,7 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
   }
 
   const selCount = selectedIds.size
-  const filteredSelCount = filteredEvents.filter(e => selectedIds.has(e.id)).length
-  const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedIds.has(e.id))
-  const hasFilter = filterTypes.size > 0 || !!filterFrom
+  const allSel = events.length > 0 && events.every(e => selectedIds.has(e.id))
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
@@ -517,10 +505,15 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
                         key={type}
                         type="button"
                         onClick={() => toggleTypeFilter(type)}
-                        className="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors"
-                        style={active ? { background: cfg.tint, color: "white" } : { background: cfg.bg, color: cfg.tint }}
+                        className={cn(
+                          "inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-colors",
+                          active
+                            ? "bg-[#444791]/10 border-[#444791]/40 text-[#444791] font-medium"
+                            : "bg-muted/30 border-border text-muted-foreground opacity-50"
+                        )}
                       >
                         {cfg.label}
+                        {active ? <X className="w-3 h-3 opacity-60" /> : <Plus className="w-3 h-3" />}
                       </button>
                     )
                   })}
@@ -553,13 +546,11 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm font-semibold text-foreground">Activity</span>
                   <span className="text-xs text-muted-foreground">
-                    {hasFilter
-                      ? `${filteredSelCount} of ${filteredEvents.length} shown · ${selCount} total selected`
-                      : `${selCount} of ${events.length} selected`}
+                    {`${selCount} of ${events.length} selected`}
                   </span>
                 </div>
                 <Button variant="ghost" size="sm" className="text-xs h-7" onClick={toggleAll}>
-                  {allFilteredSel ? "Deselect all" : "Select all"}
+                  {allSel ? "Deselect all" : "Select all"}
                 </Button>
               </div>
               <div className="space-y-2">
