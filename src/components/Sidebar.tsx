@@ -131,6 +131,8 @@ export default function Sidebar({
     switch (menu) {
       case "dashboard":
         return "/dashboard";
+      case "dashboards":
+        return "/dashboards";
       case "vivi":
         return "/vivi";
       case "contacts":

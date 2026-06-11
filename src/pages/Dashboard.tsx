@@ -1,4 +1,7 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import "@/styles/cro-command-center.css";
+import "@/styles/rep-command-center.css";
+import "@/styles/deal-intel-leadership.css";
 import { handleAuthFailure } from "@/utils/authUtils";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
@@ -269,9 +272,10 @@ interface SuccessEntry {
 
 interface DashboardProps {
   initialMenu?: string;
+  initialDashboardTab?: string;
 }
 
-const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
+const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) => {
   // Get route parameters
   const { companyId, contactId, meetingId, dealId, dmId, emailTemplateId, playbookId, battleCardId } = useParams<{
     companyId?: string;
@@ -325,9 +329,9 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   useEffect(() => {
     selectedMenuRef.current = selectedMenu;
   }, [selectedMenu]);
-  const [selectedDashboard, setSelectedDashboard] = useState<string | null>(null);
+  const [dashboardsSubTab, setDashboardsSubTab] = useState<string>(initialDashboardTab || "all-deals");
   useEffect(() => {
-    if (selectedMenu !== "dashboards") setSelectedDashboard(null);
+    if (selectedMenu !== "dashboards") setDashboardsSubTab("all-deals");
   }, [selectedMenu]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
@@ -11160,10 +11164,18 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
               </>
             ) : selectedMenu === "dashboards" ? (
               <DashboardsSection
-                selectedDashboard={selectedDashboard}
-                onSelect={setSelectedDashboard}
-                onBack={() => setSelectedDashboard(null)}
+                dashboardsSubTab={dashboardsSubTab}
+                setDashboardsSubTab={setDashboardsSubTab}
                 deals={deals}
+                users={users}
+                selectedDeal={selectedDeal}
+                setSelectedDeal={setSelectedDeal}
+                selectedDealId={selectedDealId}
+                setSelectedDealId={setSelectedDealId}
+                setSelectedMenu={setSelectedMenu}
+                setSelectedCompanyId={setSelectedCompanyId}
+                setSelectedCompany={setSelectedCompany}
+                setSelectedCompanyDomain={setSelectedCompanyDomain}
               />
             ) : selectedMenu === "dashboard" ? (
               <DashboardView />
