@@ -52,7 +52,7 @@ import {
   Activity,
   Inbox
 } from "lucide-react";
-import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS, GoLang_API_BASE_URL } from "@/lib/utils";
 
 interface DealActivity {
   id: string;
@@ -65,6 +65,7 @@ interface Deal {
   id: string;
   name: string;
   company: string;
+  companyDomain?: string;
   representative: string;
   amount: number;
   stage: string;
@@ -434,16 +435,48 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
     setHoverRect((e.currentTarget as HTMLDivElement).getBoundingClientRect());
     if (hoverActivities[dealId] !== undefined) return;
     setHoverLoading(prev => new Set(prev).add(dealId));
-    fetch(`${API_BASE_URL}/C7D8E9F0/deals/${dealId}/contact-activities?page=1&pageSize=10`, {
-      headers: { authToken: localStorage.getItem("authToken") || "" },
-    })
-      .then(r => r.ok ? r.json() : Promise.reject(r.status))
-      .then(data => {
-        const items: any[] = data.items || data.data || data.entries || [];
-        setHoverActivities(prev => ({ ...prev, [dealId]: items }));
+
+    const authToken = localStorage.getItem("authToken") || "";
+    const deal = localDeals.find(d => d.id === dealId);
+    const domain = deal?.companyDomain || "";
+
+    const fetchActivities = (contactIds: string[]) => {
+      if (contactIds.length === 0) {
+        setHoverActivities(prev => ({ ...prev, [dealId]: [] }));
+        setHoverLoading(prev => { const s = new Set(prev); s.delete(dealId); return s; });
+        return;
+      }
+      // Fetch activities for up to 3 contacts in parallel
+      Promise.all(
+        contactIds.slice(0, 3).map(cid =>
+          fetch(`${API_BASE_URL}/B2C3D4E5/contacts/${cid}/activities?page=1&pageSize=10`, {
+            headers: { authToken },
+          })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(data => data.items || data.data || data.entries || [])
+            .catch(() => [])
+        )
+      ).then(results => {
+        const merged = results.flat().sort((a: any, b: any) => (b.timestamp || 0) > (a.timestamp || 0) ? 1 : -1);
+        setHoverActivities(prev => ({ ...prev, [dealId]: merged }));
+      }).finally(() => setHoverLoading(prev => { const s = new Set(prev); s.delete(dealId); return s; }));
+    };
+
+    if (domain) {
+      // Step 1: Fetch People You Know for the company domain
+      fetch(`${GoLang_API_BASE_URL}/43EDAF7F?domain=${encodeURIComponent(domain)}&x-client=saleslife`, {
+        headers: { authToken },
       })
-      .catch(() => setHoverActivities(prev => ({ ...prev, [dealId]: [] })))
-      .finally(() => setHoverLoading(prev => { const s = new Set(prev); s.delete(dealId); return s; }));
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(data => {
+          const contacts: any[] = data?.data?.contacts || [];
+          const contactIds = contacts.filter(c => c.id).map((c: any) => c.id);
+          fetchActivities(contactIds);
+        })
+        .catch(() => fetchActivities([]));
+    } else {
+      fetchActivities([]);
+    }
   };
 
   const handleCardMouseLeave = () => {
@@ -598,6 +631,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
           id: d.id || `deal-${Date.now()}-${idx}`,
           name: d.name || d.dealName || `Deal ${idx + 1}`,
           company: d.company || d.companyName || d.accountName || "",
+          companyDomain: d.companyDomain || d.domain || "",
           representative: d.representative || d.ownerName || d.rep || d.ownerFirstName || "",
           amount: amountVal,
           stage: stageName,
@@ -1780,76 +1814,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
             <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-rose-500 to-amber-500" />
             <CardContent className="p-5 flex flex-col justify-between h-full relative">
               
-              {/* Quota Settings Popover */}
-              <div className="absolute top-3 right-3 z-10">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:bg-white/5 hover:text-white rounded-md">
-                      <Settings2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-64 bg-card border border-border text-foreground p-4 shadow-2xl backdrop-blur-xl">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Quota Settings</h4>
-                    <div className="space-y-3.5">
-                      <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-muted-foreground">Period</label>
-                        <Select value={quotaPeriod} onValueChange={setQuotaPeriod}>
-                          <SelectTrigger className="w-full h-8 bg-muted border-border text-xs text-foreground">
-                            <SelectValue placeholder="Select period" />
-                          </SelectTrigger>
-                          <SelectContent className="bg-popover border-border text-foreground">
-                            <SelectItem value="month">Current Month</SelectItem>
-                            <SelectItem value="qtd">Quarter-to-Date (QTD)</SelectItem>
-                            <SelectItem value="ytd">Year-to-Date (YTD)</SelectItem>
-                            <SelectItem value="fiscal">Fiscal Period</SelectItem>
-                            <SelectItem value="custom">Custom Date Range</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      {quotaPeriod === "fiscal" && (
-                        <div className="space-y-1">
-                          <label className="text-[9px] uppercase font-bold text-muted-foreground">Fiscal Quarter</label>
-                          <Select value={quotaFiscalPeriod} onValueChange={setQuotaFiscalPeriod}>
-                            <SelectTrigger className="w-full h-8 bg-muted border-border text-xs text-foreground">
-                              <SelectValue placeholder="Select quarter" />
-                            </SelectTrigger>
-                            <SelectContent className="bg-popover border-border text-foreground">
-                              <SelectItem value="Q1">Q1 (Jan - Mar)</SelectItem>
-                              <SelectItem value="Q2">Q2 (Apr - Jun)</SelectItem>
-                              <SelectItem value="Q3">Q3 (Jul - Sep)</SelectItem>
-                              <SelectItem value="Q4">Q4 (Oct - Dec)</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
-
-                      {quotaPeriod === "custom" && (
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[9px] uppercase font-bold text-muted-foreground">From</label>
-                            <Input type="date" value={quotaCustomStart} onChange={(e) => setQuotaCustomStart(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[9px] uppercase font-bold text-muted-foreground">To</label>
-                            <Input type="date" value={quotaCustomEnd} onChange={(e) => setQuotaCustomEnd(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-muted-foreground">Quota Amount ($)</label>
-                        <Input 
-                          type="number" 
-                          value={quotaTarget} 
-                          onChange={(e) => setQuotaTarget(Math.max(0, parseInt(e.target.value, 10) || 0))} 
-                          className="h-8 bg-muted border-border text-xs text-foreground" 
-                        />
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+              {/* Quota Settings Popover — commented out */}
 
               <div className="flex items-start justify-between w-full">
                 <div className="space-y-1 w-[80%]">
@@ -1879,50 +1844,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
             <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-amber-500 to-yellow-500" />
             <CardContent className="p-5 flex flex-col justify-between h-full relative">
               
-              {/* Win Rate Settings Popover */}
-              <div className="absolute top-3 right-3 z-10">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:bg-white/5 hover:text-white rounded-md">
-                      <Settings2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-64 bg-card border border-border text-foreground p-4 shadow-2xl backdrop-blur-xl">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Win Rate Settings</h4>
-                    <div className="space-y-3.5">
-                      <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-muted-foreground">Period</label>
-                        <Select value={winRatePeriod} onValueChange={setWinRatePeriod}>
-                          <SelectTrigger className="w-full h-8 bg-muted border-border text-xs text-foreground">
-                            <SelectValue placeholder="Select period" />
-                          </SelectTrigger>
-                          <SelectContent className="bg-popover border-border text-foreground">
-                            <SelectItem value="qtd">Quarter to Date (QTD)</SelectItem>
-                            <SelectItem value="last-quarter">Last Quarter</SelectItem>
-                            <SelectItem value="ytd">Year to Date (YTD)</SelectItem>
-                            <SelectItem value="last-year">Last Year</SelectItem>
-                            <SelectItem value="all-time">All Time</SelectItem>
-                            <SelectItem value="custom">Custom Date Range</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      {winRatePeriod === "custom" && (
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="space-y-1">
-                            <label className="text-[9px] uppercase font-bold text-muted-foreground">From</label>
-                            <Input type="date" value={winRateCustomStart} onChange={(e) => setWinRateCustomStart(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[9px] uppercase font-bold text-muted-foreground">To</label>
-                            <Input type="date" value={winRateCustomEnd} onChange={(e) => setWinRateCustomEnd(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+              {/* Win Rate Settings Popover — commented out */}
 
               <div className="flex items-start justify-between w-full">
                 <div className="space-y-1 w-[80%]">

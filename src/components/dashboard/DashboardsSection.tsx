@@ -23,15 +23,15 @@ import { NewDealModal } from "@/components/deal/NewDealModal";
 import type { Deal, User } from "@/types";
 
 const DASHBOARD_LIST = [
-  { id: "cro-command-center",  label: "CRO Command Center",  icon: <ShieldCheck className="w-4 h-4" /> },
-  { id: "rep-command-center",  label: "Rep Command Center",  icon: <ShieldCheck className="w-4 h-4" /> },
-  { id: "all-deals",           label: "All Deals",           icon: <LayoutDashboard className="w-4 h-4" /> },
+  // { id: "cro-command-center",  label: "CRO Command Center",  icon: <ShieldCheck className="w-4 h-4" /> },
+  // { id: "rep-command-center",  label: "Rep Command Center",  icon: <ShieldCheck className="w-4 h-4" /> },
+  // { id: "all-deals",           label: "All Deals",           icon: <LayoutDashboard className="w-4 h-4" /> },
   { id: "pipeline-forecast",   label: "Pipeline & Forecast", icon: <TrendingUp className="w-4 h-4" /> },
-  { id: "deal-workspace",      label: "Deal Workspace",      icon: <Briefcase className="w-4 h-4" /> },
-  { id: "forecast-commit",     label: "Forecast & Commit",   icon: <TrendingUp className="w-4 h-4" /> },
-  { id: "team-performance",    label: "Team Performance",    icon: <BarChart2 className="w-4 h-4" /> },
-  { id: "dojo",                label: "Dojo",                icon: <Zap className="w-4 h-4" /> },
-  { id: "growth-journey",      label: "Growth Journey",      icon: <Activity className="w-4 h-4" /> },
+  // { id: "deal-workspace",      label: "Deal Workspace",      icon: <Briefcase className="w-4 h-4" /> },
+  // { id: "forecast-commit",     label: "Forecast & Commit",   icon: <TrendingUp className="w-4 h-4" /> },
+  // { id: "team-performance",    label: "Team Performance",    icon: <BarChart2 className="w-4 h-4" /> },
+  // { id: "dojo",                label: "Dojo",                icon: <Zap className="w-4 h-4" /> },
+  // { id: "growth-journey",      label: "Growth Journey",      icon: <Activity className="w-4 h-4" /> },
 ];
 
 interface DashboardsSectionProps {

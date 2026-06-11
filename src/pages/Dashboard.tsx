@@ -329,9 +329,9 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   useEffect(() => {
     selectedMenuRef.current = selectedMenu;
   }, [selectedMenu]);
-  const [dashboardsSubTab, setDashboardsSubTab] = useState<string>(initialDashboardTab || "all-deals");
+  const [dashboardsSubTab, setDashboardsSubTab] = useState<string>(initialDashboardTab || "pipeline-forecast");
   useEffect(() => {
-    if (selectedMenu !== "dashboards") setDashboardsSubTab("all-deals");
+    if (selectedMenu !== "dashboards") setDashboardsSubTab("pipeline-forecast");
   }, [selectedMenu]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
