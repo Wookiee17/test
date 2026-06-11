@@ -839,13 +839,19 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     })
   }, [filterFrom])
 
-  // Auto-deselect items excluded by contact filter
+  // Sync selection with contact filter — deselect excluded, re-select re-included
   useEffect(() => {
-    if (filterContactIds.size === 0 || filterContactIds.size >= selectedContactIds.size) return
+    if (filterContactIds.size === 0) return
+    const allActive = filterContactIds.size >= selectedContactIds.size
     setSelectedEventIds(prev => {
       const s = new Set(prev)
       events.forEach(e => {
-        if (e.contacts.length > 0 && !e.contacts.some(id => filterContactIds.has(id))) s.delete(e.id)
+        if (e.contacts.length === 0) return // no contact info — don't touch
+        if (allActive || e.contacts.some(id => filterContactIds.has(id))) {
+          s.add(e.id)    // contact included → select
+        } else {
+          s.delete(e.id) // contact excluded → deselect
+        }
       })
       return s
     })
