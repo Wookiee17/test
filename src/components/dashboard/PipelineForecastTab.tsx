@@ -556,8 +556,10 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
           (s.name || "").toLowerCase() === (d.stage || "").toLowerCase() ||
           (s.id || "").toLowerCase() === (d.stage || "").toLowerCase()
         );
-        const stageName = matchedStage ? matchedStage.name : (d.stage || finalStages[0]?.name || "Appointment Scheduled");
-        const prob = matchedStage ? matchedStage.probability : (d.probability !== undefined ? (d.probability > 1 ? d.probability / 100 : d.probability) : 0.50);
+        // If the deal's stage doesn't match any known pipeline stage, place it in
+        // the first available stage so it still appears on the board.
+        const stageName = matchedStage ? matchedStage.name : (finalStages[0]?.name || "Appointment Scheduled");
+        const prob = matchedStage ? matchedStage.probability : (finalStages[0]?.probability ?? 0.20);
 
         const activities = d.activities ? [...d.activities] : [];
         const lastInteractionText = d.lastInteractionText || d.lastInteraction || "";
