@@ -52,7 +52,7 @@ import {
   Activity,
   Inbox
 } from "lucide-react";
-import { API_BASE_URL } from "@/lib/utils";
+import { API_BASE_URL, API_ENDPOINTS } from "@/lib/utils";
 
 interface DealActivity {
   id: string;
@@ -978,23 +978,29 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
     const deal = localDeals.find(d => d.id === dealId);
     if (deal && deal.stage !== targetStageName) {
+      // Update local state + cache immediately (optimistic)
       setLocalDeals(prev => {
         const next = prev.map(d => {
           if (d.id === dealId) {
-            return {
-              ...d,
-              stage: targetStageName,
-              probability: targetStageObj.probability
-            };
+            return { ...d, stage: targetStageName, probability: targetStageObj.probability };
           }
           return d;
         });
         localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
         return next;
       });
-      toast({
-        title: "Success",
-        description: `Moved "${deal.name}" to ${targetStageName}`
+
+      // Persist stage change to API
+      const authToken = localStorage.getItem("authToken") || "";
+      fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_UPDATE}/${dealId}`, {
+        method: "PATCH",
+        headers: { authToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ stage: targetStageName }),
+      }).then(res => {
+        if (!res.ok) throw new Error(`Stage update failed: ${res.status}`);
+        toast({ title: "Stage updated", description: `"${deal.name}" moved to ${targetStageName}` });
+      }).catch(() => {
+        toast({ title: "Warning", description: "Stage saved locally but API sync failed.", variant: "destructive" });
       });
     }
   };
