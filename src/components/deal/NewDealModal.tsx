@@ -1077,13 +1077,18 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                             key={type}
                             type="button"
                             onClick={() => toggleTypeFilter(type)}
-                            className="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors"
-                            style={active
-                              ? { background: cfg.tint, color: "white" }
-                              : { background: cfg.bg, color: cfg.tint }
-                            }
+                            className={cn(
+                              "inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-colors",
+                              active
+                                ? "bg-[#444791]/10 border-[#444791]/40 text-[#444791] font-medium"
+                                : "bg-muted/30 border-border text-muted-foreground opacity-50"
+                            )}
                           >
                             {cfg.label}
+                            {active
+                              ? <X className="w-3 h-3 opacity-60" />
+                              : <Plus className="w-3 h-3" />
+                            }
                           </button>
                         )
                       })}
