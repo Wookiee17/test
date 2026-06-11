@@ -433,19 +433,13 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     setSelectedIds(prev => { const s = new Set(prev); selectAll ? ids.forEach(id => s.add(id)) : ids.forEach(id => s.delete(id)); return s })
   }
   const toggleAll = () => {
-    const scope = filteredEvents.length > 0 ? filteredEvents : events
-    const allScopeSel = scope.length > 0 && scope.every(e => selectedIds.has(e.id))
-    setSelectedIds(prev => {
-      const s = new Set(prev)
-      if (allScopeSel) scope.forEach(e => s.delete(e.id))
-      else scope.forEach(e => s.add(e.id))
-      return s
-    })
+    setSelectedIds(allSel ? new Set() : new Set(events.map(e => e.id)))
   }
 
+  // Always show all events; filter chips only affect checkbox state (selection), not visibility
   const groupedEvents = useMemo(
-    () => EVENT_TYPE_ORDER.map(type => ({ type, events: filteredEvents.filter(e => e.type === type) })).filter(g => g.events.length > 0),
-    [filteredEvents]
+    () => EVENT_TYPE_ORDER.map(type => ({ type, events: events.filter(e => e.type === type) })).filter(g => g.events.length > 0),
+    [events]
   )
 
   const handleAssociate = async () => {
@@ -473,9 +467,7 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
   }
 
   const selCount = selectedIds.size
-  const filteredSelCount = filteredEvents.filter(e => selectedIds.has(e.id)).length
-  const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedIds.has(e.id))
-  const hasFilter = filterTypes.size > 0 || !!filterFrom
+  const allSel = events.length > 0 && events.every(e => selectedIds.has(e.id))
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
@@ -561,13 +553,11 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm font-semibold text-foreground">Activity</span>
                   <span className="text-xs text-muted-foreground">
-                    {hasFilter
-                      ? `${filteredSelCount} of ${filteredEvents.length} shown · ${selCount} total selected`
-                      : `${selCount} of ${events.length} selected`}
+                    {`${selCount} of ${events.length} selected`}
                   </span>
                 </div>
                 <Button variant="ghost" size="sm" className="text-xs h-7" onClick={toggleAll}>
-                  {allFilteredSel ? "Deselect all" : "Select all"}
+                  {allSel ? "Deselect all" : "Select all"}
                 </Button>
               </div>
               <div className="space-y-2">

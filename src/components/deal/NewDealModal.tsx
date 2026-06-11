@@ -872,29 +872,18 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     })
   }
   const toggleAllEvents = () => {
-    const scope = filteredEvents.length > 0 ? filteredEvents : events
-    const allScopeSel = scope.length > 0 && scope.every(e => selectedEventIds.has(e.id))
-    setSelectedEventIds(prev => {
-      const s = new Set(prev)
-      if (allScopeSel) {
-        scope.forEach(e => s.delete(e.id))
-      } else {
-        scope.forEach(e => s.add(e.id))
-      }
-      return s
-    })
+    setSelectedEventIds(allEventsSel ? new Set() : new Set(events.map(e => e.id)))
   }
 
+  // Always show all events; filter chips only affect checkbox state (selection), not visibility
   const groupedEvents = useMemo(
-    () => EVENT_TYPE_ORDER.map(type => ({ type, events: filteredEvents.filter(e => e.type === type) })).filter(g => g.events.length > 0),
-    [filteredEvents]
+    () => EVENT_TYPE_ORDER.map(type => ({ type, events: events.filter(e => e.type === type) })).filter(g => g.events.length > 0),
+    [events]
   )
 
   const canContinue = !!account && !!form.name.trim()
   const selEventCount = selectedEventIds.size
-  const hasActiveFilter = filterTypes.size > 0 || !!filterFrom || (filterContactIds.size > 0 && filterContactIds.size < selectedContactIds.size)
-  const filteredSelCount = filteredEvents.filter(e => selectedEventIds.has(e.id)).length
-  const allFilteredSel = (filteredEvents.length > 0 ? filteredEvents : events).every(e => selectedEventIds.has(e.id)) && (filteredEvents.length > 0 ? filteredEvents : events).length > 0
+  const allEventsSel = events.length > 0 && events.every(e => selectedEventIds.has(e.id))
 
   const handleSave = async () => {
     if (!form.name.trim()) return
@@ -1143,23 +1132,17 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                     <div className="flex items-baseline gap-2">
                       <span className="text-sm font-semibold text-foreground">Activity</span>
                       <span className="text-xs text-muted-foreground">
-                        {hasActiveFilter
-                          ? `${filteredSelCount} of ${filteredEvents.length} shown · ${selEventCount} total selected`
-                          : `${selEventCount} of ${events.length} selected to associate`
-                        }
+                        {`${selEventCount} of ${events.length} selected to associate`}
                       </span>
                     </div>
                     <Button variant="ghost" size="sm" className="text-xs h-7" onClick={toggleAllEvents}>
-                      {allFilteredSel ? "Deselect all" : "Select all"}
+                      {allEventsSel ? "Deselect all" : "Select all"}
                     </Button>
                   </div>
                   <div className="space-y-2">
-                    {groupedEvents.length === 0
-                      ? <div className="py-8 text-center text-sm text-muted-foreground">No activities match the current filters.</div>
-                      : groupedEvents.map(({ type, events: evs }) => (
-                          <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} contactMap={contactMap} />
-                        ))
-                    }
+                    {groupedEvents.map(({ type, events: evs }) => (
+                      <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} contactMap={contactMap} />
+                    ))}
                   </div>
                 </>
               )}
