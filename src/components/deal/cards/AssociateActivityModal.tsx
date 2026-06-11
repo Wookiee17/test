@@ -320,7 +320,6 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
   // Filter state
   const [filterTypes, setFilterTypes] = useState<Set<EventType>>(new Set())
   const [filterFrom, setFilterFrom] = useState("")
-  const [filterTo, setFilterTo] = useState("")
 
   // Fetch activities on open
   useEffect(() => {
@@ -331,7 +330,6 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
     setSelectedIds(new Set())
     setFilterTypes(new Set())
     setFilterFrom("")
-    setFilterTo("")
 
     const authToken = localStorage.getItem("authToken") || ""
     fetch(`${API_BASE_URL}/${GetDealContactActivities}/deals/${dealId}/contact-activities?page=1&pageSize=50`, {
@@ -359,28 +357,19 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
       const from = new Date(filterFrom + "T00:00:00")
       result = result.filter(e => new Date(e.date) >= from)
     }
-    if (filterTo) {
-      const to = new Date(filterTo + "T23:59:59")
-      result = result.filter(e => new Date(e.date) <= to)
-    }
     return result
-  }, [events, filterTypes, filterFrom, filterTo])
+  }, [events, filterTypes, filterFrom])
 
   // Auto-deselect items outside the active date filter
   useEffect(() => {
-    if (!filterFrom && !filterTo) return
+    if (!filterFrom) return
+    const from = new Date(filterFrom + "T00:00:00")
     setSelectedIds(prev => {
       const s = new Set(prev)
-      events.forEach(e => {
-        const d = new Date(e.date)
-        let inRange = true
-        if (filterFrom) inRange = inRange && d >= new Date(filterFrom + "T00:00:00")
-        if (filterTo) inRange = inRange && d <= new Date(filterTo + "T23:59:59")
-        if (!inRange) s.delete(e.id)
-      })
+      events.forEach(e => { if (new Date(e.date) < from) s.delete(e.id) })
       return s
     })
-  }, [filterFrom, filterTo])
+  }, [filterFrom])
 
   const toggleTypeFilter = (type: EventType) => {
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
@@ -434,7 +423,7 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
   const selCount = selectedIds.size
   const filteredSelCount = filteredEvents.filter(e => selectedIds.has(e.id)).length
   const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedIds.has(e.id))
-  const hasFilter = filterTypes.size > 0 || !!(filterFrom || filterTo)
+  const hasFilter = filterTypes.size > 0 || !!filterFrom
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
@@ -502,14 +491,9 @@ export function AssociateActivityModal({ open, onClose, dealId }: AssociateActiv
                     className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
                   />
                   <span className="text-[11px] text-muted-foreground">→</span>
-                  <input
-                    type="date"
-                    value={filterTo}
-                    onChange={e => setFilterTo(e.target.value)}
-                    className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
-                  />
-                  {(filterFrom || filterTo) && (
-                    <button type="button" onClick={() => { setFilterFrom(""); setFilterTo("") }} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                  <span className="text-[11px] font-semibold text-foreground">{fmtDate(new Date().toISOString())}</span>
+                  {filterFrom && (
+                    <button type="button" onClick={() => setFilterFrom("")} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
                       Clear
                     </button>
                   )}
