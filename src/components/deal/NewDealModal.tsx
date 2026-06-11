@@ -20,13 +20,13 @@ import {
   cn,
   API_BASE_URL,
   DEAL_STAGE_OPTIONS,
+  SearchContacts,
   GetCompaniesPaginated,
   SearchCompaniesPaginated,
-  GetCompanyAssociatedContacts,
   GetUnassociatedActivities,
   AssociateDealActivities,
 } from "@/lib/utils"
-import { Deal, Contact, Company, CompanyAssociatedContact } from "@/types"
+import { Deal, Contact, Company } from "@/types"
 import { useDealMutations } from "./hooks/useDealMutations"
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -385,27 +385,8 @@ function ContactAvatar({ contact, size = 36 }: { contact: Contact; size?: number
 
 // ─── Two-column contacts section ──────────────────────────────────────────────
 
-function assocToContact(c: CompanyAssociatedContact): Contact {
-  const parts = c.name.trim().split(" ")
-  return {
-    id: c.contactId,
-    firstName: parts[0] || "",
-    lastName: parts.slice(1).join(" ") || "",
-    displayName: c.name,
-    email: c.email,
-    designation: c.jobTitle || "",
-    linkedin: c.linkedin || "",
-    phone: "",
-    isActive: true,
-    userId: "",
-    orgId: "",
-    createdDate: "",
-    modifiedDate: "",
-  } as Contact
-}
-
 interface ContactsSectionProps {
-  accountId: string
+  domain: string
   accountName: string
   selectedIds: Set<string>
   selectedContacts: Contact[]
@@ -413,58 +394,49 @@ interface ContactsSectionProps {
   onRemove: (id: string) => void
 }
 
-function ContactsSection({ accountId, accountName, selectedIds, selectedContacts, onAdd, onRemove }: ContactsSectionProps) {
-  const [search, setSearch] = useState("")
-  const [allContacts, setAllContacts] = useState<Contact[]>([])
+function ContactsSection({ domain, accountName, selectedIds, selectedContacts, onAdd, onRemove }: ContactsSectionProps) {
+  const [search, setSearch] = useState(domain)
+  const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
 
-  const fetchPage = useCallback(async (pg: number, append: boolean) => {
+  const fetchContacts = useCallback(async (query: string, pg: number, append: boolean) => {
     if (append) setLoadingMore(true); else setLoading(true)
     try {
       const authToken = localStorage.getItem("authToken") || ""
-      const url = `${API_BASE_URL}/${GetCompanyAssociatedContacts}/companies/${accountId}/associated-contacts?page=${pg}&pageSize=${PAGE_SIZE}`
+      const q = query.trim() || domain
+      const url = `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(q)}&page=${pg}&pageSize=${PAGE_SIZE}`
       const res = await fetch(url, { headers: { authToken } })
       if (res.ok) {
         const data = await res.json()
-        const rows: CompanyAssociatedContact[] = Array.isArray(data?.data) ? data.data : Array.isArray(data?.contacts) ? data.contacts : []
-        const list = rows
-          .filter(r => r?.contactId || r?.id)
-          .map(r => assocToContact({
-            contactId: r.contactId || (r as any).id || "",
-            name: r.name || (r as any).displayName || `${(r as any).firstName || ""} ${(r as any).lastName || ""}`.trim() || r.email,
-            email: r.email || "",
-            jobTitle: r.jobTitle || (r as any).designation || (r as any).title || null,
-            linkedin: r.linkedin || "",
-          }))
-        setAllContacts(prev => append ? [...prev, ...list.filter(c => !prev.some(p => p.id === c.id))] : list)
-        setHasMore(data?.hasNextPage === true)
+        const list: Contact[] = Array.isArray(data?.contacts) ? data.contacts : Array.isArray(data) ? data : []
+        setContacts(prev => append ? [...prev, ...list.filter(c => !prev.some(p => p.id === c.id))] : list)
+        setHasMore(list.length === PAGE_SIZE)
         setPage(pg)
       }
     } finally {
       if (append) setLoadingMore(false); else setLoading(false)
     }
-  }, [accountId])
+  }, [domain])
 
+  // Reset search + re-fetch when account domain changes
   useEffect(() => {
-    setAllContacts([])
-    setPage(1)
-    fetchPage(1, false)
-  }, [accountId])
+    setSearch(domain)
+  }, [domain])
 
-  const contacts = search.trim()
-    ? allContacts.filter(c => {
-        const q = search.toLowerCase()
-        return contactDisplayName(c).toLowerCase().includes(q) || c.email?.toLowerCase().includes(q)
-      })
-    : allContacts
+  // Fetch whenever search query changes
+  useEffect(() => {
+    setContacts([])
+    setPage(1)
+    fetchContacts(search, 1, false)
+  }, [search])
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget
     if (hasMore && !loading && !loadingMore && el.scrollHeight - el.scrollTop - el.clientHeight < 48) {
-      fetchPage(page + 1, true)
+      fetchContacts(search, page + 1, true)
     }
   }
 
@@ -489,7 +461,7 @@ function ContactsSection({ accountId, accountName, selectedIds, selectedContacts
             />
           </div>
           <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground px-3 py-1.5 bg-muted/20 border-b border-border truncate">
-            {accountName} contacts
+            {accountName}
           </div>
           <div style={{ maxHeight: 320, overflowY: "auto" }} onScroll={handleScroll} className="p-1.5">
             {loading ? (
@@ -1022,7 +994,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                   <section>
                     <div className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Contacts</div>
                     <ContactsSection
-                      accountId={account.id}
+                      domain={account.domain || account.name || ""}
                       accountName={account.name}
                       selectedIds={selectedContactIds}
                       selectedContacts={selectedContacts}
