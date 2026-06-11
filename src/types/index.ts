@@ -1064,7 +1064,8 @@ export type Contact = {
   providerId?: string;
   ownerUserId?: string; // UUID of the team member who owns this contact (manager view only)
   ownerName?: string; // Display name of the owning team member (manager view only)
-  stage?: ContactStage; // SAL-597: server-persisted manual stage; undefined → no manual override (use activity-derived)
+  stageColor?: ContactStage | null; // returned by the paginated list endpoint
+  stage?: ContactStage; // SAL-597: returned by the individual contact endpoint; fallback when stageColor absent
   manualOverride?: boolean; // SAL-597: true when stage was set manually (protected from auto-recalc)
 };
 

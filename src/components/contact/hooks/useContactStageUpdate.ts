@@ -42,6 +42,7 @@ export function useContactStageUpdate(
       // Optimistic update (local + parent + cache).
       const optimisticContact: Contact = {
         ...contact,
+        stageColor: picked,
         stage: picked,
         manualOverride: body.manualOverride ?? true,
         modifiedDate: new Date().toISOString(),

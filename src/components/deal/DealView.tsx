@@ -998,6 +998,7 @@ const DealView = ({
         open={showAssociateActivityModal}
         onClose={() => setShowAssociateActivityModal(false)}
         dealId={dealId || ""}
+        contacts={pastActivitiesContacts}
       />
 
       {/* Past Activities Full Modal */}

@@ -21,10 +21,9 @@ import {
   API_BASE_URL,
   DEAL_STAGE_OPTIONS,
   SearchContacts,
-  GetContactsPaginated,
   GetCompaniesPaginated,
   SearchCompaniesPaginated,
-  GetCompanyContactActivities,
+  GetUnassociatedActivities,
   AssociateDealActivities,
 } from "@/lib/utils"
 import { Deal, Contact, Company } from "@/types"
@@ -84,6 +83,8 @@ interface RawActivityItem {
   from?: string | { name?: string; address?: string }
   providerId?: string | null
   authoredByUserId?: string | null
+  contactIds?: string[]
+  attendees?: string[]
 }
 
 interface MockContact {
@@ -108,14 +109,7 @@ function toEventDir(typeEnum?: number, direction?: string): EventDir {
   if (dir === "sent" || dir === "outbound") return "out"
   return "in"
 }
-function toAssocSource(typeEnum?: number, pid?: string | null, fallbackId?: string): { source: string; sourceId: string } {
-  const sid = pid || fallbackId || ""
-  if (typeEnum === 0 || typeEnum === 1) return { source: "Provider", sourceId: sid }
-  if (typeEnum === 4) return { source: "Event", sourceId: sid }
-  if (typeEnum === 2 || typeEnum === 7 || typeEnum === 8) return { source: "DM", sourceId: sid }
-  if (typeEnum === 5 || typeEnum === 6) return { source: "CRM", sourceId: sid }
-  return { source: "ContactActivity", sourceId: sid }
-}
+const SOURCE_NUM_MAP: Record<number, string> = { 0: "Provider", 1: "CRM", 2: "DM", 3: "Event", 4: "ContactActivity" }
 function rawFromName(item: RawActivityItem): string {
   if (typeof item.from === "string") return item.from
   if (item.from) return (item.from as { name?: string; address?: string }).name || (item.from as { name?: string; address?: string }).address || ""
@@ -124,18 +118,19 @@ function rawFromName(item: RawActivityItem): string {
 function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
   const ts = typeof item.timestamp === "number" ? item.timestamp : item.timestamp ? new Date(item.timestamp).getTime() : Date.now()
   const rawId = item.sourceId || item.id || `item-${idx}`
-  const { source, sourceId } = toAssocSource(item.type, item.providerId, rawId)
+  const assocSource = item.source != null ? (SOURCE_NUM_MAP[item.source] || "ContactActivity") : "ContactActivity"
+  const assocSourceId = item.sourceId || rawId
   return {
-    id: rawId,
+    id: item.id || rawId,
     type: toEventType(item.type),
     dir: toEventDir(item.type, item.direction),
-    contacts: [],
+    contacts: item.contactIds || item.attendees || [],
     title: item.title || item.subject || "(no subject)",
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
     meta: rawFromName(item),
-    assocSource: source,
-    assocSourceId: sourceId,
+    assocSource,
+    assocSourceId,
   }
 }
 
@@ -218,6 +213,15 @@ function spanBetween(a: Date, b: Date) {
   if (days < 31) return `${days} days`
   const mo = Math.round(days / 30)
   return mo === 1 ? "1 month" : `${mo} months`
+}
+
+function domainToQuery(domain: string): string {
+  return domain.replace(/^www\./i, "").split(".")[0]
+}
+
+function stripHtml(html: string): string {
+  if (!html || !html.includes("<")) return html
+  return html.replace(/<[^>]*>/g, " ").replace(/&[^;]+;/g, " ").replace(/\s+/g, " ").trim()
 }
 
 function contactInitials(c: Contact) {
@@ -386,27 +390,28 @@ function ContactAvatar({ contact, size = 36 }: { contact: Contact; size?: number
 // ─── Two-column contacts section ──────────────────────────────────────────────
 
 interface ContactsSectionProps {
+  domain: string
+  accountName: string
   selectedIds: Set<string>
   selectedContacts: Contact[]
   onAdd: (c: Contact) => void
   onRemove: (id: string) => void
 }
 
-function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: ContactsSectionProps) {
-  const [search, setSearch] = useState("")
+function ContactsSection({ domain, accountName, selectedIds, selectedContacts, onAdd, onRemove }: ContactsSectionProps) {
+  const [search, setSearch] = useState(() => domainToQuery(domain))
   const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
 
-  const fetchContacts = useCallback(async (q: string, pg: number, append: boolean) => {
+  const fetchContacts = useCallback(async (query: string, pg: number, append: boolean) => {
     if (append) setLoadingMore(true); else setLoading(true)
     try {
       const authToken = localStorage.getItem("authToken") || ""
-      const url = q.trim()
-        ? `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(q)}&page=${pg}&pageSize=${PAGE_SIZE}`
-        : `${API_BASE_URL}/${GetContactsPaginated}?page=${pg}&pageSize=${PAGE_SIZE}&filter=`
+      const q = query.trim() || domainToQuery(domain)
+      const url = `${API_BASE_URL}/${SearchContacts}?query=${encodeURIComponent(q)}&page=${pg}&pageSize=${PAGE_SIZE}`
       const res = await fetch(url, { headers: { authToken } })
       if (res.ok) {
         const data = await res.json()
@@ -418,9 +423,19 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
     } finally {
       if (append) setLoadingMore(false); else setLoading(false)
     }
-  }, [])
+  }, [domain])
 
-  useEffect(() => { fetchContacts(search, 1, false) }, [search])
+  // Reset search + re-fetch when account domain changes
+  useEffect(() => {
+    setSearch(domainToQuery(domain))
+  }, [domain])
+
+  // Fetch whenever search query changes
+  useEffect(() => {
+    setContacts([])
+    setPage(1)
+    fetchContacts(search, 1, false)
+  }, [search])
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget
@@ -438,7 +453,7 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
-        {/* Left: all contacts */}
+        {/* Left: company contacts */}
         <div className="border border-border rounded-xl overflow-hidden">
           <div className="px-3 py-2 bg-muted/40 border-b border-border flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -449,14 +464,16 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
               className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground px-3 py-1.5 bg-muted/20 border-b border-border">
-            All contacts
+          <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground px-3 py-1.5 bg-muted/20 border-b border-border truncate">
+            {accountName}
           </div>
           <div style={{ maxHeight: 320, overflowY: "auto" }} onScroll={handleScroll} className="p-1.5">
             {loading ? (
               <div className="space-y-1.5 p-1">{[0,1,2,3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
             ) : contacts.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted-foreground">No contacts found.</div>
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                {search.trim() ? "No contacts match your search." : "No associated contacts found."}
+              </div>
             ) : (
               <>
                 {contacts.map(c => {
@@ -466,8 +483,8 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
                       <ContactAvatar contact={c} size={32} />
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
-                        {c.title && <div className="text-[11px] text-muted-foreground truncate">{c.title}</div>}
-                        {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
+                        {c.designation && <div className="text-[11px] text-muted-foreground truncate">{c.designation}</div>}
+                        {c.email && <div className="text-[11px] text-muted-foreground truncate">{c.email}</div>}
                       </div>
                       <Button
                         variant={sel ? "secondary" : "outline"}
@@ -502,8 +519,8 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
                   <ContactAvatar contact={c} size={32} />
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
-                    {c.title && <div className="text-[11px] text-muted-foreground truncate">{c.title}</div>}
-                    {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
+                    {c.designation && <div className="text-[11px] text-muted-foreground truncate">{c.designation}</div>}
+                    {c.email && <div className="text-[11px] text-muted-foreground truncate">{c.email}</div>}
                   </div>
                   <button
                     className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
@@ -523,22 +540,58 @@ function ContactsSection({ selectedIds, selectedContacts, onAdd, onRemove }: Con
 
 // ─── Activity sub-components (Step 2) ─────────────────────────────────────────
 
-function ActivityContactStack({ ids }: { ids: string[] }) {
-  const cs = ids.map(id => ACTIVITY_MOCK_CONTACTS[id]).filter(Boolean)
-  const show = cs.slice(0, 3)
+interface ContactInfo { name: string; email: string; pic?: string }
+
+function ActivityContactStack({ ids, contactMap }: { ids: string[]; contactMap: Map<string, ContactInfo> }) {
+  const [open, setOpen] = useState(false)
+  const show = ids.slice(0, 5)
+  if (!ids.length) return null
   return (
-    <div className="flex items-center">
-      {show.map((c, i) => (
-        <div
-          key={i}
-          className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[9px] font-semibold ring-2 ring-background"
-          style={{ background: c.color, color: c.fg, marginLeft: i === 0 ? 0 : -6, zIndex: show.length - i }}
-          title={c.name}
-        >
-          {c.initials}
+    <div className="relative flex items-center" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      {show.map((id, i) => {
+        const c = contactMap.get(id)
+        const initials = c ? c.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase() : id.charAt(0).toUpperCase()
+        return c?.pic ? (
+          <img key={id} src={c.pic} alt={c.name} className="w-5 h-5 rounded-full object-cover ring-2 ring-background shrink-0" style={{ marginLeft: i === 0 ? 0 : -6, zIndex: show.length - i }} />
+        ) : (
+          <div
+            key={id}
+            className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[9px] font-semibold ring-2 ring-background bg-[#444791]/15 text-[#444791]"
+            style={{ marginLeft: i === 0 ? 0 : -6, zIndex: show.length - i }}
+          >
+            {initials}
+          </div>
+        )
+      })}
+      {ids.length > 5 && <span className="text-[10px] text-muted-foreground font-medium ml-1.5">+{ids.length - 5}</span>}
+      {open && (
+        <div className="absolute bottom-full left-0 mb-1.5 z-50 bg-popover border border-border rounded-lg shadow-lg py-2 px-3 space-y-2 min-w-[220px] pointer-events-none">
+          <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground pb-1.5 border-b border-border">
+            Attendees · {ids.length}
+          </div>
+          {ids.map((id, i) => {
+            const c = contactMap.get(id)
+            const name = c?.name || `Attendee ${i + 1}`
+            const email = c?.email || ""
+            const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase() || String.fromCharCode(65 + (i % 26))
+            return (
+              <div key={id} className="flex items-center gap-2">
+                {c?.pic ? (
+                  <img src={c.pic} alt={name} className="w-7 h-7 rounded-full object-cover shrink-0 ring-1 ring-border" />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-[#444791]/15 text-[#444791] flex items-center justify-center text-[10px] font-bold shrink-0">
+                    {initials}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-[12px] text-foreground font-medium leading-tight truncate">{name}</div>
+                  {email && <div className="text-[10px] text-muted-foreground truncate">{email}</div>}
+                </div>
+              </div>
+            )
+          })}
         </div>
-      ))}
-      {cs.length > 3 && <span className="text-[10px] text-muted-foreground font-medium ml-1">+{cs.length - 3}</span>}
+      )}
     </div>
   )
 }
@@ -556,7 +609,7 @@ function EventGlyph({ type, size = 34 }: { type: EventType; size?: number }) {
   )
 }
 
-function EventRow({ ev, selected, onToggle }: { ev: AssocEvent; selected: boolean; onToggle: (id: string) => void }) {
+function EventRow({ ev, selected, onToggle, contactMap }: { ev: AssocEvent; selected: boolean; onToggle: (id: string) => void; contactMap: Map<string, ContactInfo> }) {
   const cfg = EVENT_TYPE_CONFIG[ev.type]
   return (
     <div
@@ -579,11 +632,23 @@ function EventRow({ ev, selected, onToggle }: { ev: AssocEvent; selected: boolea
             {ev.dir === "in" ? "In" : "Out"}
           </span>
         </div>
-        <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{ev.preview}</p>
-        <div className="flex items-center gap-2 mt-1.5">
-          <ActivityContactStack ids={ev.contacts} />
-          <span className="text-[11px] text-muted-foreground">{ev.meta}</span>
-        </div>
+        <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{stripHtml(ev.preview)}</p>
+        {ev.contacts.length > 0 && (
+          <div className="flex items-center gap-1 flex-wrap mt-1.5">
+            {ev.contacts.slice(0, 4).map(id => {
+              const c = contactMap.get(id)
+              return c ? (
+                <span key={id} className="inline-flex items-center text-[11px] font-medium text-[#444791] bg-[#444791]/10 px-1.5 py-0.5 rounded-full">
+                  {c.name}
+                </span>
+              ) : null
+            })}
+            {ev.contacts.length > 4 && (
+              <span className="text-[10px] text-muted-foreground">+{ev.contacts.length - 4} more</span>
+            )}
+          </div>
+        )}
+        {ev.meta && <div className="text-[11px] text-muted-foreground mt-1">{ev.meta}</div>}
       </div>
       <div className="text-right shrink-0 pt-0.5">
         <div className="text-xs font-semibold text-foreground">{fmtDate(ev.date)}</div>
@@ -594,10 +659,11 @@ function EventRow({ ev, selected, onToggle }: { ev: AssocEvent; selected: boolea
 }
 
 function CollapseGroup({
-  type, events, selectedIds, onToggle, onToggleGroup,
+  type, events, selectedIds, onToggle, onToggleGroup, contactMap,
 }: {
   type: EventType; events: AssocEvent[]; selectedIds: Set<string>
   onToggle: (id: string) => void; onToggleGroup: (ids: string[], sel: boolean) => void
+  contactMap: Map<string, ContactInfo>
 }) {
   const [open, setOpen] = useState(true)
   const cfg = EVENT_TYPE_CONFIG[type]
@@ -619,7 +685,7 @@ function CollapseGroup({
       </div>
       {open && (
         <div className="p-1.5 space-y-0.5 border-t border-border">
-          {events.map(ev => <EventRow key={ev.id} ev={ev} selected={selectedIds.has(ev.id)} onToggle={onToggle} />)}
+          {events.map(ev => <EventRow key={ev.id} ev={ev} selected={selectedIds.has(ev.id)} onToggle={onToggle} contactMap={contactMap} />)}
         </div>
       )}
     </div>
@@ -691,10 +757,20 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
   const [isLoadingEvents, setIsLoadingEvents] = useState(false)
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set())
 
+  // Contact lookup map for attendee display (built from Step 1 selected contacts)
+  const contactMap = useMemo(() => {
+    const m = new Map<string, ContactInfo>()
+    selectedContacts.forEach(c => m.set(c.id, {
+      name: c.displayName || `${c.firstName || ""} ${c.lastName || ""}`.trim() || c.email,
+      email: c.email,
+    }))
+    return m
+  }, [selectedContacts])
+
   // Step 2 filter state
   const [filterTypes, setFilterTypes] = useState<Set<EventType>>(new Set())
-  const [filterDateMode, setFilterDateMode] = useState<"none" | "exact" | "from">("none")
-  const [filterDate, setFilterDate] = useState("")
+  const [filterFrom, setFilterFrom] = useState("")
+  const [filterContactIds, setFilterContactIds] = useState<Set<string>>(new Set())
 
   // Reset on open
   useEffect(() => {
@@ -707,20 +783,22 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       setEvents([])
       setSelectedEventIds(new Set())
       setFilterTypes(new Set())
-      setFilterDateMode("none")
-      setFilterDate("")
+      setFilterFrom("")
+      setFilterContactIds(new Set())
     }
   }, [open])
 
   // Fetch activities when entering Step 2
   useEffect(() => {
-    if (step !== 2 || !account?.id) return
+    if (step !== 2 || !selectedContactIds.size) return
     const controller = new AbortController()
     setIsLoadingEvents(true)
     setEvents([])
     setSelectedEventIds(new Set())
+    setFilterContactIds(new Set([...selectedContactIds]))
     const authToken = localStorage.getItem("authToken") || ""
-    fetch(`${API_BASE_URL}/${GetCompanyContactActivities}/companies/${account.id}/contact-activities?page=1&pageSize=50`, {
+    const ids = [...selectedContactIds].join(",")
+    fetch(`${API_BASE_URL}/${GetUnassociatedActivities}/contacts/unassociated-activities?contactIds=${ids}`, {
       headers: { authToken },
       signal: controller.signal,
     })
@@ -734,29 +812,56 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       .catch(err => { if (err?.name !== "AbortError") setEvents([]) })
       .finally(() => setIsLoadingEvents(false))
     return () => controller.abort()
-  }, [step, account?.id])
+  }, [step, selectedContactIds])
 
-  // Filtered view of events based on active type + date filters
+  // Filtered view of events based on active type + date + contact filters
   const filteredEvents = useMemo(() => {
     let result = events
-    if (filterTypes.size > 0) {
-      result = result.filter(e => filterTypes.has(e.type))
-    }
-    if (filterDateMode === "exact" && filterDate) {
-      result = result.filter(e => e.date.startsWith(filterDate))
-    } else if (filterDateMode === "from" && filterDate) {
-      const from = new Date(filterDate + "T00:00:00")
+    if (filterTypes.size > 0) result = result.filter(e => filterTypes.has(e.type))
+    if (filterFrom) {
+      const from = new Date(filterFrom + "T00:00:00")
       result = result.filter(e => new Date(e.date) >= from)
     }
+    if (filterContactIds.size > 0 && filterContactIds.size < selectedContactIds.size) {
+      result = result.filter(e => e.contacts.length === 0 || e.contacts.some(id => filterContactIds.has(id)))
+    }
     return result
-  }, [events, filterTypes, filterDateMode, filterDate])
+  }, [events, filterTypes, filterFrom, filterContactIds, selectedContactIds.size])
 
-  const toggleTypeFilter = (type: EventType) => {
-    setFilterTypes(prev => {
+  // Auto-deselect items outside the active date filter
+  useEffect(() => {
+    if (!filterFrom) return
+    const from = new Date(filterFrom + "T00:00:00")
+    setSelectedEventIds(prev => {
       const s = new Set(prev)
-      s.has(type) ? s.delete(type) : s.add(type)
+      events.forEach(e => { if (new Date(e.date) < from) s.delete(e.id) })
       return s
     })
+  }, [filterFrom])
+
+  // Sync selection with contact filter — deselect excluded, re-select re-included
+  useEffect(() => {
+    if (filterContactIds.size === 0) return
+    const allActive = filterContactIds.size >= selectedContactIds.size
+    setSelectedEventIds(prev => {
+      const s = new Set(prev)
+      events.forEach(e => {
+        if (e.contacts.length === 0) return // no contact info — don't touch
+        if (allActive || e.contacts.some(id => filterContactIds.has(id))) {
+          s.add(e.id)    // contact included → select
+        } else {
+          s.delete(e.id) // contact excluded → deselect
+        }
+      })
+      return s
+    })
+  }, [filterContactIds])
+
+  const toggleTypeFilter = (type: EventType) => {
+    setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
+  }
+  const toggleContactFilter = (id: string) => {
+    setFilterContactIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })
   }
 
   // Contact handlers
@@ -800,7 +905,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
 
   const canContinue = !!account && !!form.name.trim()
   const selEventCount = selectedEventIds.size
-  const hasActiveFilter = filterTypes.size > 0 || (filterDateMode !== "none" && !!filterDate)
+  const hasActiveFilter = filterTypes.size > 0 || !!filterFrom || (filterContactIds.size > 0 && filterContactIds.size < selectedContactIds.size)
   const filteredSelCount = filteredEvents.filter(e => selectedEventIds.has(e.id)).length
   const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.id))
 
@@ -928,6 +1033,8 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                   <section>
                     <div className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-3">Contacts</div>
                     <ContactsSection
+                      domain={account.domain || account.name || ""}
+                      accountName={account.name}
                       selectedIds={selectedContactIds}
                       selectedContacts={selectedContacts}
                       onAdd={addContact}
@@ -949,7 +1056,9 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                 </div>
               ) : events.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-48 text-muted-foreground text-sm">
-                  No activities found for contacts linked to this account.
+                  {selectedContactIds.size === 0
+                    ? "Add contacts in step 1 to see their activities here."
+                    : "No unassociated activities found for the selected contacts."}
                 </div>
               ) : (
                 <>
@@ -988,43 +1097,54 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                     {/* Date filter */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Date</span>
-                      <div className="flex items-center rounded-lg overflow-hidden border border-border">
-                        {(["none", "exact", "from"] as const).map(mode => {
-                          const modeLabel = mode === "none" ? "All dates" : mode === "exact" ? "Specific date" : "From date"
-                          return (
-                            <button
-                              key={mode}
-                              type="button"
-                              onClick={() => setFilterDateMode(mode)}
-                              className={cn(
-                                "text-[11px] px-2.5 py-1 transition-colors border-r border-border last:border-r-0",
-                                filterDateMode === mode
-                                  ? "bg-[#444791] text-white font-semibold"
-                                  : "text-muted-foreground hover:text-foreground bg-card"
-                              )}
-                            >
-                              {modeLabel}
-                            </button>
-                          )
-                        })}
-                      </div>
-                      {filterDateMode !== "none" && (
-                        <input
-                          type="date"
-                          value={filterDate}
-                          onChange={e => setFilterDate(e.target.value)}
-                          className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
-                        />
-                      )}
-                      {filterDateMode === "from" && filterDate && (
-                        <span className="text-[11px] text-muted-foreground">→ today</span>
-                      )}
-                      {filterDateMode !== "none" && filterDate && (
-                        <button type="button" onClick={() => setFilterDate("")} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
-                          Clear date
+                      <input
+                        type="date"
+                        value={filterFrom}
+                        onChange={e => setFilterFrom(e.target.value)}
+                        className="h-7 px-2 text-xs rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-[#444791]/40 focus:border-[#444791]"
+                      />
+                      <span className="text-[11px] text-muted-foreground">→</span>
+                      <span className="text-[11px] font-semibold text-foreground">{fmtDateFull(new Date())}</span>
+                      {filterFrom && (
+                        <button type="button" onClick={() => setFilterFrom("")} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                          Clear
                         </button>
                       )}
                     </div>
+
+                    {/* Contact (WHO) filter */}
+                    {selectedContacts.length > 0 && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Who</span>
+                        {selectedContacts.map(c => {
+                          const active = filterContactIds.has(c.id)
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => toggleContactFilter(c.id)}
+                              className={cn(
+                                "inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-colors",
+                                active
+                                  ? "bg-[#444791]/10 border-[#444791]/40 text-[#444791] font-medium"
+                                  : "bg-muted/30 border-border text-muted-foreground opacity-50"
+                              )}
+                            >
+                              {contactDisplayName(c)}
+                              {active
+                                ? <X className="w-3 h-3 opacity-60" />
+                                : <Plus className="w-3 h-3" />
+                              }
+                            </button>
+                          )
+                        })}
+                        {filterContactIds.size < selectedContactIds.size && (
+                          <button type="button" onClick={() => setFilterContactIds(new Set([...selectedContactIds]))} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                            Show all
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -1045,7 +1165,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                     {groupedEvents.length === 0
                       ? <div className="py-8 text-center text-sm text-muted-foreground">No activities match the current filters.</div>
                       : groupedEvents.map(({ type, events: evs }) => (
-                          <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} />
+                          <CollapseGroup key={type} type={type} events={evs} selectedIds={selectedEventIds} onToggle={toggleEvent} onToggleGroup={toggleGroup} contactMap={contactMap} />
                         ))
                     }
                   </div>
