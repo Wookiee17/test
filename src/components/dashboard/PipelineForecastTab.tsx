@@ -1583,16 +1583,16 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
           <p className="text-xs text-gray-400">Track interactive opportunities, configure stages, and evaluate target attainment.</p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={resetDatabase} className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 text-xs">
+          {/* <Button variant="ghost" size="sm" onClick={resetDatabase} className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 text-xs">
             Reset Database
           </Button>
           <Button size="sm" onClick={() => openStagesModal()} className="bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs flex items-center gap-1.5">
             <Settings2 className="w-3.5 h-3.5" />
             Manage Stages
           </Button>
-          <Button 
-            size="sm" 
-            onClick={pullHubspotStages} 
+          <Button
+            size="sm"
+            onClick={pullHubspotStages}
             disabled={syncingHubspot}
             className="bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs flex items-center gap-1.5"
           >
@@ -1602,7 +1602,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
               <Activity className="w-3.5 h-3.5 text-indigo-400" />
             )}
             Hubspot Stages
-          </Button>
+          </Button> */}
           <Button size="sm" onClick={() => onAddDeal ? onAddDeal() : openDealModal()} className="bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-600 hover:to-cyan-600 text-white text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(99,102,241,0.3)] border border-indigo-400/20">
             <Plus className="w-4 h-4" />
             Add Deal
