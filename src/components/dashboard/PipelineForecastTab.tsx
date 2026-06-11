@@ -2497,7 +2497,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                     onDragOver={(e) => handleDragOver(e, stage.name)}
                     onDragLeave={handleDragLeave}
                     onDrop={(e) => handleDrop(e, stage.name)}
-                    className={`flex flex-col bg-[#0b0f1a]/55 border rounded-2xl p-3 min-h-[420px] transition-all duration-300 ${isDragOver ? "border-indigo-500/40 bg-indigo-500/5 shadow-indigo-500/5 shadow-2xl scale-[1.01]" : "border-border/50"}`}
+                    className={`flex flex-col border rounded-2xl p-3 min-h-[420px] transition-all duration-300 ${isDragOver ? "bg-[#444791]/10 border-[#444791]/40 shadow-2xl scale-[1.01]" : "bg-teams border-border/40"}`}
                   >
                     
                     {/* Lane Header */}
