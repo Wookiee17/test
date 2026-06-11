@@ -2656,51 +2656,6 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                     )}
                   </div>
 
-                  {/* Log new activity box */}
-                  <div className="bg-black/25 p-3 rounded-xl border border-white/5 space-y-3">
-                    <div className="text-[10px] uppercase font-bold text-gray-400">Log New Activity</div>
-                    
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[9px] text-gray-400">Type</label>
-                        <Select value={newActType} onValueChange={(val: any) => setNewActType(val)}>
-                          <SelectTrigger className="h-8 bg-black/40 border-white/10 text-xs text-white">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className="bg-[#0c101c] border-white/10 text-white">
-                            <SelectItem value="Call">📞 Call</SelectItem>
-                            <SelectItem value="Email">📧 Email</SelectItem>
-                            <SelectItem value="Meeting">📅 Meeting</SelectItem>
-                            <SelectItem value="Note">📝 Note</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-[9px] text-gray-400">Date</label>
-                        <Input type="date" value={newActDate} onChange={(e) => setNewActDate(e.target.value)} className="h-8 bg-black/40 border-white/10 text-xs text-white" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-gray-400">Description</label>
-                      <Input 
-                        placeholder="e.g. Discussed proposal details and legal terms." 
-                        value={newActText} 
-                        onChange={(e) => setNewActText(e.target.value)}
-                        className="h-8 bg-black/40 border-white/10 text-xs text-white" 
-                      />
-                    </div>
-
-                    <Button 
-                      type="button" 
-                      onClick={addActivity} 
-                      className="w-full h-8 text-[11px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-white flex items-center justify-center gap-1"
-                    >
-                      <PlusCircle className="w-3.5 h-3.5" />
-                      Record Activity
-                    </Button>
-                  </div>
 
                 </div>
 
