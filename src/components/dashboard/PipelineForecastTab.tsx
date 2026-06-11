@@ -541,84 +541,85 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
         setLoadingStages(false);
       }
 
-      const savedDeals = localStorage.getItem("aero_forecast_deals_v4");
-      if (!savedDeals) {
-        let initialDeals: Deal[] = [];
-        if (Array.isArray(deals) && deals.length > 0) {
-          initialDeals = deals.map((d: any, idx: number) => {
-            let amountVal = 0;
-            if (d.amount !== undefined && d.amount !== null) {
-              amountVal = typeof d.amount === "number" ? d.amount : parseFloat(String(d.amount).replace(/[^0-9.]/g, ''));
-            } else if (d.value !== undefined && d.value !== null) {
-              amountVal = typeof d.value === "number" ? d.value : parseFloat(String(d.value).replace(/[^0-9.]/g, ''));
-            }
-            if (isNaN(amountVal)) amountVal = 0;
-
-            const matchedStage = finalStages.find(s => 
-              (s.name || "").toLowerCase() === (d.stage || "").toLowerCase() || 
-              (s.id || "").toLowerCase() === (d.stage || "").toLowerCase()
-            );
-
-            const stageName = matchedStage ? matchedStage.name : (d.stage || finalStages[0]?.name || "Appointment Scheduled");
-            const prob = matchedStage ? matchedStage.probability : (d.probability !== undefined ? (d.probability > 1 ? d.probability / 100 : d.probability) : 0.50);
-
-            const activities = d.activities || [];
-            const lastInteractionText = d.lastInteractionText || d.lastInteraction || "";
-            const lastInteractionDate = d.lastInteractionDate || d.lastActivity || "";
-
-            if (activities.length === 0 && (lastInteractionText || lastInteractionDate)) {
-              activities.push({
-                id: 'act-' + Math.random().toString(36).substr(2, 9),
-                type: 'Note',
-                text: lastInteractionText || 'Seed log',
-                date: lastInteractionDate || new Date().toISOString().split('T')[0]
-              });
-            }
-
-            return {
-              id: d.id || `deal-${Date.now()}-${idx}`,
-              name: d.name || d.dealName || d.company || `Enterprise Opp ${idx + 1}`,
-              company: d.company || "Enterprise Corp",
-              representative: d.representative || d.ownerName || d.rep || "Sarah Connor",
-              amount: amountVal,
-              stage: stageName,
-              probability: prob,
-              createDate: d.createDate || d.createddate || d.createdDate || new Date().toISOString().split('T')[0],
-              closeDate: d.closeDate || d.closedDate || d.closeddate || d.expectedClose || new Date().toISOString().split('T')[0],
-              lastInteractionText,
-              lastInteractionDate,
-              activities
-            };
-          });
-        } else {
-          initialDeals = JSON.parse(JSON.stringify(DEFAULT_DEALS));
+      // Always prefer real API deals when available; localStorage is only a fallback
+      // for stage-level drag-and-drop overrides applied during this session.
+      const mapApiDeal = (d: any, idx: number): Deal => {
+        let amountVal = 0;
+        if (d.amount !== undefined && d.amount !== null) {
+          amountVal = typeof d.amount === "number" ? d.amount : parseFloat(String(d.amount).replace(/[^0-9.]/g, ''));
+        } else if (d.value !== undefined && d.value !== null) {
+          amountVal = typeof d.value === "number" ? d.value : parseFloat(String(d.value).replace(/[^0-9.]/g, ''));
         }
-        setLocalDeals(initialDeals);
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(initialDeals));
-      } else {
-        try {
-          const parsed = JSON.parse(savedDeals);
-          let updated = false;
-          parsed.forEach((deal: any) => {
-            if (!deal.activities) {
-              deal.activities = [];
-              if (deal.lastInteractionText && deal.lastInteractionDate) {
-                deal.activities.push({
-                  id: 'act-' + Math.random().toString(36).substr(2, 9),
-                  type: 'Note',
-                  text: deal.lastInteractionText,
-                  date: deal.lastInteractionDate
-                });
-              }
-              updated = true;
+        if (isNaN(amountVal)) amountVal = 0;
+
+        const matchedStage = finalStages.find(s =>
+          (s.name || "").toLowerCase() === (d.stage || "").toLowerCase() ||
+          (s.id || "").toLowerCase() === (d.stage || "").toLowerCase()
+        );
+        const stageName = matchedStage ? matchedStage.name : (d.stage || finalStages[0]?.name || "Appointment Scheduled");
+        const prob = matchedStage ? matchedStage.probability : (d.probability !== undefined ? (d.probability > 1 ? d.probability / 100 : d.probability) : 0.50);
+
+        const activities = d.activities ? [...d.activities] : [];
+        const lastInteractionText = d.lastInteractionText || d.lastInteraction || "";
+        const lastInteractionDate = d.lastInteractionDate || d.lastActivity || "";
+
+        return {
+          id: d.id || `deal-${Date.now()}-${idx}`,
+          name: d.name || d.dealName || `Deal ${idx + 1}`,
+          company: d.company || d.companyName || d.accountName || "",
+          representative: d.representative || d.ownerName || d.rep || d.ownerFirstName || "",
+          amount: amountVal,
+          stage: stageName,
+          probability: prob,
+          createDate: d.createDate || d.createddate || d.createdDate || new Date().toISOString().split('T')[0],
+          closeDate: d.closeDate || d.closedDate || d.closeddate || d.expectedClose || new Date().toISOString().split('T')[0],
+          lastInteractionText,
+          lastInteractionDate,
+          activities,
+        };
+      };
+
+      if (Array.isArray(deals) && deals.length > 0) {
+        // API deals available — map and use them, preserving any stage overrides
+        // from drag-and-drop that the user applied this session (stored in localStorage).
+        const savedDeals = localStorage.getItem("aero_forecast_deals_v4");
+        const stageOverrides: Record<string, string> = {};
+        if (savedDeals) {
+          try {
+            JSON.parse(savedDeals).forEach((d: any) => {
+              if (d.id && d.stage) stageOverrides[d.id] = d.stage;
+            });
+          } catch (_) { /* ignore */ }
+        }
+
+        const mappedDeals = deals.map((d: any, idx: number) => {
+          const mapped = mapApiDeal(d, idx);
+          // Preserve stage override if user dragged this deal this session
+          if (stageOverrides[mapped.id]) {
+            const overrideStage = finalStages.find(s => s.name === stageOverrides[mapped.id]);
+            if (overrideStage) {
+              mapped.stage = overrideStage.name;
+              mapped.probability = overrideStage.probability;
             }
-          });
-          setLocalDeals(parsed);
-          if (updated) {
-            localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(parsed));
           }
-        } catch (e) {
-          console.error("Failed load localDeals cache", e);
+          return mapped;
+        });
+
+        setLocalDeals(mappedDeals);
+        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(mappedDeals));
+      } else {
+        // No API deals — fall back to localStorage, then DEFAULT_DEALS
+        const savedDeals = localStorage.getItem("aero_forecast_deals_v4");
+        if (savedDeals) {
+          try {
+            setLocalDeals(JSON.parse(savedDeals));
+          } catch (_) {
+            setLocalDeals(JSON.parse(JSON.stringify(DEFAULT_DEALS)));
+          }
+        } else {
+          const fallback = JSON.parse(JSON.stringify(DEFAULT_DEALS));
+          setLocalDeals(fallback);
+          localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(fallback));
         }
       }
     };
