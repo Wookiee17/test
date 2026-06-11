@@ -1779,6 +1779,8 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
       setSelectedMenu("dms");
     } else if (pathLower.startsWith("/reports")) {
       setSelectedMenu("reports");
+    } else if (pathLower.startsWith("/dashboards")) {
+      setSelectedMenu("dashboards");
     } else if (pathLower.startsWith("/dashboard")) {
       setSelectedMenu("dashboard");
     } else if (pathLower.startsWith("/vivi")) {
