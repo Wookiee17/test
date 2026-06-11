@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { useState, useEffect } from "react";
 import { useVersionCheck } from "./hooks/useVersionCheck";
@@ -78,6 +78,11 @@ const AuthWrapper = ({ children }: { children: React.ReactNode }) => {
   return children;
 };
 
+const DashboardsTabRoute = () => {
+  const { tabId } = useParams<{ tabId: string }>();
+  return <Dashboard initialMenu="dashboards" initialDashboardTab={tabId} />;
+};
+
 const App = () => {
   // Check for version updates and clear cache if needed
   useVersionCheck();
@@ -119,6 +124,16 @@ const App = () => {
                     <Route path="/dashboard" element={
                       <AuthWrapper>
                         <Dashboard />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/dashboards" element={
+                      <AuthWrapper>
+                        <Dashboard initialMenu="dashboards" />
+                      </AuthWrapper>
+                    } />
+                    <Route path="/dashboards/:tabId" element={
+                      <AuthWrapper>
+                        <DashboardsTabRoute />
                       </AuthWrapper>
                     } />
                     <Route path="/dashboard/a/:companyId" element={

@@ -131,17 +131,17 @@ export function useDiDealData(dealId: string | null | undefined): UseDiDealDataR
     };
 
     // Fetch all in parallel — each is a separate network request (no shared DbContext)
-    const [summaryResult, stakeholdersResult, milestonesResult, insightsResult, activitiesResult] =
+    const [summaryResult, insightsResult, activitiesResult] =
       await Promise.allSettled([
         fetchJson<DiSummary>(
           `${base}/${API_ENDPOINTS.DI_DEAL_SUMMARY}/${dealId}/summary`
         ),
-        fetchJson<{ items: DiStakeholderItem[]; total: number }>(
-          `${base}/${dealId}/stakeholders/${API_ENDPOINTS.DI_STAKEHOLDERS}`
-        ),
-        fetchJson<{ items: DiMilestoneItem[] }>(
-          `${base}/${dealId}/milestones/${API_ENDPOINTS.DI_MILESTONES}`
-        ),
+        // fetchJson<{ items: DiStakeholderItem[]; total: number }>(
+        //   `${base}/${dealId}/stakeholders/${API_ENDPOINTS.DI_STAKEHOLDERS}`
+        // ),
+        // fetchJson<{ items: DiMilestoneItem[] }>(
+        //   `${base}/${dealId}/milestones/${API_ENDPOINTS.DI_MILESTONES}`
+        // ),
         fetchJson<{ items: DiInsightItem[]; pagination: unknown }>(
           `${base}/${dealId}/insights/${API_ENDPOINTS.DI_INSIGHTS}`
         ),
@@ -156,17 +156,17 @@ export function useDiDealData(dealId: string | null | undefined): UseDiDealDataR
       errs.summary = summaryResult.reason?.message ?? "Failed";
     }
 
-    if (stakeholdersResult.status === "fulfilled") {
-      next.stakeholders = stakeholdersResult.value?.items ?? [];
-    } else {
-      errs.stakeholders = stakeholdersResult.reason?.message ?? "Failed";
-    }
+    // if (stakeholdersResult.status === "fulfilled") {
+    //   next.stakeholders = stakeholdersResult.value?.items ?? [];
+    // } else {
+    //   errs.stakeholders = stakeholdersResult.reason?.message ?? "Failed";
+    // }
 
-    if (milestonesResult.status === "fulfilled") {
-      next.milestones = milestonesResult.value?.items ?? [];
-    } else {
-      errs.milestones = milestonesResult.reason?.message ?? "Failed";
-    }
+    // if (milestonesResult.status === "fulfilled") {
+    //   next.milestones = milestonesResult.value?.items ?? [];
+    // } else {
+    //   errs.milestones = milestonesResult.reason?.message ?? "Failed";
+    // }
 
     if (insightsResult.status === "fulfilled") {
       next.insights = insightsResult.value?.items ?? [];
