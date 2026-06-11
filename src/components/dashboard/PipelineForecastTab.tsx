@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
@@ -420,6 +420,33 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
   const [migrationTargetStage, setMigrationTargetStage] = useState("");
   const [stageToDeleteId, setStageToDeleteId] = useState<string | null>(null);
   const [syncingHubspot, setSyncingHubspot] = useState(false);
+
+  // Hover timeline state
+  const [hoveredDealId, setHoveredDealId] = useState<string | null>(null);
+  const [hoverActivities, setHoverActivities] = useState<Record<string, any[]>>({});
+  const [hoverLoading, setHoverLoading] = useState<Set<string>>(new Set());
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleCardMouseEnter = (dealId: string) => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    setHoveredDealId(dealId);
+    if (hoverActivities[dealId] !== undefined) return; // already cached
+    setHoverLoading(prev => new Set(prev).add(dealId));
+    fetch(`${API_BASE_URL}/C7D8E9F0/deals/${dealId}/contact-activities?page=1&pageSize=10`, {
+      headers: { authToken: localStorage.getItem("authToken") || "" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(data => {
+        const items: any[] = data.items || data.data || data.entries || [];
+        setHoverActivities(prev => ({ ...prev, [dealId]: items }));
+      })
+      .catch(() => setHoverActivities(prev => ({ ...prev, [dealId]: [] })))
+      .finally(() => setHoverLoading(prev => { const s = new Set(prev); s.delete(dealId); return s; }));
+  };
+
+  const handleCardMouseLeave = () => {
+    hoverTimeoutRef.current = setTimeout(() => setHoveredDealId(null), 200);
+  };
 
   // Deal Form State
   const [formDealName, setFormDealName] = useState("");
@@ -2429,19 +2456,59 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                             draggable
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
-                            className={`group bg-card border border-border/40 rounded-xl p-3.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
+                            className={`bg-card border border-border/40 rounded-xl p-3.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
+                            onMouseEnter={() => handleCardMouseEnter(deal.id)}
+                            onMouseLeave={handleCardMouseLeave}
                           >
-                            
-                            {/* Popover hover tooltip */}
-                            <div className="absolute invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none bg-popover border border-border rounded-xl p-3 shadow-[0_12px_30px_-5px_rgba(0,0,0,0.7)] w-60 z-[100] backdrop-blur-md left-1/2 -top-4 -translate-x-1/2 -translate-y-full whitespace-normal text-[11px] text-left">
-                              <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-1.5 flex justify-between items-center">
-                                <span>Last Interaction</span>
-                                <span className="text-[9px] font-normal text-muted-foreground">{deal.lastInteractionDate ? formatDate(deal.lastInteractionDate) : 'N/A'}</span>
+                            {/* API-driven hover timeline popup */}
+                            {hoveredDealId === deal.id && (
+                              <div className="absolute z-[200] left-1/2 -translate-x-1/2 -top-3 -translate-y-full w-72 bg-popover border border-border rounded-xl shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8)] backdrop-blur-md p-3 pointer-events-none">
+                                <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-border/50">
+                                  <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">Activity Timeline</span>
+                                  <span className="text-[9px] text-muted-foreground">{deal.name}</span>
+                                </div>
+                                {hoverLoading.has(deal.id) ? (
+                                  <div className="space-y-2">
+                                    {[1,2,3].map(i => (
+                                      <div key={i} className="flex gap-2 items-start animate-pulse">
+                                        <div className="w-5 h-5 rounded-full bg-muted shrink-0" />
+                                        <div className="flex-1 space-y-1">
+                                          <div className="h-2 bg-muted rounded w-1/3" />
+                                          <div className="h-2 bg-muted/60 rounded w-4/5" />
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (hoverActivities[deal.id] || []).length === 0 ? (
+                                  <div className="text-[10px] text-muted-foreground text-center py-3">No activities found</div>
+                                ) : (
+                                  <div className="space-y-2 max-h-48 overflow-hidden">
+                                    {(hoverActivities[deal.id] || []).slice(0, 5).map((act: any, i: number) => {
+                                      const typeNum = act.type ?? -1;
+                                      const isCall = typeNum === 3;
+                                      const isMeeting = typeNum === 4;
+                                      const isNote = typeNum === 5 || typeNum === 6;
+                                      const label = isCall ? "Call" : isMeeting ? "Meeting" : isNote ? "Note" : "Email";
+                                      const dot = isCall ? "bg-blue-500" : isMeeting ? "bg-emerald-500" : isNote ? "bg-purple-500" : "bg-pink-500";
+                                      const text = act.subject || act.title || act.preview || "Activity";
+                                      const ts = act.timestamp ? new Date(typeof act.timestamp === "number" ? act.timestamp : act.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+                                      return (
+                                        <div key={act.id || i} className="flex gap-2 items-start">
+                                          <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${dot}`} />
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-1.5">
+                                              <span className="text-[9px] font-semibold text-muted-foreground">{label}</span>
+                                              {ts && <span className="text-[9px] text-muted-foreground/60">{ts}</span>}
+                                            </div>
+                                            <p className="text-[10px] text-foreground/80 truncate">{text}</p>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
                               </div>
-                              <div className="text-foreground/80 line-clamp-3 leading-relaxed">
-                                {deal.lastInteractionText || "No activities recorded"}
-                              </div>
-                            </div>
+                            )}
 
                             <div className="flex justify-between items-center gap-2 mb-2">
                               <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider truncate max-w-[70%]">{deal.company}</span>
