@@ -5208,6 +5208,17 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
         items: groups[moduleId].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
       }));
 
+      // Client-side override: Dashboards must appear immediately before Deals
+      menuGroupsArray.forEach(group => {
+        const dashIdx = group.items.findIndex(i => i.name.toLowerCase() === 'dashboards');
+        const dealsIdx = group.items.findIndex(i => i.name.toLowerCase() === 'deals');
+        if (dashIdx !== -1 && dealsIdx !== -1 && dashIdx > dealsIdx) {
+          const [dashItem] = group.items.splice(dashIdx, 1);
+          const newDealsIdx = group.items.findIndex(i => i.name.toLowerCase() === 'deals');
+          group.items.splice(newDealsIdx, 0, dashItem);
+        }
+      });
+
       setMenuGroups(menuGroupsArray);
       setHasMenuLoaded(true);
 

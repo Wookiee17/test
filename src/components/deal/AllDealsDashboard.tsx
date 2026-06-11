@@ -824,13 +824,13 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
           </div>
 
           {/* View Selection Rendering */}
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 flex flex-col overflow-hidden">
             {view === "kanban" && (
-              <div className="h-full flex flex-col bg-muted/10">
+              <div className="flex-1 flex flex-col bg-muted/10 overflow-hidden">
                 <div className="flex-1 overflow-x-auto overflow-y-hidden flex p-6 gap-6">
                   {kanbanStages.map((stage) => (
-                    <div key={stage} className="flex-col min-w-[320px] max-w-[320px] flex gap-4 shrink-0">
-                      <div className="flex items-center justify-between px-2">
+                    <div key={stage} className="flex flex-col min-w-[320px] max-w-[320px] gap-4 shrink-0 self-stretch">
+                      <div className="flex items-center justify-between px-2 shrink-0">
                         <div className="flex items-center gap-2">
                           <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{stage}</h3>
                           <Badge variant="outline" className="bg-background/50 text-[10px] px-1.5 py-0 h-4 border-muted-foreground/20">
@@ -841,8 +841,8 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
                           ${filteredDeals.filter(d => d.stage === stage).reduce((acc, d) => acc + parseInt(d.value.replace(/[^0-9]/g, '') || "0"), 0).toLocaleString()}
                         </div>
                       </div>
-                      
-                      <div className="flex-1 overflow-y-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/10 hover:scrollbar-thumb-muted-foreground/20 transition-all">
+
+                      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/10 hover:scrollbar-thumb-muted-foreground/20 transition-all">
                         {filteredDeals.filter(d => d.stage === stage).map((deal) => (
                           <DealCard key={deal.id} deal={deal} />
                         ))}
@@ -864,7 +864,7 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
             )}
 
             {view === "table" && (
-              <div className="h-full overflow-auto p-6 bg-background">
+              <div className="flex-1 overflow-auto p-6 bg-background">
                 <div className="border rounded-xl overflow-hidden shadow-sm">
                   <table className="w-full text-left border-collapse">
                     <thead>

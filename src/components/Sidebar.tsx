@@ -287,6 +287,8 @@ export default function Sidebar({
                         // Navigate to the new routes for specific menu items
                         if (normalized === "dashboard") {
                           navigate("/dashboard");
+                        } else if (normalized === "dashboards") {
+                          navigate("/dashboards");
                         } else
                           if (normalized === "vivi") {
                             navigate("/vivi");
