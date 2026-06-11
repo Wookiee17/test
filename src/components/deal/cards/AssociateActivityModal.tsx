@@ -424,6 +424,16 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
   }
 
+  // Keep selectedIds in sync with the type filter so counts always match
+  useEffect(() => {
+    if (events.length === 0) return
+    setSelectedIds(
+      filterTypes.size === 0
+        ? new Set(events.map(e => e.id))
+        : new Set(events.filter(e => filterTypes.has(e.type)).map(e => e.id))
+    )
+  }, [filterTypes, events])
+
   const toggleEvent = (id: string) => {
     setSelectedIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })
   }
@@ -431,11 +441,12 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     setSelectedIds(prev => { const s = new Set(prev); selectAll ? ids.forEach(id => s.add(id)) : ids.forEach(id => s.delete(id)); return s })
   }
   const toggleAll = () => {
-    const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedIds.has(e.id))
+    const scope = filteredEvents.length > 0 ? filteredEvents : events
+    const allScopeSel = scope.length > 0 && scope.every(e => selectedIds.has(e.id))
     setSelectedIds(prev => {
       const s = new Set(prev)
-      if (allFilteredSel) filteredEvents.forEach(e => s.delete(e.id))
-      else filteredEvents.forEach(e => s.add(e.id))
+      if (allScopeSel) scope.forEach(e => s.delete(e.id))
+      else scope.forEach(e => s.add(e.id))
       return s
     })
   }
