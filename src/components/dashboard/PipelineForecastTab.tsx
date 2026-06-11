@@ -433,6 +433,8 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
   const [newActType, setNewActType] = useState<DealActivity["type"]>("Call");
   const [newActDate, setNewActDate] = useState("");
   const [newActText, setNewActText] = useState("");
+  const [apiActivities, setApiActivities] = useState<any[]>([]);
+  const [apiActivitiesLoading, setApiActivitiesLoading] = useState(false);
 
   // Custom Stages Editor State
   const [newStageName, setNewStageName] = useState("");
@@ -1176,6 +1178,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
   // Modals management
   const openDealModal = (dealId: string | null = null) => {
+    setApiActivities([]);
     if (dealId) {
       const deal = localDeals.find(d => d.id === dealId);
       if (deal) {
@@ -1188,6 +1191,19 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
         setFormCreateDate(deal.createDate || new Date().toISOString().split("T")[0]);
         setFormCloseDate(deal.closeDate || new Date().toISOString().split("T")[0]);
         setModalActivities(JSON.parse(JSON.stringify(deal.activities || [])));
+
+        // Fetch past activities from API
+        setApiActivitiesLoading(true);
+        fetch(`${API_BASE_URL}/C7D8E9F0/deals/${dealId}/contact-activities?page=1&pageSize=50`, {
+          headers: { authToken: localStorage.getItem("authToken") || "" },
+        })
+          .then(r => r.ok ? r.json() : Promise.reject(r.status))
+          .then(data => {
+            const raw: any[] = data.items || data.data || data.entries || [];
+            setApiActivities(raw);
+          })
+          .catch(() => setApiActivities([]))
+          .finally(() => setApiActivitiesLoading(false));
       }
     } else {
       setSelectedDealId(null);
@@ -2426,8 +2442,8 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
                             <div className="flex justify-between items-center gap-2 mb-2">
                               <span className="text-[9px] uppercase font-bold text-gray-400 tracking-wider truncate max-w-[70%]">{deal.company}</span>
-                              <div 
-                                className="w-5.5 h-5.5 rounded-full flex items-center justify-center text-[8px] font-bold text-white shadow-inner shrink-0"
+                              <div
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shadow-inner shrink-0"
                                 style={{ backgroundColor: stage.color }}
                                 title={`Owner: ${deal.representative}`}
                               >
@@ -2595,14 +2611,47 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                   </h4>
 
                   {/* Activity History Logs list */}
-                  <div className="max-h-[160px] overflow-y-auto space-y-2.5 pr-2.5 scrollbar-thin">
-                    {modalActivities.length === 0 ? (
+                  <div className="max-h-[220px] overflow-y-auto space-y-2.5 pr-2.5 scrollbar-thin">
+                    {apiActivitiesLoading ? (
+                      <div className="flex items-center justify-center p-4 text-gray-500 text-[10px] gap-2">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading activities…
+                      </div>
+                    ) : (modalActivities.length === 0 && apiActivities.length === 0) ? (
                       <div className="flex flex-col items-center justify-center p-6 border border-dashed border-white/5 rounded-xl bg-black/20 text-center text-gray-500 text-[10px]">
                         <Activity className="w-5 h-5 opacity-40 mb-1" />
                         No activities logged yet.
                       </div>
                     ) : (
-                      [...modalActivities]
+                      <>
+                        {/* API activities */}
+                        {[...apiActivities]
+                          .sort((a, b) => (b.timestamp || 0) > (a.timestamp || 0) ? 1 : -1)
+                          .map((act, idx) => {
+                            const typeNum = act.type ?? -1;
+                            const isCall = typeNum === 3;
+                            const isMeeting = typeNum === 4;
+                            const isNote = typeNum === 5 || typeNum === 6;
+                            const label = isCall ? "Call" : isMeeting ? "Meeting" : isNote ? "Note" : "Email";
+                            const icon = isCall ? <Phone className="w-3 h-3 text-blue-400" /> : isMeeting ? <Calendar className="w-3 h-3 text-emerald-400" /> : isNote ? <FileText className="w-3 h-3 text-purple-400" /> : <Mail className="w-3 h-3 text-pink-400" />;
+                            const bg = isCall ? "bg-blue-500/10 border-blue-500/25" : isMeeting ? "bg-emerald-500/10 border-emerald-500/25" : isNote ? "bg-purple-500/10 border-purple-500/25" : "bg-pink-500/10 border-pink-500/25";
+                            const labelColor = isCall ? "text-blue-400" : isMeeting ? "text-emerald-400" : isNote ? "text-purple-400" : "text-pink-400";
+                            const ts = act.timestamp ? new Date(typeof act.timestamp === "number" ? act.timestamp : act.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+                            const text = act.subject || act.title || act.preview || "Activity";
+                            return (
+                              <div key={act.id || act.sourceId || idx} className="flex gap-2.5 items-start bg-black/15 p-2 rounded-lg border border-white/5">
+                                <div className={`w-6 h-6 rounded-full flex items-center justify-center border ${bg} shrink-0`}>{icon}</div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`text-[10px] font-bold ${labelColor}`}>{label}</span>
+                                    <span className="text-[9px] text-gray-500">{ts}</span>
+                                  </div>
+                                  <p className="text-[10px] text-gray-300 mt-0.5 leading-normal line-clamp-2">{text}</p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        {/* Local activities */}
+                        {[...modalActivities]
                         .sort((a, b) => {
                           const dc = b.date.localeCompare(a.date);
                           if (dc !== 0) return dc;
@@ -2613,7 +2662,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                           let bgColor = "bg-purple-500/10";
                           let borderColor = "border-purple-500/25";
                           let labelColor = "text-purple-400";
-                          
+
                           if (act.type === "Call") {
                             icon = <Phone className="w-3 h-3 text-blue-400" />;
                             bgColor = "bg-blue-500/10";
@@ -2652,7 +2701,8 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                               </button>
                             </div>
                           );
-                        })
+                        })}
+                      </>
                     )}
                   </div>
 
