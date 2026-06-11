@@ -423,14 +423,16 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
   // Hover timeline state
   const [hoveredDealId, setHoveredDealId] = useState<string | null>(null);
+  const [hoverRect, setHoverRect] = useState<DOMRect | null>(null);
   const [hoverActivities, setHoverActivities] = useState<Record<string, any[]>>({});
   const [hoverLoading, setHoverLoading] = useState<Set<string>>(new Set());
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleCardMouseEnter = (dealId: string) => {
+  const handleCardMouseEnter = (dealId: string, e: React.MouseEvent<HTMLDivElement>) => {
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     setHoveredDealId(dealId);
-    if (hoverActivities[dealId] !== undefined) return; // already cached
+    setHoverRect((e.currentTarget as HTMLDivElement).getBoundingClientRect());
+    if (hoverActivities[dealId] !== undefined) return;
     setHoverLoading(prev => new Set(prev).add(dealId));
     fetch(`${API_BASE_URL}/C7D8E9F0/deals/${dealId}/contact-activities?page=1&pageSize=10`, {
       headers: { authToken: localStorage.getItem("authToken") || "" },
@@ -445,7 +447,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
   };
 
   const handleCardMouseLeave = () => {
-    hoverTimeoutRef.current = setTimeout(() => setHoveredDealId(null), 200);
+    hoverTimeoutRef.current = setTimeout(() => { setHoveredDealId(null); setHoverRect(null); }, 200);
   };
 
   // Deal Form State
@@ -1627,7 +1629,64 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
   return (
     <div className="flex-1 overflow-y-auto w-full h-full bg-background text-foreground font-sans relative no-scrollbar">
-      
+
+      {/* Fixed hover timeline popup — renders outside any overflow container */}
+      {hoveredDealId && hoverRect && (
+        <div
+          className="fixed z-[9999] w-72 bg-popover border border-border rounded-xl shadow-[0_16px_40px_-8px_rgba(0,0,0,0.85)] backdrop-blur-md p-3 pointer-events-none"
+          style={{
+            left: Math.min(hoverRect.left + hoverRect.width / 2 - 144, window.innerWidth - 296),
+            top: hoverRect.top - 8,
+            transform: 'translateY(-100%)',
+          }}
+        >
+          <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-border/50">
+            <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">Activity Timeline</span>
+            <span className="text-[9px] text-muted-foreground truncate max-w-[120px]">{localDeals.find(d => d.id === hoveredDealId)?.name}</span>
+          </div>
+          {hoverLoading.has(hoveredDealId) ? (
+            <div className="space-y-2.5">
+              {[1,2,3].map(i => (
+                <div key={i} className="flex gap-2 items-start animate-pulse">
+                  <div className="w-5 h-5 rounded-full bg-muted shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-2 bg-muted rounded w-1/3" />
+                    <div className="h-2 bg-muted/60 rounded w-4/5" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (hoverActivities[hoveredDealId] || []).length === 0 ? (
+            <div className="text-[10px] text-muted-foreground text-center py-3">No activities found</div>
+          ) : (
+            <div className="space-y-2 max-h-52 overflow-hidden">
+              {(hoverActivities[hoveredDealId] || []).slice(0, 6).map((act: any, i: number) => {
+                const typeNum = act.type ?? -1;
+                const isCall = typeNum === 3;
+                const isMeeting = typeNum === 4;
+                const isNote = typeNum === 5 || typeNum === 6;
+                const label = isCall ? "Call" : isMeeting ? "Meeting" : isNote ? "Note" : "Email";
+                const dot = isCall ? "bg-blue-400" : isMeeting ? "bg-emerald-400" : isNote ? "bg-purple-400" : "bg-pink-400";
+                const text = act.subject || act.title || act.preview || "Activity";
+                const ts = act.timestamp ? new Date(typeof act.timestamp === "number" ? act.timestamp : act.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+                return (
+                  <div key={act.id || i} className="flex gap-2 items-start">
+                    <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${dot}`} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[9px] font-semibold text-muted-foreground">{label}</span>
+                        {ts && <span className="text-[9px] text-muted-foreground/60">{ts}</span>}
+                      </div>
+                      <p className="text-[10px] text-foreground/80 truncate">{text}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Top Banner and Quick Database Actions */}
       <div className="flex justify-between items-center px-6 pt-6 pb-2">
         <div>
@@ -1655,7 +1714,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
             )}
             Hubspot Stages
           </Button> */}
-          <Button size="sm" onClick={() => onAddDeal ? onAddDeal() : openDealModal()} className="bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-600 hover:to-cyan-600 text-foreground text-xs font-semibold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(99,102,241,0.3)] border border-indigo-400/20">
+          <Button size="sm" onClick={() => onAddDeal ? onAddDeal() : openDealModal()} className="text-foreground text-xs font-semibold flex items-center gap-1.5 border border-[#5557a3]" style={{ backgroundColor: '#444791' }}>
             <Plus className="w-4 h-4" />
             Add Deal
           </Button>
@@ -2047,7 +2106,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                   placeholder="Search deals, company or representative..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 bg-black/35 border-border text-xs text-foreground placeholder-gray-500 rounded-lg focus:border-indigo-500"
+                  className="pl-9 h-9 bg-muted/50 border-border text-xs text-foreground placeholder-gray-500 rounded-lg focus:border-indigo-500"
                 />
               </div>
 
@@ -2056,7 +2115,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] text-muted-foreground font-medium">Rep:</span>
                   <Select value={filterOwner} onValueChange={setFilterOwner}>
-                    <SelectTrigger className="h-9 w-40 bg-black/35 border-border text-xs text-foreground">
+                    <SelectTrigger className="h-9 w-40 bg-muted/50 border-border text-xs text-foreground">
                       <SelectValue placeholder="All Reps" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-border text-foreground">
@@ -2072,7 +2131,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] text-muted-foreground font-medium">Created:</span>
                   <Select value={filterCreatePreset} onValueChange={setFilterCreatePreset}>
-                    <SelectTrigger className="h-9 w-36 bg-black/35 border-border text-xs text-foreground">
+                    <SelectTrigger className="h-9 w-36 bg-muted/50 border-border text-xs text-foreground">
                       <SelectValue placeholder="Created Preset" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-border text-foreground">
@@ -2096,7 +2155,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] text-muted-foreground font-medium">Close Date:</span>
                   <Select value={filterClosePreset} onValueChange={setFilterClosePreset}>
-                    <SelectTrigger className="h-9 w-36 bg-black/35 border-border text-xs text-foreground">
+                    <SelectTrigger className="h-9 w-36 bg-muted/50 border-border text-xs text-foreground">
                       <SelectValue placeholder="Close Preset" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-border text-foreground">
@@ -2194,7 +2253,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-border/50 pb-2">
           
           {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 bg-black/30 p-1 rounded-xl border border-border/50">
+          <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-xl border border-border/50">
             <button
               onClick={() => setActiveTab("all")}
               className={`text-xs px-3.5 py-1.5 rounded-lg font-medium transition-all ${activeTab === "all" ? "bg-indigo-500/10 text-indigo-400 shadow-sm" : "text-muted-foreground hover:text-white"}`}
@@ -2222,7 +2281,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
           </div>
 
           {/* List vs Kanban toggler */}
-          <div className="flex items-center gap-1 bg-black/30 p-1 rounded-xl border border-border/50 shrink-0 self-end md:self-auto">
+          <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border/50 shrink-0 self-end md:self-auto">
             <button
               onClick={() => setCurrentView("kanban")}
               className={`h-7 w-9 flex items-center justify-center rounded-lg transition-all ${currentView === "kanban" ? "bg-white/10 text-foreground shadow-sm" : "text-muted-foreground hover:text-white"}`}
@@ -2457,58 +2516,9 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
                             className={`bg-card border border-border/40 rounded-xl p-3.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
-                            onMouseEnter={() => handleCardMouseEnter(deal.id)}
+                            onMouseEnter={(e) => handleCardMouseEnter(deal.id, e)}
                             onMouseLeave={handleCardMouseLeave}
                           >
-                            {/* API-driven hover timeline popup */}
-                            {hoveredDealId === deal.id && (
-                              <div className="absolute z-[200] left-1/2 -translate-x-1/2 -top-3 -translate-y-full w-72 bg-popover border border-border rounded-xl shadow-[0_16px_40px_-8px_rgba(0,0,0,0.8)] backdrop-blur-md p-3 pointer-events-none">
-                                <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-border/50">
-                                  <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">Activity Timeline</span>
-                                  <span className="text-[9px] text-muted-foreground">{deal.name}</span>
-                                </div>
-                                {hoverLoading.has(deal.id) ? (
-                                  <div className="space-y-2">
-                                    {[1,2,3].map(i => (
-                                      <div key={i} className="flex gap-2 items-start animate-pulse">
-                                        <div className="w-5 h-5 rounded-full bg-muted shrink-0" />
-                                        <div className="flex-1 space-y-1">
-                                          <div className="h-2 bg-muted rounded w-1/3" />
-                                          <div className="h-2 bg-muted/60 rounded w-4/5" />
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                ) : (hoverActivities[deal.id] || []).length === 0 ? (
-                                  <div className="text-[10px] text-muted-foreground text-center py-3">No activities found</div>
-                                ) : (
-                                  <div className="space-y-2 max-h-48 overflow-hidden">
-                                    {(hoverActivities[deal.id] || []).slice(0, 5).map((act: any, i: number) => {
-                                      const typeNum = act.type ?? -1;
-                                      const isCall = typeNum === 3;
-                                      const isMeeting = typeNum === 4;
-                                      const isNote = typeNum === 5 || typeNum === 6;
-                                      const label = isCall ? "Call" : isMeeting ? "Meeting" : isNote ? "Note" : "Email";
-                                      const dot = isCall ? "bg-blue-500" : isMeeting ? "bg-emerald-500" : isNote ? "bg-purple-500" : "bg-pink-500";
-                                      const text = act.subject || act.title || act.preview || "Activity";
-                                      const ts = act.timestamp ? new Date(typeof act.timestamp === "number" ? act.timestamp : act.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
-                                      return (
-                                        <div key={act.id || i} className="flex gap-2 items-start">
-                                          <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${dot}`} />
-                                          <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-1.5">
-                                              <span className="text-[9px] font-semibold text-muted-foreground">{label}</span>
-                                              {ts && <span className="text-[9px] text-muted-foreground/60">{ts}</span>}
-                                            </div>
-                                            <p className="text-[10px] text-foreground/80 truncate">{text}</p>
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            )}
 
                             <div className="flex justify-between items-center gap-2 mb-2">
                               <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider truncate max-w-[70%]">{deal.company}</span>
@@ -2782,7 +2792,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
               </div>
 
               {/* Form actions */}
-              <div className="flex justify-end gap-3 p-4 bg-black/30 border-t border-border">
+              <div className="flex justify-end gap-3 p-4 bg-muted/40 border-t border-border">
                 <Button type="button" variant="ghost" onClick={() => setIsDealModalOpen(false)} className="text-muted-foreground hover:text-white border border-border">Cancel</Button>
                 <Button type="submit" className="bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-600 hover:to-cyan-600 text-foreground font-semibold">
                   {selectedDealId ? "Save Changes" : "Add Deal"}
@@ -2914,7 +2924,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
 
             </div>
 
-            <div className="flex justify-end gap-3 p-4 bg-black/30 border-t border-border">
+            <div className="flex justify-end gap-3 p-4 bg-muted/40 border-t border-border">
               <Button onClick={() => setIsStagesModalOpen(false)} className="bg-white/5 hover:bg-white/10 border border-border text-foreground font-semibold text-xs">
                 Close Settings
               </Button>
@@ -2962,7 +2972,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 p-4 bg-black/30 border-t border-border">
+              <div className="flex justify-end gap-3 p-4 bg-muted/40 border-t border-border">
                 <Button type="button" variant="ghost" onClick={() => setMigrationSourceStage(null)} className="text-muted-foreground hover:text-white border border-border">Cancel</Button>
                 <Button type="submit" className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-foreground font-bold text-xs shadow-lg shadow-emerald-500/15">
                   Migrate & Delete
