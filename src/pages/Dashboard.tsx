@@ -51,6 +51,7 @@ import {
   getDealListCache,
 } from "@/utils/indexedDB";
 import DashboardView from "@/components/dashboard/DashboardView";
+import DashboardsSection from "@/components/dashboard/DashboardsSection";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -323,6 +324,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const selectedMenuRef = useRef(selectedMenu);
   useEffect(() => {
     selectedMenuRef.current = selectedMenu;
+  }, [selectedMenu]);
+  const [selectedDashboard, setSelectedDashboard] = useState<string | null>(null);
+  useEffect(() => {
+    if (selectedMenu !== "dashboards") setSelectedDashboard(null);
   }, [selectedMenu]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
@@ -11153,6 +11158,13 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   )}
                 </div>
               </>
+            ) : selectedMenu === "dashboards" ? (
+              <DashboardsSection
+                selectedDashboard={selectedDashboard}
+                onSelect={setSelectedDashboard}
+                onBack={() => setSelectedDashboard(null)}
+                deals={deals}
+              />
             ) : selectedMenu === "dashboard" ? (
               <DashboardView />
             ) : selectedMenu === "reports" ? (

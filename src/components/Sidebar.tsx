@@ -232,7 +232,7 @@ export default function Sidebar({
                 const IconComponent = getIconForLabel(item.name);
                 const menuKey = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                 let normalizedKey = (menuKey === "dm" || menuKey === "dm-templates") ? "dms" : menuKey;
-                if (normalizedKey === "dashboards" || normalizedKey === "home") normalizedKey = "dashboard";
+                if (normalizedKey === "home") normalizedKey = "dashboard";
                 if (normalizedKey === "playbook") normalizedKey = "playbooks";
                 if (normalizedKey === "handovers" || normalizedKey === "handover") normalizedKey = "handover";
                 if (normalizedKey === "objections") normalizedKey = "soundbites";
@@ -272,7 +272,7 @@ export default function Sidebar({
                       onClick={() => {
                         const menuName = item.name.trim().toLowerCase().replace(/\s+/g, "-");
                         let normalized = (menuName === "dm" || menuName === "dm-templates" || menuName === "dms") ? "dms" : menuName;
-                        if (normalized === "dashboards" || normalized === "home") normalized = "dashboard";
+                        if (normalized === "home") normalized = "dashboard";
                         if (normalized === "playbook") normalized = "playbooks";
                         if (normalized === "handovers" || normalized === "handover") normalized = "handover";
                         if (normalized === "objections") normalized = "soundbites";
