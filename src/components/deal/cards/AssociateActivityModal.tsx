@@ -398,16 +398,6 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     return () => controller.abort()
   }, [open, dealId])
 
-  // Filtered view
-  const filteredEvents = useMemo(() => {
-    let result = events
-    if (filterTypes.size > 0) result = result.filter(e => filterTypes.has(e.type))
-    if (filterFrom) {
-      const from = new Date(filterFrom + "T00:00:00")
-      result = result.filter(e => new Date(e.date) >= from)
-    }
-    return result
-  }, [events, filterTypes, filterFrom])
 
   const toggleTypeFilter = (type: EventType) => {
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
