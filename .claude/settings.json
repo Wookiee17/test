@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(awk 'NR>=870 && NR<=905' src/components/deal/DealView.tsx)"
+    ]
+  }
+}

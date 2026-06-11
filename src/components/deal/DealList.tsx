@@ -9,6 +9,7 @@ import { Deal, TeamMember } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import CreateEditDealModal from "./CreateEditDealModal";
+import { NewDealModal } from "./NewDealModal";
 import DeleteDealDialog from "./DeleteDealDialog";
 
 // Skeleton component for deal card loading state
@@ -538,15 +539,11 @@ export default function DealList({
         </div>
       </div>
 
-      <CreateEditDealModal
-        mode="create"
+      <NewDealModal
         open={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSuccess={(deal) => {
           setShowAddModal(false);
-          // Surface the new deal in the list (mirrors the contact page): searching
-          // by its name brings it to the top regardless of alphabetical sort/paging.
-          // Falls back to a plain refresh if no creation handler is wired.
           if (onDealCreated) {
             onDealCreated(deal);
           } else {

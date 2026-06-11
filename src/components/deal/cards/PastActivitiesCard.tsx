@@ -1,4 +1,4 @@
-import { Clock, X } from "lucide-react";
+import { Clock, X, Link2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +14,7 @@ interface PastActivitiesCardProps {
   onFilterChange: (filter: PastActivitiesFilter) => void;
   onShowMore: () => void;
   onItemClick?: (item: ContactTimelineItem) => void;
+  onAssociateActivity?: () => void;
   enabled?: boolean;
 }
 
@@ -24,6 +25,7 @@ export function PastActivitiesCard({
   onFilterChange,
   onShowMore,
   onItemClick,
+  onAssociateActivity,
   enabled = true,
 }: PastActivitiesCardProps) {
   const contactIds = contacts.map((c) => c.id);
@@ -39,11 +41,21 @@ export function PastActivitiesCard({
             <Clock className="w-4 h-4 mr-2 text-teams-accent" />
             Past Activities
           </h3>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={onAssociateActivity}
+            >
+              <Link2 className="w-4 h-4 text-red-500" />
+            </Button>
           <ActivityFilterDropdown
             contacts={contacts}
             filter={filter}
             onChange={onFilterChange}
           />
+          </div>
         </div>
       </CardHeader>
       <CardContent className="pt-0">
