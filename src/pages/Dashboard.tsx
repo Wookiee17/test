@@ -1,4 +1,7 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import "@/styles/cro-command-center.css";
+import "@/styles/rep-command-center.css";
+import "@/styles/deal-intel-leadership.css";
 import { handleAuthFailure } from "@/utils/authUtils";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { trackEvent, trackDashboardPage } from "@/utils/analytics";
@@ -51,6 +54,7 @@ import {
   getDealListCache,
 } from "@/utils/indexedDB";
 import DashboardView from "@/components/dashboard/DashboardView";
+import DashboardsSection from "@/components/dashboard/DashboardsSection";
 import Sidebar from "@/components/Sidebar";
 import ChatList from "@/components/ChatList";
 import ChatView from "@/components/ChatView";
@@ -268,9 +272,10 @@ interface SuccessEntry {
 
 interface DashboardProps {
   initialMenu?: string;
+  initialDashboardTab?: string;
 }
 
-const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
+const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) => {
   // Get route parameters
   const { companyId, contactId, meetingId, dealId, dmId, emailTemplateId, playbookId, battleCardId } = useParams<{
     companyId?: string;
@@ -323,6 +328,10 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const selectedMenuRef = useRef(selectedMenu);
   useEffect(() => {
     selectedMenuRef.current = selectedMenu;
+  }, [selectedMenu]);
+  const [dashboardsSubTab, setDashboardsSubTab] = useState<string>(initialDashboardTab || "pipeline-forecast");
+  useEffect(() => {
+    if (selectedMenu !== "dashboards") setDashboardsSubTab("pipeline-forecast");
   }, [selectedMenu]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
@@ -1770,6 +1779,8 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
       setSelectedMenu("dms");
     } else if (pathLower.startsWith("/reports")) {
       setSelectedMenu("reports");
+    } else if (pathLower.startsWith("/dashboards")) {
+      setSelectedMenu("dashboards");
     } else if (pathLower.startsWith("/dashboard")) {
       setSelectedMenu("dashboard");
     } else if (pathLower.startsWith("/vivi")) {
@@ -2458,7 +2469,7 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
         }
 
         const dealsMemberParam = dealsMemberUserIdsRef.current.length > 0 ? `&memberUserIds=${dealsMemberUserIdsRef.current.join(",")}` : "";
-        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=20&filter=alphabetical${dealsMemberParam}`;
+        const apiUrl = `${API_BASE_URL}/368E0B86?page=${pageNum}&pageSize=50&filter=alphabetical${dealsMemberParam}`;
         const searchUrl = dealsSearchValue
           ? `${apiUrl}&search=${encodeURIComponent(dealsSearchValue)}`
           : apiUrl;
@@ -2703,11 +2714,11 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
   const dealsLoadedRef = useRef(false);
 
   useEffect(() => {
-    if (selectedMenu === "deals" && !dealsLoadedRef.current) {
+    if ((selectedMenu === "deals" || selectedMenu === "dashboards") && !dealsLoadedRef.current) {
       fetchDeals();
       dealsLoadedRef.current = true;
-    } else if (selectedMenu !== "deals") {
-      // Reset the ref when menu changes away from deals
+    } else if (selectedMenu !== "deals" && selectedMenu !== "dashboards") {
+      // Reset the ref when menu changes away from deals/dashboards
       dealsLoadedRef.current = false;
     }
   }, [selectedMenu, fetchDeals]);
@@ -11153,6 +11164,21 @@ const Dashboard = ({ initialMenu }: DashboardProps = {}) => {
                   )}
                 </div>
               </>
+            ) : selectedMenu === "dashboards" ? (
+              <DashboardsSection
+                dashboardsSubTab={dashboardsSubTab}
+                setDashboardsSubTab={setDashboardsSubTab}
+                deals={deals}
+                users={users}
+                selectedDeal={selectedDeal}
+                setSelectedDeal={setSelectedDeal}
+                selectedDealId={selectedDealId}
+                setSelectedDealId={setSelectedDealId}
+                setSelectedMenu={setSelectedMenu}
+                setSelectedCompanyId={setSelectedCompanyId}
+                setSelectedCompany={setSelectedCompany}
+                setSelectedCompanyDomain={setSelectedCompanyDomain}
+              />
             ) : selectedMenu === "dashboard" ? (
               <DashboardView />
             ) : selectedMenu === "reports" ? (

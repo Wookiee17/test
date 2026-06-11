@@ -860,6 +860,16 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
   const toggleTypeFilter = (type: EventType) => {
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
   }
+
+  // Keep selectedEventIds in sync with the type filter so counts always match
+  useEffect(() => {
+    if (events.length === 0) return
+    setSelectedEventIds(
+      filterTypes.size === 0
+        ? new Set(events.map(e => e.id))
+        : new Set(events.filter(e => filterTypes.has(e.type)).map(e => e.id))
+    )
+  }, [filterTypes, events])
   const toggleContactFilter = (id: string) => {
     setFilterContactIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })
   }
@@ -886,13 +896,14 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     })
   }
   const toggleAllEvents = () => {
-    const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.id))
+    const scope = filteredEvents.length > 0 ? filteredEvents : events
+    const allScopeSel = scope.length > 0 && scope.every(e => selectedEventIds.has(e.id))
     setSelectedEventIds(prev => {
       const s = new Set(prev)
-      if (allFilteredSel) {
-        filteredEvents.forEach(e => s.delete(e.id))
+      if (allScopeSel) {
+        scope.forEach(e => s.delete(e.id))
       } else {
-        filteredEvents.forEach(e => s.add(e.id))
+        scope.forEach(e => s.add(e.id))
       }
       return s
     })
@@ -907,7 +918,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
   const selEventCount = selectedEventIds.size
   const hasActiveFilter = filterTypes.size > 0 || !!filterFrom || (filterContactIds.size > 0 && filterContactIds.size < selectedContactIds.size)
   const filteredSelCount = filteredEvents.filter(e => selectedEventIds.has(e.id)).length
-  const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.id))
+  const allFilteredSel = (filteredEvents.length > 0 ? filteredEvents : events).every(e => selectedEventIds.has(e.id)) && (filteredEvents.length > 0 ? filteredEvents : events).length > 0
 
   const handleSave = async () => {
     if (!form.name.trim()) return
@@ -1077,13 +1088,18 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                             key={type}
                             type="button"
                             onClick={() => toggleTypeFilter(type)}
-                            className="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors"
-                            style={active
-                              ? { background: cfg.tint, color: "white" }
-                              : { background: cfg.bg, color: cfg.tint }
-                            }
+                            className={cn(
+                              "inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-colors",
+                              active
+                                ? "bg-[#444791]/10 border-[#444791]/40 text-[#444791] font-medium"
+                                : "bg-muted/30 border-border text-muted-foreground opacity-50"
+                            )}
                           >
                             {cfg.label}
+                            {active
+                              ? <X className="w-3 h-3 opacity-60" />
+                              : <Plus className="w-3 h-3" />
+                            }
                           </button>
                         )
                       })}

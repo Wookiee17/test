@@ -109,9 +109,9 @@ function getInteractionTimeInfo(dateString: string) {
 
 function getInteractionRecencyColor(dateString: string): string {
   const days = differenceInDays(new Date(), new Date(dateString));
-  if (days < 3) return '#10B981'; // green  – < 3 days
-  if (days <= 7) return '#F59E0B'; // yellow – 3–7 days
-  return '#EF4444';                // red    – > 7 days
+  if (days <= 5) return '#10B981';  // green  – 0–5 days
+  if (days <= 30) return '#F59E0B'; // yellow – 6–30 days
+  return '#EF4444';                 // red    – 31+ days
 }
 
 const looksLikeChannelKey = (key: string) => {
