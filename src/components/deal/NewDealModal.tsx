@@ -633,10 +633,22 @@ function EventRow({ ev, selected, onToggle, contactMap }: { ev: AssocEvent; sele
           </span>
         </div>
         <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{stripHtml(ev.preview)}</p>
-        <div className="flex items-center gap-2 mt-1.5">
-          <ActivityContactStack ids={ev.contacts} contactMap={contactMap} />
-          <span className="text-[11px] text-muted-foreground">{ev.meta}</span>
-        </div>
+        {ev.contacts.length > 0 && (
+          <div className="flex items-center gap-1 flex-wrap mt-1.5">
+            {ev.contacts.slice(0, 4).map(id => {
+              const c = contactMap.get(id)
+              return c ? (
+                <span key={id} className="inline-flex items-center text-[11px] font-medium text-[#444791] bg-[#444791]/10 px-1.5 py-0.5 rounded-full">
+                  {c.name}
+                </span>
+              ) : null
+            })}
+            {ev.contacts.length > 4 && (
+              <span className="text-[10px] text-muted-foreground">+{ev.contacts.length - 4} more</span>
+            )}
+          </div>
+        )}
+        {ev.meta && <div className="text-[11px] text-muted-foreground mt-1">{ev.meta}</div>}
       </div>
       <div className="text-right shrink-0 pt-0.5">
         <div className="text-xs font-semibold text-foreground">{fmtDate(ev.date)}</div>
@@ -758,6 +770,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
   // Step 2 filter state
   const [filterTypes, setFilterTypes] = useState<Set<EventType>>(new Set())
   const [filterFrom, setFilterFrom] = useState("")
+  const [filterContactIds, setFilterContactIds] = useState<Set<string>>(new Set())
 
   // Reset on open
   useEffect(() => {
@@ -771,6 +784,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       setSelectedEventIds(new Set())
       setFilterTypes(new Set())
       setFilterFrom("")
+      setFilterContactIds(new Set())
     }
   }, [open])
 
@@ -781,6 +795,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     setIsLoadingEvents(true)
     setEvents([])
     setSelectedEventIds(new Set())
+    setFilterContactIds(new Set([...selectedContactIds]))
     const authToken = localStorage.getItem("authToken") || ""
     const ids = [...selectedContactIds].join(",")
     fetch(`${API_BASE_URL}/${GetUnassociatedActivities}/contacts/unassociated-activities?contactIds=${ids}`, {
@@ -799,7 +814,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     return () => controller.abort()
   }, [step, selectedContactIds])
 
-  // Filtered view of events based on active type + date filters
+  // Filtered view of events based on active type + date + contact filters
   const filteredEvents = useMemo(() => {
     let result = events
     if (filterTypes.size > 0) result = result.filter(e => filterTypes.has(e.type))
@@ -807,8 +822,11 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
       const from = new Date(filterFrom + "T00:00:00")
       result = result.filter(e => new Date(e.date) >= from)
     }
+    if (filterContactIds.size > 0 && filterContactIds.size < selectedContactIds.size) {
+      result = result.filter(e => e.contacts.length === 0 || e.contacts.some(id => filterContactIds.has(id)))
+    }
     return result
-  }, [events, filterTypes, filterFrom])
+  }, [events, filterTypes, filterFrom, filterContactIds, selectedContactIds.size])
 
   // Auto-deselect items outside the active date filter
   useEffect(() => {
@@ -821,12 +839,23 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
     })
   }, [filterFrom])
 
-  const toggleTypeFilter = (type: EventType) => {
-    setFilterTypes(prev => {
+  // Auto-deselect items excluded by contact filter
+  useEffect(() => {
+    if (filterContactIds.size === 0 || filterContactIds.size >= selectedContactIds.size) return
+    setSelectedEventIds(prev => {
       const s = new Set(prev)
-      s.has(type) ? s.delete(type) : s.add(type)
+      events.forEach(e => {
+        if (e.contacts.length > 0 && !e.contacts.some(id => filterContactIds.has(id))) s.delete(e.id)
+      })
       return s
     })
+  }, [filterContactIds])
+
+  const toggleTypeFilter = (type: EventType) => {
+    setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
+  }
+  const toggleContactFilter = (id: string) => {
+    setFilterContactIds(prev => { const s = new Set(prev); s.has(id) ? s.delete(id) : s.add(id); return s })
   }
 
   // Contact handlers
@@ -870,7 +899,7 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
 
   const canContinue = !!account && !!form.name.trim()
   const selEventCount = selectedEventIds.size
-  const hasActiveFilter = filterTypes.size > 0 || !!filterFrom
+  const hasActiveFilter = filterTypes.size > 0 || !!filterFrom || (filterContactIds.size > 0 && filterContactIds.size < selectedContactIds.size)
   const filteredSelCount = filteredEvents.filter(e => selectedEventIds.has(e.id)).length
   const allFilteredSel = filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.id))
 
@@ -1076,6 +1105,40 @@ export function NewDealModal({ open, onClose, onSuccess, prefilledCompany }: New
                         </button>
                       )}
                     </div>
+
+                    {/* Contact (WHO) filter */}
+                    {selectedContacts.length > 0 && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground w-8 shrink-0">Who</span>
+                        {selectedContacts.map(c => {
+                          const active = filterContactIds.has(c.id)
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => toggleContactFilter(c.id)}
+                              className={cn(
+                                "inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-colors",
+                                active
+                                  ? "bg-[#444791]/10 border-[#444791]/40 text-[#444791] font-medium"
+                                  : "bg-muted/30 border-border text-muted-foreground opacity-50"
+                              )}
+                            >
+                              {contactDisplayName(c)}
+                              {active
+                                ? <X className="w-3 h-3 opacity-60" />
+                                : <Plus className="w-3 h-3" />
+                              }
+                            </button>
+                          )
+                        })}
+                        {filterContactIds.size < selectedContactIds.size && (
+                          <button type="button" onClick={() => setFilterContactIds(new Set([...selectedContactIds]))} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors">
+                            Show all
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between">

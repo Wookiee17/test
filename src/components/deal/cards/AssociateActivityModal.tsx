@@ -248,10 +248,22 @@ function EventRow({ ev, selected, onToggle, contactMap }: { ev: AssocEvent; sele
           </span>
         </div>
         {ev.preview && <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{stripHtml(ev.preview)}</p>}
-        <div className="flex items-center gap-2 mt-1.5">
-          {ev.contacts.length > 0 && <AttendeeStack ids={ev.contacts} contactMap={contactMap} />}
-          {ev.meta && <span className="text-[11px] text-muted-foreground">{ev.meta}</span>}
-        </div>
+        {ev.contacts.length > 0 && (
+          <div className="flex items-center gap-1 flex-wrap mt-1.5">
+            {ev.contacts.slice(0, 4).map(id => {
+              const c = contactMap.get(id)
+              return c ? (
+                <span key={id} className="inline-flex items-center text-[11px] font-medium text-[#444791] bg-[#444791]/10 px-1.5 py-0.5 rounded-full">
+                  {c.name}
+                </span>
+              ) : null
+            })}
+            {ev.contacts.length > 4 && (
+              <span className="text-[10px] text-muted-foreground">+{ev.contacts.length - 4} more</span>
+            )}
+          </div>
+        )}
+        {ev.meta && <div className="text-[11px] text-muted-foreground mt-1">{ev.meta}</div>}
       </div>
       <div className="text-right shrink-0 pt-0.5">
         <div className="text-xs font-semibold text-foreground">{fmtDate(ev.date)}</div>
