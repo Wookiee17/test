@@ -335,12 +335,33 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           </div>
         )}
 
-        {/* Source label */}
-        {item.sourceLabel && !isTask && (
-          <div className="truncate mt-0.5" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
-            {item.sourceLabel}
-          </div>
-        )}
+        {/* Source label — hide generic "User" text; show real sources (Saleslife, LinkedIn…) */}
+        {item.sourceLabel && !isTask && (() => {
+          const isGenericUser = ["user", "me", "you"].includes(item.sourceLabel!.trim().toLowerCase());
+          if (!isGenericUser) {
+            return (
+              <div className="truncate mt-0.5" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
+                {item.sourceLabel}
+              </div>
+            );
+          }
+          // For generic "User" — show profile pic + name
+          const avatarUrl = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sl_user_avatar") : null;
+          const userName = localStorage.getItem("userName") || localStorage.getItem("email") || "You";
+          const userInitial = userName.charAt(0).toUpperCase();
+          return (
+            <div className="flex items-center gap-1.5 mt-0.5">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" style={{ width: 14, height: 14, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+              ) : (
+                <div style={{ width: 14, height: 14, borderRadius: "50%", background: "#2cb6d020", color: "#2cb6d0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 700, flexShrink: 0 }}>
+                  {userInitial}
+                </div>
+              )}
+              <span style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>{userName}</span>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Edit/delete affordances for rep-logged activities */}

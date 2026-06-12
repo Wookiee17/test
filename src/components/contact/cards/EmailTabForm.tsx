@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { EMAIL_DIRECTIONS, type EmailDirection } from '@/api/activityApi';
+import { ActivityFromTo } from './ActivityFromTo';
 
 export interface EmailFormData {
   subject: string;
@@ -19,20 +20,15 @@ interface EmailTabFormProps {
   data: EmailFormData;
   onChange: (data: EmailFormData) => void;
   contactName?: string;
+  contactEmail?: string;
+  contactAvatarUrl?: string;
 }
 
-export function EmailTabForm({ data, onChange, contactName }: EmailTabFormProps) {
+export function EmailTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl }: EmailTabFormProps) {
   return (
     <div className="flex flex-col gap-4">
-      {/* Contacted person */}
-      {contactName && (
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Contacted</label>
-          <div className="border border-input rounded-md px-3 py-2 text-sm bg-muted text-muted-foreground">
-            {contactName}
-          </div>
-        </div>
-      )}
+      {/* From / To — read-only */}
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
 
       {/* Subject */}
       <div className="flex flex-col gap-1">

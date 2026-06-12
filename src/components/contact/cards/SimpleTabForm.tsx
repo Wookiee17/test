@@ -1,4 +1,5 @@
 import { RichTextEditor } from '@/components/common/RichTextEditor';
+import { ActivityFromTo } from './ActivityFromTo';
 
 export interface SimpleFormData {
   subject: string;
@@ -10,21 +11,16 @@ interface SimpleTabFormProps {
   data: SimpleFormData;
   onChange: (data: SimpleFormData) => void;
   contactName?: string;
+  contactEmail?: string;
+  contactAvatarUrl?: string;
   placeholder?: string;
 }
 
-export function SimpleTabForm({ data, onChange, contactName, placeholder }: SimpleTabFormProps) {
+export function SimpleTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl, placeholder }: SimpleTabFormProps) {
   return (
     <div className="flex flex-col gap-4">
-      {/* Contacted person */}
-      {contactName && (
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Contacted</label>
-          <div className="border border-input rounded-md px-3 py-2 text-sm bg-muted text-muted-foreground">
-            {contactName}
-          </div>
-        </div>
-      )}
+      {/* From / To — read-only */}
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
 
       {/* Subject */}
       <div className="flex flex-col gap-1">

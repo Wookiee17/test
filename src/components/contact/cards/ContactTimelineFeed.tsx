@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Activity, Loader2, RefreshCw, ChevronDown, X, ExternalLink, Calendar, Users, MapPin, Video } from "lucide-react";
 import { format } from "date-fns";
 import LogActivityDialog from "./LogActivityDialog";
@@ -28,6 +29,8 @@ import type {
 
 interface ContactTimelineFeedProps {
   contactId: string;
+  contactName?: string;
+  contactAvatarUrl?: string;
   contactEmail?: string;
   contactEmails?: string[];
   outreachCooldown?: string;
@@ -100,13 +103,32 @@ function getEmailTo(email: RawEmail): string {
   return "";
 }
 
+// ─── Current user helper ─────────────────────────────────────────────────────
+
+function getCurrentUser(): { name: string; initials: string; avatarUrl: string | null } {
+  const name = localStorage.getItem("userName") || localStorage.getItem("email") || "Me";
+  const parts = name.split(/[\s@.]+/).filter(Boolean);
+  const initials = parts.slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "U";
+  return { name, initials, avatarUrl: null };
+}
+
+const GENERIC_USER_LABELS = new Set(["user", "me", "you"]);
+function isCurrentUserLabel(s: string): boolean {
+  return GENERIC_USER_LABELS.has((s || "").trim().toLowerCase());
+}
+
 // ─── Interaction modal metadata builder ──────────────────────────────────────
 
-function buildInteractionRows(payload: InteractionPayload): Array<{ label: string; value: string }> {
+interface MetaRow { label: string; value: string; isUser?: boolean }
+
+function buildInteractionRows(payload: InteractionPayload): MetaRow[] {
   const raw = (payload.raw || {}) as Record<string, unknown>;
   const meta = (payload.activity?.metadata || {}) as Record<string, unknown>;
   const type = (payload.interactionType || "").toLowerCase().replace(/\s+/g, "");
-  const rows: Array<{ label: string; value: string }> = [];
+  const rows: MetaRow[] = [];
+
+  const userRow = (label: string, val: string): MetaRow =>
+    isCurrentUserLabel(val) ? { label, value: getCurrentUser().name, isUser: true } : { label, value: val };
 
   if (type === "call") {
     const dir = (raw.direction as string) || (raw.callDirection as string) || (raw.call_direction as string) || "";
@@ -115,19 +137,19 @@ function buildInteractionRows(payload: InteractionPayload): Array<{ label: strin
     if (duration) rows.push({ label: "Duration", value: duration });
     const outcome = (raw.outcome as string) || (meta.outcome as string) || "";
     if (outcome) rows.push({ label: "Outcome", value: outcome });
-    if (payload.sourceLabel) rows.push({ label: "Source", value: payload.sourceLabel });
+    if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
   } else if (type === "dm" || type === "directmessage" || type === "message") {
     const channel = payload.sourceLabel || (raw.channel as string) || "";
-    if (channel) rows.push({ label: "Channel", value: channel });
+    if (channel && !isCurrentUserLabel(channel)) rows.push({ label: "Channel", value: channel });
     const from = (raw.from as string) || (raw.sender as string) || "";
-    if (from) rows.push({ label: "From", value: from });
+    if (from) rows.push(userRow("From", from));
   } else if (type === "email") {
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
-    if (payload.sourceLabel) rows.push({ label: "Via", value: payload.sourceLabel });
+    if (payload.sourceLabel) rows.push(userRow("Via", payload.sourceLabel));
   } else if (type === "task") {
     const assignee = (meta.assignee as string) || (raw.assignee as string) || (raw.assigned_to as string) || "";
-    if (assignee) rows.push({ label: "Assignee", value: assignee });
+    if (assignee) rows.push(userRow("Assignee", assignee));
     const formatDue = (iso: unknown) => {
       if (typeof iso !== "string" || !iso) return null;
       const d = new Date(iso); if (isNaN(d.getTime())) return null;
@@ -140,9 +162,11 @@ function buildInteractionRows(payload: InteractionPayload): Array<{ label: strin
   } else if (type === "meeting") {
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
-    if (payload.sourceLabel) rows.push({ label: "Source", value: payload.sourceLabel });
+    if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
+  } else if (type === "note" || type === "voicenote" || type === "videonote") {
+    if (payload.sourceLabel) rows.push(userRow("Created by", payload.sourceLabel));
   } else {
-    if (payload.sourceLabel) rows.push({ label: "Source", value: payload.sourceLabel });
+    if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
   }
 
   return rows;
@@ -152,10 +176,13 @@ function buildInteractionRows(payload: InteractionPayload): Array<{ label: strin
 
 export default function ContactTimelineFeed({
   contactId,
+  contactName,
+  contactAvatarUrl,
   contactEmail,
   contactEmails,
   onMeetingClick,
 }: ContactTimelineFeedProps) {
+  const navigate = useNavigate();
   const { pastItems, upcomingItems, isLoading, pendingLoaders, hasMoreEmails, loadMoreEmails, refresh } =
     useContactTimelineData(contactId, contactEmail, contactEmails);
 
@@ -346,6 +373,9 @@ export default function ContactTimelineFeed({
           open={logDialogOpen}
           onOpenChange={setLogDialogOpen}
           contactId={contactId}
+          contactName={contactName}
+          contactEmail={contactEmail}
+          contactAvatarUrl={contactAvatarUrl}
           onSuccess={refresh}
         />
 
@@ -355,6 +385,9 @@ export default function ContactTimelineFeed({
           open={!!editingActivity}
           onOpenChange={(open) => { if (!open) setEditingActivity(null); }}
           contactId={contactId}
+          contactName={contactName}
+          contactEmail={contactEmail}
+          contactAvatarUrl={contactAvatarUrl}
           onSuccess={() => { setEditingActivity(null); refresh(); }}
         />
 
@@ -527,8 +560,15 @@ export default function ContactTimelineFeed({
                   {canNavigate && (
                     <button
                       type="button"
-                      title="Open meeting in new tab"
-                      onClick={() => window.open(`/m/${meetingId}`, "_blank")}
+                      title="Open meeting"
+                      onClick={() => {
+                        setSelectedMeetingCard(null);
+                        if (onMeetingClick) {
+                          onMeetingClick({ id: meetingId, subject: m.subject, start: m.start, end: m.end, location: m.location });
+                        } else {
+                          navigate(`/m/${meetingId}`);
+                        }
+                      }}
                       style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#2cb6d0", background: "transparent", border: "none", cursor: "pointer" }}
                       onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#003843"; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
@@ -693,13 +733,25 @@ export default function ContactTimelineFeed({
 
               {/* Metadata grid */}
               {rows.length > 0 && (
-                <div style={{ padding: "12px 16px 2px", display: "grid", gridTemplateColumns: "80px 1fr", rowGap: 6, columnGap: 10 }}>
-                  {rows.map((row, i) => (
-                    <span key={i} style={{ display: "contents" }}>
-                      <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>{row.label}</span>
-                      <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{row.value}</span>
-                    </span>
-                  ))}
+                <div style={{ padding: "12px 16px 2px", display: "grid", gridTemplateColumns: "80px 1fr", rowGap: 7, columnGap: 10 }}>
+                  {rows.map((row, i) => {
+                    const cu = row.isUser ? getCurrentUser() : null;
+                    return (
+                      <span key={i} style={{ display: "contents" }}>
+                        <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", display: "flex", alignItems: "center" }}>{row.label}</span>
+                        {cu ? (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                            <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#2cb6d020", border: "1px solid #2cb6d040", color: "#2cb6d0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, flexShrink: 0 }}>
+                              {cu.initials}
+                            </span>
+                            <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{cu.name}</span>
+                          </span>
+                        ) : (
+                          <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", display: "flex", alignItems: "center" }}>{row.value}</span>
+                        )}
+                      </span>
+                    );
+                  })}
                 </div>
               )}
 
