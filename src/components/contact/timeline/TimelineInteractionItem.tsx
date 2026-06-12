@@ -371,16 +371,13 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           </div>
         )}
 
-        {/* Row 1: title + timestamp */}
-        <div className="flex items-baseline justify-between gap-2">
+        {/* Row 1: title (timestamp moved to bottom-right) */}
+        <div className="flex items-baseline gap-2">
           <span
             className={`truncate ${isCompleted ? "line-through opacity-70" : ""}`}
             style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5", minWidth: 0 }}
           >
             {subject || summaryText || getInteractionDetails(item.interactionType).label}
-          </span>
-          <span className="flex-shrink-0 whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "#757575" }}>
-            {formatRelativeTime(timestamp)}
           </span>
         </div>
 
@@ -422,6 +419,10 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                   · {cardMeta.join(" · ")}
                 </span>
               )}
+              {/* Timestamp — bottom-right */}
+              <span className="flex-shrink-0 whitespace-nowrap ml-auto pl-2" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
+                {formatRelativeTime(timestamp)}
+              </span>
             </div>
           );
         })()}
