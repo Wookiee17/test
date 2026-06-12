@@ -120,6 +120,7 @@ function isCurrentUserLabel(s: string): boolean {
 // ─── Interaction modal metadata builder ──────────────────────────────────────
 
 interface MetaRow { label: string; value: string; isUser?: boolean }
+interface InteractionDetails { rows: MetaRow[]; attendees: string[] }
 
 // Safe string extractor — API may return enum objects like { value: "COMPLETED" }
 // instead of plain strings; cast-only (as string) crashes the render silently.
@@ -155,8 +156,9 @@ function mergePreferTruthy(base: Record<string, unknown> = {}, over: Record<stri
   return out;
 }
 
-function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null): MetaRow[] {
+function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null): InteractionDetails {
   const raw = (payload.raw || {}) as Record<string, unknown>;
+  const attendeesOut: string[] = [];
   // Merge list payload + detail response, keeping truthy values from EITHER (detail's
   // empty fields must not erase the rich data the list endpoint already provided).
   const meta = mergePreferTruthy(
@@ -275,7 +277,6 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
       const s = strVal(v);
       return s ? s.split(/[,;]/).map((x) => x.trim()).filter(Boolean) : [];
     };
-    let attendeeList: string[] = [];
     for (const candidate of [
       meta.attendees, act?.attendees,
       (payload.activity?.metadata as Record<string, unknown> | undefined)?.attendees,
@@ -283,9 +284,8 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
       meta.recipients, act?.recipients, raw.recipients,
     ]) {
       const parsed = parseAttendees(candidate);
-      if (parsed.length > 0) { attendeeList = parsed; break; }
+      if (parsed.length > 0) { attendeesOut.push(...parsed); break; }
     }
-    if (attendeeList.length > 0) rows.push({ label: "Attendees", value: attendeeList.join(", ") });
 
     if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
 
@@ -295,7 +295,12 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
   }
 
-  return rows;
+  return { rows, attendees: attendeesOut };
+}
+
+// Initials from a name or email for attendee avatars
+function attendeeInitials(s: string): string {
+  return s.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "?";
 }
 
 // Module-level activity cache — survives component remounts triggered by WebSocket
@@ -828,7 +833,7 @@ export default function ContactTimelineFeed({
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
         // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
-        const rows = buildInteractionRows(payload, contactName, currentModalActivity);
+        const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity);
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
         const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
@@ -910,6 +915,27 @@ export default function ContactTimelineFeed({
                       </span>
                     );
                   })}
+                </div>
+              )}
+
+              {/* Attendees — vertical list with avatars */}
+              {modalAttendees.length > 0 && (
+                <div style={{ margin: "12px 16px 0" }}>
+                  <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "#949494", marginBottom: 9 }}>
+                    Attendees · {modalAttendees.length}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {modalAttendees.map((att, i) => (
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                        <span style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "#8B5CF620", border: "1px solid #8B5CF640", color: "#a78bfa", display: "flex", alignItems: "center", justifyContent: "center", font: "600 9px/1 var(--font-sans, sans-serif)" }}>
+                          {attendeeInitials(att)}
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0, font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {att}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
