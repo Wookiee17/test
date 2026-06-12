@@ -150,21 +150,30 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const dir = (act?.callDirection as string) || (meta.callDirection as string) || (raw.direction as string) || (raw.callDirection as string) || (raw.call_direction as string) || "";
     const isOut = /out/i.test(dir);
     const isIn = /in/i.test(dir);
-    if (isOut) {
-      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "To", value: contactName });
-    } else if (isIn) {
+
+    // Always show From / To for calls — direction flips them, default is outbound
+    if (isIn) {
       if (contactName) rows.push({ label: "From", value: contactName });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
-    } else if (payload.sourceLabel && !isCurrentUserLabel(payload.sourceLabel)) {
-      rows.push({ label: "Logged by", value: payload.sourceLabel });
+    } else {
+      // Outbound or unknown direction: current user called the contact
+      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
+      if (contactName) rows.push({ label: "To", value: contactName });
     }
+
+    // Status (direction)
+    if (dir) rows.push({ label: "Status", value: isIn ? "Inbound" : "Outbound" });
+
+    // Duration
     const durSec = (act?.callDurationSeconds as number) || (meta.callDurationSeconds as number) || (raw.callDurationSeconds as number) || (raw.duration as number) || 0;
     const durMin = (act?.callDurationMinutes as number) || (meta.callDurationMinutes as number) || (raw.callDurationMinutes as number) || (durSec > 0 ? Math.round(durSec / 60) : 0);
     if (durMin > 0) rows.push({ label: "Duration", value: `${durMin} min` });
+
+    // Outcome
     const outcome = (act?.callOutcome as string) || (meta.callOutcome as string) || (raw.callOutcome as string) || (raw.outcome as string) || "";
     if (outcome) rows.push({ label: "Outcome", value: outcome });
-    const when = formatWhen(meta.occurredAt ?? raw.occurredAt ?? meta.meetingStartTime ?? raw.occurredAt);
+
+    const when = formatWhen((act?.occurredAt as string) ?? (meta.occurredAt as string) ?? (raw.occurredAt as string));
     if (when) rows.push({ label: "When", value: when });
   } else if (type === "dm" || type === "directmessage" || type === "message") {
     const dir = (meta.dmDirection as string) || (raw.direction as string) || "";
@@ -342,30 +351,21 @@ export default function ContactTimelineFeed({
     return () => container.removeEventListener("scroll", handleScroll);
   }, [hasMoreEmails, loadMoreEmails]);
 
-  // Fetch full activity when interaction modal opens — use a per-mount cache (ref)
-  // so re-renders never wipe the loaded data.
-  useEffect(() => {
-    if (!selectedInteraction) {
-      setFullInteractionActivity(null);
-      return;
+  function openInteractionModal(payload: InteractionPayload, ts: string) {
+    const activityId = payload.activityId;
+    const cached = activityId ? activityCacheRef.current.get(activityId) : undefined;
+    setFullInteractionActivity(cached ?? null);
+    setSelectedInteraction({ payload, timestamp: ts });
+
+    if (activityId && !cached) {
+      activityApi.getActivity(activityId)
+        .then((full) => {
+          activityCacheRef.current.set(activityId, full);
+          setFullInteractionActivity(full);
+        })
+        .catch(() => {});
     }
-    const activityId = selectedInteraction.payload.activityId;
-    if (!activityId) { setFullInteractionActivity(null); return; }
-
-    // Serve from cache immediately if available
-    const cached = activityCacheRef.current.get(activityId);
-    if (cached) { setFullInteractionActivity(cached); return; }
-
-    let cancelled = false;
-    activityApi.getActivity(activityId)
-      .then((full) => {
-        if (cancelled) return;
-        activityCacheRef.current.set(activityId, full);
-        setFullInteractionActivity(full);
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [selectedInteraction?.payload.activityId]);
+  }
 
   // Close filter menu on outside click
   useEffect(() => {
@@ -406,7 +406,7 @@ export default function ContactTimelineFeed({
             isFuture={!item.isPast}
             onEdit={handleEditInteraction}
             onDelete={handleDeleteInteraction}
-            onOpen={(payload, ts) => setSelectedInteraction({ payload, timestamp: ts })}
+            onOpen={(payload, ts) => openInteractionModal(payload, ts)}
           />
         );
     }
