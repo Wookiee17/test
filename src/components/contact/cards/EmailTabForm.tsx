@@ -32,8 +32,9 @@ export function EmailTabForm({ data, onChange, contactName, contactEmail, contac
       {/* From — read-only (no To; recipients go in Attendees) */}
       <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
 
-      {/* Attendees / recipients */}
+      {/* To / recipients */}
       <AttendeePicker
+        label="To"
         value={data.attendees}
         onChange={(v) => onChange({ ...data, attendees: v })}
         placeholder="Type to search or add recipient email…"
