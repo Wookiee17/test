@@ -140,20 +140,33 @@ function numVal(v: unknown): number {
   return 0;
 }
 
+// Merge two records preferring TRUTHY values from either source.
+// The lightweight timeline payload (B9C4E2A7) carries rich lifted metadata, while the
+// detail endpoint (C3D4E5F6) may return some of those fields empty — a plain spread
+// would let the empty detail values clobber good list values. This keeps whichever is set.
+function mergePreferTruthy(base: Record<string, unknown> = {}, over: Record<string, unknown> = {}): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    const isEmpty = v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
+    if (!isEmpty || !(k in out) || out[k] === undefined || out[k] === null || out[k] === "") {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null): MetaRow[] {
   const raw = (payload.raw || {}) as Record<string, unknown>;
-  // Use the fully-fetched activity when available; its metadata is authoritative
-  const effectiveActivity = fullActivity || payload.activity;
-  const meta = ({
-    ...(payload.activity?.metadata || {}),
-    ...(effectiveActivity?.metadata || {}),
-  }) as Record<string, unknown>;
-  // act covers both the index-signature fields on ContactActivity (meetingOutcome etc.)
-  // and the merged object so we find them regardless of where they're stored
-  const act = ({
-    ...(payload.activity || {}),
-    ...(effectiveActivity || {}),
-  }) as Record<string, unknown>;
+  // Merge list payload + detail response, keeping truthy values from EITHER (detail's
+  // empty fields must not erase the rich data the list endpoint already provided).
+  const meta = mergePreferTruthy(
+    (payload.activity?.metadata || {}) as Record<string, unknown>,
+    (fullActivity?.metadata || {}) as Record<string, unknown>,
+  );
+  const act = mergePreferTruthy(
+    (payload.activity || {}) as Record<string, unknown>,
+    (fullActivity || {}) as Record<string, unknown>,
+  );
   const type = (payload.interactionType || "").toLowerCase().replace(/\s+/g, "");
   const rows: MetaRow[] = [];
 
