@@ -147,9 +147,9 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
   };
 
   if (type === "call") {
-    const dir = (act?.callDirection as string) || (meta.callDirection as string) || (raw.direction as string) || (raw.callDirection as string) || (raw.call_direction as string) || "";
+    const dir = (act?.callDirection as string) || (meta.callDirection as string) || (act?.direction as string) || (meta.direction as string) || (raw.direction as string) || (raw.callDirection as string) || (raw.call_direction as string) || "";
     const isOut = /out/i.test(dir);
-    const isIn = /in/i.test(dir);
+    const isIn = /in/i.test(dir) && !isOut;
 
     // Always show From / To for calls — direction flips them, default is outbound
     if (isIn) {
@@ -164,14 +164,14 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     // Status (direction)
     if (dir) rows.push({ label: "Status", value: isIn ? "Inbound" : "Outbound" });
 
-    // Duration
-    const durSec = (act?.callDurationSeconds as number) || (meta.callDurationSeconds as number) || (raw.callDurationSeconds as number) || (raw.duration as number) || 0;
-    const durMin = (act?.callDurationMinutes as number) || (meta.callDurationMinutes as number) || (raw.callDurationMinutes as number) || (durSec > 0 ? Math.round(durSec / 60) : 0);
-    if (durMin > 0) rows.push({ label: "Duration", value: `${durMin} min` });
+    // Duration — check long AND short names ('callDurationSeconds' and 'duration')
+    const callDurSec = (act?.callDurationSeconds as number) || (meta.callDurationSeconds as number) || (act?.duration as number) || (meta.duration as number) || (raw.callDurationSeconds as number) || (raw.duration as number) || 0;
+    const callDurMin = (act?.callDurationMinutes as number) || (meta.callDurationMinutes as number) || (callDurSec > 0 ? Math.round(callDurSec / 60) : 0);
+    if (callDurMin > 0) rows.push({ label: "Duration", value: `${callDurMin} min` });
 
-    // Outcome
-    const outcome = (act?.callOutcome as string) || (meta.callOutcome as string) || (raw.callOutcome as string) || (raw.outcome as string) || "";
-    if (outcome) rows.push({ label: "Outcome", value: outcome });
+    // Outcome — check 'callOutcome' and short name 'outcome'
+    const callOutcome = (act?.callOutcome as string) || (meta.callOutcome as string) || (act?.outcome as string) || (meta.outcome as string) || (raw.callOutcome as string) || (raw.outcome as string) || "";
+    if (callOutcome) rows.push({ label: "Outcome", value: callOutcome });
     // "When" omitted — date/time already shown in modal header
   } else if (type === "dm" || type === "directmessage" || type === "message") {
     const dir = (meta.dmDirection as string) || (raw.direction as string) || "";
@@ -224,8 +224,10 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
 
-    // Meeting start time — act (ContactActivity) is the authoritative source
-    const startTime = (act?.meetingStartTime as string) || (meta.meetingStartTime as string) || (raw.meetingStartTime as string) || (raw.start_time as string) || (raw.startTime as string) || "";
+    // Meeting start time — mirrors formsFromActivity: m.meetingStartTime ?? a.meetingStartTime ?? occurredAt ?? timestamp
+    const startTime = (meta.meetingStartTime as string) || (act?.meetingStartTime as string) ||
+      (act?.occurredAt as string) || (act?.timestamp as string) ||
+      (raw.meetingStartTime as string) || (raw.start_time as string) || "";
     if (startTime) {
       try {
         const d = new Date(startTime);
@@ -233,26 +235,22 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
       } catch { /* ignore */ }
     }
 
-    // Duration — try every known field name; API may use camel or snake case
-    const durSecRaw =
-      (act?.meetingDurationSeconds as number) ||
-      (raw.meetingDurationSeconds as number) || (raw.meeting_duration_seconds as number) ||
-      (meta.meetingDurationSeconds as number) || (meta.meeting_duration_seconds as number) ||
-      (raw.durationSeconds as number) || (raw.duration as number) || 0;
-    const durMinRaw =
-      (act?.meetingDurationMinutes as number) ||
-      (raw.meetingDurationMinutes as number) || (raw.meeting_duration_minutes as number) ||
-      (meta.meetingDurationMinutes as number) ||
-      (durSecRaw > 0 ? Math.round(durSecRaw / 60) : 0);
-    if (durMinRaw > 0) rows.push({ label: "Duration", value: `${durMinRaw} min` });
+    // Duration — mirrors formsFromActivity numField('meetingDurationSeconds', 'duration')
+    const meetDurSec =
+      (meta.meetingDurationSeconds as number) || (act?.meetingDurationSeconds as number) ||
+      (meta.duration as number) || (act?.duration as number) ||
+      (raw.meetingDurationSeconds as number) || (raw.duration as number) || 0;
+    const meetDurMin =
+      (meta.meetingDurationMinutes as number) || (act?.meetingDurationMinutes as number) ||
+      (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
+    if (meetDurMin > 0) rows.push({ label: "Duration", value: `${meetDurMin} min` });
 
-    // Outcome — check every possible location
-    const outcome =
-      (act?.meetingOutcome as string) ||
-      (raw.meetingOutcome as string) || (raw.meeting_outcome as string) ||
-      (meta.meetingOutcome as string) || (meta.meeting_outcome as string) ||
-      (raw.outcome as string) || "";
-    if (outcome) rows.push({ label: "Outcome", value: outcome });
+    // Outcome — mirrors formsFromActivity field('meetingOutcome', 'outcome')
+    const meetOutcome =
+      (meta.meetingOutcome as string) || (act?.meetingOutcome as string) ||
+      (meta.outcome as string) || (act?.outcome as string) ||
+      (raw.meetingOutcome as string) || (raw.outcome as string) || "";
+    if (meetOutcome) rows.push({ label: "Outcome", value: meetOutcome });
 
     // Attendees — act.attendees is the authoritative source
     const attendeesRaw = (act?.attendees ?? meta.attendees ?? raw.attendees ?? raw.Attendees);
