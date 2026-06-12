@@ -364,7 +364,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                     onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
                   >
-                    <Edit20Regular style={{ fontSize: 10 }} />
+                    <Edit20Regular style={{ fontSize: 5 }} />
                   </button>
                 )}
                 {onDelete && (
@@ -377,7 +377,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                     onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in oklab, #d13438 22%, #292929)"; (e.currentTarget as HTMLButtonElement).style.color = "color-mix(in oklab, #d13438 50%, #ffffff)"; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
                   >
-                    <Delete20Regular style={{ fontSize: 10 }} />
+                    <Delete20Regular style={{ fontSize: 5 }} />
                   </button>
                 )}
               </div>
