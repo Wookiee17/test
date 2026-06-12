@@ -8,12 +8,14 @@ import {
 } from '@/components/ui/select';
 import { EMAIL_DIRECTIONS, type EmailDirection } from '@/api/activityApi';
 import { ActivityFromTo } from './ActivityFromTo';
+import { AttendeePicker } from './AttendeePicker';
 
 export interface EmailFormData {
   subject: string;
   emailBody: string;
   emailDirection: EmailDirection | '';
   occurredAt: string;
+  attendees: string;
 }
 
 interface EmailTabFormProps {
@@ -27,8 +29,15 @@ interface EmailTabFormProps {
 export function EmailTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl }: EmailTabFormProps) {
   return (
     <div className="flex flex-col gap-4">
-      {/* From / To — read-only */}
-      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} showTo />
+      {/* From — read-only (no To; recipients go in Attendees) */}
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
+
+      {/* Attendees / recipients */}
+      <AttendeePicker
+        value={data.attendees}
+        onChange={(v) => onChange({ ...data, attendees: v })}
+        placeholder="Type to search or add recipient email…"
+      />
 
       {/* Subject */}
       <div className="flex flex-col gap-1">
