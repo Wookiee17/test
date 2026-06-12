@@ -298,7 +298,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
       {/* 32px icon marker */}
       <div
         className="relative flex-shrink-0"
-        style={{ width: 32, height: 32, marginTop: 6 }}
+        style={{ width: 32, height: 32, marginTop: 6, zIndex: 1 }}
       >
         <div
           style={{
