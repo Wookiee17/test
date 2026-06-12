@@ -293,8 +293,9 @@ export default function ContactTimelineFeed({
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
-  // Version counter — incrementing triggers a re-render when ACTIVITY_CACHE fills
-  const [, setActivityCacheVersion] = useState(0);
+  // Full activity fetched on click — React state so it survives re-renders.
+  // ACTIVITY_CACHE (module-level) backs it so the same activity is instant on re-open.
+  const [currentModalActivity, setCurrentModalActivity] = useState<ContactActivity | null>(null);
   const [filterType, setFilterType] = useState("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -349,16 +350,20 @@ export default function ContactTimelineFeed({
   }, [hasMoreEmails, loadMoreEmails]);
 
   function openInteractionModal(payload: InteractionPayload, ts: string) {
-    setSelectedInteraction({ payload, timestamp: ts });
     const activityId = payload.activityId;
-    if (!activityId || ACTIVITY_CACHE.has(activityId)) return;
-    // Fetch once, store in cache, bump version to re-render
-    activityApi.getActivity(activityId)
-      .then((full) => {
-        ACTIVITY_CACHE.set(activityId, full);
-        setActivityCacheVersion((v) => v + 1);
-      })
-      .catch(() => {});
+    // Serve from module-level cache instantly; otherwise null until fetch
+    const cached = activityId ? (ACTIVITY_CACHE.get(activityId) ?? null) : null;
+    setSelectedInteraction({ payload, timestamp: ts });
+    setCurrentModalActivity(cached);
+
+    if (activityId && !cached) {
+      activityApi.getActivity(activityId)
+        .then((full) => {
+          ACTIVITY_CACHE.set(activityId, full);
+          setCurrentModalActivity(full); // React state — survives all re-renders
+        })
+        .catch(() => {});
+    }
   }
 
   // Close filter menu on outside click
@@ -786,8 +791,8 @@ export default function ContactTimelineFeed({
           payload.activityText || "";
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
-        const cachedFull = payload.activityId ? (ACTIVITY_CACHE.get(payload.activityId) ?? null) : null;
-        const rows = buildInteractionRows(payload, contactName, cachedFull);
+        // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
+        const rows = buildInteractionRows(payload, contactName, currentModalActivity);
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
         const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
@@ -799,7 +804,7 @@ export default function ContactTimelineFeed({
         };
 
         return (
-          <Dialog open onOpenChange={(open) => { if (!open) setSelectedInteraction(null); }}>
+          <Dialog open onOpenChange={(open) => { if (!open) { setSelectedInteraction(null); setCurrentModalActivity(null); } }}>
             <DialogContent
               className="p-0 overflow-hidden max-w-[360px] gap-0 [&>button:last-child]:hidden"
               style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
@@ -839,7 +844,7 @@ export default function ContactTimelineFeed({
                 {/* Single close button */}
                 <button
                   type="button"
-                  onClick={() => setSelectedInteraction(null)}
+                  onClick={() => { setSelectedInteraction(null); setCurrentModalActivity(null); }}
                   style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", background: "transparent", border: "none", cursor: "pointer" }}
                   onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
                   onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
