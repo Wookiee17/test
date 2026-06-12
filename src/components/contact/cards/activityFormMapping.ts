@@ -48,20 +48,14 @@ function minutesToSeconds(minutes: string): number | undefined {
   return minutes.trim() !== '' && !isNaN(n) && n >= 0 ? Math.round(n * 60) : undefined;
 }
 
-/** Current logged-in user's email — used to prepopulate the Attendees field. */
-function currentUserEmail(): string {
-  try { return localStorage.getItem('email') || ''; } catch { return ''; }
-}
-
 /** Empty form state for every tab (used to initialise create mode). */
-export function emptyForms(): ActivityForms {
+export function emptyForms(contactEmail?: string): ActivityForms {
   const occurredAt = getLocalDatetime();
-  const me = currentUserEmail();
+  const attendees = contactEmail || '';
   return {
     CALL: { callOutcome: '', callDirection: '', callNotes: '', callDurationMinutes: '', occurredAt },
-    // Attendees prepopulated with the current user's email on create.
-    EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt, attendees: me },
-    MEETING: { meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees: me },
+    EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt, attendees },
+    MEETING: { meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees },
     DM: { subject: '', body: '', occurredAt },
     NOTE: { body: '', occurredAt },
     TASK: { body: '', dueDate: '', isCompleted: false, occurredAt },

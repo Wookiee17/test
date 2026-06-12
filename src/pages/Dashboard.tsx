@@ -5266,6 +5266,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
       if (path.startsWith('/groups')) return 'Knowledge base groups';
       if (path.startsWith('/knowledgebase')) return 'Knowledge base';
       if (path.startsWith('/icp')) return 'ICPs';
+      if (path.startsWith('/dashboards')) return 'Dashboard';
 
       return null;
     };
@@ -5278,7 +5279,11 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
       const hasAccess = menuGroups.some(group =>
         group.items.some(item => {
           const normalize = (s: string) => s.trim().toLowerCase();
-          return normalize(item.name) === normalize(requiredMenu);
+          const itemName = normalize(item.name);
+          const required = normalize(requiredMenu);
+          // API may return "Home" or "Dashboard" for the /dashboards route
+          if (required === 'dashboard') return itemName === 'dashboard' || itemName === 'home';
+          return itemName === required;
         })
       );
 

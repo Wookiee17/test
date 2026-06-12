@@ -72,7 +72,7 @@ interface AssocEvent {
 interface RawActivityItem {
   id?: string
   sourceId?: string
-  source?: string
+  source?: string | number
   type?: number
   timestamp?: string | number
   title?: string
@@ -97,10 +97,10 @@ interface MockContact {
 // ─── Raw item → AssocEvent mapper ────────────────────────────────────────────
 
 // typeEnum: 0=EmailSent, 1=EmailReceived, 2=Dm, 3=Call, 4=Meeting, 5=Task, 6=Note, 7=VoiceNote, 8=VideoNote
-// source string: "Meeting" = SalesLife meeting, "Event" = calendar event
-function toEventType(typeEnum?: number, sourceStr?: string): EventType {
-  const src = (sourceStr || "").toLowerCase()
-  if (src === "event") return "event"
+// source: "Meeting"/numeric SalesLife meeting, "Event"/3=calendar event, 0=Provider(email), 1=CRM, 4=ContactActivity
+function toEventType(typeEnum?: number, sourceStr?: string | number): EventType {
+  const src = String(sourceStr ?? "").toLowerCase()
+  if (src === "event" || src === "3") return "event"
   if (src === "meeting" || typeEnum === 4) return "meeting"
   if (typeEnum === 3) return "calllog"
   if (typeEnum === 6 || typeEnum === 5) return "note"

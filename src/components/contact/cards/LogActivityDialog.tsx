@@ -71,7 +71,7 @@ export default function LogActivityDialog({
 
   const [activeTab, setActiveTab] = useState<CreateActivityTab>(lockedTab ?? lastSelectedTab);
   const [forms, setForms] = useState<ActivityForms>(() =>
-    isEdit ? formsFromActivity(activity!) : emptyForms()
+    isEdit ? formsFromActivity(activity!) : emptyForms(contactEmail)
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFetchingFull, setIsFetchingFull] = useState(false);
@@ -96,7 +96,7 @@ export default function LogActivityDialog({
           .finally(() => setIsFetchingFull(false));
       }
     } else {
-      setForms(emptyForms());
+      setForms(emptyForms(contactEmail));
       setActiveTab(lastSelectedTab);
     }
     setIsSubmitting(false);
