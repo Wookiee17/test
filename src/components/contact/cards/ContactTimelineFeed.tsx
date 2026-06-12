@@ -282,8 +282,9 @@ export default function ContactTimelineFeed({
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
-  const [fullInteractionActivity, setFullInteractionActivity] = useState<ContactActivity | null>(null);
-  // Cache fetched activities so the modal never loses data on re-render
+  // Version counter — incrementing triggers a re-render when cache fills; data itself lives
+  // in the module-level Map so React re-renders never clear it.
+  const [, setActivityCacheVersion] = useState(0);
   const activityCacheRef = useRef<Map<string, ContactActivity>>(new Map());
   const [filterType, setFilterType] = useState("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
@@ -339,19 +340,16 @@ export default function ContactTimelineFeed({
   }, [hasMoreEmails, loadMoreEmails]);
 
   function openInteractionModal(payload: InteractionPayload, ts: string) {
-    const activityId = payload.activityId;
-    const cached = activityId ? activityCacheRef.current.get(activityId) : undefined;
-    setFullInteractionActivity(cached ?? null);
     setSelectedInteraction({ payload, timestamp: ts });
-
-    if (activityId && !cached) {
-      activityApi.getActivity(activityId)
-        .then((full) => {
-          activityCacheRef.current.set(activityId, full);
-          setFullInteractionActivity(full);
-        })
-        .catch(() => {});
-    }
+    const activityId = payload.activityId;
+    if (!activityId || activityCacheRef.current.has(activityId)) return;
+    // Fetch once, store in cache, bump version to re-render
+    activityApi.getActivity(activityId)
+      .then((full) => {
+        activityCacheRef.current.set(activityId, full);
+        setActivityCacheVersion((v) => v + 1);
+      })
+      .catch(() => {});
   }
 
   // Close filter menu on outside click
@@ -779,7 +777,8 @@ export default function ContactTimelineFeed({
           payload.activityText || "";
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
-        const rows = buildInteractionRows(payload, contactName, fullInteractionActivity);
+        const cachedFull = payload.activityId ? (activityCacheRef.current.get(payload.activityId) ?? null) : null;
+        const rows = buildInteractionRows(payload, contactName, cachedFull);
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
         const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
