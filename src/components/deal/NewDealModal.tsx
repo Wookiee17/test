@@ -467,9 +467,7 @@ function ContactsSection({ domain, accountName, selectedIds, selectedContacts, o
               className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground px-3 py-1.5 bg-muted/20 border-b border-border truncate">
-            {accountName}
-          </div>
+
           <div style={{ maxHeight: 320, overflowY: "auto" }} onScroll={handleScroll} className="p-1.5">
             {loading ? (
               <div className="space-y-1.5 p-1">{[0,1,2,3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
