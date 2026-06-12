@@ -224,16 +224,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
 
-    // Meeting start time — mirrors formsFromActivity: m.meetingStartTime ?? a.meetingStartTime ?? occurredAt ?? timestamp
-    const startTime = (meta.meetingStartTime as string) || (act?.meetingStartTime as string) ||
-      (act?.occurredAt as string) || (act?.timestamp as string) ||
-      (raw.meetingStartTime as string) || (raw.start_time as string) || "";
-    if (startTime) {
-      try {
-        const d = new Date(startTime);
-        if (!isNaN(d.getTime())) rows.push({ label: "When", value: format(d, "MMM d, yyyy · h:mm a") });
-      } catch { /* ignore */ }
-    }
+    // "When" omitted — date/time already shown in modal header
 
     // Duration — mirrors formsFromActivity numField('meetingDurationSeconds', 'duration')
     const meetDurSec =
