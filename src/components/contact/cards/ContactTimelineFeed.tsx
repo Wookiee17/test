@@ -216,14 +216,13 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
 
   } else if (type === "dm" || type === "directmessage" || type === "message") {
     const dir = strVal(meta.dmDirection) || strVal(raw.direction);
-    const isOut = /out|sent/i.test(dir);
     const isIn = /in|received/i.test(dir);
-    if (isOut) {
-      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "To", value: contactName });
-    } else if (isIn) {
+    if (isIn) {
       if (contactName) rows.push({ label: "From", value: contactName });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
+    } else {
+      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
+      if (contactName) rows.push({ label: "To", value: contactName });
     }
     const channel = !isCurrentUserLabel(payload.sourceLabel || "") ? payload.sourceLabel || strVal(raw.channel) : "";
     if (channel) rows.push({ label: "Channel", value: channel });
@@ -264,6 +263,8 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
   } else if (type === "meeting") {
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
+    rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
+    if (contactName) rows.push({ label: "To", value: contactName });
 
     const meetDurSec = numVal(meta.meetingDurationSeconds) || numVal(act?.meetingDurationSeconds) || numVal(meta.duration) || numVal(act?.duration) || numVal(raw.meetingDurationSeconds) || numVal(raw.duration);
     const meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || numVal(raw.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
@@ -306,6 +307,15 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (payload.sourceLabel) rows.push(userRow("Created by", payload.sourceLabel));
   } else {
     if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
+  }
+
+  // Ensure From/To appear for every activity type
+  if (!rows.some((r) => r.label === "From")) {
+    rows.unshift({ label: "From", value: getCurrentUser().name, isUser: true });
+  }
+  if (!rows.some((r) => r.label === "To") && contactName) {
+    const fromIdx = rows.findIndex((r) => r.label === "From");
+    rows.splice(fromIdx + 1, 0, { label: "To", value: contactName });
   }
 
   return { rows, attendees: attendeesOut };
@@ -862,6 +872,7 @@ export default function ContactTimelineFeed({
           payload.activityText || "";
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
+        const displayTitle = subject || stripPrefix(payload.activityText || "") || label;
         // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
         const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity);
 
@@ -892,7 +903,7 @@ export default function ContactTimelineFeed({
                 {/* Title + date/time */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>
-                    {subject || label}
+                    {displayTitle}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
                     <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
