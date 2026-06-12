@@ -93,6 +93,51 @@ function deriveMutability(
       if (completed !== undefined) metadata.isCompleted = completed;
     }
   }
+  // Lift meeting-specific top-level fields into metadata for the detail modal.
+  if (activityTypeStr === "MEETING") {
+    if (!metadata.meetingOutcome) {
+      const mo = entry.meetingOutcome ?? entry.meeting_outcome ?? entry.outcome;
+      if (mo) metadata.meetingOutcome = mo;
+    }
+    if (!metadata.meetingDurationSeconds) {
+      const ds = entry.meetingDurationSeconds ?? entry.meeting_duration_seconds ?? entry.durationSeconds ?? entry.duration;
+      if (ds) metadata.meetingDurationSeconds = ds;
+    }
+    if (!metadata.meetingStartTime) {
+      const st = entry.meetingStartTime ?? entry.meeting_start_time ?? entry.startTime ?? entry.start_time;
+      if (st) metadata.meetingStartTime = st;
+    }
+    if (!metadata.attendees) {
+      const att = entry.attendees ?? entry.Attendees;
+      if (att) metadata.attendees = att;
+    }
+  }
+  // Lift call-specific fields.
+  if (activityTypeStr === "CALL") {
+    if (!metadata.callOutcome) {
+      const co = entry.callOutcome ?? entry.call_outcome ?? entry.outcome;
+      if (co) metadata.callOutcome = co;
+    }
+    if (!metadata.callDirection) {
+      const cd = entry.callDirection ?? entry.call_direction ?? entry.direction;
+      if (cd) metadata.callDirection = cd;
+    }
+    if (!metadata.callDurationSeconds) {
+      const ds = entry.callDurationSeconds ?? entry.call_duration_seconds ?? entry.durationSeconds ?? entry.duration;
+      if (ds) metadata.callDurationSeconds = ds;
+    }
+  }
+  // Lift email direction.
+  if (activityTypeStr === "EMAIL") {
+    if (!metadata.emailDirection) {
+      const ed = entry.emailDirection ?? entry.email_direction ?? entry.direction;
+      if (ed) metadata.emailDirection = ed;
+    }
+    if (!metadata.occurredAt) {
+      const oa = entry.occurredAt ?? entry.occurred_at;
+      if (oa) metadata.occurredAt = oa;
+    }
+  }
   const activity: ContactActivity = {
     activityId,
     activityType: (activityTypeStr || "NOTE") as ContactActivity["activityType"],

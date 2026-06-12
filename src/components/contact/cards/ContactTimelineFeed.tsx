@@ -216,13 +216,25 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string)
       } catch { /* ignore */ }
     }
 
-    // Duration
-    const durSec = (act?.meetingDurationSeconds as number) || (meta.meetingDurationSeconds as number) || (raw.meetingDurationSeconds as number) || (raw.duration as number) || 0;
-    const durMin = (act?.meetingDurationMinutes as number) || (meta.meetingDurationMinutes as number) || (raw.meetingDurationMinutes as number) || (durSec > 0 ? Math.round(durSec / 60) : 0);
-    if (durMin > 0) rows.push({ label: "Duration", value: `${durMin} min` });
+    // Duration — try every known field name; API may use camel or snake case
+    const durSecRaw =
+      (act?.meetingDurationSeconds as number) ||
+      (raw.meetingDurationSeconds as number) || (raw.meeting_duration_seconds as number) ||
+      (meta.meetingDurationSeconds as number) || (meta.meeting_duration_seconds as number) ||
+      (raw.durationSeconds as number) || (raw.duration as number) || 0;
+    const durMinRaw =
+      (act?.meetingDurationMinutes as number) ||
+      (raw.meetingDurationMinutes as number) || (raw.meeting_duration_minutes as number) ||
+      (meta.meetingDurationMinutes as number) ||
+      (durSecRaw > 0 ? Math.round(durSecRaw / 60) : 0);
+    if (durMinRaw > 0) rows.push({ label: "Duration", value: `${durMinRaw} min` });
 
-    // Outcome — meetingOutcome is a top-level field on ContactActivity
-    const outcome = (act?.meetingOutcome as string) || (meta.meetingOutcome as string) || (raw.meetingOutcome as string) || (raw.outcome as string) || "";
+    // Outcome — check every possible location
+    const outcome =
+      (act?.meetingOutcome as string) ||
+      (raw.meetingOutcome as string) || (raw.meeting_outcome as string) ||
+      (meta.meetingOutcome as string) || (meta.meeting_outcome as string) ||
+      (raw.outcome as string) || "";
     if (outcome) rows.push({ label: "Outcome", value: outcome });
 
     // Attendees — act.attendees is the authoritative source
