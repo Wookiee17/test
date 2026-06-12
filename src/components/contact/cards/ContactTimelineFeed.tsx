@@ -293,9 +293,16 @@ export default function ContactTimelineFeed({
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
-  // Full activity fetched on click — React state so it survives re-renders.
-  // ACTIVITY_CACHE (module-level) backs it so the same activity is instant on re-open.
-  const [currentModalActivity, setCurrentModalActivity] = useState<ContactActivity | null>(null);
+  // useRef: cannot be cleared by React re-renders — only by our explicit code.
+  // Module-level ACTIVITY_CACHE backs persistence across remounts.
+  const modalActivityRef = useRef<ContactActivity | null>(null);
+  const [, forceModalRender] = useState(0);
+
+  function setCurrentModalActivity(v: ContactActivity | null) {
+    modalActivityRef.current = v;
+    forceModalRender((n) => n + 1);
+  }
+  const currentModalActivity = modalActivityRef.current;
   const [filterType, setFilterType] = useState("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
