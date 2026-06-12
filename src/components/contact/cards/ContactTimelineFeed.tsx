@@ -309,6 +309,15 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
   }
 
+  // Ensure From/To appear for every activity type
+  if (!rows.some((r) => r.label === "From")) {
+    rows.unshift({ label: "From", value: getCurrentUser().name, isUser: true });
+  }
+  if (!rows.some((r) => r.label === "To") && contactName) {
+    const fromIdx = rows.findIndex((r) => r.label === "From");
+    rows.splice(fromIdx + 1, 0, { label: "To", value: contactName });
+  }
+
   return { rows, attendees: attendeesOut };
 }
 
