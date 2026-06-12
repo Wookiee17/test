@@ -316,7 +316,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
 
       {/* Detail card */}
       <div
-        className={`flex-1 min-w-0 group cursor-pointer transition-colors`}
+        className={`relative flex-1 min-w-0 group cursor-pointer transition-colors`}
         style={{
           background: "#292929",
           border: "1px solid #383838",
@@ -333,6 +333,38 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           (e.currentTarget as HTMLDivElement).style.borderColor = "#383838";
         }}
       >
+        {/* Edit/delete — inside the card, top-right, visible on hover (manual activities only) */}
+        {canMutate && (
+          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+            {onEdit && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onEdit(item); }}
+                title="Edit activity"
+                aria-label="Edit activity"
+                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground"
+                style={{ background: "#3d3d3d" }}
+              >
+                <Edit20Regular style={{ fontSize: 13 }} />
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onDelete(item); }}
+                title="Delete activity"
+                aria-label="Delete activity"
+                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-white"
+                style={{ background: "#3d3d3d" }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#dc2626"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; }}
+              >
+                <Delete20Regular style={{ fontSize: 13 }} />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Row 1: title + timestamp */}
         <div className="flex items-baseline justify-between gap-2">
           <span
@@ -388,34 +420,6 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           );
         })()}
       </div>
-
-      {/* Edit/delete affordances for rep-logged activities */}
-      {canMutate && (
-        <div className="flex flex-col gap-1 flex-shrink-0 pt-1.5">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onEdit(item); }}
-              title="Edit activity"
-              aria-label="Edit activity"
-              className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover text-foreground"
-            >
-              <Edit20Regular style={{ fontSize: 14 }} />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onDelete(item); }}
-              title="Delete activity"
-              aria-label="Delete activity"
-              className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-red-500 text-foreground hover:text-white"
-            >
-              <Delete20Regular style={{ fontSize: 14 }} />
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }
