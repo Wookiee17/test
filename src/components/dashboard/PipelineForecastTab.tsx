@@ -1095,22 +1095,20 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     if (targetIdx >= 0 && targetIdx < localStages.length) {
       const nextStage = localStages[targetIdx];
       setLocalDeals(prev => {
-        const next = prev.map(d => {
-          if (d.id === dealId) {
-            return {
-              ...d,
-              stage: nextStage.name,
-              probability: nextStage.probability
-            };
-          }
-          return d;
-        });
+        const next = prev.map(d => d.id === dealId ? { ...d, stage: nextStage.name, probability: nextStage.probability } : d);
         localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
         return next;
       });
-      toast({
-        title: "Success",
-        description: `Moved to "${nextStage.name}"`
+      const authToken = localStorage.getItem("authToken") || "";
+      fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_UPDATE}/${dealId}`, {
+        method: "PATCH",
+        headers: { authToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ stage: nextStage.name }),
+      }).then(res => {
+        if (!res.ok) throw new Error();
+        toast({ title: "Stage updated", description: `Moved to "${nextStage.name}"` });
+      }).catch(() => {
+        toast({ title: "Warning", description: "Stage saved locally but API sync failed.", variant: "destructive" });
       });
     }
   };
@@ -1121,22 +1119,20 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     if (!targetStageObj) return;
 
     setLocalDeals(prev => {
-      const next = prev.map(d => {
-        if (d.id === dealId) {
-          return {
-            ...d,
-            stage: newStage,
-            probability: targetStageObj.probability
-          };
-        }
-        return d;
-      });
+      const next = prev.map(d => d.id === dealId ? { ...d, stage: newStage, probability: targetStageObj.probability } : d);
       localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
       return next;
     });
-    toast({
-      title: "Stage Updated",
-      description: `Stage changed to "${newStage}"`
+    const authToken = localStorage.getItem("authToken") || "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_UPDATE}/${dealId}`, {
+      method: "PATCH",
+      headers: { authToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ stage: newStage }),
+    }).then(res => {
+      if (!res.ok) throw new Error();
+      toast({ title: "Stage updated", description: `Stage changed to "${newStage}"` });
+    }).catch(() => {
+      toast({ title: "Warning", description: "Stage saved locally but API sync failed.", variant: "destructive" });
     });
   };
 
