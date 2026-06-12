@@ -380,18 +380,10 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       .catch(() => {});
   }, []);
 
-  // 1. Dynamic Databases Local State
-  const [localStages, setLocalStages] = useState<any[]>(() => {
-    const saved = localStorage.getItem("aero_forecast_stages_v5");
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error("Failed parsing aero_forecast_stages_v5", e);
-      }
-    }
-    return [];
-  });
+  // 1. Dynamic Databases Local State — always use DEFAULT_STAGES as canonical columns
+  const [localStages, setLocalStages] = useState<any[]>(() =>
+    DEFAULT_STAGES.map((s, idx) => ({ ...s, displayOrder: idx }))
+  );
 
   const [localDeals, setLocalDeals] = useState<Deal[]>(() => {
     const saved = localStorage.getItem("aero_forecast_deals_v4");
@@ -1216,18 +1208,13 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         });
         fetched.sort((a, b) => a.displayOrder - b.displayOrder);
         
-        setLocalStages(fetched);
-        localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(fetched));
-        
-        // Update probabilities of existing deals matching these stage names
+        // Stages are always driven by DEFAULT_STAGES — do not override localStages from the API.
+        // Update deal probabilities using DEFAULT_STAGES probabilities.
         setLocalDeals(prev => {
           const next = prev.map(deal => {
-            const matched = fetched.find(s => s.name.toLowerCase() === deal.stage.toLowerCase());
+            const matched = DEFAULT_STAGES.find(s => s.name.toLowerCase() === deal.stage.toLowerCase());
             if (matched) {
-              return {
-                ...deal,
-                probability: matched.probability
-              };
+              return { ...deal, probability: matched.probability };
             }
             return deal;
           });
