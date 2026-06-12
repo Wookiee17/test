@@ -112,7 +112,12 @@ export function getSubject(item: InteractionPayload): string {
   const actMeta = ((item.activity?.metadata) || {}) as Record<string, unknown>;
   const raw = (item.raw || {}) as Record<string, unknown>;
   const rawMeta = ((raw.metadata) || {}) as Record<string, unknown>;
-  for (const v of [item.activity?.subject, actMeta.subject, raw.subject, rawMeta.subject]) {
+  for (const v of [
+    item.activity?.subject,
+    actMeta.subject, actMeta.title, actMeta.meetingTitle, actMeta.name,
+    raw.subject, raw.title, raw.meetingTitle, raw.name,
+    rawMeta.subject, rawMeta.title, rawMeta.meetingTitle, rawMeta.name,
+  ]) {
     if (typeof v === "string" && v.trim()) return v.trim();
   }
   return "";
