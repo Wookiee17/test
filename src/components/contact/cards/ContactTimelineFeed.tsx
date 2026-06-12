@@ -172,9 +172,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     // Outcome
     const outcome = (act?.callOutcome as string) || (meta.callOutcome as string) || (raw.callOutcome as string) || (raw.outcome as string) || "";
     if (outcome) rows.push({ label: "Outcome", value: outcome });
-
-    const when = formatWhen((act?.occurredAt as string) ?? (meta.occurredAt as string) ?? (raw.occurredAt as string));
-    if (when) rows.push({ label: "When", value: when });
+    // "When" omitted — date/time already shown in modal header
   } else if (type === "dm" || type === "directmessage" || type === "message") {
     const dir = (meta.dmDirection as string) || (raw.direction as string) || "";
     const isOut = /out|sent/i.test(dir);
