@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, Loader2, RefreshCw, ChevronDown, X } from "lucide-react";
+import { Activity, Loader2, RefreshCw, ChevronDown, X, ExternalLink, Calendar, Users, MapPin, Video } from "lucide-react";
 import { format } from "date-fns";
 import LogActivityDialog from "./LogActivityDialog";
 import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
@@ -17,7 +17,6 @@ import TimelineSkeletonRows from "../timeline/TimelineSkeletonRows";
 import TimelineInteractionItem, { getInteractionDetails, getSubject, isSubjectType, formatRelativeTime } from "../timeline/TimelineInteractionItem";
 import TimelineEmailCard from "../timeline/TimelineEmailCard";
 import TimelineMeetingCard from "../timeline/TimelineMeetingCard";
-import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import type {
   TimelineActivityItem,
   InteractionPayload,
@@ -161,7 +160,7 @@ export default function ContactTimelineFeed({
     useContactTimelineData(contactId, contactEmail, contactEmails);
 
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
-  const [selectedMeeting, setSelectedMeeting] = useState<RawMeeting | null>(null);
+  const [selectedMeetingCard, setSelectedMeetingCard] = useState<MeetingPayload | null>(null);
   const [logDialogOpen, setLogDialogOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
@@ -249,7 +248,7 @@ export default function ContactTimelineFeed({
               if (onMeetingClick) {
                 onMeetingClick({ id: raw.id, subject: raw.subject, start: raw.start, end: raw.end, location: raw.location ?? undefined });
               } else {
-                setSelectedMeeting(raw);
+                setSelectedMeetingCard(item.payload as MeetingPayload);
               }
             }}
           />
@@ -495,13 +494,130 @@ export default function ContactTimelineFeed({
         </DialogContent>
       </Dialog>
 
-      {selectedMeeting && (
-        <MeetingDetailsPopup
-          meeting={selectedMeeting as any}
-          isOpen={!!selectedMeeting}
-          onClose={() => setSelectedMeeting(null)}
-        />
-      )}
+      {/* ── Meeting card dark modal ── */}
+      {selectedMeetingCard && (() => {
+        const m = selectedMeetingCard;
+        const attendees = m.raw.eventAttendees || [];
+        const meetingId = m.raw.id || m.raw.eventid || m.id;
+        const canNavigate = !!meetingId;
+        const formatMeetingTime = (s: string) => { try { return format(new Date(s), "MMM d, yyyy · h:mm a"); } catch { return s; } };
+        const formatEnd = (s: string) => { try { return format(new Date(s), "h:mm a"); } catch { return ""; } };
+
+        return (
+          <Dialog open onOpenChange={(open) => { if (!open) setSelectedMeetingCard(null); }}>
+            <DialogContent
+              className="p-0 overflow-hidden max-w-[400px] gap-0 max-h-[80vh] [&>button:last-child]:hidden"
+              style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
+            >
+              <DialogTitle className="sr-only">Meeting details</DialogTitle>
+
+              {/* Header */}
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0" }}>
+                {/* Purple meeting disk */}
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "#8B5CF61a", border: "1px solid #8B5CF630", boxShadow: "0 0 0 1.5px #8B5CF640", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                  <Calendar style={{ width: 15, height: 15, color: "#8B5CF6" }} />
+                </div>
+
+                {/* Title + time */}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", marginRight: 8 }}>
+                    {m.subject || "(no subject)"}
+                  </div>
+                  <div style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", marginTop: 1 }}>
+                    {formatMeetingTime(m.start)}{m.end ? ` – ${formatEnd(m.end)}` : ""}
+                  </div>
+                </div>
+
+                {/* Open in new tab + close */}
+                <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                  {canNavigate && (
+                    <button
+                      type="button"
+                      title="Open meeting in new tab"
+                      onClick={() => window.open(`/m/${meetingId}`, "_blank")}
+                      style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#2cb6d0", background: "transparent", border: "none", cursor: "pointer" }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#003843"; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+                    >
+                      <ExternalLink style={{ width: 13, height: 13 }} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMeetingCard(null)}
+                    style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", background: "transparent", border: "none", cursor: "pointer" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                  >
+                    <X style={{ width: 12, height: 12 }} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Meta row */}
+              <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px 0", flexWrap: "wrap" }}>
+                {m.isOnline && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#2cb6d0" }}>
+                    <Video style={{ width: 12, height: 12 }} />
+                    Online
+                  </span>
+                )}
+                {m.location && !m.isOnline && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
+                    <MapPin style={{ width: 12, height: 12 }} />
+                    {m.location}
+                  </span>
+                )}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
+                  <Users style={{ width: 12, height: 12 }} />
+                  {m.attendeeCount} attendee{m.attendeeCount !== 1 ? "s" : ""}
+                </span>
+                {m.providerId && (
+                  <img
+                    src={`https://wcst01.blob.core.windows.net/provider/${m.providerId}.png`}
+                    alt="provider"
+                    style={{ width: 13, height: 13, objectFit: "contain" }}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                  />
+                )}
+              </div>
+
+              {/* Attendees list */}
+              {attendees.length > 0 && (
+                <div style={{ margin: "12px 16px 0" }}>
+                  <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#757575", marginBottom: 8 }}>
+                    Attendees · {attendees.length}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 200, overflowY: "auto" }}>
+                    {attendees.map((att, i) => {
+                      const initials = (att.name || att.email || "?").slice(0, 2).toUpperCase();
+                      return (
+                        <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                          <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "#3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", font: "600 9px/1 var(--font-sans, sans-serif)", color: "#dbdbdb" }}>
+                            {initials}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            {att.name && <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.name}</div>}
+                            <div style={{ font: "400 11px/14px var(--font-sans, sans-serif)", color: "#949494", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.email}</div>
+                          </div>
+                          {att.isorganizer && (
+                            <span style={{ font: "400 10px/13px var(--font-sans, sans-serif)", color: "#757575", flexShrink: 0 }}>Organizer</span>
+                          )}
+                          {att.isuser && !att.isorganizer && (
+                            <span style={{ font: "400 10px/13px var(--font-sans, sans-serif)", color: "#2cb6d0", flexShrink: 0 }}>You</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ height: 14 }} />
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
 
       {/* ── Interaction detail modal ── */}
       {selectedInteraction && (() => {
