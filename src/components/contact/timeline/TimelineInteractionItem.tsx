@@ -54,6 +54,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
 
   switch (normalized) {
     case "email":
+    case "emaillog":
       return { Icon: Mail20Regular, color: "#EF4444", label: "Email", ...disk };
     case "videonote":
     case "video":
@@ -63,6 +64,10 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
     case "voice":
       return { Icon: Mic20Regular, color: "#10B981", label: "Voice Note", ...disk };
     case "meeting":
+    case "event":
+    case "calendarevent":
+    case "meetinginvite":
+    case "invite":
       return { Icon: CalendarLtr20Regular, color: "#8B5CF6", label: "Meeting", ...disk };
     case "dm":
     case "directmessage":
@@ -80,7 +85,8 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
     case "dealcreated":
       return { Icon: Flag20Regular, color: "#48c4db", label: "Stage Change", ...disk };
     default:
-      return { Icon: Chat20Regular, color: "#6B7280", label: type || "Activity", ...disk };
+      // Unknown type → neutral activity icon (NOT the DM/chat icon)
+      return { Icon: Note20Regular, color: "#6B7280", label: type || "Activity", ...disk };
   }
 }
 
