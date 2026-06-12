@@ -787,10 +787,7 @@ export default function ContactTimelineFeed({
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
         const cachedFull = payload.activityId ? (ACTIVITY_CACHE.get(payload.activityId) ?? null) : null;
-        // Debug: log every render to trace why data vanishes
-        console.log('[TL-MODAL] render', payload.interactionType, 'activityId:', payload.activityId, 'cached:', !!cachedFull, 'cacheKeys:', [...ACTIVITY_CACHE.keys()]);
         const rows = buildInteractionRows(payload, contactName, cachedFull);
-        console.log('[TL-MODAL] rows:', rows.map(r => r.label));
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
         const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
