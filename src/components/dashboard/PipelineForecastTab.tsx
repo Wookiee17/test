@@ -90,6 +90,7 @@ const DEFAULT_STAGES = [
   { id: "stage-decisionmaker", name: "Decision Maker Bought-in", label: "Decision Maker Bought-in", probability: 0.80, color: "#f59e0b" },
   { id: "stage-contract", name: "Contract Sent", label: "Contract Sent", probability: 0.90, color: "#ec4899" },
   { id: "stage-won", name: "Closed Won", label: "Closed Won", probability: 1.00, color: "#10b981" },
+  { id: "stage-lost", name: "Closed Lost", label: "Closed Lost", probability: 0.00, color: "#ef4444" },
 ];
 
 const DEFAULT_DEALS = [
@@ -398,7 +399,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   });
 
   const [loadingStages, setLoadingStages] = useState(false);
-  const [excludedStages, setExcludedStages] = useState<Set<string>>(new Set());
+  const [excludedStages, setExcludedStages] = useState<Set<string>>(new Set(["Closed Won", "Closed Lost"]));
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
@@ -529,7 +530,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
   // Win Rate configuration states
   const [winRatePeriod, setWinRatePeriod] = useState<string>(() => {
-    return localStorage.getItem("pipeline_winrate_period") || "qtd";
+    return localStorage.getItem("pipeline_winrate_period") || "all";
   });
   const [winRateCustomStart, setWinRateCustomStart] = useState<string>(() => {
     return localStorage.getItem("pipeline_winrate_custom_start") || "";
