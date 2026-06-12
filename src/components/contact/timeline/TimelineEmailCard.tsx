@@ -54,7 +54,7 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
   return (
     <div className="relative flex gap-3 px-2">
       {/* 32px icon marker */}
-      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6, zIndex: 1 }}>
+      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "var(--background, #1a1a1a)" }}>
         <div
           style={{
             width: 32,
