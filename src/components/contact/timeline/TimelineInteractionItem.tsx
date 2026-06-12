@@ -258,7 +258,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
         : stripTypePrefix(rawLabel) || rawLabel)
     : (stripTypePrefix(rawLabel) || rawLabel);
 
-  const canMutate = !!(item.isManual && item.activityId);
+  const canMutate = !!item.activityId;
   const direction = getDirectionBadge(item.interactionType || "", raw);
 
   // Derived meta shown after the actor name (e.g. "· Connected · 5 min", "· Outlook")
@@ -326,7 +326,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
 
       {/* Detail card */}
       <div
-        className={`relative flex-1 min-w-0 group cursor-pointer transition-colors`}
+        className={`flex-1 min-w-0 group cursor-pointer transition-colors`}
         style={{
           background: "#292929",
           border: "1px solid #383838",
@@ -343,46 +343,49 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           (e.currentTarget as HTMLDivElement).style.borderColor = "#383838";
         }}
       >
-        {/* Edit/delete — inside the card, top-right, visible on hover (manual activities only) */}
-        {canMutate && (
-          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-            {onEdit && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onEdit(item); }}
-                title="Edit activity"
-                aria-label="Edit activity"
-                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground"
-                style={{ background: "#3d3d3d" }}
-              >
-                <Edit20Regular style={{ fontSize: 13 }} />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onDelete(item); }}
-                title="Delete activity"
-                aria-label="Delete activity"
-                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-white"
-                style={{ background: "#3d3d3d" }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#dc2626"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; }}
-              >
-                <Delete20Regular style={{ fontSize: 13 }} />
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Row 1: title (timestamp moved to bottom-right) */}
-        <div className="flex items-baseline gap-2">
+        {/* Row 1: title + [edit/delete on hover] + timestamp */}
+        <div className="flex items-center justify-between gap-2">
           <span
-            className={`truncate ${isCompleted ? "line-through opacity-70" : ""}`}
-            style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5", minWidth: 0 }}
+            className={`truncate min-w-0 ${isCompleted ? "line-through opacity-70" : ""}`}
+            style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5" }}
           >
             {subject || summaryText || getInteractionDetails(item.interactionType).label}
           </span>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {canMutate && (
+              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onEdit(item); }}
+                    title="Edit activity"
+                    aria-label="Edit activity"
+                    style={{ width: 22, height: 22, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                  >
+                    <Edit20Regular style={{ fontSize: 12 }} />
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onDelete(item); }}
+                    title="Delete activity"
+                    aria-label="Delete activity"
+                    style={{ width: 22, height: 22, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in oklab, #d13438 22%, #292929)"; (e.currentTarget as HTMLButtonElement).style.color = "color-mix(in oklab, #d13438 50%, #ffffff)"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                  >
+                    <Delete20Regular style={{ fontSize: 12 }} />
+                  </button>
+                )}
+              </div>
+            )}
+            <span className="whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "#757575" }}>
+              {formatRelativeTime(timestamp)}
+            </span>
+          </div>
         </div>
 
         {/* Row 2: summary */}
@@ -423,10 +426,6 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                   · {cardMeta.join(" · ")}
                 </span>
               )}
-              {/* Timestamp — bottom-right */}
-              <span className="flex-shrink-0 whitespace-nowrap ml-auto pl-2" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
-                {formatRelativeTime(timestamp)}
-              </span>
             </div>
           );
         })()}
