@@ -483,8 +483,8 @@ export default function ContactTimelineFeed({
                 onClick={() => setFilterMenuOpen((v) => !v)}
                 className="flex items-center gap-1 text-[11px] rounded-full px-2.5 py-1 transition-colors"
                 style={{
-                  color: filterType !== "all" ? "#6ed0e4" : "#c7c7c7",
-                  border: `1px solid ${filterType !== "all" ? "#005b6b" : "#3d3d3d"}`,
+                  color: filterType !== "all" ? "#9092d8" : "#c7c7c7",
+                  border: `1px solid ${filterType !== "all" ? "#2d3175" : "#3d3d3d"}`,
                   background: "transparent",
                   lineHeight: 1.4,
                 }}
@@ -517,7 +517,7 @@ export default function ContactTimelineFeed({
                       onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = opt.id === filterType ? "#3d3d3d" : "transparent"; }}
                     >
                       {opt.id === filterType && (
-                        <svg width="10" height="10" viewBox="0 0 20 20" style={{ color: "#2cb6d0", flexShrink: 0 }}>
+                        <svg width="10" height="10" viewBox="0 0 20 20" style={{ color: "#444791", flexShrink: 0 }}>
                           <polyline points="3 10 8 15 17 5" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       )}
@@ -534,9 +534,9 @@ export default function ContactTimelineFeed({
               type="button"
               onClick={() => setLogDialogOpen(true)}
               className="flex items-center gap-1 text-[11px] font-medium text-white rounded transition-colors"
-              style={{ background: "var(--sl-brand-80, #2cb6d0)", padding: "4px 10px", lineHeight: 1.4 }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "var(--sl-brand-70, #22a3bc)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "var(--sl-brand-80, #2cb6d0)"; }}
+              style={{ background: "#444791", padding: "4px 10px", lineHeight: 1.4 }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3a3e7e"; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#444791"; }}
             >
               <span style={{ fontSize: 13, lineHeight: 1 }}>+</span>
               <span>Add</span>
@@ -603,11 +603,11 @@ export default function ContactTimelineFeed({
 
           {/* Today divider */}
           <div className="relative z-10 flex items-center gap-2.5 px-2 py-3">
-            <div className="flex-1" style={{ height: 1.5, background: "#2cb6d0" }} />
-            <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#6ed0e4", background: "#003843", borderRadius: 9999, padding: "2px 9px", whiteSpace: "nowrap" }}>
+            <div className="flex-1" style={{ height: 1.5, background: "#444791" }} />
+            <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#9092d8", background: "#1a1c40", borderRadius: 9999, padding: "2px 9px", whiteSpace: "nowrap" }}>
               {`Today · ${format(new Date(), "MMM d")}`}
             </div>
-            <div className="flex-1" style={{ height: 1.5, background: "#2cb6d0" }} />
+            <div className="flex-1" style={{ height: 1.5, background: "#444791" }} />
           </div>
 
           {/* Past zone — solid connector */}
@@ -761,8 +761,8 @@ export default function ContactTimelineFeed({
                           navigate(`/m/${meetingId}`);
                         }
                       }}
-                      style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#2cb6d0", background: "transparent", border: "none", cursor: "pointer" }}
-                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#003843"; }}
+                      style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#444791", background: "transparent", border: "none", cursor: "pointer" }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#1a1c40"; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
                     >
                       <ExternalLink style={{ width: 13, height: 13 }} />
@@ -783,7 +783,7 @@ export default function ContactTimelineFeed({
               {/* Meta row */}
               <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px 0", flexWrap: "wrap" }}>
                 {m.isOnline && (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#2cb6d0" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#444791" }}>
                     <Video style={{ width: 12, height: 12 }} />
                     Online
                   </span>
@@ -865,9 +865,9 @@ export default function ContactTimelineFeed({
         // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
         const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity);
 
-        const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
-        const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
-        const iconBorder = isMilestone ? "1px solid #004a58" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`;
+        const iconColor = isMilestone ? "#444791" : isCompleted ? "#22c55e" : color;
+        const iconBg = isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
+        const iconBorder = isMilestone ? "1px solid #2d3175" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`;
         const iconShadow = `0 0 0 1.5px ${iconColor}40`;
 
         const formatTimestamp = (ts: string) => {
@@ -934,7 +934,7 @@ export default function ContactTimelineFeed({
                         <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", display: "flex", alignItems: "center" }}>{row.label}</span>
                         {cu ? (
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                            <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#2cb6d020", border: "1px solid #2cb6d040", color: "#2cb6d0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, flexShrink: 0 }}>
+                            <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#44479120", border: "1px solid #44479140", color: "#444791", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, flexShrink: 0 }}>
                               {cu.initials}
                             </span>
                             <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{cu.name}</span>

@@ -47,7 +47,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
 
   const pastDisk = { diskBg: "#2e2e2e", diskBorder: "1px solid #3d3d3d", iconColor: "#c7c7c7" };
   const futureDisk = { diskBg: "#242424", diskBorder: "1px dashed #575757", iconColor: "#949494" };
-  const milestoneDisk = { diskBg: "#003843", diskBorder: "1px solid #004a58", iconColor: "#48c4db" };
+  const milestoneDisk = { diskBg: "#1a1c40", diskBorder: "1px solid #2d3175", iconColor: "#444791" };
   const greenDisk = { diskBg: "color-mix(in oklab, #107c41 22%, #242424)", diskBorder: "1px solid color-mix(in oklab, #107c41 42%, #242424)", iconColor: "color-mix(in oklab, #107c41 55%, #ffffff)" };
 
   const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : pastDisk;
@@ -84,7 +84,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
     case "stagechange":
     case "dealstagechanged":
     case "dealcreated":
-      return { Icon: Flag20Regular, color: "#48c4db", label: "Stage Change", ...disk };
+      return { Icon: Flag20Regular, color: "#444791", label: "Stage Change", ...disk };
     default:
       // Unknown type → neutral activity icon (NOT the DM/chat icon)
       return { Icon: Note20Regular, color: "#6B7280", label: type || "Activity", ...disk };
@@ -168,7 +168,7 @@ function DirectionBadge({ direction }: { direction: "out" | "in" }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#2cb6d0",
+          color: "#444791",
           zIndex: 2,
         }}
       >
@@ -305,16 +305,16 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`,
-            border: isFuture ? `1px dashed ${color}50` : isMilestone ? "1px solid #004a58" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`,
-            boxShadow: !isFuture ? `0 0 0 1.5px ${isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color}40` : undefined,
+            background: isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`,
+            border: isFuture ? `1px dashed ${color}50` : isMilestone ? "1px solid #2d3175" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`,
+            boxShadow: !isFuture ? `0 0 0 1.5px ${isMilestone ? "#444791" : isCompleted ? "#22c55e" : color}40` : undefined,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             boxSizing: "border-box",
           }}
         >
-          <Icon style={{ color: isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : isFuture ? `${color}70` : color, fontSize: 16 }} />
+          <Icon style={{ color: isMilestone ? "#444791" : isCompleted ? "#22c55e" : isFuture ? `${color}70` : color, fontSize: 16 }} />
         </div>
 
         {/* Direction badge — top-right */}
@@ -416,7 +416,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
               {showAvatar && (avatarUrl ? (
                 <img src={avatarUrl} alt="" style={{ width: 15, height: 15, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
               ) : (
-                <span style={{ width: 15, height: 15, borderRadius: "50%", background: "#2cb6d020", color: "#2cb6d0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 700, flexShrink: 0 }}>
+                <span style={{ width: 15, height: 15, borderRadius: "50%", background: "#44479120", color: "#444791", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 700, flexShrink: 0 }}>
                   {userName.charAt(0).toUpperCase()}
                 </span>
               ))}
