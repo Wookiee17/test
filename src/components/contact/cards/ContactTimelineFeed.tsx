@@ -257,18 +257,34 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome);
     if (meetOutcome) rows.push({ label: "Outcome", value: meetOutcome });
 
-    const attendeesRaw = (act?.attendees ?? meta.attendees ?? raw.attendees ?? raw.Attendees);
-    const attendeeList: string[] = Array.isArray(attendeesRaw)
-      ? (attendeesRaw as unknown[]).map((a) => {
+    // Parse attendees from ANY source — the detail endpoint may return an empty array
+    // or objects with unrecognized keys, so try each candidate and keep the first that
+    // yields a non-empty list (never let an empty/unparseable source win).
+    const parseAttendees = (v: unknown): string[] => {
+      if (Array.isArray(v)) {
+        return (v as unknown[]).map((a) => {
           if (typeof a === "string") return a.trim();
           if (a && typeof a === "object") {
             const o = a as Record<string, unknown>;
-            return strVal(o.email) || strVal(o.emailAddress) || strVal(o.name) || "";
+            return strVal(o.email) || strVal(o.emailAddress) || strVal(o.address) ||
+                   strVal(o.contactEmail) || strVal(o.mail) || strVal(o.name) || strVal(o.displayName) || "";
           }
           return "";
-        }).filter(Boolean)
-      : strVal(attendeesRaw) ? strVal(attendeesRaw).split(/[,;]/).map(s => s.trim()).filter(Boolean)
-      : [];
+        }).filter(Boolean);
+      }
+      const s = strVal(v);
+      return s ? s.split(/[,;]/).map((x) => x.trim()).filter(Boolean) : [];
+    };
+    let attendeeList: string[] = [];
+    for (const candidate of [
+      meta.attendees, act?.attendees,
+      (payload.activity?.metadata as Record<string, unknown> | undefined)?.attendees,
+      raw.attendees, raw.Attendees,
+      meta.recipients, act?.recipients, raw.recipients,
+    ]) {
+      const parsed = parseAttendees(candidate);
+      if (parsed.length > 0) { attendeeList = parsed; break; }
+    }
     if (attendeeList.length > 0) rows.push({ label: "Attendees", value: attendeeList.join(", ") });
 
     if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
