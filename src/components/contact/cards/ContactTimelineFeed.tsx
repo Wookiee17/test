@@ -266,7 +266,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (subject) rows.push({ label: "Subject", value: subject });
 
     const meetDurSec = numVal(meta.meetingDurationSeconds) || numVal(act?.meetingDurationSeconds) || numVal(meta.duration) || numVal(act?.duration) || numVal(raw.meetingDurationSeconds) || numVal(raw.duration);
-    const meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
+    const meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || numVal(raw.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
     if (meetDurMin > 0) rows.push({ label: "Duration", value: `${meetDurMin} min` });
 
     const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome);

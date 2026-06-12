@@ -53,6 +53,8 @@ import {
   Inbox
 } from "lucide-react";
 import { API_BASE_URL, API_ENDPOINTS, GoLang_API_BASE_URL } from "@/lib/utils";
+import CreateEditDealModal from "@/components/deal/CreateEditDealModal";
+import type { Deal as GlobalDeal } from "@/types";
 
 interface DealActivity {
   id: string;
@@ -83,12 +85,11 @@ interface PipelineForecastTabProps {
 
 const DEFAULT_STAGES = [
   { id: "stage-appointment", name: "Appointment Scheduled", label: "Appointment Scheduled", probability: 0.20, color: "#8b5cf6" },
-  { id: "stage-qualified", name: "Qualified to Buy", label: "Qualified to Buy", probability: 0.40, color: "#3b82f6" },
+  { id: "stage-qualified", name: "Qualified To Buy", label: "Qualified To Buy", probability: 0.40, color: "#3b82f6" },
   { id: "stage-presentation", name: "Presentation Scheduled", label: "Presentation Scheduled", probability: 0.60, color: "#06b6d4" },
-  { id: "stage-decisionmaker", name: "Decision Maker Bought-In", label: "Decision Maker Bought-In", probability: 0.80, color: "#f59e0b" },
+  { id: "stage-decisionmaker", name: "Decision Maker Bought-in", label: "Decision Maker Bought-in", probability: 0.80, color: "#f59e0b" },
   { id: "stage-contract", name: "Contract Sent", label: "Contract Sent", probability: 0.90, color: "#ec4899" },
   { id: "stage-won", name: "Closed Won", label: "Closed Won", probability: 1.00, color: "#10b981" },
-  { id: "stage-lost", name: "Closed Lost", label: "Closed Lost", probability: 0.00, color: "#ef4444" }
 ];
 
 const DEFAULT_DEALS = [
@@ -379,18 +380,10 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       .catch(() => {});
   }, []);
 
-  // 1. Dynamic Databases Local State
-  const [localStages, setLocalStages] = useState<any[]>(() => {
-    const saved = localStorage.getItem("aero_forecast_stages_v4");
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error("Failed parsing aero_forecast_stages_v4", e);
-      }
-    }
-    return [];
-  });
+  // 1. Dynamic Databases Local State — always use DEFAULT_STAGES as canonical columns
+  const [localStages, setLocalStages] = useState<any[]>(() =>
+    DEFAULT_STAGES.map((s, idx) => ({ ...s, displayOrder: idx }))
+  );
 
   const [localDeals, setLocalDeals] = useState<Deal[]>(() => {
     const saved = localStorage.getItem("aero_forecast_deals_v4");
@@ -427,6 +420,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   // Modals state
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
   const [isDealModalOpen, setIsDealModalOpen] = useState(false);
+  const [dealForModal, setDealForModal] = useState<GlobalDeal | null>(null);
   const [isStagesModalOpen, setIsStagesModalOpen] = useState(false);
   const [migrationSourceStage, setMigrationSourceStage] = useState<string | null>(null);
   const [migrationTargetStage, setMigrationTargetStage] = useState("");
@@ -610,7 +604,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
           finalStages = DEFAULT_STAGES.map((s, idx) => ({ ...s, displayOrder: idx }));
         }
         setLocalStages(finalStages);
-        localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(finalStages));
+        localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(finalStages));
         setLoadingStages(false);
       }
 
@@ -1063,32 +1057,20 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     if (!targetStageObj) return;
 
     const deal = localDeals.find(d => d.id === dealId);
-    if (deal && deal.stage !== targetStageName) {
-      // Update local state + cache immediately (optimistic)
-      setLocalDeals(prev => {
-        const next = prev.map(d => {
-          if (d.id === dealId) {
-            return { ...d, stage: targetStageName, probability: targetStageObj.probability };
-          }
-          return d;
-        });
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
-        return next;
-      });
+    if (!deal || deal.stage === targetStageName) return;
 
-      // Persist stage change to API
-      const authToken = localStorage.getItem("authToken") || "";
-      fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_UPDATE}/${dealId}`, {
-        method: "PATCH",
-        headers: { authToken, "Content-Type": "application/json" },
-        body: JSON.stringify({ stage: targetStageName }),
-      }).then(res => {
-        if (!res.ok) throw new Error(`Stage update failed: ${res.status}`);
-        toast({ title: "Stage updated", description: `"${deal.name}" moved to ${targetStageName}` });
-      }).catch(() => {
-        toast({ title: "Warning", description: "Stage saved locally but API sync failed.", variant: "destructive" });
-      });
-    }
+    const authToken = localStorage.getItem("authToken") || "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_UPDATE}/${dealId}`, {
+      method: "PATCH",
+      headers: { authToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ stage: targetStageName }),
+    }).then(res => {
+      if (!res.ok) throw new Error(`${res.status}`);
+      setLocalDeals(prev => prev.map(d => d.id === dealId ? { ...d, stage: targetStageName, probability: targetStageObj.probability } : d));
+      toast({ title: "Stage updated", description: `"${deal.name}" moved to ${targetStageName}` });
+    }).catch(() => {
+      toast({ title: "Failed to update stage", variant: "destructive" });
+    });
   };
 
   const moveDealStage = (dealId: string, direction: number) => {
@@ -1097,28 +1079,21 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
     const curIdx = localStages.findIndex(s => s.name === deal.stage);
     const targetIdx = curIdx + direction;
+    if (targetIdx < 0 || targetIdx >= localStages.length) return;
 
-    if (targetIdx >= 0 && targetIdx < localStages.length) {
-      const nextStage = localStages[targetIdx];
-      setLocalDeals(prev => {
-        const next = prev.map(d => {
-          if (d.id === dealId) {
-            return {
-              ...d,
-              stage: nextStage.name,
-              probability: nextStage.probability
-            };
-          }
-          return d;
-        });
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
-        return next;
-      });
-      toast({
-        title: "Success",
-        description: `Moved to "${nextStage.name}"`
-      });
-    }
+    const nextStage = localStages[targetIdx];
+    const authToken = localStorage.getItem("authToken") || "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_UPDATE}/${dealId}`, {
+      method: "PATCH",
+      headers: { authToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ stage: nextStage.name }),
+    }).then(res => {
+      if (!res.ok) throw new Error(`${res.status}`);
+      setLocalDeals(prev => prev.map(d => d.id === dealId ? { ...d, stage: nextStage.name, probability: nextStage.probability } : d));
+      toast({ title: "Stage updated", description: `Moved to "${nextStage.name}"` });
+    }).catch(() => {
+      toast({ title: "Failed to update stage", variant: "destructive" });
+    });
   };
 
   // Inline table updates
@@ -1126,23 +1101,17 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     const targetStageObj = localStages.find(s => s.name === newStage);
     if (!targetStageObj) return;
 
-    setLocalDeals(prev => {
-      const next = prev.map(d => {
-        if (d.id === dealId) {
-          return {
-            ...d,
-            stage: newStage,
-            probability: targetStageObj.probability
-          };
-        }
-        return d;
-      });
-      localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
-      return next;
-    });
-    toast({
-      title: "Stage Updated",
-      description: `Stage changed to "${newStage}"`
+    const authToken = localStorage.getItem("authToken") || "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_UPDATE}/${dealId}`, {
+      method: "PATCH",
+      headers: { authToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ stage: newStage }),
+    }).then(res => {
+      if (!res.ok) throw new Error(`${res.status}`);
+      setLocalDeals(prev => prev.map(d => d.id === dealId ? { ...d, stage: newStage, probability: targetStageObj.probability } : d));
+      toast({ title: "Stage updated", description: `Stage changed to "${newStage}"` });
+    }).catch(() => {
+      toast({ title: "Failed to update stage", variant: "destructive" });
     });
   };
 
@@ -1214,18 +1183,13 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         });
         fetched.sort((a, b) => a.displayOrder - b.displayOrder);
         
-        setLocalStages(fetched);
-        localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(fetched));
-        
-        // Update probabilities of existing deals matching these stage names
+        // Stages are always driven by DEFAULT_STAGES — do not override localStages from the API.
+        // Update deal probabilities using DEFAULT_STAGES probabilities.
         setLocalDeals(prev => {
           const next = prev.map(deal => {
-            const matched = fetched.find(s => s.name.toLowerCase() === deal.stage.toLowerCase());
+            const matched = DEFAULT_STAGES.find(s => s.name.toLowerCase() === deal.stage.toLowerCase());
             if (matched) {
-              return {
-                ...deal,
-                probability: matched.probability
-              };
+              return { ...deal, probability: matched.probability };
             }
             return deal;
           });
@@ -1262,48 +1226,50 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
   // Modals management
   const openDealModal = (dealId: string | null = null) => {
-    setApiActivities([]);
     if (dealId) {
       const deal = localDeals.find(d => d.id === dealId);
       if (deal) {
         setSelectedDealId(dealId);
-        setFormDealName(deal.name);
-        setFormCompany(deal.company);
-        setFormRep(deal.representative);
-        setFormAmount(String(deal.amount));
-        setFormStage(deal.stage);
-        setFormCreateDate(deal.createDate || new Date().toISOString().split("T")[0]);
-        setFormCloseDate(deal.closeDate || new Date().toISOString().split("T")[0]);
-        setModalActivities(JSON.parse(JSON.stringify(deal.activities || [])));
-
-        // Fetch past activities from API
-        setApiActivitiesLoading(true);
-        fetch(`${API_BASE_URL}/C7D8E9F0/deals/${dealId}/contact-activities?page=1&pageSize=50`, {
-          headers: { authToken: localStorage.getItem("authToken") || "" },
-        })
-          .then(r => r.ok ? r.json() : Promise.reject(r.status))
-          .then(data => {
-            const raw: any[] = data.items || data.data || data.entries || [];
-            setApiActivities(raw);
-          })
-          .catch(() => setApiActivities([]))
-          .finally(() => setApiActivitiesLoading(false));
+        setDealForModal({
+          id: deal.id,
+          name: deal.name,
+          description: "",
+          amount: String(deal.amount),
+          stage: deal.stage,
+          iswon: "",
+          createdate: deal.createDate || "",
+          pipeline: "",
+          closeddate: deal.closeDate || "",
+          ownerid: "",
+          crmdealid: "",
+          companies: deal.company ? [{ companyName: deal.company, companyDomain: deal.companyDomain || "", companyId: "" }] : [],
+        } as GlobalDeal);
       }
     } else {
       setSelectedDealId(null);
-      setFormDealName("");
-      setFormCompany("");
-      setFormRep("");
-      setFormAmount("");
-      setFormStage(localStages[0]?.name || "");
-      setFormCreateDate(new Date().toISOString().split("T")[0]);
-      setFormCloseDate(new Date().toISOString().split("T")[0]);
-      setModalActivities([]);
+      setDealForModal(null);
     }
-    setNewActText("");
-    setNewActDate(new Date().toISOString().split("T")[0]);
-    setNewActType("Call");
     setIsDealModalOpen(true);
+  };
+
+  const handleDealModalSuccess = (updated: GlobalDeal) => {
+    if (selectedDealId) {
+      setLocalDeals(prev => prev.map(d => {
+        if (d.id !== updated.id) return d;
+        return {
+          ...d,
+          name: updated.name,
+          stage: updated.stage,
+          amount: parseFloat(String(updated.amount)) || d.amount,
+          probability: getProbabilityForStage(updated.stage),
+          closeDate: (updated as any).closedDate || updated.closeddate || d.closeDate,
+          company: updated.companies?.[0]?.companyName || d.company,
+        };
+      }));
+    }
+    setIsDealModalOpen(false);
+    setDealForModal(null);
+    setSelectedDealId(null);
   };
 
   const addActivity = () => {
@@ -1431,7 +1397,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       setQuotaPeriod("month");
       setQuotaTarget(500000);
 
-      localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(resetStages));
+      localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(resetStages));
       localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(resetDeals));
       
       toast({ title: "Database Reset", description: "Database has been reset to defaults." });
@@ -1457,7 +1423,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         }
         return s;
       });
-      localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(next));
+      localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(next));
       return next;
     });
 
@@ -1502,7 +1468,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         }
         return s;
       });
-      localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(next));
+      localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(next));
       return next;
     });
 
@@ -1528,7 +1494,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         }
         return s;
       });
-      localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(next));
+      localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(next));
       return next;
     });
   };
@@ -1563,7 +1529,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
     const nextStages = [...localStages, newStage];
     setLocalStages(nextStages);
-    localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(nextStages));
+    localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(nextStages));
 
     setNewStageName("");
     setNewStageProb("");
@@ -1590,7 +1556,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       if (window.confirm(`Are you sure you want to delete the stage "${stage.name}"?`)) {
         const nextStages = localStages.filter(s => s.id !== stageId);
         setLocalStages(nextStages);
-        localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(nextStages));
+        localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(nextStages));
         setExcludedStages(prev => {
           const next = new Set(prev);
           next.delete(stage.name);
@@ -1626,7 +1592,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
     const nextStages = localStages.filter(s => s.id !== stageToDeleteId);
     setLocalStages(nextStages);
-    localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(nextStages));
+    localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(nextStages));
     setExcludedStages(prev => {
       const next = new Set(prev);
       next.delete(sourceStage.name);
@@ -1653,7 +1619,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     });
 
     setLocalStages(nextStages);
-    localStorage.setItem("aero_forecast_stages_v4", JSON.stringify(nextStages));
+    localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(nextStages));
   };
 
   const getQuotaPeriodLabel = () => {
@@ -2537,221 +2503,14 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
       {/* 5. Modals Implementations */}
 
-      {/* DEAL modal details + activity timeline */}
-      {isDealModalOpen && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4 overflow-y-auto">
-          <div 
-            className={`bg-card border border-border rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-border px-6 py-4">
-              <h3 className="font-bold text-base text-foreground">{selectedDealId ? "Edit Deal Opportunity" : "Create New Deal Opportunity"}</h3>
-              <button onClick={() => setIsDealModalOpen(false)} className="text-muted-foreground hover:text-white text-xl font-medium p-1">×</button>
-            </div>
-            
-            <form onSubmit={handleDealFormSubmit} className="flex-grow flex flex-col overflow-y-auto">
-              <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start overflow-y-auto">
-                
-                {/* Left Form: Details */}
-                <div className="space-y-4">
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-indigo-400 flex items-center gap-1.5 pb-2 border-b border-border/50">
-                    <Briefcase className="w-3.5 h-3.5" />
-                    Deal Details
-                  </h4>
-                  
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-muted-foreground">Deal Name</label>
-                    <Input 
-                      placeholder="e.g. Enterprise Cloud License" 
-                      value={formDealName} 
-                      onChange={(e) => setFormDealName(e.target.value)}
-                      className="bg-muted/60 border-border text-xs text-foreground" 
-                      required 
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-muted-foreground">Company</label>
-                    <Input 
-                      placeholder="e.g. Acme Systems" 
-                      value={formCompany} 
-                      onChange={(e) => setFormCompany(e.target.value)}
-                      className="bg-muted/60 border-border text-xs text-foreground" 
-                      required 
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-muted-foreground">Representative</label>
-                    <Input 
-                      placeholder="e.g. Richard Hendricks" 
-                      value={formRep} 
-                      onChange={(e) => setFormRep(e.target.value)}
-                      className="bg-muted/60 border-border text-xs text-foreground" 
-                      required 
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-muted-foreground">Deal Value ($)</label>
-                    <Input 
-                      type="number"
-                      placeholder="e.g. 120000" 
-                      value={formAmount} 
-                      onChange={(e) => setFormAmount(e.target.value)}
-                      className="bg-muted/60 border-border text-xs text-foreground" 
-                      required 
-                      min="0"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-muted-foreground">Stage</label>
-                    <Select value={formStage} onValueChange={setFormStage}>
-                      <SelectTrigger className="w-full bg-muted/60 border-border text-xs text-foreground">
-                        <SelectValue placeholder="Select Stage" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover border-border text-foreground">
-                        {localStages.map(s => (
-                          <SelectItem key={s.id} value={s.name}>{s.name} ({Math.round(s.probability * 100)}%)</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground">Created Date</label>
-                      <Input type="date" value={formCreateDate} onChange={(e) => setFormCreateDate(e.target.value)} className="bg-muted/60 border-border text-xs text-foreground" required />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground">Expected Close</label>
-                      <Input type="date" value={formCloseDate} onChange={(e) => setFormCloseDate(e.target.value)} className="bg-muted/60 border-border text-xs text-foreground" required />
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* Right Form: Activity Logger & History — commented out */}
-                {false && <div className="space-y-4">
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-indigo-400 flex items-center gap-1.5 pb-2 border-b border-b-white/5">
-                    <History className="w-3.5 h-3.5" />
-                    Activity Timeline & Logger
-                  </h4>
-
-                  {/* Activity History Logs list */}
-                  <div className="max-h-[220px] overflow-y-auto space-y-2.5 pr-2.5 scrollbar-thin">
-                    {apiActivitiesLoading ? (
-                      <div className="flex items-center justify-center p-4 text-muted-foreground/70 text-[10px] gap-2">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading activities…
-                      </div>
-                    ) : (modalActivities.length === 0 && apiActivities.length === 0) ? (
-                      <div className="flex flex-col items-center justify-center p-6 border border-dashed border-border/50 rounded-xl bg-muted/30 text-center text-muted-foreground/70 text-[10px]">
-                        <Activity className="w-5 h-5 opacity-40 mb-1" />
-                        No activities logged yet.
-                      </div>
-                    ) : (
-                      <>
-                        {/* API activities */}
-                        {[...apiActivities]
-                          .sort((a, b) => (b.timestamp || 0) > (a.timestamp || 0) ? 1 : -1)
-                          .map((act, idx) => {
-                            const typeNum = act.type ?? -1;
-                            const isCall = typeNum === 3;
-                            const isMeeting = typeNum === 4;
-                            const isNote = typeNum === 5 || typeNum === 6;
-                            const label = isCall ? "Call" : isMeeting ? "Meeting" : isNote ? "Note" : "Email";
-                            const icon = isCall ? <Phone className="w-3 h-3 text-blue-400" /> : isMeeting ? <Calendar className="w-3 h-3 text-emerald-400" /> : isNote ? <FileText className="w-3 h-3 text-purple-400" /> : <Mail className="w-3 h-3 text-pink-400" />;
-                            const bg = isCall ? "bg-blue-500/10 border-blue-500/25" : isMeeting ? "bg-emerald-500/10 border-emerald-500/25" : isNote ? "bg-purple-500/10 border-purple-500/25" : "bg-pink-500/10 border-pink-500/25";
-                            const labelColor = isCall ? "text-blue-400" : isMeeting ? "text-emerald-400" : isNote ? "text-purple-400" : "text-pink-400";
-                            const ts = act.timestamp ? new Date(typeof act.timestamp === "number" ? act.timestamp : act.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
-                            const text = act.subject || act.title || act.preview || "Activity";
-                            return (
-                              <div key={act.id || act.sourceId || idx} className="flex gap-2.5 items-start bg-muted/20 p-2 rounded-lg border border-border/50">
-                                <div className={`w-6 h-6 rounded-full flex items-center justify-center border ${bg} shrink-0`}>{icon}</div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className={`text-[10px] font-bold ${labelColor}`}>{label}</span>
-                                    <span className="text-[9px] text-muted-foreground/70">{ts}</span>
-                                  </div>
-                                  <p className="text-[10px] text-foreground/80 mt-0.5 leading-normal line-clamp-2">{text}</p>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        {/* Local activities */}
-                        {[...modalActivities]
-                        .sort((a, b) => {
-                          const dc = b.date.localeCompare(a.date);
-                          if (dc !== 0) return dc;
-                          return b.id.localeCompare(a.id);
-                        })
-                        .map(act => {
-                          let icon = <FileText className="w-3 h-3 text-purple-400" />;
-                          let bgColor = "bg-purple-500/10";
-                          let borderColor = "border-purple-500/25";
-                          let labelColor = "text-purple-400";
-
-                          if (act.type === "Call") {
-                            icon = <Phone className="w-3 h-3 text-blue-400" />;
-                            bgColor = "bg-blue-500/10";
-                            borderColor = "border-blue-500/25";
-                            labelColor = "text-blue-400";
-                          } else if (act.type === "Email") {
-                            icon = <Mail className="w-3 h-3 text-pink-400" />;
-                            bgColor = "bg-pink-500/10";
-                            borderColor = "border-pink-500/25";
-                            labelColor = "text-pink-400";
-                          } else if (act.type === "Meeting") {
-                            icon = <Calendar className="w-3 h-3 text-emerald-400" />;
-                            bgColor = "bg-emerald-500/10";
-                            borderColor = "border-emerald-500/25";
-                            labelColor = "text-emerald-400";
-                          }
-
-                          return (
-                            <div key={act.id} className="flex gap-2.5 items-start bg-muted/20 p-2 rounded-lg border border-border/50 relative group">
-                              <div className={`w-6 h-6 rounded-full flex items-center justify-center border ${bgColor} ${borderColor} shrink-0`}>
-                                {icon}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className={`text-[10px] font-bold ${labelColor}`}>{act.type}</span>
-                                  <span className="text-[9px] text-muted-foreground/70">{formatDate(act.date)}</span>
-                                </div>
-                                <p className="text-[10px] text-foreground/80 mt-0.5 leading-normal truncate-multiline">{act.text}</p>
-                              </div>
-                              <button 
-                                type="button" 
-                                onClick={() => deleteActivity(act.id)}
-                                className="absolute right-2 top-2 p-0.5 text-muted-foreground/70 hover:text-white bg-black/40 border border-border/50 rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
-                                <X className="w-2.5 h-2.5" />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </>
-                    )}
-                  </div>
-
-
-                </div>}
-
-              </div>
-
-              {/* Form actions */}
-              <div className="flex justify-end gap-3 p-4 bg-muted/40 border-t border-border">
-                <Button type="button" variant="ghost" onClick={() => setIsDealModalOpen(false)} className="text-muted-foreground hover:text-white border border-border">Cancel</Button>
-                <Button type="submit" className="bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-600 hover:to-cyan-600 text-foreground font-semibold">
-                  {selectedDealId ? "Save Changes" : "Add Deal"}
-                </Button>
-              </div>
-
-            </form>
-          </div>
-        </div>
-      )}
+      {/* DEAL modal */}
+      <CreateEditDealModal
+        mode={dealForModal ? "edit" : "create"}
+        deal={dealForModal}
+        open={isDealModalOpen}
+        onClose={() => { setIsDealModalOpen(false); setDealForModal(null); setSelectedDealId(null); }}
+        onSuccess={handleDealModalSuccess}
+      />
 
       {/* STAGES configuration modal */}
       {isStagesModalOpen && (
