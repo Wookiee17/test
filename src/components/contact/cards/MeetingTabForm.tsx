@@ -65,7 +65,7 @@ export function MeetingTabForm({ data, onChange, contactName, contactEmail, cont
   }, [searchOpen]);
 
   function addAttendee(email: string) {
-    if (!email || chips.includes(email)) return;
+    if (!email || chips.includes(email) || email === contactEmail) return;
     const updated = [...chips, email].join(', ');
     onChange({ ...data, attendees: updated });
     setSearchQuery('');
@@ -97,10 +97,24 @@ export function MeetingTabForm({ data, onChange, contactName, contactEmail, cont
           </button>
         </div>
 
-        {/* Chips */}
-        {chips.length > 0 && (
+        {/* Chips — contact email is always shown first and cannot be removed */}
+        {(chips.length > 0 || contactEmail) && (
           <div className="flex flex-wrap gap-1.5 p-2 rounded-md border border-input bg-background min-h-[36px]">
-            {chips.map((chip) => (
+            {/* Locked contact chip */}
+            {contactEmail && (
+              <span className="inline-flex items-center gap-1 text-xs bg-muted rounded-full px-2.5 py-1">
+                {contactAvatarUrl ? (
+                  <img src={contactAvatarUrl} alt="" className="w-4 h-4 rounded-full object-cover flex-shrink-0" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+                ) : (
+                  <span className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold flex-shrink-0" style={{ background: "#8B5CF620", color: "#8B5CF6" }}>
+                    {initials(contactName || contactEmail.split('@')[0])}
+                  </span>
+                )}
+                <span className="max-w-[140px] truncate font-medium">{contactName || contactEmail}</span>
+                {/* No X — contact cannot be removed */}
+              </span>
+            )}
+            {chips.filter((c) => c !== contactEmail).map((chip) => (
               <span
                 key={chip}
                 className="inline-flex items-center gap-1 text-xs bg-muted rounded-full px-2.5 py-1"
@@ -112,15 +126,13 @@ export function MeetingTabForm({ data, onChange, contactName, contactEmail, cont
                   {initials(chip.split('@')[0])}
                 </span>
                 <span className="max-w-[140px] truncate">{chip}</span>
-                {!isEdit && (
-                  <button
-                    type="button"
-                    onClick={() => removeChip(chip)}
-                    className="ml-0.5 hover:text-destructive transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => removeChip(chip)}
+                  className="ml-0.5 hover:text-destructive transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </span>
             ))}
           </div>

@@ -4,7 +4,7 @@ import { Activity, Loader2, RefreshCw, ChevronDown, X, ExternalLink, Calendar, U
 import { format } from "date-fns";
 import LogActivityDialog from "./LogActivityDialog";
 import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
-import type { ContactActivity } from "@/api/activityApi";
+import { activityApi, type ContactActivity } from "@/api/activityApi";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Dialog,
@@ -276,6 +276,7 @@ export default function ContactTimelineFeed({
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
+  const [fullInteractionActivity, setFullInteractionActivity] = useState<ContactActivity | null>(null);
   const [filterType, setFilterType] = useState("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -328,6 +329,19 @@ export default function ContactTimelineFeed({
     container.addEventListener("scroll", handleScroll, { passive: true });
     return () => container.removeEventListener("scroll", handleScroll);
   }, [hasMoreEmails, loadMoreEmails]);
+
+  // Fetch full activity when interaction modal opens (lightweight deriveMutability
+  // object doesn't carry meetingOutcome/callOutcome/etc — fetch them on demand)
+  useEffect(() => {
+    if (!selectedInteraction) { setFullInteractionActivity(null); return; }
+    const activityId = selectedInteraction.payload.activityId;
+    if (!activityId) return;
+    let cancelled = false;
+    activityApi.getActivity(activityId)
+      .then((full) => { if (!cancelled) setFullInteractionActivity(full); })
+      .catch(() => { /* keep existing payload data */ });
+    return () => { cancelled = true; };
+  }, [selectedInteraction?.payload.activityId]);
 
   // Close filter menu on outside click
   useEffect(() => {
@@ -754,7 +768,11 @@ export default function ContactTimelineFeed({
           payload.activityText || "";
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
-        const rows = buildInteractionRows(payload, contactName);
+        // Merge full activity (fetched on modal open) over the lightweight timeline payload
+        const mergedPayload: InteractionPayload = fullInteractionActivity
+          ? { ...payload, activity: { ...(payload.activity || {}), ...fullInteractionActivity } as ContactActivity }
+          : payload;
+        const rows = buildInteractionRows(mergedPayload, contactName);
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
         const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;

@@ -95,25 +95,10 @@ export function ActivityFromTo({ contactName, contactEmail, contactAvatarUrl }: 
   }, []);
 
   return (
-    <div className="flex flex-col gap-2 p-3 rounded-lg border border-input bg-muted/30">
-      {/* From */}
-      <div className="flex items-center gap-2.5">
-        <span className="text-xs text-muted-foreground w-8 flex-shrink-0">From</span>
-        <Avatar initials={userInitials} color="#2cb6d0" avatarUrl={userAvatarUrl} />
-        <span className="text-sm font-medium truncate">{rawUserName}</span>
-      </div>
-
-      {/* To */}
-      <div className="flex items-center gap-2.5">
-        <span className="text-xs text-muted-foreground w-8 flex-shrink-0">To</span>
-        <Avatar initials={contactInitials} color="#8B5CF6" avatarUrl={contactAvatarUrl} />
-        <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium truncate block">{contactDisplay}</span>
-          {contactEmail && contactName && (
-            <span className="text-xs text-muted-foreground truncate block">{contactEmail}</span>
-          )}
-        </div>
-      </div>
+    <div className="flex items-center gap-2.5 p-3 rounded-lg border border-input bg-muted/30">
+      <span className="text-xs text-muted-foreground w-8 flex-shrink-0">From</span>
+      <Avatar initials={userInitials} color="#2cb6d0" avatarUrl={userAvatarUrl} />
+      <span className="text-sm font-medium truncate">{rawUserName}</span>
     </div>
   );
 }
