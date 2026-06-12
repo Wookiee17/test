@@ -262,6 +262,10 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
   return rows;
 }
 
+// Module-level activity cache — survives component remounts triggered by WebSocket
+// or parent key changes, so modal data never vanishes after it first loads.
+const ACTIVITY_CACHE = new Map<string, ContactActivity>();
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ContactTimelineFeed({
@@ -282,10 +286,8 @@ export default function ContactTimelineFeed({
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
-  // Version counter — incrementing triggers a re-render when cache fills; data itself lives
-  // in the module-level Map so React re-renders never clear it.
+  // Version counter — incrementing triggers a re-render when ACTIVITY_CACHE fills
   const [, setActivityCacheVersion] = useState(0);
-  const activityCacheRef = useRef<Map<string, ContactActivity>>(new Map());
   const [filterType, setFilterType] = useState("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -342,11 +344,11 @@ export default function ContactTimelineFeed({
   function openInteractionModal(payload: InteractionPayload, ts: string) {
     setSelectedInteraction({ payload, timestamp: ts });
     const activityId = payload.activityId;
-    if (!activityId || activityCacheRef.current.has(activityId)) return;
+    if (!activityId || ACTIVITY_CACHE.has(activityId)) return;
     // Fetch once, store in cache, bump version to re-render
     activityApi.getActivity(activityId)
       .then((full) => {
-        activityCacheRef.current.set(activityId, full);
+        ACTIVITY_CACHE.set(activityId, full);
         setActivityCacheVersion((v) => v + 1);
       })
       .catch(() => {});
@@ -777,7 +779,7 @@ export default function ContactTimelineFeed({
           payload.activityText || "";
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
-        const cachedFull = payload.activityId ? (activityCacheRef.current.get(payload.activityId) ?? null) : null;
+        const cachedFull = payload.activityId ? (ACTIVITY_CACHE.get(payload.activityId) ?? null) : null;
         const rows = buildInteractionRows(payload, contactName, cachedFull);
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
