@@ -216,14 +216,13 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
 
   } else if (type === "dm" || type === "directmessage" || type === "message") {
     const dir = strVal(meta.dmDirection) || strVal(raw.direction);
-    const isOut = /out|sent/i.test(dir);
     const isIn = /in|received/i.test(dir);
-    if (isOut) {
-      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "To", value: contactName });
-    } else if (isIn) {
+    if (isIn) {
       if (contactName) rows.push({ label: "From", value: contactName });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
+    } else {
+      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
+      if (contactName) rows.push({ label: "To", value: contactName });
     }
     const channel = !isCurrentUserLabel(payload.sourceLabel || "") ? payload.sourceLabel || strVal(raw.channel) : "";
     if (channel) rows.push({ label: "Channel", value: channel });
@@ -264,6 +263,8 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
   } else if (type === "meeting") {
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
+    rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
+    if (contactName) rows.push({ label: "To", value: contactName });
 
     const meetDurSec = numVal(meta.meetingDurationSeconds) || numVal(act?.meetingDurationSeconds) || numVal(meta.duration) || numVal(act?.duration) || numVal(raw.meetingDurationSeconds) || numVal(raw.duration);
     const meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || numVal(raw.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
