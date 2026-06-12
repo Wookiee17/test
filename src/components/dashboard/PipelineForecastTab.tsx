@@ -90,6 +90,7 @@ const DEFAULT_STAGES = [
   { id: "stage-decisionmaker", name: "Decision Maker Bought-in", label: "Decision Maker Bought-in", probability: 0.80, color: "#f59e0b" },
   { id: "stage-contract", name: "Contract Sent", label: "Contract Sent", probability: 0.90, color: "#ec4899" },
   { id: "stage-won", name: "Closed Won", label: "Closed Won", probability: 1.00, color: "#10b981" },
+  { id: "stage-lost", name: "Closed Lost", label: "Closed Lost", probability: 0.00, color: "#ef4444" },
 ];
 
 const DEFAULT_DEALS = [
@@ -386,19 +387,19 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   );
 
   const [localDeals, setLocalDeals] = useState<Deal[]>(() => {
-    const saved = localStorage.getItem("aero_forecast_deals_v4");
+    const saved = localStorage.getItem("aero_forecast_deals_v5");
     if (saved) {
       try {
         return JSON.parse(saved);
       } catch (e) {
-        console.error("Failed parsing aero_forecast_deals_v4", e);
+        console.error("Failed parsing aero_forecast_deals_v5", e);
       }
     }
     return [];
   });
 
   const [loadingStages, setLoadingStages] = useState(false);
-  const [excludedStages, setExcludedStages] = useState<Set<string>>(new Set());
+  const [excludedStages, setExcludedStages] = useState<Set<string>>(new Set(["Closed Won", "Closed Lost"]));
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
@@ -515,7 +516,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     return isNaN(parsed) ? 500000 : parsed;
   });
   const [quotaPeriod, setQuotaPeriod] = useState<string>(() => {
-    return localStorage.getItem("pipeline_quota_period") || "month";
+    return "ytd";
   });
   const [quotaCustomStart, setQuotaCustomStart] = useState<string>(() => {
     return localStorage.getItem("pipeline_quota_custom_start") || "";
@@ -529,7 +530,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
   // Win Rate configuration states
   const [winRatePeriod, setWinRatePeriod] = useState<string>(() => {
-    return localStorage.getItem("pipeline_winrate_period") || "qtd";
+    return "all";
   });
   const [winRateCustomStart, setWinRateCustomStart] = useState<string>(() => {
     return localStorage.getItem("pipeline_winrate_custom_start") || "";
@@ -659,7 +660,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       if (Array.isArray(ownDeals) && ownDeals.length > 0) {
         // API deals available — map and use them, preserving any stage overrides
         // from drag-and-drop that the user applied this session (stored in localStorage).
-        const savedDeals = localStorage.getItem("aero_forecast_deals_v4");
+        const savedDeals = localStorage.getItem("aero_forecast_deals_v5");
         const stageOverrides: Record<string, string> = {};
         if (savedDeals) {
           try {
@@ -683,10 +684,10 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         });
 
         setLocalDeals(mappedDeals);
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(mappedDeals));
+        localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(mappedDeals));
       } else {
         // No API deals — fall back to localStorage, then DEFAULT_DEALS
-        const savedDeals = localStorage.getItem("aero_forecast_deals_v4");
+        const savedDeals = localStorage.getItem("aero_forecast_deals_v5");
         if (savedDeals) {
           try {
             setLocalDeals(JSON.parse(savedDeals));
@@ -696,7 +697,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         } else {
           const fallback = JSON.parse(JSON.stringify(DEFAULT_DEALS));
           setLocalDeals(fallback);
-          localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(fallback));
+          localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(fallback));
         }
       }
     };
@@ -1128,7 +1129,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
           }
           return d;
         });
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+        localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
         return next;
       });
       toast({
@@ -1152,7 +1153,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     if (window.confirm(`Are you sure you want to delete the deal: "${deal.name}"?`)) {
       setLocalDeals(prev => {
         const next = prev.filter(d => d.id !== dealId);
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+        localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
         return next;
       });
       toast({
@@ -1193,7 +1194,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
             }
             return deal;
           });
-          localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+          localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
           return next;
         });
 
@@ -1340,7 +1341,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
           }
           return d;
         });
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+        localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
         return next;
       });
       toast({ title: "Success", description: "Opportunity changes saved" });
@@ -1362,7 +1363,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       };
       setLocalDeals(prev => {
         const next = [...prev, newDeal];
-        localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+        localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
         return next;
       });
       toast({ title: "Success", description: `Deal "${newDeal.name}" added to forecast` });
@@ -1398,7 +1399,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       setQuotaTarget(500000);
 
       localStorage.setItem("aero_forecast_stages_v5", JSON.stringify(resetStages));
-      localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(resetDeals));
+      localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(resetDeals));
       
       toast({ title: "Database Reset", description: "Database has been reset to defaults." });
     }
@@ -1434,7 +1435,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         }
         return d;
       });
-      localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+      localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
       return next;
     });
 
@@ -1479,7 +1480,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         }
         return d;
       });
-      localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+      localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
       return next;
     });
 
@@ -1586,7 +1587,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         }
         return d;
       });
-      localStorage.setItem("aero_forecast_deals_v4", JSON.stringify(next));
+      localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(next));
       return next;
     });
 
@@ -1626,7 +1627,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     switch (quotaPeriod) {
       case "month": return "Month";
       case "qtd": return "QTD";
-      case "ytd": return "YTD";
+      case "ytd": return "Annual";
       case "fiscal": return quotaFiscalPeriod;
       case "custom": return "Custom";
       default: return "Period";
