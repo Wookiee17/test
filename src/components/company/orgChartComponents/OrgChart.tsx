@@ -30,6 +30,7 @@ import { API_BASE_URL, GoLang_Company_Url, GoLang_Stock_Url, getAppVersionParam 
 import { GroupFilterMultiSelect } from './components/GroupFilterMultiSelect';
 import { trackEvent, trackEventForTimeSpent } from '@/utils/tracking';
 import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCompanyContacts } from './hooks/useCompanyContacts';
 import { Search } from 'lucide-react';
@@ -89,6 +90,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
   const [editPerson, setEditPerson] = useState<OrgChartPosition | null>(null);
   const [showAlumniModal, setShowAlumniModal] = useState(false);
   const [forceRefreshCounter, setForceRefreshCounter] = useState(0);  // Add a counter for forcing hook refresh
+  const [aiConfirmPerson, setAiConfirmPerson] = useState<OrgChartPosition | null>(null);
+  const [isAIConfirmLoading, setIsAIConfirmLoading] = useState(false);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
   const [filterRowHeight, setFilterRowHeight] = useState<number>(0);
   const [searchSummaryHeight, setSearchSummaryHeight] = useState<number>(0);
@@ -677,6 +680,8 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         // New booleans from API
         isInMyOrgChart?: boolean;
         isInBuyingCommittee?: boolean;
+        addedWithAI?: boolean;
+        needsConfirmation?: boolean;
       }
 
       // Convert flat data to OrgChartPosition format with children arrays
@@ -705,7 +710,9 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           placeList: Array.isArray(item.placeList) ? item.placeList : null,
           // Map new flags
           isInMyOrgChart: Boolean(item.isInMyOrgChart),
-          isInBuyingCommittee: Boolean(item.isInBuyingCommittee)
+          isInBuyingCommittee: Boolean(item.isInBuyingCommittee),
+          addedWithAI: Boolean(item.addedWithAI),
+          needsConfirmation: Boolean(item.needsConfirmation),
         };
 
         return position;
@@ -1368,6 +1375,29 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
     }
   }, []);
+
+  const handleAIConfirm = useCallback(async (confirm: boolean) => {
+    if (!aiConfirmPerson) return;
+    try {
+      setIsAIConfirmLoading(true);
+      const clientEnv = typeof window !== 'undefined' ?
+        (window.location.hostname.includes('localhost') || window.location.hostname.includes('develop.') ? 'saleslife-dev' :
+          window.location.hostname.includes('staging.') ? 'saleslife-staging' : 'saleslife') : 'saleslife';
+      const token = localStorage.getItem('authToken') || '';
+      await fetch(`${GoLang_Company_Url}/api/v1/C7E2B941?id=${encodeURIComponent(aiConfirmPerson.id)}&confirm=${confirm}&x-client=${clientEnv}`, {
+        method: 'POST',
+        headers: { authToken: token },
+      });
+      toast({ title: confirm ? 'Confirmed' : 'Dismissed', description: confirm ? 'Person confirmed in My Org Chart' : 'AI suggestion dismissed' });
+      setAiConfirmPerson(null);
+      setForceRefreshCounter(prev => prev + 1);
+    } catch (e) {
+      console.error('AI confirm failed:', e);
+      toast({ title: 'Error', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+    } finally {
+      setIsAIConfirmLoading(false);
+    }
+  }, [aiConfirmPerson]);
 
   // Define API response item type to avoid using 'any'
   interface OrgChartApiResponseItem {
@@ -2193,6 +2223,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                 showContactPanel={orgView === 'my'}
                 onPersonAddedFromDrop={handleDropRefresh}
                 orgView={orgView}
+                onAIPillClick={setAiConfirmPerson}
               />
             </div>
           </div>
@@ -2251,6 +2282,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                     }
                     isMatching={true}
                     handleCreateContact={handleCreateContact}
+                    onAIPillClick={setAiConfirmPerson}
                   />
                 ))}
             </div>
@@ -2691,6 +2723,38 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         onAddToBuyingCommittee={orgView === 'buying' ? undefined : handleAddToBuyingCommittee}
         onDeleteFromBuyingCommittee={orgView === 'buying' ? handleDeleteFromBuyingCommittee : undefined}
       />
+
+      {/* AI Confirmation Dialog */}
+      <Dialog open={!!aiConfirmPerson} onOpenChange={(open) => { if (!open) setAiConfirmPerson(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>AI-Added Contact</DialogTitle>
+            <DialogDescription>
+              <strong>{aiConfirmPerson?.fullName}</strong>
+              {aiConfirmPerson?.title ? ` (${aiConfirmPerson.title})` : ''} was added by AI to your org chart.
+              Would you like to confirm or dismiss this suggestion?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2 mt-2">
+            <Button
+              variant="outline"
+              onClick={() => handleAIConfirm(false)}
+              disabled={isAIConfirmLoading}
+              className="flex-1"
+            >
+              Dismiss
+            </Button>
+            <Button
+              onClick={() => handleAIConfirm(true)}
+              disabled={isAIConfirmLoading}
+              className="flex-1 text-white"
+              style={{ backgroundColor: '#444791' }}
+            >
+              Confirm
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

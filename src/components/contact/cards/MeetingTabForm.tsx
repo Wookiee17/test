@@ -7,6 +7,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { MEETING_OUTCOMES, type MeetingOutcome } from '@/api/activityApi';
+import { ActivityFromTo } from './ActivityFromTo';
+import { AttendeePicker } from './AttendeePicker';
 
 export interface MeetingFormData {
   meetingOutcome: MeetingOutcome | '';
@@ -20,29 +22,22 @@ interface MeetingTabFormProps {
   data: MeetingFormData;
   onChange: (data: MeetingFormData) => void;
   contactName?: string;
+  contactEmail?: string;
+  contactAvatarUrl?: string;
   isEdit?: boolean;
 }
 
-export function MeetingTabForm({ data, onChange, contactName, isEdit }: MeetingTabFormProps) {
+export function MeetingTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl }: MeetingTabFormProps) {
   return (
     <div className="flex flex-col gap-4">
+      {/* From — read-only */}
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
+
       {/* Attendees */}
-      <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Attendees</label>
-        {!isEdit && !data.attendees && contactName ? (
-          <div className="border border-input rounded-md px-3 py-2 text-sm bg-muted text-muted-foreground">
-            {contactName}
-          </div>
-        ) : (
-          <input
-            type="text"
-            value={data.attendees}
-            onChange={(e) => onChange({ ...data, attendees: e.target.value })}
-            placeholder="Enter attendee emails (comma-separated)"
-            className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-          />
-        )}
-      </div>
+      <AttendeePicker
+        value={data.attendees}
+        onChange={(v) => onChange({ ...data, attendees: v })}
+      />
 
       {/* Meeting Outcome */}
       <div className="flex flex-col gap-1">

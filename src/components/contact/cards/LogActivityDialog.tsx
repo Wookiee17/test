@@ -36,6 +36,7 @@ interface LogActivityDialogProps {
   onSuccess: () => void;
   contactName?: string;
   contactEmail?: string;
+  contactAvatarUrl?: string;
   /** SAL-600: "create" (default) or "edit" an existing activity. */
   mode?: 'create' | 'edit';
   /** Required when mode === "edit": the activity to pre-fill and patch. */
@@ -61,6 +62,7 @@ export default function LogActivityDialog({
   onSuccess,
   contactName,
   contactEmail,
+  contactAvatarUrl,
   mode = 'create',
   activity,
 }: LogActivityDialogProps) {
@@ -171,22 +173,22 @@ export default function LogActivityDialog({
 
           {visibleTabs.includes('CALL') && (
             <TabsContent value="CALL" forceMount className={activeTab !== 'CALL' ? 'hidden' : 'pt-4'}>
-              <CallTabForm data={forms.CALL} onChange={(d) => updateTab('CALL', d)} contactName={contactName} />
+              <CallTabForm data={forms.CALL} onChange={(d) => updateTab('CALL', d)} contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
             </TabsContent>
           )}
           {visibleTabs.includes('EMAIL') && (
             <TabsContent value="EMAIL" forceMount className={activeTab !== 'EMAIL' ? 'hidden' : 'pt-4'}>
-              <EmailTabForm data={forms.EMAIL} onChange={(d) => updateTab('EMAIL', d)} contactName={contactName} />
+              <EmailTabForm data={forms.EMAIL} onChange={(d) => updateTab('EMAIL', d)} contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
             </TabsContent>
           )}
           {visibleTabs.includes('MEETING') && (
             <TabsContent value="MEETING" forceMount className={activeTab !== 'MEETING' ? 'hidden' : 'pt-4'}>
-              <MeetingTabForm data={forms.MEETING} onChange={(d) => updateTab('MEETING', d)} contactName={contactName} isEdit={isEdit} />
+              <MeetingTabForm data={forms.MEETING} onChange={(d) => updateTab('MEETING', d)} contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} isEdit={isEdit} />
             </TabsContent>
           )}
           {visibleTabs.includes('DM') && (
             <TabsContent value="DM" forceMount className={activeTab !== 'DM' ? 'hidden' : 'pt-4'}>
-              <SimpleTabForm data={forms.DM} onChange={(d) => updateTab('DM', d)} contactName={contactName} placeholder="Start typing to log a DM..." />
+              <SimpleTabForm data={forms.DM} onChange={(d) => updateTab('DM', d)} contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} placeholder="Start typing to log a DM..." />
             </TabsContent>
           )}
           {visibleTabs.includes('NOTE') && (

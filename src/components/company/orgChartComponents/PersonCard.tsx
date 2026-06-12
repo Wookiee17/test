@@ -85,16 +85,18 @@ interface PersonCardProps {
     personName: string,
     personLinkedinUrl?: string
   ) => Promise<ContactResponse | null>;
+  onAIPillClick?: (person: OrgChartPosition) => void;
 }
 
-export function PersonCard({ 
-  person, 
-  role, 
-  persona, 
-  onClick, 
+export function PersonCard({
+  person,
+  role,
+  persona,
+  onClick,
   isHighlighted = false,
   isMatching = true,
-  handleCreateContact
+  handleCreateContact,
+  onAIPillClick,
 }: PersonCardProps) {
   const [isNavigating, setIsNavigating] = useState(false);
   // Guard against duplicate navigations (state updates are async)
@@ -134,7 +136,7 @@ export function PersonCard({
     >
       <CardContent className="p-4">
         <div className="flex items-start space-x-3">
-          <div 
+          <div
             className={`w-12 h-12 rounded-full flex items-center justify-center  font-semibold text-sm flex-shrink-0 shadow-sm transition-all duration-200 ${
               !isMatching ? 'opacity-60' : 'hover:shadow-md hover:scale-105'
             } ${getAvatarBackgroundColor(person.fullName)}`}
@@ -154,6 +156,16 @@ export function PersonCard({
               {isAlumni && (
                 <Badge variant="secondary" className="bg-orange-100 text-orange-800 border-orange-200 compact-badge">
                   Alum
+                </Badge>
+              )}
+              {person.addedWithAI && person.needsConfirmation && (
+                <Badge
+                  variant="secondary"
+                  className="bg-violet-100 text-violet-800 border-violet-200 compact-badge cursor-pointer hover:bg-violet-200"
+                  onClick={(e) => { e.stopPropagation(); onAIPillClick?.(person); }}
+                  title="Added by AI — click to confirm or dismiss"
+                >
+                  Added with AI
                 </Badge>
               )}
             </div>

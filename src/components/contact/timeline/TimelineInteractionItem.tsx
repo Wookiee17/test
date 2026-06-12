@@ -10,51 +10,84 @@ import {
   TaskListSquareLtr20Regular,
   Edit20Regular,
   Delete20Regular,
+  CheckmarkCircle20Regular,
+  Flag20Regular,
 } from "@fluentui/react-icons";
 import { formatDistanceToNow } from "date-fns";
 import type { InteractionPayload } from "./types";
-// import { TranslateIcon } from "@/components/common/TranslateIcon";
 
 interface TimelineInteractionItemProps {
   item: InteractionPayload;
   timestamp: string;
+  isFuture?: boolean;
   onEdit?: (item: InteractionPayload) => void;
   onDelete?: (item: InteractionPayload) => void;
   onOpen?: (item: InteractionPayload, timestamp: string) => void;
 }
 
-// SAL-596: only DM-style interactions support inline full-text expansion.
 export function isExpandableDmType(type: string | undefined): boolean {
   const normalized = (type || "").toLowerCase().replace(/\s+/g, "");
   return normalized === "dm" || normalized === "directmessage" || normalized === "message";
 }
 
-export function getInteractionDetails(type: string): { Icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>; color: string; label: string } {
+type InteractionDetails = {
+  Icon: React.ComponentType<{ style?: React.CSSProperties; className?: string }>;
+  color: string;
+  label: string;
+  diskBg: string;
+  diskBorder: string;
+  iconColor: string;
+};
+
+export function getInteractionDetails(type: string, opts?: { isFuture?: boolean; isCompleted?: boolean; isMilestone?: boolean }): InteractionDetails {
   const normalized = type.toLowerCase().replace(/\s+/g, "");
+  const future = opts?.isFuture;
+  const completed = opts?.isCompleted;
+  const milestone = opts?.isMilestone;
+
+  const pastDisk = { diskBg: "#2e2e2e", diskBorder: "1px solid #3d3d3d", iconColor: "#c7c7c7" };
+  const futureDisk = { diskBg: "#242424", diskBorder: "1px dashed #575757", iconColor: "#949494" };
+  const milestoneDisk = { diskBg: "#003843", diskBorder: "1px solid #004a58", iconColor: "#48c4db" };
+  const greenDisk = { diskBg: "color-mix(in oklab, #107c41 22%, #242424)", diskBorder: "1px solid color-mix(in oklab, #107c41 42%, #242424)", iconColor: "color-mix(in oklab, #107c41 55%, #ffffff)" };
+
+  const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : pastDisk;
+
   switch (normalized) {
     case "email":
-      return { Icon: Mail20Regular, color: "#EF4444", label: "Email" };
+    case "emaillog":
+    case "event":
+    case "calendarevent":
+    case "meetinginvite":
+    case "invite":
+      // "event"/invite entries from B9C4E2A7 are email-sourced → email icon
+      return { Icon: Mail20Regular, color: "#EF4444", label: "Email", ...disk };
     case "videonote":
     case "video":
-      return { Icon: Video20Regular, color: "#F59E0B", label: "Video Note" };
+      return { Icon: Video20Regular, color: "#F59E0B", label: "Video Note", ...disk };
     case "voicenote":
     case "voicemessage":
     case "voice":
-      return { Icon: Mic20Regular, color: "#10B981", label: "Voice Note" };
+      return { Icon: Mic20Regular, color: "#10B981", label: "Voice Note", ...disk };
     case "meeting":
-      return { Icon: CalendarLtr20Regular, color: "#8B5CF6", label: "Meeting" };
+      return { Icon: CalendarLtr20Regular, color: "#8B5CF6", label: "Meeting", ...disk };
     case "dm":
     case "directmessage":
     case "message":
-      return { Icon: Chat20Regular, color: "#444791", label: "DM" };
+      return { Icon: Chat20Regular, color: "#444791", label: "DM", ...disk };
     case "call":
-      return { Icon: Call20Regular, color: "#EC4899", label: "Call" };
+      return { Icon: Call20Regular, color: "#EC4899", label: "Call", ...disk };
     case "note":
-      return { Icon: Note20Regular, color: "#0EA5E9", label: "Note" };
+      return { Icon: Note20Regular, color: "#0EA5E9", label: "Note", ...disk };
     case "task":
-      return { Icon: TaskListSquareLtr20Regular, color: "#22C55E", label: "Task" };
+      if (completed) return { Icon: CheckmarkCircle20Regular, color: "#22C55E", label: "Task", ...disk };
+      return { Icon: TaskListSquareLtr20Regular, color: "#22C55E", label: "Task", ...disk };
+    case "stagechange":
+    case "dealstagechanged":
+    case "dealcreated":
+      return { Icon: Flag20Regular, color: "#48c4db", label: "Stage Change", ...disk };
     default:
-      return { Icon: Chat20Regular, color: "#6B7280", label: type || "Activity" };
+      // Unknown type → neutral activity icon (NOT the DM/chat icon)
+      return { Icon: Note20Regular, color: "#6B7280", label: type || "Activity", ...disk };
   }
 }
 
@@ -80,125 +113,321 @@ export function getSubject(item: InteractionPayload): string {
   const raw = (item.raw || {}) as Record<string, unknown>;
   const rawMeta = ((raw.metadata) || {}) as Record<string, unknown>;
   for (const v of [item.activity?.subject, actMeta.subject, raw.subject, rawMeta.subject]) {
-    if (typeof v === 'string' && v.trim()) return v.trim();
+    if (typeof v === "string" && v.trim()) return v.trim();
   }
-  return '';
+  return "";
 }
 
 export function isSubjectType(type: string): boolean {
-  const n = (type || '').toLowerCase().replace(/\s+/g, '');
-  return n === 'email' || n === 'dm' || n === 'directmessage' || n === 'message' || n === 'meeting';
+  const n = (type || "").toLowerCase().replace(/\s+/g, "");
+  return n === "email" || n === "dm" || n === "directmessage" || n === "message" || n === "meeting";
 }
 
-export default function TimelineInteractionItem({ item, timestamp, onEdit, onDelete, onOpen }: TimelineInteractionItemProps) {
-  const { Icon, color, label } = getInteractionDetails(item.interactionType);
-  function stripTypePrefix(text: string): string {
-    const colonIdx = text.indexOf(': ');
-    return colonIdx !== -1 ? text.slice(colonIdx + 2).trim() : text;
+function getDirectionBadge(interactionType: string, raw: Record<string, unknown>): "out" | "in" | null {
+  const n = (interactionType || "").toLowerCase().replace(/\s+/g, "");
+
+  // Email
+  if (n === "email") {
+    const dir = (raw.direction as string | undefined) || (raw.Direction as string | undefined) || "";
+    if (/sent|out/i.test(dir)) return "out";
+    if (/received|in/i.test(dir)) return "in";
+    return null;
   }
-  const rawText = item.activityText || label;
-  const displayText = stripTypePrefix(rawText) || rawText;
 
-  const subject = isSubjectType(item.interactionType) ? getSubject(item) : '';
+  // Call
+  if (n === "call") {
+    const dir = (raw.direction as string | undefined) || (raw.callDirection as string | undefined) || (raw.call_direction as string | undefined) || "";
+    if (/out/i.test(dir)) return "out";
+    if (/in/i.test(dir)) return "in";
+    return null;
+  }
 
-  const canMutate = !!(item.isManual && item.activityId);
+  // DM
+  if (n === "dm" || n === "directmessage" || n === "message") {
+    const dir = (raw.direction as string | undefined) || "";
+    if (/sent|out/i.test(dir)) return "out";
+    if (/received|in/i.test(dir)) return "in";
+    return null;
+  }
 
-  // Task-specific fields (from the pre-fill record when present).
+  return null;
+}
+
+function DirectionBadge({ direction }: { direction: "out" | "in" }) {
+  if (direction === "out") {
+    return (
+      <div
+        style={{
+          position: "absolute",
+          right: -3,
+          top: -3,
+          width: 14,
+          height: 14,
+          borderRadius: "50%",
+          background: "#1e1e1e",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#2cb6d0",
+          zIndex: 2,
+        }}
+      >
+        {/* teal ↗ outgoing arrow */}
+        <svg width="8" height="8" viewBox="0 0 8 8">
+          <path d="M2.2 5.8 5.8 2.2 M5.8 2.2 H3 M5.8 2.2 V5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    <div
+      style={{
+        position: "absolute",
+        right: -3,
+        top: -3,
+        width: 14,
+        height: 14,
+        borderRadius: "50%",
+        background: "#1e1e1e",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "#9e9e9e",
+        zIndex: 2,
+      }}
+    >
+      {/* grey ↙ incoming arrow */}
+      <svg width="8" height="8" viewBox="0 0 8 8">
+        <path d="M5.8 2.2 2.2 5.8 M2.2 5.8 H5 M2.2 5.8 V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </svg>
+    </div>
+  );
+}
+
+function ProviderBadge({ providerId }: { providerId: string }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: -5,
+        bottom: -5,
+        width: 15,
+        height: 15,
+        borderRadius: 5,
+        background: "#1e1e1e",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2,
+        overflow: "hidden",
+      }}
+    >
+      <img
+        src={`https://wcst01.blob.core.windows.net/provider/${providerId}.png`}
+        alt="provider"
+        style={{ width: 11, height: 11, objectFit: "contain" }}
+        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+      />
+    </div>
+  );
+}
+
+export default function TimelineInteractionItem({ item, timestamp, isFuture = false, onEdit, onDelete, onOpen }: TimelineInteractionItemProps) {
   const isTask = item.interactionType?.toLowerCase().replace(/\s+/g, "") === "task";
   const meta = (item.activity?.metadata || {}) as Record<string, unknown>;
   const raw = (item.raw || {}) as Record<string, unknown>;
-  const dueDate = isTask ? formatDueDate(meta.dueDate ?? raw.dueDate ?? raw.due_date) : null;
   const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
+  const dueDate = isTask ? formatDueDate(meta.dueDate ?? raw.dueDate ?? raw.due_date) : null;
+
+  const normalized = item.interactionType?.toLowerCase().replace(/\s+/g, "") || "";
+  const isMilestone = normalized === "stagechange" || normalized === "dealstagechanged" || normalized === "dealcreated";
+
+  const { Icon, color } = getInteractionDetails(item.interactionType, { isFuture, isCompleted, isMilestone });
+
+  const subject = isSubjectType(item.interactionType) ? getSubject(item) : "";
+
+  function stripTypePrefix(text: string): string {
+    const colonIdx = text.indexOf(": ");
+    return colonIdx !== -1 ? text.slice(colonIdx + 2).trim() : text;
+  }
+
+  const rawLabel = item.activityText || "";
+  const summaryText = subject
+    ? (typeof item.raw?.note === "string" && (item.raw.note as string).trim()
+        ? (item.raw.note as string).trim()
+        : stripTypePrefix(rawLabel) || rawLabel)
+    : (stripTypePrefix(rawLabel) || rawLabel);
+
+  const canMutate = !!(item.isManual && item.activityId);
+  const direction = getDirectionBadge(item.interactionType || "", raw);
+
+  // Derived meta shown after the actor name (e.g. "· Connected · 5 min", "· Outlook")
+  const cardMeta: string[] = (() => {
+    const out: string[] = [];
+    const s = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+    const pretty = (v: string) => v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase().replace(/_/g, " ") : "";
+    if (normalized === "call") {
+      const outcome = pretty(s(meta.callOutcome) || s(meta.outcome) || s(raw.callOutcome) || s(raw.outcome));
+      if (outcome) out.push(outcome);
+      const durSec = Number(meta.callDurationSeconds ?? meta.duration ?? raw.callDurationSeconds ?? raw.duration ?? 0);
+      if (durSec > 0) out.push(`${Math.round(durSec / 60)} min`);
+    } else if (normalized === "dm" || normalized === "directmessage" || normalized === "message") {
+      const channel = s(item.sourceLabel) || s(raw.channel);
+      if (channel && !["user", "me", "you"].includes(channel.toLowerCase())) out.push(channel);
+    } else if (normalized === "meeting") {
+      const att = meta.attendees ?? raw.attendees;
+      const count = Array.isArray(att) ? att.length : (typeof att === "string" && att.trim() ? att.split(/[,;]/).filter(Boolean).length : 0);
+      if (count > 0) out.push(`${count} attendee${count !== 1 ? "s" : ""}`);
+      const outcome = pretty(s(meta.meetingOutcome) || s(meta.outcome));
+      if (outcome) out.push(outcome);
+    } else if (normalized === "email") {
+      const dir = pretty(s(meta.emailDirection) || s(meta.direction) || s(raw.direction));
+      if (dir) out.push(dir);
+    }
+    return out;
+  })();
 
   return (
     <div
-      className={`group flex items-start gap-3 px-3 py-2 text-sm rounded-lg transition-colors ${onOpen ? "cursor-pointer hover:bg-muted/30" : ""}`}
-      onClick={() => onOpen?.(item, timestamp)}
+      className="relative flex gap-3 px-2"
+      style={{ paddingTop: 0, paddingBottom: 0 }}
     >
+      {/* 32px icon marker */}
       <div
-        className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
-        style={{ boxShadow: `0 0 0 1.5px ${color}60` }}
+        className="relative flex-shrink-0"
+        style={{ width: 32, height: 32, marginTop: 6 }}
       >
-        <Icon style={{ color, fontSize: 14 }} />
-        {item.providerId ? (
-          <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
-            <img
-              src={`https://wcst01.blob.core.windows.net/provider/${item.providerId}.png`}
-              alt="provider"
-              className="w-3 h-3 object-contain"
-              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
-            />
-          </div>
-        ) : item.sourceLabel?.toLowerCase() === "dm" ? (
-          <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
-            <Chat20Regular style={{ color: "#444791", fontSize: 10 }} />
-          </div>
-        ) : null}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start gap-1">
-          {subject ? (
-            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-              <p className={`text-teams-foreground text-sm font-medium leading-snug break-words line-clamp-1 ${isCompleted ? "line-through opacity-70" : ""}`}>
-                {subject}
-              </p>
-              {typeof item.raw?.note === 'string' && (item.raw.note as string).trim() && (
-                <p className="text-teams-foreground-muted text-xs leading-snug break-words line-clamp-2">
-                  {(item.raw.note as string).trim()}
-                </p>
-              )}
-            </div>
-          ) : (
-            <p
-              className={`text-teams-foreground text-sm leading-snug break-words line-clamp-2 ${isCompleted ? "line-through opacity-70" : ""}`}
-            >
-              {displayText}
-            </p>
-          )}
+        <div
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: "50%",
+            background: isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`,
+            border: isFuture ? `1px dashed ${color}50` : isMilestone ? "1px solid #004a58" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`,
+            boxShadow: !isFuture ? `0 0 0 1.5px ${isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color}40` : undefined,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxSizing: "border-box",
+          }}
+        >
+          <Icon style={{ color: isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : isFuture ? `${color}70` : color, fontSize: 16 }} />
         </div>
-        {isTask && (dueDate || isCompleted) && (
-          <div className="flex items-center gap-2 mt-0.5 text-xs text-teams-foreground-muted">
-            {dueDate && <span>Due {dueDate}</span>}
-            {isCompleted && <span className="text-green-600">✓ Completed</span>}
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-2 mt-0.5">
-          {item.sourceLabel && (
-            <span className="text-teams-foreground-muted text-xs">{item.sourceLabel}</span>
-          )}
-          <span className="text-xs text-teams-foreground-muted whitespace-nowrap ml-auto">
-            {formatRelativeTime(timestamp)}
-          </span>
-        </div>
+
+        {/* Direction badge — top-right */}
+        {direction && <DirectionBadge direction={direction} />}
+
+        {/* Provider badge — bottom-left */}
+        {item.providerId && <ProviderBadge providerId={item.providerId} />}
       </div>
 
-      {/* SAL-600: edit/delete affordances — only for rep-logged (mutable) activities */}
-      {canMutate && (
-        <div className="flex items-center gap-1 flex-shrink-0">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onEdit(item); }}
-              title="Edit activity"
-              aria-label="Edit activity"
-              className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-teams-icon-hover text-foreground"
-            >
-              <Edit20Regular style={{ fontSize: 14 }} />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onDelete(item); }}
-              title="Delete activity"
-              aria-label="Delete activity"
-              className="w-6 h-6 rounded flex items-center justify-center bg-teams-hover hover:bg-red-500 text-foreground hover:text-white"
-            >
-              <Delete20Regular style={{ fontSize: 14 }} />
-            </button>
-          )}
+      {/* Detail card */}
+      <div
+        className={`relative flex-1 min-w-0 group cursor-pointer transition-colors`}
+        style={{
+          background: "#292929",
+          border: "1px solid #383838",
+          borderRadius: 8,
+          padding: "10px 12px",
+        }}
+        onClick={() => onOpen?.(item, timestamp)}
+        onMouseEnter={(e) => {
+          (e.currentTarget as HTMLDivElement).style.background = "#2e2e2e";
+          (e.currentTarget as HTMLDivElement).style.borderColor = "#575757";
+        }}
+        onMouseLeave={(e) => {
+          (e.currentTarget as HTMLDivElement).style.background = "#292929";
+          (e.currentTarget as HTMLDivElement).style.borderColor = "#383838";
+        }}
+      >
+        {/* Edit/delete — inside the card, top-right, visible on hover (manual activities only) */}
+        {canMutate && (
+          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+            {onEdit && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onEdit(item); }}
+                title="Edit activity"
+                aria-label="Edit activity"
+                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground"
+                style={{ background: "#3d3d3d" }}
+              >
+                <Edit20Regular style={{ fontSize: 13 }} />
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onDelete(item); }}
+                title="Delete activity"
+                aria-label="Delete activity"
+                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-white"
+                style={{ background: "#3d3d3d" }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#dc2626"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; }}
+              >
+                <Delete20Regular style={{ fontSize: 13 }} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Row 1: title (timestamp moved to bottom-right) */}
+        <div className="flex items-baseline gap-2">
+          <span
+            className={`truncate ${isCompleted ? "line-through opacity-70" : ""}`}
+            style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5", minWidth: 0 }}
+          >
+            {subject || summaryText || getInteractionDetails(item.interactionType).label}
+          </span>
         </div>
-      )}
+
+        {/* Row 2: summary */}
+        {subject && summaryText && summaryText !== subject && (
+          <div className="truncate mt-0.5" style={{ font: "400 12.5px/17px var(--font-sans, sans-serif)", color: "#c7c7c7" }}>
+            {summaryText}
+          </div>
+        )}
+
+        {/* Task due date / completed row */}
+        {isTask && (dueDate || isCompleted) && (
+          <div className="flex items-center gap-2 mt-1" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#949494" }}>
+            {dueDate && <span>Due {dueDate}</span>}
+            {isCompleted && <span style={{ color: "#22c55e" }}>✓ Completed</span>}
+          </div>
+        )}
+
+        {/* Actor chip row — avatar + name + meta (matches design) */}
+        {(() => {
+          const isGeneric = !item.sourceLabel || ["user", "me", "you"].includes(item.sourceLabel.trim().toLowerCase());
+          const avatarUrl = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sl_user_avatar") : null;
+          const userName = localStorage.getItem("userName") || localStorage.getItem("email") || "You";
+          // For generic ("logged by me") → show current user; otherwise show the real source label
+          const actorName = isGeneric ? userName : item.sourceLabel!;
+          const showAvatar = isGeneric;
+          return (
+            <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
+              {showAvatar && (avatarUrl ? (
+                <img src={avatarUrl} alt="" style={{ width: 15, height: 15, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+              ) : (
+                <span style={{ width: 15, height: 15, borderRadius: "50%", background: "#2cb6d020", color: "#2cb6d0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 700, flexShrink: 0 }}>
+                  {userName.charAt(0).toUpperCase()}
+                </span>
+              ))}
+              <span style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#949494", flexShrink: 0 }}>{actorName}</span>
+              {cardMeta.length > 0 && (
+                <span className="truncate" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575", minWidth: 0 }}>
+                  · {cardMeta.join(" · ")}
+                </span>
+              )}
+              {/* Timestamp — bottom-right */}
+              <span className="flex-shrink-0 whitespace-nowrap ml-auto pl-2" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
+                {formatRelativeTime(timestamp)}
+              </span>
+            </div>
+          );
+        })()}
+      </div>
     </div>
   );
 }

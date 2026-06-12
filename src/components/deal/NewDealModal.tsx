@@ -487,6 +487,7 @@ function ContactsSection({ domain, accountName, selectedIds, selectedContacts, o
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
                         {c.designation && <div className="text-[11px] text-muted-foreground truncate">{c.designation}</div>}
+                        {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
                         {c.email && <div className="text-[11px] text-muted-foreground truncate">{c.email}</div>}
                       </div>
                       <Button
@@ -523,6 +524,7 @@ function ContactsSection({ domain, accountName, selectedIds, selectedContacts, o
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold text-foreground truncate">{contactDisplayName(c)}</div>
                     {c.designation && <div className="text-[11px] text-muted-foreground truncate">{c.designation}</div>}
+                    {c.companyName && <div className="text-[11px] text-muted-foreground truncate">{c.companyName}</div>}
                     {c.email && <div className="text-[11px] text-muted-foreground truncate">{c.email}</div>}
                   </div>
                   <button

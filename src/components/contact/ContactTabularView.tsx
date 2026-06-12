@@ -2101,6 +2101,8 @@ export default function ContactTabularView({
         <ContactTimelineFeed
           key="contact-timeline-feed"
           contactId={cId}
+          contactName={contactData?.data?.display_name}
+          contactAvatarUrl={contactData?.data?.profile_pic || undefined}
           contactEmail={contactData?.data?.email}
           contactEmails={contactEmailList}
           outreachCooldown={outreachCooldown}
@@ -2209,6 +2211,8 @@ export default function ContactTabularView({
           {interactionHistoryEnabled && contactId && (
             <ContactTimelineFeed
               contactId={contactId}
+              contactName={contactData?.data?.display_name}
+              contactAvatarUrl={contactData?.data?.profile_pic || undefined}
               contactEmail={contactEmail}
               contactEmails={contactEmailList}
               outreachCooldown={outreachCooldown}
@@ -2751,6 +2755,8 @@ export default function ContactTabularView({
                 {selectedContactId && contactCards.some((card) => card.name === "Interaction History") && (
                   <ContactTimelineFeed
                     contactId={selectedContactId}
+                    contactName={contactData?.data?.display_name}
+                    contactAvatarUrl={contactData?.data?.profile_pic || undefined}
                     contactEmail={contactData?.data?.email || email}
                     contactEmails={contactEmailList}
                     outreachCooldown={outreachCooldown}
@@ -2924,6 +2930,8 @@ export default function ContactTabularView({
                   <div className="mb-4">
                     <ContactTimelineFeed
                       contactId={selectedContactId}
+                      contactName={contactData?.data?.display_name}
+                      contactAvatarUrl={contactData?.data?.profile_pic || undefined}
                       contactEmail={email}
                       contactEmails={contactEmailList}
                       outreachCooldown={outreachCooldown}
