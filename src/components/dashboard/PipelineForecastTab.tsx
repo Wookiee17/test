@@ -516,7 +516,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     return isNaN(parsed) ? 500000 : parsed;
   });
   const [quotaPeriod, setQuotaPeriod] = useState<string>(() => {
-    return localStorage.getItem("pipeline_quota_period") || "ytd";
+    return "ytd";
   });
   const [quotaCustomStart, setQuotaCustomStart] = useState<string>(() => {
     return localStorage.getItem("pipeline_quota_custom_start") || "";
