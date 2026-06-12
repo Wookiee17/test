@@ -29,13 +29,13 @@ export default function TimelineMeetingCard({ meeting, onOpen }: TimelineMeeting
   return (
     <div className="relative flex gap-3 px-2">
       {/* 32px icon marker */}
-      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6 }}>
+      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "#141414" }}>
         <div
           style={{
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: "#8B5CF61a",
+            background: "color-mix(in oklab, #8B5CF6 12%, #141414)",
             border: "1px solid #8B5CF630",
             boxShadow: "0 0 0 1.5px #8B5CF640",
             display: "flex",
