@@ -162,6 +162,34 @@ function buildInteractionRows(payload: InteractionPayload): MetaRow[] {
   } else if (type === "meeting") {
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
+
+    // Meeting start time
+    const startTime = (meta.meetingStartTime as string) || (raw.meetingStartTime as string) || (raw.start_time as string) || (raw.startTime as string) || "";
+    if (startTime) {
+      try {
+        const d = new Date(startTime);
+        if (!isNaN(d.getTime())) rows.push({ label: "When", value: format(d, "MMM d, yyyy · h:mm a") });
+      } catch { /* ignore */ }
+    }
+
+    // Duration
+    const durSec = (meta.meetingDurationSeconds as number) || (raw.meetingDurationSeconds as number) || (raw.duration as number) || 0;
+    const durMin = (meta.meetingDurationMinutes as number) || (raw.meetingDurationMinutes as number) || (durSec > 0 ? Math.round(durSec / 60) : 0);
+    if (durMin > 0) rows.push({ label: "Duration", value: `${durMin} min` });
+
+    // Outcome
+    const outcome = (meta.meetingOutcome as string) || (raw.meetingOutcome as string) || (raw.outcome as string) || "";
+    if (outcome) rows.push({ label: "Outcome", value: outcome });
+
+    // Attendees
+    const attendeesRaw = (meta.attendees ?? raw.attendees ?? raw.Attendees);
+    const attendeeList: string[] = Array.isArray(attendeesRaw)
+      ? (attendeesRaw as unknown[]).map((a) => (typeof a === "string" ? a : (a as Record<string, string>)?.email || (a as Record<string, string>)?.name || String(a))).filter(Boolean)
+      : typeof attendeesRaw === "string" && attendeesRaw.trim()
+      ? attendeesRaw.split(/[,;]/).map((s) => s.trim()).filter(Boolean)
+      : [];
+    if (attendeeList.length > 0) rows.push({ label: "Attendees", value: attendeeList.join(", ") });
+
     if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
   } else if (type === "note" || type === "voicenote" || type === "videonote") {
     if (payload.sourceLabel) rows.push(userRow("Created by", payload.sourceLabel));
