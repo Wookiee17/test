@@ -863,6 +863,7 @@ export default function ContactTimelineFeed({
           payload.activityText || "";
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
+        const displayTitle = subject || stripPrefix(payload.activityText || "") || label;
         // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
         const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity);
 
@@ -893,7 +894,7 @@ export default function ContactTimelineFeed({
                 {/* Title + date/time */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>
-                    {subject || label}
+                    {displayTitle}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
                     <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
