@@ -173,9 +173,12 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string)
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
 
-    const dir = (meta.emailDirection as string) || (raw.emailDirection as string) || (raw.direction as string) || "";
+    const dir = (act?.emailDirection as string) || (meta.emailDirection as string) || (raw.emailDirection as string) || (raw.direction as string) || "";
     const isSent = /sent|out/i.test(dir);
     const isReceived = /received|in/i.test(dir);
+
+    if (dir) rows.push({ label: "Direction", value: isSent ? "Sent" : isReceived ? "Received" : dir });
+
     if (isSent) {
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
       if (contactName) rows.push({ label: "To", value: contactName });
@@ -186,7 +189,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string)
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
       if (contactName) rows.push({ label: "To", value: contactName });
     }
-    const when = formatWhen(meta.occurredAt ?? raw.occurredAt);
+    const when = formatWhen((act?.occurredAt as string) ?? (meta.occurredAt as string) ?? (raw.occurredAt as string));
     if (when) rows.push({ label: "When", value: when });
   } else if (type === "task") {
     const assignee = (meta.assignee as string) || (raw.assignee as string) || (raw.assigned_to as string) || "";
