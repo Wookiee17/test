@@ -57,18 +57,7 @@ export function AttendeePicker({ value, onChange, label = 'Attendees', placehold
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-medium">{label}</label>
-        <button
-          type="button"
-          onClick={() => { setSearchOpen(true); setTimeout(() => inputRef.current?.focus(), 50); }}
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          title="Search contacts"
-        >
-          <Search className="w-3.5 h-3.5" />
-          <span>Search contacts</span>
-        </button>
-      </div>
+      <label className="text-sm font-medium">{label}</label>
 
       {/* Chips */}
       {chips.length > 0 && (

@@ -1375,6 +1375,7 @@ export default function ContactListSimple({
                             <ContactStageControl
                               contact={contact}
                               onStageChanged={(updated) => onContactUpdated?.(updated)}
+                              readOnly
                             />
                             <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
                           </div>
@@ -1392,6 +1393,7 @@ export default function ContactListSimple({
                             <ContactStageControl
                               contact={contact}
                               onStageChanged={(updated) => onContactUpdated?.(updated)}
+                              readOnly
                             />
                             {isGrey && (
                               <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
@@ -1410,6 +1412,7 @@ export default function ContactListSimple({
                         <ContactStageControl
                           contact={contact}
                           onStageChanged={(updated) => onContactUpdated?.(updated)}
+                          readOnly
                         />
                       );
 

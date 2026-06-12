@@ -19,6 +19,8 @@ interface ContactStageControlProps {
   onSaved?: (updated: Contact) => void;
   size?: "sm" | "md";
   className?: string;
+  /** When true, renders a static dot with no dropdown or chevron. */
+  readOnly?: boolean;
 }
 
 export default function ContactStageControl({
@@ -27,6 +29,7 @@ export default function ContactStageControl({
   onSaved,
   size = "sm",
   className,
+  readOnly = false,
 }: ContactStageControlProps) {
   const { displayStage, isSaving, selectStage } = useContactStageUpdate(contact, {
     onStageChanged,
@@ -41,13 +44,24 @@ export default function ContactStageControl({
     return null;
   }
 
+  if (readOnly) {
+    return (
+      <span
+        className={cn("inline-flex items-center rounded-full p-0.5", className)}
+      >
+        <span
+          className={cn("rounded-full border border-black/10", dotSize)}
+          style={{ backgroundColor: currentMeta.color }}
+        />
+      </span>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={isSaving}
         onClick={(e) => e.stopPropagation()}
-        aria-label={`Contact stage: ${currentMeta.label}`}
-        title={`Stage: ${currentMeta.label}`}
         className={cn(
           "inline-flex items-center gap-0.5 rounded-full p-0.5 outline-none transition-opacity hover:opacity-80 focus-visible:ring-1 focus-visible:ring-ring",
           isSaving && "opacity-60",
