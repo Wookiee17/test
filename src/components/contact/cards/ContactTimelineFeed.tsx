@@ -683,7 +683,13 @@ export default function ContactTimelineFeed({
                   const fullBody = extractEmailBody(emailDetail) || extractEmailBody(selectedEmail as Record<string, unknown>);
                   if (!fullBody) return <p className="text-sm text-teams-foreground-muted py-2">No content available.</p>;
                   return looksLikeHtml(fullBody) ? (
-                    <div className="text-sm text-teams-foreground break-words leading-relaxed [&_a]:text-teams-primary [&_a]:underline [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fullBody) }} />
+                    // Render the email HTML on a white surface so the message's own
+                    // dark inline text colors stay readable (like a real mail client).
+                    <div
+                      className="rounded-md overflow-auto [&_a]:underline [&_img]:max-w-full"
+                      style={{ background: "#ffffff", color: "#242424", padding: "14px 16px", maxHeight: "55vh", fontSize: 13, lineHeight: 1.5 }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fullBody) }}
+                    />
                   ) : (
                     <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">{fullBody}</p>
                   );
