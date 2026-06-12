@@ -902,8 +902,8 @@ export default function ContactTimelineFeed({
 
                 {/* Title + date/time */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {displayTitle}
+                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>
+                    {displayTitle.length > 16 ? displayTitle.slice(0, 16) + "..." : displayTitle}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
                     <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
