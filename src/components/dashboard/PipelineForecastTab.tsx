@@ -78,7 +78,6 @@ interface Deal {
 }
 
 interface PipelineForecastTabProps {
-  deals: any[];
   onAddDeal?: () => void;
 }
 
@@ -365,8 +364,20 @@ const CustomPieTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForecastTabProps) {
+export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabProps) {
   const { toast } = useToast();
+
+  // Fetch deals independently — not shared with the deal list page
+  const [ownDeals, setOwnDeals] = useState<any[]>([]);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") || "";
+    fetch(`${API_BASE_URL}/368E0B86?page=1&pageSize=200&filter=alphabetical`, {
+      headers: { authToken },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setOwnDeals(data.deals || []))
+      .catch(() => {});
+  }, []);
 
   // 1. Dynamic Databases Local State
   const [localStages, setLocalStages] = useState<any[]>(() => {
@@ -651,7 +662,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
         };
       };
 
-      if (Array.isArray(deals) && deals.length > 0) {
+      if (Array.isArray(ownDeals) && ownDeals.length > 0) {
         // API deals available — map and use them, preserving any stage overrides
         // from drag-and-drop that the user applied this session (stored in localStorage).
         const savedDeals = localStorage.getItem("aero_forecast_deals_v4");
@@ -664,7 +675,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
           } catch (_) { /* ignore */ }
         }
 
-        const mappedDeals = deals.map((d: any, idx: number) => {
+        const mappedDeals = ownDeals.map((d: any, idx: number) => {
           const mapped = mapApiDeal(d, idx);
           // Preserve stage override if user dragged this deal this session
           if (stageOverrides[mapped.id]) {
@@ -697,7 +708,7 @@ export default function PipelineForecastTab({ deals, onAddDeal }: PipelineForeca
     };
 
     bootstrapData();
-  }, [deals]);
+  }, [ownDeals]);
 
   const getProbabilityForStage = (stageName: string) => {
     const stage = localStages.find(s => s.name === stageName);
