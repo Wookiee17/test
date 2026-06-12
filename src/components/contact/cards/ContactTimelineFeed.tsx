@@ -244,13 +244,7 @@ export default function ContactTimelineFeed({
           <TimelineMeetingCard
             key={item.id}
             meeting={item.payload as MeetingPayload}
-            onOpen={(raw: RawMeeting) => {
-              if (onMeetingClick) {
-                onMeetingClick({ id: raw.id, subject: raw.subject, start: raw.start, end: raw.end, location: raw.location ?? undefined });
-              } else {
-                setSelectedMeetingCard(item.payload as MeetingPayload);
-              }
-            }}
+            onOpen={() => setSelectedMeetingCard(item.payload as MeetingPayload)}
           />
         );
       case "interaction":
