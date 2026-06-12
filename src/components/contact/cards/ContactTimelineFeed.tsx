@@ -121,10 +121,20 @@ function isCurrentUserLabel(s: string): boolean {
 
 interface MetaRow { label: string; value: string; isUser?: boolean }
 
-function buildInteractionRows(payload: InteractionPayload, contactName?: string): MetaRow[] {
+function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null): MetaRow[] {
   const raw = (payload.raw || {}) as Record<string, unknown>;
-  const meta = (payload.activity?.metadata || {}) as Record<string, unknown>;
-  const act = payload.activity as Record<string, unknown> | undefined;
+  // Use the fully-fetched activity when available; its metadata is authoritative
+  const effectiveActivity = fullActivity || payload.activity;
+  const meta = ({
+    ...(payload.activity?.metadata || {}),
+    ...(effectiveActivity?.metadata || {}),
+  }) as Record<string, unknown>;
+  // act covers both the index-signature fields on ContactActivity (meetingOutcome etc.)
+  // and the merged object so we find them regardless of where they're stored
+  const act = ({
+    ...(payload.activity || {}),
+    ...(effectiveActivity || {}),
+  }) as Record<string, unknown>;
   const type = (payload.interactionType || "").toLowerCase().replace(/\s+/g, "");
   const rows: MetaRow[] = [];
 
@@ -277,6 +287,8 @@ export default function ContactTimelineFeed({
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
   const [fullInteractionActivity, setFullInteractionActivity] = useState<ContactActivity | null>(null);
+  // Cache fetched activities so the modal never loses data on re-render
+  const activityCacheRef = useRef<Map<string, ContactActivity>>(new Map());
   const [filterType, setFilterType] = useState("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -330,16 +342,28 @@ export default function ContactTimelineFeed({
     return () => container.removeEventListener("scroll", handleScroll);
   }, [hasMoreEmails, loadMoreEmails]);
 
-  // Fetch full activity when interaction modal opens (lightweight deriveMutability
-  // object doesn't carry meetingOutcome/callOutcome/etc — fetch them on demand)
+  // Fetch full activity when interaction modal opens — use a per-mount cache (ref)
+  // so re-renders never wipe the loaded data.
   useEffect(() => {
-    if (!selectedInteraction) { setFullInteractionActivity(null); return; }
+    if (!selectedInteraction) {
+      setFullInteractionActivity(null);
+      return;
+    }
     const activityId = selectedInteraction.payload.activityId;
-    if (!activityId) return;
+    if (!activityId) { setFullInteractionActivity(null); return; }
+
+    // Serve from cache immediately if available
+    const cached = activityCacheRef.current.get(activityId);
+    if (cached) { setFullInteractionActivity(cached); return; }
+
     let cancelled = false;
     activityApi.getActivity(activityId)
-      .then((full) => { if (!cancelled) setFullInteractionActivity(full); })
-      .catch(() => { /* keep existing payload data */ });
+      .then((full) => {
+        if (cancelled) return;
+        activityCacheRef.current.set(activityId, full);
+        setFullInteractionActivity(full);
+      })
+      .catch(() => {});
     return () => { cancelled = true; };
   }, [selectedInteraction?.payload.activityId]);
 
@@ -768,11 +792,7 @@ export default function ContactTimelineFeed({
           payload.activityText || "";
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
-        // Merge full activity (fetched on modal open) over the lightweight timeline payload
-        const mergedPayload: InteractionPayload = fullInteractionActivity
-          ? { ...payload, activity: { ...(payload.activity || {}), ...fullInteractionActivity } as ContactActivity }
-          : payload;
-        const rows = buildInteractionRows(mergedPayload, contactName);
+        const rows = buildInteractionRows(payload, contactName, fullInteractionActivity);
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
         const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
