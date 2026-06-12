@@ -353,7 +353,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           </span>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {canMutate && (
-              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-0.5">
                 {onEdit && (
                   <button
                     type="button"
