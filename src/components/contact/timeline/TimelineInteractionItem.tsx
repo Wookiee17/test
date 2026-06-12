@@ -47,7 +47,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
 
   const pastDisk = { diskBg: "#2e2e2e", diskBorder: "1px solid #3d3d3d", iconColor: "#c7c7c7" };
   const futureDisk = { diskBg: "#242424", diskBorder: "1px dashed #575757", iconColor: "#949494" };
-  const milestoneDisk = { diskBg: "#003843", diskBorder: "1px solid #004a58", iconColor: "#48c4db" };
+  const milestoneDisk = { diskBg: "#1a1c40", diskBorder: "1px solid #2d3175", iconColor: "#444791" };
   const greenDisk = { diskBg: "color-mix(in oklab, #107c41 22%, #242424)", diskBorder: "1px solid color-mix(in oklab, #107c41 42%, #242424)", iconColor: "color-mix(in oklab, #107c41 55%, #ffffff)" };
 
   const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : pastDisk;
@@ -84,7 +84,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
     case "stagechange":
     case "dealstagechanged":
     case "dealcreated":
-      return { Icon: Flag20Regular, color: "#48c4db", label: "Stage Change", ...disk };
+      return { Icon: Flag20Regular, color: "#444791", label: "Stage Change", ...disk };
     default:
       // Unknown type → neutral activity icon (NOT the DM/chat icon)
       return { Icon: Note20Regular, color: "#6B7280", label: type || "Activity", ...disk };
@@ -168,7 +168,7 @@ function DirectionBadge({ direction }: { direction: "out" | "in" }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#2cb6d0",
+          color: "#444791",
           zIndex: 2,
         }}
       >
@@ -258,7 +258,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
         : stripTypePrefix(rawLabel) || rawLabel)
     : (stripTypePrefix(rawLabel) || rawLabel);
 
-  const canMutate = !!(item.isManual && item.activityId);
+  const canMutate = !!item.activityId;
   const direction = getDirectionBadge(item.interactionType || "", raw);
 
   // Derived meta shown after the actor name (e.g. "· Connected · 5 min", "· Outlook")
@@ -298,23 +298,23 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
       {/* 32px icon marker */}
       <div
         className="relative flex-shrink-0"
-        style={{ width: 32, height: 32, marginTop: 6 }}
+        style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "#141414" }}
       >
         <div
           style={{
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`,
-            border: isFuture ? `1px dashed ${color}50` : isMilestone ? "1px solid #004a58" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`,
-            boxShadow: !isFuture ? `0 0 0 1.5px ${isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color}40` : undefined,
+            background: isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `color-mix(in oklab, ${color} 12%, #141414)`,
+            border: isFuture ? `1px dashed ${color}50` : isMilestone ? "1px solid #2d3175" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`,
+            boxShadow: !isFuture ? `0 0 0 1.5px ${isMilestone ? "#444791" : isCompleted ? "#22c55e" : color}40` : undefined,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             boxSizing: "border-box",
           }}
         >
-          <Icon style={{ color: isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : isFuture ? `${color}70` : color, fontSize: 16 }} />
+          <Icon style={{ color: isMilestone ? "#444791" : isCompleted ? "#22c55e" : isFuture ? `${color}70` : color, fontSize: 16 }} />
         </div>
 
         {/* Direction badge — top-right */}
@@ -326,7 +326,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
 
       {/* Detail card */}
       <div
-        className={`relative flex-1 min-w-0 group cursor-pointer transition-colors`}
+        className={`flex-1 min-w-0 group cursor-pointer transition-colors`}
         style={{
           background: "#292929",
           border: "1px solid #383838",
@@ -343,46 +343,49 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           (e.currentTarget as HTMLDivElement).style.borderColor = "#383838";
         }}
       >
-        {/* Edit/delete — inside the card, top-right, visible on hover (manual activities only) */}
-        {canMutate && (
-          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-            {onEdit && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onEdit(item); }}
-                title="Edit activity"
-                aria-label="Edit activity"
-                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground"
-                style={{ background: "#3d3d3d" }}
-              >
-                <Edit20Regular style={{ fontSize: 13 }} />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onDelete(item); }}
-                title="Delete activity"
-                aria-label="Delete activity"
-                className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-white"
-                style={{ background: "#3d3d3d" }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#dc2626"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; }}
-              >
-                <Delete20Regular style={{ fontSize: 13 }} />
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Row 1: title (timestamp moved to bottom-right) */}
-        <div className="flex items-baseline gap-2">
+        {/* Row 1: title + [edit/delete on hover] + timestamp */}
+        <div className="flex items-center justify-between gap-2">
           <span
-            className={`truncate ${isCompleted ? "line-through opacity-70" : ""}`}
-            style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5", minWidth: 0 }}
+            className={`truncate min-w-0 ${isCompleted ? "line-through opacity-70" : ""}`}
+            style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5" }}
           >
             {subject || summaryText || getInteractionDetails(item.interactionType).label}
           </span>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {canMutate && (
+              <div className="flex items-center gap-0.5">
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onEdit(item); }}
+                    title="Edit activity"
+                    aria-label="Edit activity"
+                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                  >
+                    <Edit20Regular style={{ width: 9, height: 9, display: "block" }} />
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onDelete(item); }}
+                    title="Delete activity"
+                    aria-label="Delete activity"
+                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in oklab, #d13438 22%, #292929)"; (e.currentTarget as HTMLButtonElement).style.color = "color-mix(in oklab, #d13438 50%, #ffffff)"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                  >
+                    <Delete20Regular style={{ width: 9, height: 9, display: "block" }} />
+                  </button>
+                )}
+              </div>
+            )}
+            <span className="whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "#757575" }}>
+              {formatRelativeTime(timestamp)}
+            </span>
+          </div>
         </div>
 
         {/* Row 2: summary */}
@@ -413,7 +416,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
               {showAvatar && (avatarUrl ? (
                 <img src={avatarUrl} alt="" style={{ width: 15, height: 15, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
               ) : (
-                <span style={{ width: 15, height: 15, borderRadius: "50%", background: "#2cb6d020", color: "#2cb6d0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 700, flexShrink: 0 }}>
+                <span style={{ width: 15, height: 15, borderRadius: "50%", background: "#44479120", color: "#444791", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 700, flexShrink: 0 }}>
                   {userName.charAt(0).toUpperCase()}
                 </span>
               ))}
@@ -423,10 +426,6 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                   · {cardMeta.join(" · ")}
                 </span>
               )}
-              {/* Timestamp — bottom-right */}
-              <span className="flex-shrink-0 whitespace-nowrap ml-auto pl-2" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
-                {formatRelativeTime(timestamp)}
-              </span>
             </div>
           );
         })()}
