@@ -335,12 +335,27 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           </div>
         )}
 
-        {/* Source label — only show non-generic sources (Saleslife, LinkedIn…); hide "User"/"Me" */}
-        {item.sourceLabel && !isTask && !["user", "me", "you"].includes(item.sourceLabel.trim().toLowerCase()) && (
-          <div className="truncate mt-0.5" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
-            {item.sourceLabel}
-          </div>
-        )}
+        {/* Actor chip row — avatar + name + meta (matches design) */}
+        {(() => {
+          const isGeneric = !item.sourceLabel || ["user", "me", "you"].includes(item.sourceLabel.trim().toLowerCase());
+          const avatarUrl = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("sl_user_avatar") : null;
+          const userName = localStorage.getItem("userName") || localStorage.getItem("email") || "You";
+          // For generic ("logged by me") → show current user; otherwise show the real source label
+          const actorName = isGeneric ? userName : item.sourceLabel!;
+          const showAvatar = isGeneric;
+          return (
+            <div className="flex items-center gap-1.5 mt-1.5">
+              {showAvatar && (avatarUrl ? (
+                <img src={avatarUrl} alt="" style={{ width: 15, height: 15, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+              ) : (
+                <span style={{ width: 15, height: 15, borderRadius: "50%", background: "#2cb6d020", color: "#2cb6d0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 7, fontWeight: 700, flexShrink: 0 }}>
+                  {userName.charAt(0).toUpperCase()}
+                </span>
+              ))}
+              <span style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#949494", flexShrink: 0 }}>{actorName}</span>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Edit/delete affordances for rep-logged activities */}
