@@ -214,12 +214,12 @@ export const API_ENDPOINTS = {
 } as const;
 
 export const DEAL_STAGE_OPTIONS = [
-  "Discovery",
-  "Qualification",
-  "Proposal",
-  "Negotiation",
+  "Appointment Scheduled",
+  "Qualified To Buy",
+  "Presentation Scheduled",
+  "Decision Maker Bought-in",
+  "Contract Sent",
   "Closed Won",
-  "Closed Lost",
 ] as const;
 
 export function getAppVersionParam(): string {

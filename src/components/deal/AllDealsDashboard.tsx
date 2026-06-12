@@ -335,7 +335,7 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
       }
 
       // Stage lookup/cleanup — match against standard stages, keep original if no match
-      let stage = d.stage || "Discovery";
+      let stage = d.stage || "Appointment Scheduled";
       const matchedStage = STANDARD_STAGES.find(s => s.toLowerCase() === stage.toLowerCase()) || stage;
 
       // Synthetic: next action and last activity
