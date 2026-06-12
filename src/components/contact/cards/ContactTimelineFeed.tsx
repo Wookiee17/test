@@ -593,7 +593,7 @@ export default function ContactTimelineFeed({
             <div className="relative">
               <div
                 className="absolute pointer-events-none"
-                style={{ left: 23.5, top: 22, bottom: -6, width: 1, zIndex: 1, backgroundImage: "repeating-linear-gradient(to bottom, #575757 0 4px, transparent 4px 9px)" }}
+                style={{ left: 23.5, top: 22, bottom: -6, width: 1, zIndex: 0, backgroundImage: "repeating-linear-gradient(to bottom, #575757 0 4px, transparent 4px 9px)" }}
               />
               <div className="flex flex-col gap-2.5">
                 {filteredUpcoming.map((item) => renderItem(item))}
@@ -615,7 +615,7 @@ export default function ContactTimelineFeed({
             <div className="relative">
               <div
                 className="absolute pointer-events-none"
-                style={{ left: 23.5, top: -6, bottom: 16, width: 1, zIndex: 1, background: "#3d3d3d" }}
+                style={{ left: 23.5, top: -6, bottom: 16, width: 1, zIndex: 0, background: "#3d3d3d" }}
               />
               <div className="flex flex-col gap-2.5">
                 {filteredPast.map((item) => renderItem(item))}
