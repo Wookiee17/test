@@ -101,7 +101,9 @@ function deriveMutability(
     }
     if (!metadata.meetingDurationSeconds) {
       const ds = entry.meetingDurationSeconds ?? entry.meeting_duration_seconds ?? entry.durationSeconds ?? entry.duration;
+      const dm = entry.meetingDurationMinutes ?? entry.meeting_duration_minutes ?? entry.durationMinutes;
       if (ds) metadata.meetingDurationSeconds = ds;
+      else if (dm) metadata.meetingDurationSeconds = Number(dm) * 60;
     }
     if (!metadata.meetingStartTime) {
       const st = entry.meetingStartTime ?? entry.meeting_start_time ?? entry.startTime ?? entry.start_time;

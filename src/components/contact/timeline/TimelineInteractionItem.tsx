@@ -280,6 +280,9 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
       if (count > 0) out.push(`${count} attendee${count !== 1 ? "s" : ""}`);
       const outcome = pretty(s(meta.meetingOutcome) || s(meta.outcome));
       if (outcome) out.push(outcome);
+      const meetDurSec = Number(meta.meetingDurationSeconds ?? meta.duration ?? raw.meetingDurationSeconds ?? raw.duration ?? 0);
+      const meetDurMin = Number(meta.meetingDurationMinutes ?? raw.meetingDurationMinutes ?? (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0));
+      if (meetDurMin > 0) out.push(`${meetDurMin} min`);
     } else if (normalized === "email") {
       const dir = pretty(s(meta.emailDirection) || s(meta.direction) || s(raw.direction));
       if (dir) out.push(dir);
