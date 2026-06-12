@@ -254,6 +254,32 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
   const canMutate = !!(item.isManual && item.activityId);
   const direction = getDirectionBadge(item.interactionType || "", raw);
 
+  // Derived meta shown after the actor name (e.g. "· Connected · 5 min", "· Outlook")
+  const cardMeta: string[] = (() => {
+    const out: string[] = [];
+    const s = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+    const pretty = (v: string) => v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase().replace(/_/g, " ") : "";
+    if (normalized === "call") {
+      const outcome = pretty(s(meta.callOutcome) || s(meta.outcome) || s(raw.callOutcome) || s(raw.outcome));
+      if (outcome) out.push(outcome);
+      const durSec = Number(meta.callDurationSeconds ?? meta.duration ?? raw.callDurationSeconds ?? raw.duration ?? 0);
+      if (durSec > 0) out.push(`${Math.round(durSec / 60)} min`);
+    } else if (normalized === "dm" || normalized === "directmessage" || normalized === "message") {
+      const channel = s(item.sourceLabel) || s(raw.channel);
+      if (channel && !["user", "me", "you"].includes(channel.toLowerCase())) out.push(channel);
+    } else if (normalized === "meeting") {
+      const att = meta.attendees ?? raw.attendees;
+      const count = Array.isArray(att) ? att.length : (typeof att === "string" && att.trim() ? att.split(/[,;]/).filter(Boolean).length : 0);
+      if (count > 0) out.push(`${count} attendee${count !== 1 ? "s" : ""}`);
+      const outcome = pretty(s(meta.meetingOutcome) || s(meta.outcome));
+      if (outcome) out.push(outcome);
+    } else if (normalized === "email") {
+      const dir = pretty(s(meta.emailDirection) || s(meta.direction) || s(raw.direction));
+      if (dir) out.push(dir);
+    }
+    return out;
+  })();
+
   return (
     <div
       className="relative flex gap-3 px-2"
@@ -344,7 +370,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
           const actorName = isGeneric ? userName : item.sourceLabel!;
           const showAvatar = isGeneric;
           return (
-            <div className="flex items-center gap-1.5 mt-1.5">
+            <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
               {showAvatar && (avatarUrl ? (
                 <img src={avatarUrl} alt="" style={{ width: 15, height: 15, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
               ) : (
@@ -353,6 +379,11 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                 </span>
               ))}
               <span style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#949494", flexShrink: 0 }}>{actorName}</span>
+              {cardMeta.length > 0 && (
+                <span className="truncate" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575", minWidth: 0 }}>
+                  · {cardMeta.join(" · ")}
+                </span>
+              )}
             </div>
           );
         })()}
