@@ -360,11 +360,11 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                     onClick={(e) => { e.stopPropagation(); onEdit(item); }}
                     title="Edit activity"
                     aria-label="Edit activity"
-                    style={{ width: 22, height: 22, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
+                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
                     onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
                   >
-                    <Edit20Regular style={{ fontSize: 5 }} />
+                    <Edit20Regular style={{ width: 9, height: 9, display: "block" }} />
                   </button>
                 )}
                 {onDelete && (
@@ -373,11 +373,11 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                     onClick={(e) => { e.stopPropagation(); onDelete(item); }}
                     title="Delete activity"
                     aria-label="Delete activity"
-                    style={{ width: 22, height: 22, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
+                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
                     onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in oklab, #d13438 22%, #292929)"; (e.currentTarget as HTMLButtonElement).style.color = "color-mix(in oklab, #d13438 50%, #ffffff)"; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
                   >
-                    <Delete20Regular style={{ fontSize: 5 }} />
+                    <Delete20Regular style={{ width: 9, height: 9, display: "block" }} />
                   </button>
                 )}
               </div>
