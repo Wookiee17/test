@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, Loader2, RefreshCw, ChevronDown, X, ExternalLink, Calendar, Users, MapPin, Video } from "lucide-react";
+import { Activity, Loader2, RefreshCw, ChevronDown, X, ExternalLink, Calendar, Users, MapPin, Video, Paperclip } from "lucide-react";
 import { format } from "date-fns";
 import LogActivityDialog from "./LogActivityDialog";
 import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
@@ -101,6 +101,19 @@ function getEmailTo(email: RawEmail): string {
     return ea?.address || ea?.name || String(to);
   }
   return "";
+}
+
+function getEmailCc(email: RawEmail): string {
+  const cc = (email as Record<string, unknown>).cc ?? (email as Record<string, unknown>).Cc ?? (email as Record<string, unknown>).CC;
+  if (typeof cc === "string") return cc.trim();
+  if (Array.isArray(cc)) return cc.map((t) => (typeof t === "string" ? t : (t as Record<string, string>)?.address || "")).filter(Boolean).join(", ");
+  return "";
+}
+
+function getEmailDateStr(email: RawEmail): string {
+  const v = (email.receivedDateTime as string) || (email.receivedAt as string) || (email.ReceivedDateTime as string) || (email.date as string) || "";
+  if (!v) return "";
+  try { const d = new Date(v); return isNaN(d.getTime()) ? "" : format(d, "MMM d, yyyy · h:mm a"); } catch { return ""; }
 }
 
 // ─── Current user helper ─────────────────────────────────────────────────────
@@ -635,6 +648,17 @@ export default function ContactTimelineFeed({
               <div className="text-xs text-teams-foreground-muted space-y-1">
                 <div><span className="font-medium">From:</span> {getEmailFrom(selectedEmail)}</div>
                 <div><span className="font-medium">To:</span> {getEmailTo(selectedEmail)}</div>
+                {getEmailCc(selectedEmail) && (
+                  <div><span className="font-medium">Cc:</span> {getEmailCc(selectedEmail)}</div>
+                )}
+                {getEmailDateStr(selectedEmail) && (
+                  <div><span className="font-medium">Date:</span> {getEmailDateStr(selectedEmail)}</div>
+                )}
+                {(selectedEmail.hasAttachments || selectedEmail.HasAttachments) && (
+                  <div className="inline-flex items-center gap-1 text-teams-primary">
+                    <Paperclip className="w-3 h-3" /> Has attachments
+                  </div>
+                )}
               </div>
               <div className="border-t border-teams-border pt-3">
                 {emailDetailLoading ? (
