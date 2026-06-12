@@ -503,14 +503,15 @@ export default function ContactTimelineFeed({
         />
       )}
 
-      {/* ── Interaction detail modal — dark design matching prototype ── */}
+      {/* ── Interaction detail modal ── */}
       {selectedInteraction && (() => {
         const { payload, timestamp } = selectedInteraction;
         const isTask = (payload.interactionType || "").toLowerCase().replace(/\s+/g, "") === "task";
         const meta = (payload.activity?.metadata || {}) as Record<string, unknown>;
         const raw = (payload.raw || {}) as Record<string, unknown>;
         const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
-        const { Icon, diskBg, diskBorder, iconColor, label } = getInteractionDetails(payload.interactionType, { isCompleted });
+        const isMilestone = ["stagechange","dealstagechanged","dealcreated"].includes((payload.interactionType || "").toLowerCase().replace(/\s+/g, ""));
+        const { Icon, color, label } = getInteractionDetails(payload.interactionType, { isCompleted });
         const subject = isSubjectType(payload.interactionType) ? getSubject(payload) : "";
         const fullText =
           (typeof raw.note === "string" && (raw.note as string).trim()) ||
@@ -521,30 +522,38 @@ export default function ContactTimelineFeed({
         const bodyText = stripPrefix(fullText) || fullText;
         const rows = buildInteractionRows(payload);
 
+        const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
+        const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
+        const iconBorder = isMilestone ? "1px solid #004a58" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`;
+        const iconShadow = `0 0 0 1.5px ${iconColor}40`;
+
+        const formatTimestamp = (ts: string) => {
+          try { return format(new Date(ts), "MMM d, yyyy · h:mm a"); } catch { return ts; }
+        };
+
         return (
           <Dialog open onOpenChange={(open) => { if (!open) setSelectedInteraction(null); }}>
             <DialogContent
-              className="p-0 overflow-hidden max-w-[360px] gap-0"
+              className="p-0 overflow-hidden max-w-[360px] gap-0 [&>button:last-child]:hidden"
               style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
             >
-              {/* Visually hidden title for a11y */}
               <DialogTitle className="sr-only">{label} details</DialogTitle>
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0" }}>
-                {/* Disk icon */}
-                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: diskBg, border: diskBorder, display: "flex", alignItems: "center", justifyContent: "center", color: iconColor, boxSizing: "border-box" }}>
+                {/* Colored icon disk — matches timeline card */}
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: iconBg, border: iconBorder, boxShadow: iconShadow, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
                   <Icon style={{ color: iconColor, fontSize: 15 }} />
                 </div>
 
-                {/* Title + time */}
+                {/* Title + date/time */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>
                     {subject || label}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
                     <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
-                      {formatRelativeTime(timestamp)}
+                      {formatTimestamp(timestamp)}
                     </span>
                     {payload.providerId && (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -560,7 +569,7 @@ export default function ContactTimelineFeed({
                   </div>
                 </div>
 
-                {/* Close button */}
+                {/* Single close button */}
                 <button
                   type="button"
                   onClick={() => setSelectedInteraction(null)}
@@ -591,7 +600,6 @@ export default function ContactTimelineFeed({
                 </div>
               )}
 
-              {/* Bottom spacer */}
               <div style={{ height: 14 }} />
             </DialogContent>
           </Dialog>

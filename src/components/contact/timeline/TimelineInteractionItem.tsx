@@ -235,7 +235,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
   const normalized = item.interactionType?.toLowerCase().replace(/\s+/g, "") || "";
   const isMilestone = normalized === "stagechange" || normalized === "dealstagechanged" || normalized === "dealcreated";
 
-  const { Icon, diskBg, diskBorder, iconColor } = getInteractionDetails(item.interactionType, { isFuture, isCompleted, isMilestone });
+  const { Icon, color } = getInteractionDetails(item.interactionType, { isFuture, isCompleted, isMilestone });
 
   const subject = isSubjectType(item.interactionType) ? getSubject(item) : "";
 
@@ -269,16 +269,16 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: diskBg,
-            border: diskBorder,
+            background: isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`,
+            border: isFuture ? `1px dashed ${color}50` : isMilestone ? "1px solid #004a58" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`,
+            boxShadow: !isFuture ? `0 0 0 1.5px ${isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color}40` : undefined,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: iconColor,
             boxSizing: "border-box",
           }}
         >
-          <Icon style={{ color: iconColor, fontSize: 16 }} />
+          <Icon style={{ color: isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : isFuture ? `${color}70` : color, fontSize: 16 }} />
         </div>
 
         {/* Direction badge — top-right */}
