@@ -298,14 +298,14 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
       {/* 32px icon marker */}
       <div
         className="relative flex-shrink-0"
-        style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "var(--background, #1a1a1a)" }}
+        style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "#141414" }}
       >
         <div
           style={{
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`,
+            background: isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `color-mix(in oklab, ${color} 12%, #141414)`,
             border: isFuture ? `1px dashed ${color}50` : isMilestone ? "1px solid #2d3175" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`,
             boxShadow: !isFuture ? `0 0 0 1.5px ${isMilestone ? "#444791" : isCompleted ? "#22c55e" : color}40` : undefined,
             display: "flex",

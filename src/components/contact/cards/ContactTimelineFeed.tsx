@@ -866,7 +866,7 @@ export default function ContactTimelineFeed({
         const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity);
 
         const iconColor = isMilestone ? "#444791" : isCompleted ? "#22c55e" : color;
-        const iconBg = isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;
+        const iconBg = isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `color-mix(in oklab, ${color} 12%, #141414)`;
         const iconBorder = isMilestone ? "1px solid #2d3175" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`;
         const iconShadow = `0 0 0 1.5px ${iconColor}40`;
 
