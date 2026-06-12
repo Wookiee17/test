@@ -55,6 +55,11 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
   switch (normalized) {
     case "email":
     case "emaillog":
+    case "event":
+    case "calendarevent":
+    case "meetinginvite":
+    case "invite":
+      // "event"/invite entries from B9C4E2A7 are email-sourced → email icon
       return { Icon: Mail20Regular, color: "#EF4444", label: "Email", ...disk };
     case "videonote":
     case "video":
@@ -64,10 +69,6 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
     case "voice":
       return { Icon: Mic20Regular, color: "#10B981", label: "Voice Note", ...disk };
     case "meeting":
-    case "event":
-    case "calendarevent":
-    case "meetinginvite":
-    case "invite":
       return { Icon: CalendarLtr20Regular, color: "#8B5CF6", label: "Meeting", ...disk };
     case "dm":
     case "directmessage":
