@@ -1,5 +1,6 @@
-import { Mail, ArrowDownLeft, ArrowUpRight, MessageSquare } from "lucide-react";
+import { Mail } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { MessageSquare } from "lucide-react";
 import type { EmailPayload, RawEmail } from "./types";
 
 interface TimelineEmailCardProps {
@@ -17,75 +18,137 @@ function formatRelativeTime(timestamp: string): string {
   }
 }
 
-export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardProps) {
-  const truncatedSubject =
-    email.subject.length > 60 ? email.subject.slice(0, 60) + "…" : email.subject;
-
+function DirectionBadge({ direction }: { direction: "sent" | "received" }) {
+  const isOut = direction === "sent";
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(email.raw)}
-      title="Open full email"
-      aria-label={`Open full email: ${email.subject || "(no subject)"}`}
-      className="w-full flex items-start gap-3 px-3 py-2 text-left hover:bg-muted/50 transition-colors rounded cursor-pointer group"
+    <div
+      style={{
+        position: "absolute",
+        right: -3,
+        top: -3,
+        width: 14,
+        height: 14,
+        borderRadius: "50%",
+        background: "#1e1e1e",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: isOut ? "#2cb6d0" : "#9e9e9e",
+        zIndex: 2,
+      }}
     >
-      {/* Icon */}
-      <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
-        style={{ boxShadow: "0 0 0 1.5px #10B98160" }}>
-        <Mail className="w-3.5 h-3.5" style={{ color: "#10B981" }} />
-        {!!email.providerId && (
-          <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
+      {isOut ? (
+        <svg width="8" height="8" viewBox="0 0 8 8">
+          <path d="M2.2 5.8 5.8 2.2 M5.8 2.2 H3 M5.8 2.2 V5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      ) : (
+        <svg width="8" height="8" viewBox="0 0 8 8">
+          <path d="M5.8 2.2 2.2 5.8 M2.2 5.8 H5 M2.2 5.8 V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardProps) {
+  return (
+    <div className="relative flex gap-3 px-2">
+      {/* 32px icon marker */}
+      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6 }}>
+        <div
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: "50%",
+            background: "#10B9811a",
+            border: "1px solid #10B98130",
+            boxShadow: "0 0 0 1.5px #10B98140",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxSizing: "border-box",
+          }}
+        >
+          <Mail style={{ width: 16, height: 16, color: "#10B981" }} />
+        </div>
+
+        {/* Direction badge — top-right */}
+        <DirectionBadge direction={email.direction} />
+
+        {/* Provider badge — bottom-left */}
+        {email.providerId && (
+          <div
+            style={{
+              position: "absolute",
+              left: -5,
+              bottom: -5,
+              width: 15,
+              height: 15,
+              borderRadius: 5,
+              background: "#1e1e1e",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 2,
+              overflow: "hidden",
+            }}
+          >
             <img
               src={`https://wcst01.blob.core.windows.net/provider/${email.providerId}.png`}
               alt="provider"
-              className="w-3 h-3 object-contain"
+              style={{ width: 11, height: 11, objectFit: "contain" }}
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
             />
           </div>
         )}
       </div>
 
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {/* Direction badge */}
-          <span className={`inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded ${
-            email.direction === "sent"
-              ? "bg-blue-500/10 text-blue-600"
-              : "bg-green-500/10 text-green-600"
-          }`}>
-            {email.direction === "sent" ? (
-              <ArrowUpRight className="w-2.5 h-2.5" />
-            ) : (
-              <ArrowDownLeft className="w-2.5 h-2.5" />
-            )}
-            {email.direction === "sent" ? "Sent" : "Received"}
+      {/* Detail card */}
+      <button
+        type="button"
+        onClick={() => onOpen(email.raw)}
+        title="Open full email"
+        aria-label={`Open full email: ${email.subject || "(no subject)"}`}
+        className="flex-1 min-w-0 text-left transition-colors"
+        style={{
+          background: "#292929",
+          border: "1px solid #383838",
+          borderRadius: 8,
+          padding: "10px 12px",
+          cursor: "pointer",
+        }}
+        onMouseEnter={(e) => {
+          (e.currentTarget as HTMLButtonElement).style.background = "#2e2e2e";
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "#575757";
+        }}
+        onMouseLeave={(e) => {
+          (e.currentTarget as HTMLButtonElement).style.background = "#292929";
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "#383838";
+        }}
+      >
+        {/* Row 1: subject + timestamp */}
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="truncate" style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5", minWidth: 0 }}>
+            {email.subject || "(no subject)"}
           </span>
-
-          {/* Subject */}
-          <span className="text-sm text-teams-foreground font-medium truncate flex-1">
-            {truncatedSubject}
+          <span className="flex-shrink-0 whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "#757575" }}>
+            {formatRelativeTime(email.receivedAt)}
           </span>
         </div>
 
-        {/* From + reply count row */}
+        {/* Row 2: from + reply count */}
         <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-xs text-teams-foreground-muted truncate">
+          <span className="truncate" style={{ font: "400 12.5px/17px var(--font-sans, sans-serif)", color: "#c7c7c7" }}>
             {email.from}
           </span>
           {email.replyCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] text-teams-foreground-muted flex-shrink-0">
-              <MessageSquare className="w-2.5 h-2.5" />
+            <span className="flex items-center gap-0.5 flex-shrink-0" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
+              <MessageSquare style={{ width: 10, height: 10 }} />
               {email.replyCount}
             </span>
           )}
         </div>
-      </div>
-
-      {/* Timestamp */}
-      <span className="text-xs text-teams-foreground-muted flex-shrink-0 whitespace-nowrap mt-0.5">
-        {formatRelativeTime(email.receivedAt)}
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }

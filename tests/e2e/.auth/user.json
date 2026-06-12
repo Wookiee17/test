@@ -2,11 +2,11 @@
   "cookies": [],
   "origins": [
     {
-      "origin": "https://staging.saleslife.ai",
+      "origin": "http://localhost:3000",
       "localStorage": [
         {
           "name": "authToken",
-          "value": "03ee4e5c-c6ea-4782-86fd-30961b820312"
+          "value": "aa01ff41-fc03-4300-8192-47a2724733b5"
         },
         {
           "name": "orgId",

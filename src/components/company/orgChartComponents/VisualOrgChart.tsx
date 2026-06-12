@@ -64,6 +64,7 @@ interface VisualOrgChartProps {
   showContactPanel?: boolean;
   onPersonAddedFromDrop?: () => void;
   orgView?: 'default' | 'my' | 'buying';
+  onAIPillClick?: (person: OrgChartPosition) => void;
 }
 
 interface NodePosition {
@@ -96,6 +97,7 @@ interface OrgNodeProps {
     personLinkedinUrl?: string
   ) => Promise<void>;
   onDragOverNode?: (nodeId: string) => void;
+  onAIPillClick?: (person: OrgChartPosition) => void;
 }
 
 interface MiniMapProps {
@@ -434,6 +436,7 @@ function OrgNode({
   isFiltered,
   handleCreateContact,
   onDragOverNode,
+  onAIPillClick,
 }: OrgNodeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [isNavigating, setIsNavigating] = useState(false);
@@ -696,6 +699,16 @@ function OrgNode({
               {personaValue}
             </Badge>
           )}
+          {node.addedWithAI && node.needsConfirmation && (
+            <Badge
+              variant="secondary"
+              className="bg-violet-100 text-violet-800 border-violet-200 text-xs justify-center cursor-pointer hover:bg-violet-200"
+              onClick={(e) => { e.stopPropagation(); onAIPillClick?.(node); }}
+              title="Added by AI — click to confirm or dismiss"
+            >
+              Added with AI
+            </Badge>
+          )}
         </div>
 
         {/* Children count indicator */}
@@ -730,6 +743,7 @@ export function VisualOrgChart({
   showContactPanel = false,
   onPersonAddedFromDrop,
   orgView = 'default',
+  onAIPillClick,
 }: VisualOrgChartProps) {
   // State for tracking contact creation is now moved to parent component
 
@@ -1868,6 +1882,7 @@ export function VisualOrgChart({
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
               onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
+              onAIPillClick={onAIPillClick}
             />
           ))}
 
@@ -1892,6 +1907,7 @@ export function VisualOrgChart({
               isFiltered={isFiltered}
               handleCreateContact={handleCreateContact}
               onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
+              onAIPillClick={onAIPillClick}
             />
           ))}
         </div>

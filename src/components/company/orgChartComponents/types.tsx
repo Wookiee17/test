@@ -45,6 +45,9 @@ export interface Person {
     // Flags from API indicating current membership in special views
     isInMyOrgChart?: boolean;
     isInBuyingCommittee?: boolean;
+    // AI-added entry flags
+    addedWithAI?: boolean;
+    needsConfirmation?: boolean;
   }
 
   export interface Place {

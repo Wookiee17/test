@@ -7,32 +7,37 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { EMAIL_DIRECTIONS, type EmailDirection } from '@/api/activityApi';
+import { ActivityFromTo } from './ActivityFromTo';
+import { AttendeePicker } from './AttendeePicker';
 
 export interface EmailFormData {
   subject: string;
   emailBody: string;
   emailDirection: EmailDirection | '';
   occurredAt: string;
+  attendees: string;
 }
 
 interface EmailTabFormProps {
   data: EmailFormData;
   onChange: (data: EmailFormData) => void;
   contactName?: string;
+  contactEmail?: string;
+  contactAvatarUrl?: string;
 }
 
-export function EmailTabForm({ data, onChange, contactName }: EmailTabFormProps) {
+export function EmailTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl }: EmailTabFormProps) {
   return (
     <div className="flex flex-col gap-4">
-      {/* Contacted person */}
-      {contactName && (
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Contacted</label>
-          <div className="border border-input rounded-md px-3 py-2 text-sm bg-muted text-muted-foreground">
-            {contactName}
-          </div>
-        </div>
-      )}
+      {/* From — read-only (no To; recipients go in Attendees) */}
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
+
+      {/* Attendees / recipients */}
+      <AttendeePicker
+        value={data.attendees}
+        onChange={(v) => onChange({ ...data, attendees: v })}
+        placeholder="Type to search or add recipient email…"
+      />
 
       {/* Subject */}
       <div className="flex flex-col gap-1">

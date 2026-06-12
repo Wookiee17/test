@@ -48,13 +48,20 @@ function minutesToSeconds(minutes: string): number | undefined {
   return minutes.trim() !== '' && !isNaN(n) && n >= 0 ? Math.round(n * 60) : undefined;
 }
 
+/** Current logged-in user's email — used to prepopulate the Attendees field. */
+function currentUserEmail(): string {
+  try { return localStorage.getItem('email') || ''; } catch { return ''; }
+}
+
 /** Empty form state for every tab (used to initialise create mode). */
 export function emptyForms(): ActivityForms {
   const occurredAt = getLocalDatetime();
+  const me = currentUserEmail();
   return {
     CALL: { callOutcome: '', callDirection: '', callNotes: '', callDurationMinutes: '', occurredAt },
-    EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt },
-    MEETING: { meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees: '' },
+    // Attendees prepopulated with the current user's email on create.
+    EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt, attendees: me },
+    MEETING: { meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees: me },
     DM: { subject: '', body: '', occurredAt },
     NOTE: { body: '', occurredAt },
     TASK: { body: '', dueDate: '', isCompleted: false, occurredAt },
@@ -106,12 +113,16 @@ export function buildCreatePayload(
     }
     case 'EMAIL': {
       const d = forms.EMAIL;
+      const recipients = d.attendees
+        ? d.attendees.split(',').map((a) => a.trim()).filter(Boolean)
+        : [];
       return {
         ...base,
         occurredAt: toIso(d.occurredAt),
         subject: d.subject.trim() || undefined,
         emailBody: d.emailBody.trim() || undefined,
         emailDirection: (d.emailDirection || undefined) as EmailDirection | undefined,
+        attendees: recipients.length > 0 ? recipients : undefined,
       };
     }
     case 'MEETING': {
@@ -313,15 +324,33 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         occurredAt: occurredLocal,
       };
       break;
-    case 'EMAIL':
+    case 'EMAIL': {
+      const toEmailList = (v: unknown): string[] => {
+        if (Array.isArray(v)) {
+          return (v as unknown[]).flatMap((e) => {
+            if (typeof e === 'string' && e.trim()) return [e.trim()];
+            if (e && typeof e === 'object') {
+              const obj = e as Record<string, unknown>;
+              const email = typeof obj.email === 'string' ? obj.email.trim() : typeof obj.emailAddress === 'string' ? obj.emailAddress.trim() : '';
+              return email ? [email] : [];
+            }
+            return [];
+          });
+        }
+        if (typeof v === 'string' && v.trim()) return v.split(',').map((s) => s.trim()).filter(Boolean);
+        return [];
+      };
+      const emailRecipients = toEmailList(m.attendees).length > 0 ? toEmailList(m.attendees) : toEmailList(a.attendees);
       forms.EMAIL = {
         // subject is top-level; note holds the email body
         subject: field('subject') || extractBody(rawNote),
         emailBody: cleanNote,
         emailDirection: (field('emailDirection', 'direction') || '') as EmailFormData['emailDirection'],
         occurredAt: occurredLocal,
+        attendees: emailRecipients.join(', '),
       };
       break;
+    }
     case 'MEETING': {
       function toAttendeeList(v: unknown): string[] {
         if (Array.isArray(v)) {

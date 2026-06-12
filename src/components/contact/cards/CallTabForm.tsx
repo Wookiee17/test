@@ -12,6 +12,7 @@ import {
   type CallOutcome,
   type CallDirection,
 } from '@/api/activityApi';
+import { ActivityFromTo } from './ActivityFromTo';
 
 export interface CallFormData {
   callOutcome: CallOutcome | '';
@@ -25,20 +26,15 @@ interface CallTabFormProps {
   data: CallFormData;
   onChange: (data: CallFormData) => void;
   contactName?: string;
+  contactEmail?: string;
+  contactAvatarUrl?: string;
 }
 
-export function CallTabForm({ data, onChange, contactName }: CallTabFormProps) {
+export function CallTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl }: CallTabFormProps) {
   return (
     <div className="flex flex-col gap-4">
-      {/* Contacted person */}
-      {contactName && (
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">Contacted</label>
-          <div className="border border-input rounded-md px-3 py-2 text-sm bg-muted text-muted-foreground">
-            {contactName}
-          </div>
-        </div>
-      )}
+      {/* From / To — read-only */}
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} showTo />
 
       {/* Call Outcome */}
       <div className="flex flex-col gap-1">
@@ -60,9 +56,9 @@ export function CallTabForm({ data, onChange, contactName }: CallTabFormProps) {
         </Select>
       </div>
 
-      {/* Call Direction */}
+      {/* Call Status (direction) */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Call Direction</label>
+        <label className="text-sm font-medium">Status</label>
         <Select
           value={data.callDirection || undefined}
           onValueChange={(v) => onChange({ ...data, callDirection: v as CallDirection })}

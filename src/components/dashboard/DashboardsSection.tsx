@@ -87,36 +87,38 @@ export default function DashboardsSection({
 
   return (
     <div className="flex w-full h-full">
-      {/* Left nav panel */}
-      <div className="w-[300px] min-w-[300px] h-full bg-teams border-r border-teams-divider flex flex-col flex-shrink-0">
-        <div className="p-4 flex justify-between items-center">
-          <h2 className="text-[20px] font-semibold">Dashboards</h2>
-        </div>
-        <div className="px-2 mb-4 overflow-y-auto no-scrollbar">
-          <div className="space-y-0.5">
-            {DASHBOARD_LIST.map((db) => (
-              <button
-                key={db.id}
-                onClick={() => setDashboardsSubTab(db.id)}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-all duration-200",
-                  dashboardsSubTab === db.id
-                    ? "bg-teams-hover text-white font-medium"
-                    : "text-muted-foreground hover:bg-teams-hover/50 hover:text-foreground"
-                )}
-              >
-                <span className={cn(
-                  "p-1.5 rounded-md",
-                  dashboardsSubTab === db.id ? "bg-teams-accent text-white" : "bg-teams-hover/50 text-muted-foreground"
-                )}>
-                  {db.icon}
-                </span>
-                {db.label}
-              </button>
-            ))}
+      {/* Left nav panel — only shown when multiple dashboards are active */}
+      {DASHBOARD_LIST.length > 1 && (
+        <div className="w-[300px] min-w-[300px] h-full bg-teams border-r border-teams-divider flex flex-col flex-shrink-0">
+          <div className="p-4 flex justify-between items-center">
+            <h2 className="text-[20px] font-semibold">Dashboards</h2>
+          </div>
+          <div className="px-2 mb-4 overflow-y-auto no-scrollbar">
+            <div className="space-y-0.5">
+              {DASHBOARD_LIST.map((db) => (
+                <button
+                  key={db.id}
+                  onClick={() => setDashboardsSubTab(db.id)}
+                  className={cn(
+                    "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-all duration-200",
+                    dashboardsSubTab === db.id
+                      ? "bg-teams-hover text-white font-medium"
+                      : "text-muted-foreground hover:bg-teams-hover/50 hover:text-foreground"
+                  )}
+                >
+                  <span className={cn(
+                    "p-1.5 rounded-md",
+                    dashboardsSubTab === db.id ? "bg-teams-accent text-white" : "bg-teams-hover/50 text-muted-foreground"
+                  )}>
+                    {db.icon}
+                  </span>
+                  {db.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Right content panel */}
       <div className="flex-1 flex flex-col overflow-hidden bg-background">
@@ -222,7 +224,7 @@ export default function DashboardsSection({
           <AllDealsDashboard deals={deals} />
         ) : dashboardsSubTab === "pipeline-forecast" ? (
           <>
-            <PipelineForecastTab deals={deals} onAddDeal={() => setNewDealOpen(true)} />
+            <PipelineForecastTab onAddDeal={() => setNewDealOpen(true)} />
             <NewDealModal
               open={newDealOpen}
               onClose={() => setNewDealOpen(false)}
