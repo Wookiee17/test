@@ -20,7 +20,7 @@ export function SimpleTabForm({ data, onChange, contactName, contactEmail, conta
   return (
     <div className="flex flex-col gap-4">
       {/* From / To — read-only */}
-      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} showTo />
 
       {/* Subject */}
       <div className="flex flex-col gap-1">

@@ -34,7 +34,7 @@ export function CallTabForm({ data, onChange, contactName, contactEmail, contact
   return (
     <div className="flex flex-col gap-4">
       {/* From / To — read-only */}
-      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} showTo />
 
       {/* Call Outcome */}
       <div className="flex flex-col gap-1">

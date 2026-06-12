@@ -8,6 +8,7 @@ interface ActivityFromToProps {
   contactName?: string;
   contactEmail?: string;
   contactAvatarUrl?: string;
+  showTo?: boolean;
 }
 
 function getInitials(str: string): string {
@@ -62,7 +63,7 @@ function Avatar({ initials, color, avatarUrl }: { initials: string; color: strin
   );
 }
 
-export function ActivityFromTo({ contactName, contactEmail, contactAvatarUrl }: ActivityFromToProps) {
+export function ActivityFromTo({ contactName, contactEmail, contactAvatarUrl, showTo }: ActivityFromToProps) {
   const rawUserName = localStorage.getItem('userName') || localStorage.getItem('email') || 'Me';
   const userInitials = getInitials(rawUserName);
   const contactDisplay = contactName || contactEmail || 'Contact';
@@ -95,10 +96,19 @@ export function ActivityFromTo({ contactName, contactEmail, contactAvatarUrl }: 
   }, []);
 
   return (
-    <div className="flex items-center gap-2.5 p-3 rounded-lg border border-input bg-muted/30">
-      <span className="text-xs text-muted-foreground w-8 flex-shrink-0">From</span>
-      <Avatar initials={userInitials} color="#2cb6d0" avatarUrl={userAvatarUrl} />
-      <span className="text-sm font-medium truncate">{rawUserName}</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2.5 p-3 rounded-lg border border-input bg-muted/30">
+        <span className="text-xs text-muted-foreground w-8 flex-shrink-0">From</span>
+        <Avatar initials={userInitials} color="#2cb6d0" avatarUrl={userAvatarUrl} />
+        <span className="text-sm font-medium truncate">{rawUserName}</span>
+      </div>
+      {showTo && (
+        <div className="flex items-center gap-2.5 p-3 rounded-lg border border-input bg-muted/30">
+          <span className="text-xs text-muted-foreground w-8 flex-shrink-0">To</span>
+          <Avatar initials={contactInitials} color="#a78bfa" avatarUrl={contactAvatarUrl} />
+          <span className="text-sm font-medium truncate">{contactDisplay}</span>
+        </div>
+      )}
     </div>
   );
 }
