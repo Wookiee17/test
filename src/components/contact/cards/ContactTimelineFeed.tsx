@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, PlusCircle, Loader2, RefreshCw } from "lucide-react";
+import { Activity, Loader2, RefreshCw, ChevronDown, X } from "lucide-react";
 import { format } from "date-fns";
 import LogActivityDialog from "./LogActivityDialog";
 import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
 import type { ContactActivity } from "@/api/activityApi";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useContactTimelineData } from "../hooks/useContactTimelineData";
@@ -31,33 +30,49 @@ import type {
 interface ContactTimelineFeedProps {
   contactId: string;
   contactEmail?: string;
-  /** All of the contact's email addresses (primary first); used to query every
-   *  address, not just the primary. Defaults to [contactEmail] when omitted. */
   contactEmails?: string[];
   outreachCooldown?: string;
   onMeetingClick?: (meeting: { id: string; subject?: string; start?: string; end?: string; location?: string }) => void;
 }
 
-function getEmailBody(email: RawEmail): string {
-  const raw =
-    email.body ||
-    email.Body ||
-    email.htmlBody ||
-    email.HtmlBody ||
-    email.textBody ||
-    email.TextBody ||
-    email.content ||
-    email.Content;
+// ─── Filter config ────────────────────────────────────────────────────────────
 
-  // SAL-596: no character cap — the full view must show the complete body.
-  if (typeof raw === "string") {
-    return raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const FILTER_OPTIONS = [
+  { id: "all", label: "All types" },
+  { id: "emails", label: "Emails" },
+  { id: "meetings", label: "Meetings" },
+  { id: "calls", label: "Calls" },
+  { id: "dms", label: "DMs" },
+  { id: "tasks", label: "Tasks" },
+  { id: "notes", label: "Notes" },
+] as const;
+
+function matchesFilter(item: TimelineActivityItem, filter: string): boolean {
+  if (filter === "all") return true;
+  const itype = item.type === "interaction"
+    ? ((item.payload as InteractionPayload).interactionType || "").toLowerCase().replace(/\s+/g, "")
+    : "";
+  switch (filter) {
+    case "emails":   return item.type === "email-card" || itype === "email";
+    case "meetings": return item.type === "meeting-card" || item.type === "upcoming-meeting" || itype === "meeting";
+    case "calls":    return itype === "call";
+    case "dms":      return itype === "dm" || itype === "directmessage" || itype === "message";
+    case "tasks":    return itype === "task";
+    case "notes":    return itype === "note" || itype === "voicenote" || itype === "videonote" || itype === "voice" || itype === "video";
+    default:         return true;
   }
+}
+
+// ─── Email helpers ────────────────────────────────────────────────────────────
+
+function getEmailBody(email: RawEmail): string {
+  const raw = email.body || email.Body || email.htmlBody || email.HtmlBody || email.textBody || email.TextBody || email.content || email.Content;
+  if (typeof raw === "string") return raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   if (raw && typeof raw === "object") {
     const content = (raw as Record<string, unknown>).content || (raw as Record<string, unknown>).Content;
     if (typeof content === "string") return content.replace(/<[^>]+>/g, " ").trim();
   }
-  return email.bodyPreview as string || email.BodyPreview as string || "";
+  return (email.bodyPreview as string) || (email.BodyPreview as string) || "";
 }
 
 function getEmailSubject(email: RawEmail): string {
@@ -86,13 +101,63 @@ function getEmailTo(email: RawEmail): string {
   return "";
 }
 
+// ─── Interaction modal metadata builder ──────────────────────────────────────
+
+function buildInteractionRows(payload: InteractionPayload): Array<{ label: string; value: string }> {
+  const raw = (payload.raw || {}) as Record<string, unknown>;
+  const meta = (payload.activity?.metadata || {}) as Record<string, unknown>;
+  const type = (payload.interactionType || "").toLowerCase().replace(/\s+/g, "");
+  const rows: Array<{ label: string; value: string }> = [];
+
+  if (type === "call") {
+    const dir = (raw.direction as string) || (raw.callDirection as string) || (raw.call_direction as string) || "";
+    if (dir) rows.push({ label: "Direction", value: /out/i.test(dir) ? "Outgoing" : "Incoming" });
+    const duration = (raw.duration as string) || (meta.duration as string) || "";
+    if (duration) rows.push({ label: "Duration", value: duration });
+    const outcome = (raw.outcome as string) || (meta.outcome as string) || "";
+    if (outcome) rows.push({ label: "Outcome", value: outcome });
+    if (payload.sourceLabel) rows.push({ label: "Source", value: payload.sourceLabel });
+  } else if (type === "dm" || type === "directmessage" || type === "message") {
+    const channel = payload.sourceLabel || (raw.channel as string) || "";
+    if (channel) rows.push({ label: "Channel", value: channel });
+    const from = (raw.from as string) || (raw.sender as string) || "";
+    if (from) rows.push({ label: "From", value: from });
+  } else if (type === "email") {
+    const subject = getSubject(payload);
+    if (subject) rows.push({ label: "Subject", value: subject });
+    if (payload.sourceLabel) rows.push({ label: "Via", value: payload.sourceLabel });
+  } else if (type === "task") {
+    const assignee = (meta.assignee as string) || (raw.assignee as string) || (raw.assigned_to as string) || "";
+    if (assignee) rows.push({ label: "Assignee", value: assignee });
+    const formatDue = (iso: unknown) => {
+      if (typeof iso !== "string" || !iso) return null;
+      const d = new Date(iso); if (isNaN(d.getTime())) return null;
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    };
+    const dueDate = formatDue(meta.dueDate ?? raw.dueDate ?? raw.due_date);
+    if (dueDate) rows.push({ label: "Due", value: dueDate });
+    const isCompleted = meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true;
+    rows.push({ label: "Status", value: isCompleted ? "✓ Completed" : "Open" });
+  } else if (type === "meeting") {
+    const subject = getSubject(payload);
+    if (subject) rows.push({ label: "Subject", value: subject });
+    if (payload.sourceLabel) rows.push({ label: "Source", value: payload.sourceLabel });
+  } else {
+    if (payload.sourceLabel) rows.push({ label: "Source", value: payload.sourceLabel });
+  }
+
+  return rows;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
 export default function ContactTimelineFeed({
   contactId,
   contactEmail,
   contactEmails,
   onMeetingClick,
 }: ContactTimelineFeedProps) {
-  const { pastItems, upcomingItems, isLoading, pendingLoaders, errors, hasMoreEmails, loadMoreEmails, refresh } =
+  const { pastItems, upcomingItems, isLoading, pendingLoaders, hasMoreEmails, loadMoreEmails, refresh } =
     useContactTimelineData(contactId, contactEmail, contactEmails);
 
   const [selectedEmail, setSelectedEmail] = useState<RawEmail | null>(null);
@@ -101,10 +166,11 @@ export default function ContactTimelineFeed({
   const [editingActivity, setEditingActivity] = useState<ContactActivity | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<DeletableActivity | null>(null);
   const [selectedInteraction, setSelectedInteraction] = useState<{ payload: InteractionPayload; timestamp: string } | null>(null);
+  const [filterType, setFilterType] = useState("all");
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const filterBtnRef = useRef<HTMLDivElement>(null);
 
-  // SAL-596: full email body for the open modal. Keyed by activity id; enabled
-  // only while the modal is open, so a late response can't paint a closed modal.
   const emailUuid = getEmailActivityUuid(selectedEmail);
   const {
     data: emailDetail,
@@ -133,8 +199,6 @@ export default function ContactTimelineFeed({
     });
   }
 
-  // Refetch immediately when an interaction is logged for this contact
-  // (dispatched by LogInteractionDialog from the contact header).
   useEffect(() => {
     const onLogged = (e: Event) => {
       const detail = (e as CustomEvent).detail as { contactId?: string } | undefined;
@@ -144,32 +208,37 @@ export default function ContactTimelineFeed({
     return () => window.removeEventListener("contact-activity-logged", onLogged);
   }, [contactId, refresh]);
 
-  // Infinite scroll for emails
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
-
     const handleScroll = () => {
       const { scrollHeight, scrollTop, clientHeight } = container;
-      if (scrollHeight - scrollTop - clientHeight < 80 && hasMoreEmails) {
-        loadMoreEmails();
-      }
+      if (scrollHeight - scrollTop - clientHeight < 80 && hasMoreEmails) loadMoreEmails();
     };
-
     container.addEventListener("scroll", handleScroll, { passive: true });
     return () => container.removeEventListener("scroll", handleScroll);
   }, [hasMoreEmails, loadMoreEmails]);
 
+  // Close filter menu on outside click
+  useEffect(() => {
+    if (!filterMenuOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (filterBtnRef.current && !filterBtnRef.current.contains(e.target as Node)) {
+        setFilterMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [filterMenuOpen]);
+
+  const activeFilter = FILTER_OPTIONS.find((f) => f.id === filterType) || FILTER_OPTIONS[0];
+  const filteredPast = pastItems.filter((item) => matchesFilter(item, filterType));
+  const filteredUpcoming = upcomingItems.filter((item) => matchesFilter(item, filterType));
+
   function renderItem(item: TimelineActivityItem) {
     switch (item.type) {
       case "email-card":
-        return (
-          <TimelineEmailCard
-            key={item.id}
-            email={item.payload as EmailPayload}
-            onOpen={setSelectedEmail}
-          />
-        );
+        return <TimelineEmailCard key={item.id} email={item.payload as EmailPayload} onOpen={setSelectedEmail} />;
       case "meeting-card":
       case "upcoming-meeting":
         return (
@@ -201,24 +270,83 @@ export default function ContactTimelineFeed({
     }
   }
 
-  const isEmpty = !isLoading && pastItems.length === 0 && upcomingItems.length === 0;
+  const isEmpty = !isLoading && filteredPast.length === 0 && filteredUpcoming.length === 0;
 
   return (
     <>
-      <Card className={`flex flex-col bg-transparent ${isEmpty ? "" : "h-full"}`}>
+      <Card className={`flex flex-col bg-transparent ${isEmpty && filterType === "all" ? "" : "h-full"}`}>
+        {/* ── Header ── */}
         <CardHeader className="pb-2 pt-3 px-3 flex-shrink-0">
-          <CardTitle className="text-sm font-semibold text-teams-foreground flex items-center gap-2">
-            <Activity className="w-4 h-4 text-teams-primary" />
-            Timeline
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-teams-primary flex-shrink-0" />
+            <span className="text-sm font-semibold text-teams-foreground flex-1">Timeline</span>
+
+            {/* Filter pill */}
+            <div className="relative" ref={filterBtnRef}>
+              <button
+                type="button"
+                onClick={() => setFilterMenuOpen((v) => !v)}
+                className="flex items-center gap-1 text-[11px] rounded-full px-2.5 py-1 transition-colors"
+                style={{
+                  color: filterType !== "all" ? "#6ed0e4" : "#c7c7c7",
+                  border: `1px solid ${filterType !== "all" ? "#005b6b" : "#3d3d3d"}`,
+                  background: "transparent",
+                  lineHeight: 1.4,
+                }}
+              >
+                <span>{activeFilter.label}</span>
+                <ChevronDown style={{ width: 10, height: 10 }} />
+              </button>
+
+              {filterMenuOpen && (
+                <div
+                  className="absolute right-0 z-50"
+                  style={{
+                    top: "calc(100% + 6px)",
+                    width: 160,
+                    background: "#2e2e2e",
+                    border: "1px solid #474747",
+                    borderRadius: 6,
+                    padding: 4,
+                    boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+                  }}
+                >
+                  {FILTER_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => { setFilterType(opt.id); setFilterMenuOpen(false); }}
+                      className="flex items-center gap-2 w-full rounded px-2 py-1.5 transition-colors"
+                      style={{ background: opt.id === filterType ? "#3d3d3d" : "transparent" }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = opt.id === filterType ? "#3d3d3d" : "transparent"; }}
+                    >
+                      {opt.id === filterType && (
+                        <svg width="10" height="10" viewBox="0 0 20 20" style={{ color: "#2cb6d0", flexShrink: 0 }}>
+                          <polyline points="3 10 8 15 17 5" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                      {opt.id !== filterType && <span style={{ width: 10, flexShrink: 0 }} />}
+                      <span style={{ font: "400 12px/17px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* + Add button */}
             <button
+              type="button"
               onClick={() => setLogDialogOpen(true)}
-              title="Log Activity"
-              aria-label="Log Activity"
-              className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
+              className="flex items-center gap-1 text-[11px] font-medium text-white rounded transition-colors"
+              style={{ background: "var(--sl-brand-80, #2cb6d0)", padding: "4px 10px", lineHeight: 1.4 }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "var(--sl-brand-70, #22a3bc)"; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "var(--sl-brand-80, #2cb6d0)"; }}
             >
-              <PlusCircle className="w-4 h-4" />
+              <span style={{ fontSize: 13, lineHeight: 1 }}>+</span>
+              <span>Add</span>
             </button>
-          </CardTitle>
+          </div>
         </CardHeader>
 
         <LogActivityDialog
@@ -228,7 +356,6 @@ export default function ContactTimelineFeed({
           onSuccess={refresh}
         />
 
-        {/* SAL-600: edit an existing rep-logged activity */}
         <LogActivityDialog
           mode="edit"
           activity={editingActivity}
@@ -238,7 +365,6 @@ export default function ContactTimelineFeed({
           onSuccess={() => { setEditingActivity(null); refresh(); }}
         />
 
-        {/* SAL-600: delete confirmation */}
         <DeleteActivityDialog
           activity={deletingActivity}
           open={!!deletingActivity}
@@ -247,7 +373,7 @@ export default function ContactTimelineFeed({
         />
 
         <CardContent className="flex-1 min-h-0 overflow-y-auto p-0" ref={scrollContainerRef}>
-          {/* Full skeleton — only when nothing has loaded yet */}
+          {/* Full skeleton */}
           {isLoading && pastItems.length === 0 && upcomingItems.length === 0 && (
             <TimelineSkeletonRows count={6} />
           )}
@@ -255,26 +381,21 @@ export default function ContactTimelineFeed({
           {/* Empty state */}
           {isEmpty && (
             <div className="flex flex-col items-center justify-center h-32 text-center px-4">
-              <p className="text-sm text-muted-foreground">No timeline activities found</p>
+              <p className="text-sm text-muted-foreground">
+                {filterType !== "all" ? `No ${activeFilter.label.toLowerCase()} found` : "No timeline activities found"}
+              </p>
             </div>
           )}
 
           {/* Upcoming zone — dashed connector */}
-          {upcomingItems.length > 0 && (
+          {filteredUpcoming.length > 0 && (
             <div className="relative">
               <div
                 className="absolute pointer-events-none"
-                style={{
-                  left: 23.5,
-                  top: 22,
-                  bottom: -6,
-                  width: 1,
-                  zIndex: 1,
-                  backgroundImage: "repeating-linear-gradient(to bottom, #575757 0 4px, transparent 4px 9px)",
-                }}
+                style={{ left: 23.5, top: 22, bottom: -6, width: 1, zIndex: 1, backgroundImage: "repeating-linear-gradient(to bottom, #575757 0 4px, transparent 4px 9px)" }}
               />
               <div className="flex flex-col gap-2.5">
-                {upcomingItems.map((item) => renderItem(item))}
+                {filteredUpcoming.map((item) => renderItem(item))}
               </div>
             </div>
           )}
@@ -282,44 +403,26 @@ export default function ContactTimelineFeed({
           {/* Today divider */}
           <div className="relative z-10 flex items-center gap-2.5 px-2 py-3">
             <div className="flex-1" style={{ height: 1.5, background: "#2cb6d0" }} />
-            <div
-              style={{
-                font: "600 10px/14px var(--font-sans, sans-serif)",
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                color: "#6ed0e4",
-                background: "#003843",
-                borderRadius: 9999,
-                padding: "2px 9px",
-                whiteSpace: "nowrap",
-              }}
-            >
+            <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#6ed0e4", background: "#003843", borderRadius: 9999, padding: "2px 9px", whiteSpace: "nowrap" }}>
               {`Today · ${format(new Date(), "MMM d")}`}
             </div>
             <div className="flex-1" style={{ height: 1.5, background: "#2cb6d0" }} />
           </div>
 
           {/* Past zone — solid connector */}
-          {pastItems.length > 0 && (
+          {filteredPast.length > 0 && (
             <div className="relative">
               <div
                 className="absolute pointer-events-none"
-                style={{
-                  left: 23.5,
-                  top: -6,
-                  bottom: 16,
-                  width: 1,
-                  zIndex: 1,
-                  background: "#3d3d3d",
-                }}
+                style={{ left: 23.5, top: -6, bottom: 16, width: 1, zIndex: 1, background: "#3d3d3d" }}
               />
               <div className="flex flex-col gap-2.5">
-                {pastItems.map((item) => renderItem(item))}
+                {filteredPast.map((item) => renderItem(item))}
               </div>
             </div>
           )}
 
-          {/* Partial skeleton — shown when some APIs still loading but we already have some data */}
+          {/* Partial skeleton */}
           {!isLoading && (pendingLoaders.emails || pendingLoaders.meetings || pendingLoaders.interactions) && (
             <div className="px-3 pb-1">
               <div className="flex items-center gap-2 mb-1.5">
@@ -333,29 +436,25 @@ export default function ContactTimelineFeed({
         </CardContent>
       </Card>
 
-      {/* Email detail dialog */}
+      {/* ── Email detail dialog ── */}
       <Dialog open={!!selectedEmail} onOpenChange={(open) => { if (!open) setSelectedEmail(null); }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-semibold pr-8 break-words">
-              {selectedEmail ? getEmailSubject(selectedEmail) : ""}
-            </DialogTitle>
-          </DialogHeader>
+          <DialogTitle className="text-sm font-semibold pr-8 break-words">
+            {selectedEmail ? getEmailSubject(selectedEmail) : ""}
+          </DialogTitle>
           {selectedEmail && (
-            <div className="space-y-3">
+            <div className="space-y-3 mt-2">
               <div className="text-xs text-teams-foreground-muted space-y-1">
                 <div><span className="font-medium">From:</span> {getEmailFrom(selectedEmail)}</div>
                 <div><span className="font-medium">To:</span> {getEmailTo(selectedEmail)}</div>
               </div>
               <div className="border-t border-teams-border pt-3">
                 {emailDetailLoading ? (
-                  // SAL-596 (FR-005): loading while the full body is fetched.
                   <div className="flex items-center gap-2 py-6 text-sm text-teams-foreground-muted">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Loading full email…</span>
                   </div>
                 ) : emailDetailError ? (
-                  // SAL-596 (FR-006/FR-012): error + retry, with 403/404 specific copy.
                   <div className="py-4 text-sm">
                     <p className="text-teams-foreground-muted">
                       {String(emailDetailErrorObj instanceof Error ? emailDetailErrorObj.message : "") === "403"
@@ -364,33 +463,17 @@ export default function ContactTimelineFeed({
                         ? "This message is no longer available."
                         : "Couldn't load the full email."}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => refetchEmailDetail()}
-                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-teams-primary hover:underline"
-                    >
+                    <button type="button" onClick={() => refetchEmailDetail()} className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-teams-primary hover:underline">
                       <RefreshCw className="w-3.5 h-3.5" /> Retry
                     </button>
                   </div>
                 ) : (() => {
-                  // SAL-596: prefer the fetched detail body, but fall back to the
-                  // full body already present in the F9F0A1B2 list payload (Graph
-                  // emails carry no activity GUID, so no detail fetch runs for them).
-                  const fullBody =
-                    extractEmailBody(emailDetail) ||
-                    extractEmailBody(selectedEmail as Record<string, unknown>);
-                  if (!fullBody) {
-                    return <p className="text-sm text-teams-foreground-muted py-2">No content available.</p>;
-                  }
+                  const fullBody = extractEmailBody(emailDetail) || extractEmailBody(selectedEmail as Record<string, unknown>);
+                  if (!fullBody) return <p className="text-sm text-teams-foreground-muted py-2">No content available.</p>;
                   return looksLikeHtml(fullBody) ? (
-                    <div
-                      className="text-sm text-teams-foreground break-words leading-relaxed [&_a]:text-teams-primary [&_a]:underline [&_img]:max-w-full"
-                      dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fullBody) }}
-                    />
+                    <div className="text-sm text-teams-foreground break-words leading-relaxed [&_a]:text-teams-primary [&_a]:underline [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fullBody) }} />
                   ) : (
-                    <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">
-                      {fullBody}
-                    </p>
+                    <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">{fullBody}</p>
                   );
                 })()}
               </div>
@@ -402,9 +485,7 @@ export default function ContactTimelineFeed({
                   {selectedEmail.replies.map((reply, idx) => (
                     <div key={idx} className="border-l-2 border-teams-border/50 pl-3 mb-3">
                       <p className="text-xs text-teams-foreground-muted mb-1">{getEmailFrom(reply)}</p>
-                      <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">
-                        {getEmailBody(reply) || "No content."}
-                      </p>
+                      <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">{getEmailBody(reply) || "No content."}</p>
                     </div>
                   ))}
                 </div>
@@ -422,88 +503,100 @@ export default function ContactTimelineFeed({
         />
       )}
 
-      {/* Timeline note detail modal — shows full activity content without truncation */}
-      <Dialog open={!!selectedInteraction} onOpenChange={(open) => { if (!open) setSelectedInteraction(null); }}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-semibold flex items-center gap-2 pr-8">
-              {selectedInteraction && (() => {
-                const { Icon, color, label } = getInteractionDetails(selectedInteraction.payload.interactionType);
-                return (
-                  <>
-                    <span
-                      className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-                      style={{ background: `${color}20` }}
-                    >
-                      <Icon style={{ color, fontSize: 14 }} />
-                    </span>
-                    {label}
-                  </>
-                );
-              })()}
-            </DialogTitle>
-          </DialogHeader>
-          {selectedInteraction && (() => {
-            const { payload, timestamp } = selectedInteraction;
-            const stripTypePrefix = (text: string) => {
-              const colonIdx = text.indexOf(': ');
-              return colonIdx !== -1 ? text.slice(colonIdx + 2).trim() : text;
-            };
-            const rawEntry = payload.raw || {};
-            const fullText =
-              (typeof rawEntry.note === 'string' && (rawEntry.note as string).trim()) ||
-              (typeof rawEntry.body === 'string' && (rawEntry.body as string).trim()) ||
-              (payload.activity?.note && payload.activity.note.trim()) ||
-              payload.activityText || "";
-            const bodyText = stripTypePrefix(fullText) || fullText;
-            const subject = isSubjectType(payload.interactionType) ? getSubject(payload) : '';
-            const isTask = payload.interactionType?.toLowerCase().replace(/\s+/g, "") === "task";
-            const meta = (payload.activity?.metadata || {}) as Record<string, unknown>;
-            const raw = (payload.raw || {}) as Record<string, unknown>;
-            const formatDueDateLocal = (iso: unknown): string | null => {
-              if (typeof iso !== "string" || !iso) return null;
-              const d = new Date(iso);
-              if (isNaN(d.getTime())) return null;
-              return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-            };
-            const dueDate = isTask ? formatDueDateLocal(meta.dueDate ?? raw.dueDate ?? raw.due_date) : null;
-            const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
-            const noteText = typeof raw.note === 'string' ? (raw.note as string).trim() : '';
-            return (
-              <div className="space-y-3 pt-1">
-                <p className="text-xs text-teams-foreground-muted">{formatRelativeTime(timestamp)}</p>
-                {subject ? (
-                  <>
-                    <p className={`text-sm font-medium text-foreground break-words leading-snug ${isCompleted ? "line-through opacity-70" : ""}`}>
-                      {subject}
-                    </p>
-                    {noteText && (
-                      <p className="text-sm text-teams-foreground-muted whitespace-pre-wrap break-words leading-relaxed">
-                        {noteText}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  bodyText ? (
-                    <p className={`text-sm text-foreground whitespace-pre-wrap break-words leading-relaxed ${isCompleted ? "line-through opacity-70" : ""}`}>
-                      {bodyText}
-                    </p>
-                  ) : null
-                )}
-                {(dueDate || isCompleted) && (
-                  <div className="flex items-center gap-3 text-xs text-teams-foreground-muted border-t border-teams-border pt-2">
-                    {dueDate && <span>Due: {dueDate}</span>}
-                    {isCompleted && <span className="text-green-600">✓ Completed</span>}
+      {/* ── Interaction detail modal — dark design matching prototype ── */}
+      {selectedInteraction && (() => {
+        const { payload, timestamp } = selectedInteraction;
+        const isTask = (payload.interactionType || "").toLowerCase().replace(/\s+/g, "") === "task";
+        const meta = (payload.activity?.metadata || {}) as Record<string, unknown>;
+        const raw = (payload.raw || {}) as Record<string, unknown>;
+        const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
+        const { Icon, diskBg, diskBorder, iconColor, label } = getInteractionDetails(payload.interactionType, { isCompleted });
+        const subject = isSubjectType(payload.interactionType) ? getSubject(payload) : "";
+        const fullText =
+          (typeof raw.note === "string" && (raw.note as string).trim()) ||
+          (typeof raw.body === "string" && (raw.body as string).trim()) ||
+          (payload.activity?.note && payload.activity.note.trim()) ||
+          payload.activityText || "";
+        const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
+        const bodyText = stripPrefix(fullText) || fullText;
+        const rows = buildInteractionRows(payload);
+
+        return (
+          <Dialog open onOpenChange={(open) => { if (!open) setSelectedInteraction(null); }}>
+            <DialogContent
+              className="p-0 overflow-hidden max-w-[360px] gap-0"
+              style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
+            >
+              {/* Visually hidden title for a11y */}
+              <DialogTitle className="sr-only">{label} details</DialogTitle>
+
+              {/* Header */}
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0" }}>
+                {/* Disk icon */}
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: diskBg, border: diskBorder, display: "flex", alignItems: "center", justifyContent: "center", color: iconColor, boxSizing: "border-box" }}>
+                  <Icon style={{ color: iconColor, fontSize: 15 }} />
+                </div>
+
+                {/* Title + time */}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>
+                    {subject || label}
                   </div>
-                )}
-                {payload.sourceLabel && (
-                  <p className="text-xs text-teams-foreground-muted border-t border-teams-border pt-2">{payload.sourceLabel}</p>
-                )}
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
+                    <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
+                      {formatRelativeTime(timestamp)}
+                    </span>
+                    {payload.providerId && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ color: "#757575", fontSize: 11 }}>·</span>
+                        <img
+                          src={`https://wcst01.blob.core.windows.net/provider/${payload.providerId}.png`}
+                          alt="provider"
+                          style={{ width: 11, height: 11, objectFit: "contain" }}
+                          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                        />
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Close button */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedInteraction(null)}
+                  style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", background: "transparent", border: "none", cursor: "pointer" }}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                >
+                  <X style={{ width: 12, height: 12 }} />
+                </button>
               </div>
-            );
-          })()}
-        </DialogContent>
-      </Dialog>
+
+              {/* Metadata grid */}
+              {rows.length > 0 && (
+                <div style={{ padding: "12px 16px 2px", display: "grid", gridTemplateColumns: "80px 1fr", rowGap: 6, columnGap: 10 }}>
+                  {rows.map((row, i) => (
+                    <span key={i} style={{ display: "contents" }}>
+                      <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>{row.label}</span>
+                      <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{row.value}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Body content */}
+              {bodyText && (
+                <div style={{ margin: "10px 16px 0", background: "#242424", border: "1px solid #383838", borderRadius: 6, padding: "11px 13px", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#dbdbdb", whiteSpace: "pre-line", wordBreak: "break-word" }}>
+                  {bodyText}
+                </div>
+              )}
+
+              {/* Bottom spacer */}
+              <div style={{ height: 14 }} />
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
     </>
   );
 }
