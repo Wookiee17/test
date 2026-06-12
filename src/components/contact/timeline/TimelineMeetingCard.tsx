@@ -1,4 +1,4 @@
-import { Calendar, Users, Video, MapPin } from "lucide-react";
+import { Calendar, Users } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import type { MeetingPayload, RawMeeting } from "./types";
 
@@ -26,70 +26,96 @@ function formatRelativeTime(timestamp: string): string {
 }
 
 export default function TimelineMeetingCard({ meeting, onOpen }: TimelineMeetingCardProps) {
-  const truncatedSubject =
-    meeting.subject.length > 60 ? meeting.subject.slice(0, 60) + "…" : meeting.subject;
-
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(meeting.raw)}
-      className="w-full flex items-start gap-3 px-3 py-2 text-left hover:bg-muted/50 transition-colors rounded cursor-pointer group"
-    >
-      {/* Icon */}
-      <div className="relative z-10 w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-teams"
-        style={{ boxShadow: "0 0 0 1.5px rgb(168 85 247 / 0.4)" }}>
-        <Calendar className="w-3.5 h-3.5 text-purple-500" />
-        {!!meeting.providerId && (
-          <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-background border border-border flex items-center justify-center overflow-hidden">
+    <div className="relative flex gap-3 px-2">
+      {/* 32px icon marker */}
+      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6 }}>
+        <div
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: "50%",
+            background: "#2e2e2e",
+            border: "1px solid #3d3d3d",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxSizing: "border-box",
+          }}
+        >
+          <Calendar style={{ width: 16, height: 16, color: "#8B5CF6" }} />
+        </div>
+
+        {/* Provider badge — bottom-left */}
+        {meeting.providerId && (
+          <div
+            style={{
+              position: "absolute",
+              left: -5,
+              bottom: -5,
+              width: 15,
+              height: 15,
+              borderRadius: 5,
+              background: "#1e1e1e",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 2,
+              overflow: "hidden",
+            }}
+          >
             <img
               src={`https://wcst01.blob.core.windows.net/provider/${meeting.providerId}.png`}
               alt="provider"
-              className="w-3 h-3 object-contain"
+              style={{ width: 11, height: 11, objectFit: "contain" }}
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
             />
           </div>
         )}
       </div>
 
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {/* Subject */}
-          <span className="text-sm text-teams-foreground font-medium truncate flex-1">
-            {truncatedSubject}
+      {/* Detail card */}
+      <button
+        type="button"
+        onClick={() => onOpen(meeting.raw)}
+        className="flex-1 min-w-0 text-left transition-colors"
+        style={{
+          background: "#292929",
+          border: "1px solid #383838",
+          borderRadius: 8,
+          padding: "10px 12px",
+          cursor: "pointer",
+        }}
+        onMouseEnter={(e) => {
+          (e.currentTarget as HTMLButtonElement).style.background = "#2e2e2e";
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "#575757";
+        }}
+        onMouseLeave={(e) => {
+          (e.currentTarget as HTMLButtonElement).style.background = "#292929";
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "#383838";
+        }}
+      >
+        {/* Row 1: subject + relative time */}
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="truncate" style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5", minWidth: 0 }}>
+            {meeting.subject || "(no subject)"}
           </span>
-
-          {/* Online badge */}
-          {meeting.isOnline && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 flex-shrink-0">
-              <Video className="w-2.5 h-2.5" />
-              Online
-            </span>
-          )}
+          <span className="flex-shrink-0 whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "#757575" }}>
+            {formatRelativeTime(meeting.start)}
+          </span>
         </div>
 
-        {/* Date + attendees row */}
+        {/* Row 2: date + attendee count */}
         <div className="flex items-center gap-3 mt-0.5">
-          <span className="text-xs text-teams-foreground-muted">
+          <span className="truncate" style={{ font: "400 12.5px/17px var(--font-sans, sans-serif)", color: "#c7c7c7" }}>
             {formatMeetingDate(meeting.start)}
           </span>
-          <span className="inline-flex items-center gap-0.5 text-xs text-teams-foreground-muted">
-            <Users className="w-3 h-3" />
+          <span className="flex items-center gap-1 flex-shrink-0" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
+            <Users style={{ width: 11, height: 11 }} />
             {meeting.attendeeCount}
           </span>
-          {meeting.location && !meeting.isOnline && (
-            <span className="inline-flex items-center gap-0.5 text-xs text-teams-foreground-muted truncate">
-              <MapPin className="w-3 h-3 flex-shrink-0" />
-              <span className="truncate">{meeting.location}</span>
-            </span>
-          )}
         </div>
-      </div>
-
-      {/* Relative time */}
-      <span className="text-xs text-teams-foreground-muted flex-shrink-0 whitespace-nowrap mt-0.5">
-        {formatRelativeTime(meeting.start)}
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }

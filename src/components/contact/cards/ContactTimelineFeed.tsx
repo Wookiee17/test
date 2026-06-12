@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, PlusCircle, Loader2, RefreshCw } from "lucide-react";
+import { format } from "date-fns";
 import LogActivityDialog from "./LogActivityDialog";
 import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
 import type { ContactActivity } from "@/api/activityApi";
@@ -17,7 +18,6 @@ import TimelineSkeletonRows from "../timeline/TimelineSkeletonRows";
 import TimelineInteractionItem, { getInteractionDetails, getSubject, isSubjectType, formatRelativeTime } from "../timeline/TimelineInteractionItem";
 import TimelineEmailCard from "../timeline/TimelineEmailCard";
 import TimelineMeetingCard from "../timeline/TimelineMeetingCard";
-import TimelineUpcomingSeparator from "../timeline/TimelineUpcomingSeparator";
 import { MeetingDetailsPopup } from "../../meetings/MeetingDetailsPopup";
 import type {
   TimelineActivityItem,
@@ -192,6 +192,7 @@ export default function ContactTimelineFeed({
             key={item.id}
             item={item.payload as InteractionPayload}
             timestamp={item.timestamp}
+            isFuture={!item.isPast}
             onEdit={handleEditInteraction}
             onDelete={handleDeleteInteraction}
             onOpen={(payload, ts) => setSelectedInteraction({ payload, timestamp: ts })}
@@ -258,38 +259,63 @@ export default function ContactTimelineFeed({
             </div>
           )}
 
-          {/* Upcoming zone — solid connector */}
+          {/* Upcoming zone — dashed connector */}
           {upcomingItems.length > 0 && (
             <div className="relative">
               <div
-                className="absolute top-[22px] bottom-[22px] pointer-events-none"
+                className="absolute pointer-events-none"
                 style={{
-                  left: 25,
-                  width: 2,
+                  left: 23.5,
+                  top: 22,
+                  bottom: -6,
+                  width: 1,
                   zIndex: 1,
-                  backgroundColor: "hsl(var(--muted-foreground)/0.4)",
+                  backgroundImage: "repeating-linear-gradient(to bottom, #575757 0 4px, transparent 4px 9px)",
                 }}
               />
-              {upcomingItems.map((item) => renderItem(item))}
+              <div className="flex flex-col gap-2.5">
+                {upcomingItems.map((item) => renderItem(item))}
+              </div>
             </div>
           )}
 
-          {/* Separator */}
-          {upcomingItems.length > 0 && <TimelineUpcomingSeparator />}
+          {/* Today divider */}
+          <div className="relative z-10 flex items-center gap-2.5 px-2 py-3">
+            <div className="flex-1" style={{ height: 1.5, background: "#2cb6d0" }} />
+            <div
+              style={{
+                font: "600 10px/14px var(--font-sans, sans-serif)",
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                color: "#6ed0e4",
+                background: "#003843",
+                borderRadius: 9999,
+                padding: "2px 9px",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {`Today · ${format(new Date(), "MMM d")}`}
+            </div>
+            <div className="flex-1" style={{ height: 1.5, background: "#2cb6d0" }} />
+          </div>
 
-          {/* Past zone — dotted connector */}
+          {/* Past zone — solid connector */}
           {pastItems.length > 0 && (
             <div className="relative">
               <div
-                className="absolute top-[22px] bottom-[22px] pointer-events-none"
+                className="absolute pointer-events-none"
                 style={{
-                  left: 26,
-                  width: 2,
+                  left: 23.5,
+                  top: -6,
+                  bottom: 16,
+                  width: 1,
                   zIndex: 1,
-                  backgroundImage: "repeating-linear-gradient(to bottom, hsl(var(--muted-foreground)/0.5) 0px, hsl(var(--muted-foreground)/0.5) 4px, transparent 4px, transparent 9px)",
+                  background: "#3d3d3d",
                 }}
               />
-              {pastItems.map((item) => renderItem(item))}
+              <div className="flex flex-col gap-2.5">
+                {pastItems.map((item) => renderItem(item))}
+              </div>
             </div>
           )}
 
