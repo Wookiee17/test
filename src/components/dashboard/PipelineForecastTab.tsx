@@ -516,7 +516,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     return isNaN(parsed) ? 500000 : parsed;
   });
   const [quotaPeriod, setQuotaPeriod] = useState<string>(() => {
-    return localStorage.getItem("pipeline_quota_period") || "month";
+    return localStorage.getItem("pipeline_quota_period") || "ytd";
   });
   const [quotaCustomStart, setQuotaCustomStart] = useState<string>(() => {
     return localStorage.getItem("pipeline_quota_custom_start") || "";
@@ -1627,7 +1627,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     switch (quotaPeriod) {
       case "month": return "Month";
       case "qtd": return "QTD";
-      case "ytd": return "YTD";
+      case "ytd": return "Annual";
       case "fiscal": return quotaFiscalPeriod;
       case "custom": return "Custom";
       default: return "Period";
