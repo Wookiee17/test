@@ -121,6 +121,25 @@ function isCurrentUserLabel(s: string): boolean {
 
 interface MetaRow { label: string; value: string; isUser?: boolean }
 
+// Safe string extractor — API may return enum objects like { value: "COMPLETED" }
+// instead of plain strings; cast-only (as string) crashes the render silently.
+function strVal(v: unknown): string {
+  if (typeof v === "string") return v.trim();
+  if (typeof v === "number") return String(v);
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    const inner = o.value ?? o.label ?? o.name ?? o.text;
+    if (inner !== undefined) return strVal(inner);
+  }
+  return "";
+}
+
+function numVal(v: unknown): number {
+  if (typeof v === "number") return v;
+  if (typeof v === "string") { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  return 0;
+}
+
 function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null): MetaRow[] {
   const raw = (payload.raw || {}) as Record<string, unknown>;
   // Use the fully-fetched activity when available; its metadata is authoritative
@@ -147,34 +166,28 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
   };
 
   if (type === "call") {
-    const dir = (act?.callDirection as string) || (meta.callDirection as string) || (act?.direction as string) || (meta.direction as string) || (raw.direction as string) || (raw.callDirection as string) || (raw.call_direction as string) || "";
+    const dir = strVal(act?.callDirection) || strVal(meta.callDirection) || strVal(act?.direction) || strVal(meta.direction) || strVal(raw.direction) || strVal(raw.callDirection) || strVal(raw.call_direction);
     const isOut = /out/i.test(dir);
     const isIn = /in/i.test(dir) && !isOut;
 
-    // Always show From / To for calls — direction flips them, default is outbound
     if (isIn) {
       if (contactName) rows.push({ label: "From", value: contactName });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
     } else {
-      // Outbound or unknown direction: current user called the contact
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
       if (contactName) rows.push({ label: "To", value: contactName });
     }
-
-    // Status (direction)
     if (dir) rows.push({ label: "Status", value: isIn ? "Inbound" : "Outbound" });
 
-    // Duration — check long AND short names ('callDurationSeconds' and 'duration')
-    const callDurSec = (act?.callDurationSeconds as number) || (meta.callDurationSeconds as number) || (act?.duration as number) || (meta.duration as number) || (raw.callDurationSeconds as number) || (raw.duration as number) || 0;
-    const callDurMin = (act?.callDurationMinutes as number) || (meta.callDurationMinutes as number) || (callDurSec > 0 ? Math.round(callDurSec / 60) : 0);
+    const callDurSec = numVal(act?.callDurationSeconds) || numVal(meta.callDurationSeconds) || numVal(act?.duration) || numVal(meta.duration) || numVal(raw.callDurationSeconds) || numVal(raw.duration);
+    const callDurMin = numVal(act?.callDurationMinutes) || numVal(meta.callDurationMinutes) || (callDurSec > 0 ? Math.round(callDurSec / 60) : 0);
     if (callDurMin > 0) rows.push({ label: "Duration", value: `${callDurMin} min` });
 
-    // Outcome — check 'callOutcome' and short name 'outcome'
-    const callOutcome = (act?.callOutcome as string) || (meta.callOutcome as string) || (act?.outcome as string) || (meta.outcome as string) || (raw.callOutcome as string) || (raw.outcome as string) || "";
+    const callOutcome = strVal(act?.callOutcome) || strVal(meta.callOutcome) || strVal(act?.outcome) || strVal(meta.outcome) || strVal(raw.callOutcome) || strVal(raw.outcome);
     if (callOutcome) rows.push({ label: "Outcome", value: callOutcome });
-    // "When" omitted — date/time already shown in modal header
+
   } else if (type === "dm" || type === "directmessage" || type === "message") {
-    const dir = (meta.dmDirection as string) || (raw.direction as string) || "";
+    const dir = strVal(meta.dmDirection) || strVal(raw.direction);
     const isOut = /out|sent/i.test(dir);
     const isIn = /in|received/i.test(dir);
     if (isOut) {
@@ -184,18 +197,16 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
       if (contactName) rows.push({ label: "From", value: contactName });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
     }
-    const channel = !isCurrentUserLabel(payload.sourceLabel || "") ? payload.sourceLabel || (raw.channel as string) || "" : "";
+    const channel = !isCurrentUserLabel(payload.sourceLabel || "") ? payload.sourceLabel || strVal(raw.channel) : "";
     if (channel) rows.push({ label: "Channel", value: channel });
+
   } else if (type === "email") {
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
-
-    const dir = (act?.emailDirection as string) || (meta.emailDirection as string) || (raw.emailDirection as string) || (raw.direction as string) || "";
+    const dir = strVal(act?.emailDirection) || strVal(meta.emailDirection) || strVal(raw.emailDirection) || strVal(raw.direction);
     const isSent = /sent|out/i.test(dir);
     const isReceived = /received|in/i.test(dir);
-
     if (dir) rows.push({ label: "Direction", value: isSent ? "Sent" : isReceived ? "Received" : dir });
-
     if (isSent) {
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
       if (contactName) rows.push({ label: "To", value: contactName });
@@ -206,53 +217,49 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
       if (contactName) rows.push({ label: "To", value: contactName });
     }
-    const when = formatWhen((act?.occurredAt as string) ?? (meta.occurredAt as string) ?? (raw.occurredAt as string));
+    const when = formatWhen(strVal(act?.occurredAt) || strVal(meta.occurredAt) || strVal(raw.occurredAt));
     if (when) rows.push({ label: "When", value: when });
+
   } else if (type === "task") {
-    const assignee = (meta.assignee as string) || (raw.assignee as string) || (raw.assigned_to as string) || "";
+    const assignee = strVal(meta.assignee) || strVal(raw.assignee) || strVal(raw.assigned_to);
     if (assignee) rows.push(userRow("Assignee", assignee));
     const formatDue = (iso: unknown) => {
-      if (typeof iso !== "string" || !iso) return null;
-      const d = new Date(iso); if (isNaN(d.getTime())) return null;
+      const s = strVal(iso); if (!s) return null;
+      const d = new Date(s); if (isNaN(d.getTime())) return null;
       return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
     };
     const dueDate = formatDue(meta.dueDate ?? raw.dueDate ?? raw.due_date);
     if (dueDate) rows.push({ label: "Due", value: dueDate });
     const isCompleted = meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true;
     rows.push({ label: "Status", value: isCompleted ? "✓ Completed" : "Open" });
+
   } else if (type === "meeting") {
     const subject = getSubject(payload);
     if (subject) rows.push({ label: "Subject", value: subject });
 
-    // "When" omitted — date/time already shown in modal header
-
-    // Duration — mirrors formsFromActivity numField('meetingDurationSeconds', 'duration')
-    const meetDurSec =
-      (meta.meetingDurationSeconds as number) || (act?.meetingDurationSeconds as number) ||
-      (meta.duration as number) || (act?.duration as number) ||
-      (raw.meetingDurationSeconds as number) || (raw.duration as number) || 0;
-    const meetDurMin =
-      (meta.meetingDurationMinutes as number) || (act?.meetingDurationMinutes as number) ||
-      (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
+    const meetDurSec = numVal(meta.meetingDurationSeconds) || numVal(act?.meetingDurationSeconds) || numVal(meta.duration) || numVal(act?.duration) || numVal(raw.meetingDurationSeconds) || numVal(raw.duration);
+    const meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
     if (meetDurMin > 0) rows.push({ label: "Duration", value: `${meetDurMin} min` });
 
-    // Outcome — mirrors formsFromActivity field('meetingOutcome', 'outcome')
-    const meetOutcome =
-      (meta.meetingOutcome as string) || (act?.meetingOutcome as string) ||
-      (meta.outcome as string) || (act?.outcome as string) ||
-      (raw.meetingOutcome as string) || (raw.outcome as string) || "";
+    const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome);
     if (meetOutcome) rows.push({ label: "Outcome", value: meetOutcome });
 
-    // Attendees — act.attendees is the authoritative source
     const attendeesRaw = (act?.attendees ?? meta.attendees ?? raw.attendees ?? raw.Attendees);
     const attendeeList: string[] = Array.isArray(attendeesRaw)
-      ? (attendeesRaw as unknown[]).map((a) => (typeof a === "string" ? a : (a as Record<string, string>)?.email || (a as Record<string, string>)?.name || String(a))).filter(Boolean)
-      : typeof attendeesRaw === "string" && attendeesRaw.trim()
-      ? attendeesRaw.split(/[,;]/).map((s) => s.trim()).filter(Boolean)
+      ? (attendeesRaw as unknown[]).map((a) => {
+          if (typeof a === "string") return a.trim();
+          if (a && typeof a === "object") {
+            const o = a as Record<string, unknown>;
+            return strVal(o.email) || strVal(o.emailAddress) || strVal(o.name) || "";
+          }
+          return "";
+        }).filter(Boolean)
+      : strVal(attendeesRaw) ? strVal(attendeesRaw).split(/[,;]/).map(s => s.trim()).filter(Boolean)
       : [];
     if (attendeeList.length > 0) rows.push({ label: "Attendees", value: attendeeList.join(", ") });
 
     if (payload.sourceLabel) rows.push(userRow("Logged by", payload.sourceLabel));
+
   } else if (type === "note" || type === "voicenote" || type === "videonote") {
     if (payload.sourceLabel) rows.push(userRow("Created by", payload.sourceLabel));
   } else {
@@ -780,7 +787,10 @@ export default function ContactTimelineFeed({
         const stripPrefix = (t: string) => { const i = t.indexOf(": "); return i !== -1 ? t.slice(i + 2).trim() : t; };
         const bodyText = stripPrefix(fullText) || fullText;
         const cachedFull = payload.activityId ? (ACTIVITY_CACHE.get(payload.activityId) ?? null) : null;
+        // Debug: log every render to trace why data vanishes
+        console.log('[TL-MODAL] render', payload.interactionType, 'activityId:', payload.activityId, 'cached:', !!cachedFull, 'cacheKeys:', [...ACTIVITY_CACHE.keys()]);
         const rows = buildInteractionRows(payload, contactName, cachedFull);
+        console.log('[TL-MODAL] rows:', rows.map(r => r.label));
 
         const iconColor = isMilestone ? "#48c4db" : isCompleted ? "#22c55e" : color;
         const iconBg = isMilestone ? "#003843" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `${color}1a`;

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>E2E suggested fixes</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b22;
+    --panel-2: #1f242c;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --bad: #f85149;
+    --good: #3fb950;
+    --warn: #d29922;
+    --fix-border: #2ea043;
+    --root-border: #c93c37;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  header.top {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  header.top h1 { margin: 0; font-size: 18px; }
+  header.top .stats { color: var(--muted); font-size: 13px; }
+  header.top .stats b.bad { color: var(--bad); }
+  header.top .stats b.good { color: var(--good); }
+  header.top .stats b.warn { color: var(--warn); }
+  header.top .ts { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 28px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 80px 0;
+  }
+  .empty b { color: var(--good); font-size: 18px; display: block; margin-bottom: 8px; }
+
+  article.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .card-head .num {
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+  }
+  .card-head .title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    flex: 1;
+    min-width: 0;
+  }
+  .card-head .badge {
+    background: var(--bad);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .meta {
+    padding: 10px 18px;
+    color: var(--muted);
+    font-size: 12px;
+    display: flex;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .meta code {
+    background: rgba(110,118,129,0.15);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .meta .dur { margin-left: auto; }
+
+  details.error { border-bottom: 1px solid var(--border); }
+  details.error summary {
+    padding: 10px 18px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 12px;
+    user-select: none;
+  }
+  details.error[open] summary { color: var(--text); }
+  details.error pre {
+    margin: 0;
+    padding: 12px 18px 16px;
+    background: #0a0d12;
+    overflow-x: auto;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    color: #ffa198;
+    white-space: pre-wrap;
+  }
+
+  section.panel {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  section.panel h3 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+  }
+  section.panel p { margin: 0; font-size: 13.5px; }
+  section.panel.root {
+    background: linear-gradient(0deg, transparent, rgba(201,60,55,0.06));
+    border-left: 3px solid var(--root-border);
+  }
+  section.panel.fix {
+    background: linear-gradient(0deg, transparent, rgba(46,160,67,0.07));
+    border-left: 3px solid var(--fix-border);
+  }
+  section.refs {
+    padding: 12px 18px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  section.refs ul { margin: 4px 0 0; padding-left: 18px; }
+  section.refs code {
+    background: rgba(110,118,129,0.2);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--text);
+  }
+  footer.links {
+    padding: 12px 18px;
+    display: flex;
+    gap: 16px;
+    font-size: 13px;
+  }
+  footer.links a { color: var(--accent); text-decoration: none; }
+  footer.links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>E2E suggested fixes</h1>
+  <span class="stats">
+    <b class="good">1 passed</b> ·
+    <b class="bad">1 failed</b> ·
+    <b class="warn">0 skipped</b>
+  </span>
+  <span class="ts">run 2026-06-12T07:38:25.633Z · status failed</span>
+</header>
+<main>
+  
+  <article class="card">
+    <header class="card-head">
+      <span class="num">#1</span>
+      <h2 class="title">chromium › timeline-local.spec.ts › Timeline Card — local dev › Setup: inject auth + navigate to contact</h2>
+      <span class="badge">Test timeout (60s)</span>
+    </header>
+
+    <div class="meta">
+      <code>tests\e2e\specs\timeline-local.spec.ts:47</code>
+      <span class="dur">64.3s</span>
+    </div>
+
+    <details class="error">
+      <summary>Error excerpt</summary>
+      <pre>[31mTest timeout of 60000ms exceeded.[39m</pre>
+    </details>
+
+    <section class="panel root">
+      <h3>Root cause</h3>
+      <p>The whole test exceeded the 60s timeout. Usually one action got stuck retrying — a click that keeps missing because of an overlay, an unresolved network call, or an event that never fired.</p>
+    </section>
+
+    <section class="panel fix">
+      <h3>Suggested fix</h3>
+      <p>Open the trace and scroll the &quot;Call log&quot; panel to find the action that consumed the budget.<br>• If you see repeated &quot;intercepts pointer events&quot; — see &quot;Modal intercepts click&quot;.<br>• If you see a `waitForLoadState(&#39;networkidle&#39;)` hanging — switch to a precise `waitForResponse` against the API the page actually needs.<br>• If the timeout is on the very first action — auth state may be valid but the route is gated; assert the route loaded before acting.</p>
+    </section>
+
+    
+
+    <footer class="links">
+      <a href="../screenshots/timeline-local-Timeline-Ca-d1494-ct-auth-navigate-to-contact-chromium/test-failed-1.png" target="_blank">screenshot</a>
+      <a href="../screenshots/timeline-local-Timeline-Ca-d1494-ct-auth-navigate-to-contact-chromium/trace.zip" target="_blank">trace.zip</a>
+      <a href="index.html" target="_blank">full HTML report</a>
+    </footer>
+  </article>
+</main>
+</body>
+</html>
