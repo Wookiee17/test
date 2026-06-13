@@ -86,9 +86,9 @@ export default function PeopleYouKnowCard({
                         "no name"
                       )}
                     </h3>
-                    {person?.title && (
+                    {(person?.designation || person?.title) && (
                       <p className="text-xs text-muted-foreground truncate">
-                        {person.title}
+                        {person.designation || person.title}
                       </p>
                     )}
                     {person?.email && (

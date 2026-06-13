@@ -674,11 +674,11 @@ export default function ContactTimelineFeed({
               <DialogTitle className="sr-only">Email details</DialogTitle>
 
               {/* Header */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
                 <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "color-mix(in oklab, #444791 14%, #2e2e2e)", border: "1px solid color-mix(in oklab, #444791 35%, #2e2e2e)", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
                   <Mail style={{ width: 15, height: 15, color: "#9092d8" }} />
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
                   <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {subject}
                   </div>
@@ -806,15 +806,15 @@ export default function ContactTimelineFeed({
               <DialogTitle className="sr-only">Meeting details</DialogTitle>
 
               {/* Header */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
                 {/* Purple meeting disk */}
                 <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "#8B5CF61a", border: "1px solid #8B5CF630", boxShadow: "0 0 0 1.5px #8B5CF640", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
                   <Calendar style={{ width: 15, height: 15, color: "#8B5CF6" }} />
                 </div>
 
                 {/* Title + time */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", marginRight: 8 }}>
+                <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                  <div title={m.subject || "(no subject)"} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {m.subject || "(no subject)"}
                   </div>
                   <div style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", marginTop: 1 }}>
@@ -959,14 +959,14 @@ export default function ContactTimelineFeed({
               <DialogTitle className="sr-only">{label} details</DialogTitle>
 
               {/* Header */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
                 {/* Colored icon disk — matches timeline card */}
                 <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: iconBg, border: iconBorder, boxShadow: iconShadow, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
                   <Icon style={{ color: iconColor, fontSize: 15 }} />
                 </div>
 
                 {/* Title + date/time */}
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
                   <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {displayTitle}
                   </div>
@@ -1016,7 +1016,7 @@ export default function ContactTimelineFeed({
                             <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{cu.name}</span>
                           </span>
                         ) : (
-                          <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", display: "flex", alignItems: "center" }}>{row.value}</span>
+                          <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
                         )}
                       </span>
                     );

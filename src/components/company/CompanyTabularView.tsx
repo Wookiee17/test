@@ -91,6 +91,7 @@ interface Personnel {
   id: string | number;
   name: string;
   title?: string;
+  designation?: string;
   profile_pic?: string;
   email?: string;
   linked_in?: string;
@@ -1448,9 +1449,9 @@ export default function CompanyTabularView({
                 <h3 className="text-xs font-medium text-teams-foreground break-words">
                   {person?.name}
                 </h3>
-                {person?.title && (
+                {(person?.designation || person?.title) && (
                   <p className="text-xs text-muted-foreground truncate">
-                    {person.title}
+                    {person.designation || person.title}
                   </p>
                 )}
                 {person?.email && (
