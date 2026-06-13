@@ -7,11 +7,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  CALL_OUTCOMES,
   CALL_DIRECTIONS,
   type CallOutcome,
   type CallDirection,
 } from '@/api/activityApi';
+import { useActivityOutcomes } from '../hooks/useActivityOutcomes';
 import { ActivityFromTo } from './ActivityFromTo';
 
 export interface CallFormData {
@@ -31,6 +31,7 @@ interface CallTabFormProps {
 }
 
 export function CallTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl }: CallTabFormProps) {
+  const { callOutcomes } = useActivityOutcomes();
   return (
     <div className="flex flex-col gap-4">
       {/* From / To — read-only */}
@@ -47,7 +48,7 @@ export function CallTabForm({ data, onChange, contactName, contactEmail, contact
             <SelectValue placeholder="Select outcome" />
           </SelectTrigger>
           <SelectContent>
-            {CALL_OUTCOMES.map((o) => (
+            {callOutcomes.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 {o.label}
               </SelectItem>

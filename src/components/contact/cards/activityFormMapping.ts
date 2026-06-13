@@ -55,7 +55,7 @@ export function emptyForms(contactEmail?: string): ActivityForms {
   return {
     CALL: { callOutcome: '', callDirection: '', callNotes: '', callDurationMinutes: '', occurredAt },
     EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt, attendees },
-    MEETING: { meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees },
+    MEETING: { subject: '', meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees },
     DM: { subject: '', body: '', occurredAt },
     NOTE: { body: '', occurredAt },
     TASK: { body: '', dueDate: '', isCompleted: false, occurredAt },
@@ -128,6 +128,7 @@ export function buildCreatePayload(
           : [];
       return {
         ...base,
+        subject: d.subject.trim() || undefined,
         meetingStartTime: toIso(d.meetingStartTime),
         meetingOutcome: (d.meetingOutcome || undefined) as MeetingOutcome | undefined,
         meetingDurationSeconds: minutesToSeconds(d.meetingDurationMinutes),
@@ -195,6 +196,7 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
         note: d.meetingNotes.trim(),
         metadata: {
           activityType: 'MEETING',
+          subject: d.subject.trim() || undefined,
           meetingOutcome: d.meetingOutcome || undefined,
           meetingStartTime: toIso(d.meetingStartTime),
           meetingDurationSeconds: minutesToSeconds(d.meetingDurationMinutes),
@@ -363,6 +365,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
       }
       const validAttendees = toAttendeeList(m.attendees).length > 0 ? toAttendeeList(m.attendees) : toAttendeeList(a.attendees);
       forms.MEETING = {
+        subject: field('subject'),
         meetingOutcome: (field('meetingOutcome', 'outcome') || '') as MeetingFormData['meetingOutcome'],
         meetingStartTime: localFromIso(
           m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt ?? a.timestamp
