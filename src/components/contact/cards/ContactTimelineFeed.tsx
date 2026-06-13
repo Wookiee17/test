@@ -266,8 +266,6 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     rows.push({ label: "Status", value: isCompleted ? "✓ Completed" : "Open" });
 
   } else if (type === "meeting") {
-    const subject = getSubject(payload);
-    if (subject) rows.push({ label: "Subject", value: subject });
     rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
     if (contactName) rows.push({ label: "To", value: contactName });
 
