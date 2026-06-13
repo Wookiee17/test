@@ -86,6 +86,7 @@ export const UpdateContactStage = "F7C3A291";
 export const GetCompaniesPaginated = "47D7D715";
 export const SearchCompaniesPaginated = "CC70ADA0";
 export const GetDealContactActivities = "C7D8E9F0";
+export const GetAssociableActivities = "A9F2C6D4";
 export const GetUnassociatedActivities = "F0E1D2C3";
 export const GetCompanyAssociatedContacts = "B1D6E3A7";
 export const AssociateDealActivities = "8A1D2E3F";
