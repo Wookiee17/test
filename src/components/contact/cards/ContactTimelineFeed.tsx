@@ -679,7 +679,7 @@ export default function ContactTimelineFeed({
                   <Mail style={{ width: 15, height: 15, color: "#9092d8" }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", wordBreak: "break-word", overflowWrap: "break-word" }}>
                     {subject}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
@@ -814,7 +814,7 @@ export default function ContactTimelineFeed({
 
                 {/* Title + time */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", marginRight: 8 }}>
+                  <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", marginRight: 8, wordBreak: "break-word", overflowWrap: "break-word" }}>
                     {m.subject || "(no subject)"}
                   </div>
                   <div style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", marginTop: 1 }}>
@@ -967,7 +967,7 @@ export default function ContactTimelineFeed({
 
                 {/* Title + date/time */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", wordBreak: "break-word", overflowWrap: "break-word" }}>
                     {displayTitle}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
@@ -1016,7 +1016,7 @@ export default function ContactTimelineFeed({
                             <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{cu.name}</span>
                           </span>
                         ) : (
-                          <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", display: "flex", alignItems: "center" }}>{row.value}</span>
+                          <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
                         )}
                       </span>
                     );
