@@ -33,7 +33,7 @@ function DirectionBadge({ direction }: { direction: "sent" | "received" }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: isOut ? "#2cb6d0" : "#9e9e9e",
+        color: isOut ? "#444791" : "#9e9e9e",
         zIndex: 2,
       }}
     >
