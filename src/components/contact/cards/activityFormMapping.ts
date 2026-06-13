@@ -293,8 +293,12 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
   }
   function numField(...keys: string[]): number | undefined {
     for (const key of keys) {
-      if (typeof m[key] === 'number') return m[key] as number;
-      if (typeof a[key] === 'number') return a[key] as number;
+      const mv = m[key];
+      if (typeof mv === 'number' && !isNaN(mv)) return mv;
+      if (typeof mv === 'string' && mv.trim()) { const n = Number(mv); if (!isNaN(n)) return n; }
+      const av = a[key];
+      if (typeof av === 'number' && !isNaN(av)) return av;
+      if (typeof av === 'string' && av.trim()) { const n = Number(av); if (!isNaN(n)) return n; }
     }
     return undefined;
   }
@@ -359,14 +363,18 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         ? toAttendeeItems(m.attendees)
         : toAttendeeItems(a.attendees);
       forms.MEETING = {
-        subject: field('subject'),
+        subject: field('subject', 'title', 'meetingTitle', 'name'),
         meetingOutcome: (field('meetingOutcome', 'outcome') || '') as MeetingFormData['meetingOutcome'],
         meetingStartTime: localFromIso(
           m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt ?? a.timestamp
         ),
         meetingDurationMinutes: (() => {
-          const s = numField('meetingDurationSeconds', 'duration');
-          return s !== undefined ? String(Math.round(s / 60)) : '';
+          // Try explicit minutes first (no unit conversion needed)
+          const mins = numField('meetingDurationMinutes');
+          if (mins !== undefined) return String(Math.round(mins));
+          // Fall back to seconds fields and convert
+          const secs = numField('meetingDurationSeconds', 'duration');
+          return secs !== undefined ? String(Math.round(secs / 60)) : '';
         })(),
         meetingNotes: cleanNote,
         attendees: validAttendees,
