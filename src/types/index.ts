@@ -1583,6 +1583,7 @@ export interface Personnel {
   email: string;
   linked_in: string;
   title: string;
+  designation?: string;
   profile_pic: string;
   is_contact: boolean;
   role?: string;
