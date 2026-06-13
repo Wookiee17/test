@@ -678,8 +678,8 @@ export default function ContactTimelineFeed({
                 <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "color-mix(in oklab, #444791 14%, #2e2e2e)", border: "1px solid color-mix(in oklab, #444791 35%, #2e2e2e)", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
                   <Mail style={{ width: 15, height: 15, color: "#9092d8" }} />
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", wordBreak: "break-word", overflowWrap: "break-word" }}>
+                <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                  <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {subject}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
@@ -813,8 +813,8 @@ export default function ContactTimelineFeed({
                 </div>
 
                 {/* Title + time */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", marginRight: 8, wordBreak: "break-word", overflowWrap: "break-word" }}>
+                <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                  <div title={m.subject || "(no subject)"} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {m.subject || "(no subject)"}
                   </div>
                   <div style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", marginTop: 1 }}>
@@ -966,8 +966,8 @@ export default function ContactTimelineFeed({
                 </div>
 
                 {/* Title + date/time */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", wordBreak: "break-word", overflowWrap: "break-word" }}>
+                <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {displayTitle}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
