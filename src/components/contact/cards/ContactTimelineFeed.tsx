@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, Loader2, RefreshCw, ChevronDown, X, ExternalLink, Calendar, Users, MapPin, Video, Paperclip } from "lucide-react";
+import { Activity, Loader2, RefreshCw, ChevronDown, X, ExternalLink, Calendar, Users, MapPin, Video, Paperclip, Mail } from "lucide-react";
 import { format } from "date-fns";
 import LogActivityDialog from "./LogActivityDialog";
 import DeleteActivityDialog, { type DeletableActivity } from "./DeleteActivityDialog";
@@ -648,80 +648,145 @@ export default function ContactTimelineFeed({
       </Card>
 
       {/* ── Email detail dialog ── */}
-      <Dialog open={!!selectedEmail} onOpenChange={(open) => { if (!open) setSelectedEmail(null); }}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogTitle className="text-sm font-semibold pr-8 break-words">
-            {selectedEmail ? getEmailSubject(selectedEmail) : ""}
-          </DialogTitle>
-          {selectedEmail && (
-            <div className="space-y-3 mt-2">
-              <div className="text-xs text-teams-foreground-muted space-y-1">
-                <div><span className="font-medium">From:</span> {getEmailFrom(selectedEmail)}</div>
-                <div><span className="font-medium">To:</span> {getEmailTo(selectedEmail)}</div>
-                {getEmailCc(selectedEmail) && (
-                  <div><span className="font-medium">Cc:</span> {getEmailCc(selectedEmail)}</div>
-                )}
-                {getEmailDateStr(selectedEmail) && (
-                  <div><span className="font-medium">Date:</span> {getEmailDateStr(selectedEmail)}</div>
-                )}
-                {(selectedEmail.hasAttachments || selectedEmail.HasAttachments) && (
-                  <div className="inline-flex items-center gap-1 text-teams-primary">
-                    <Paperclip className="w-3 h-3" /> Has attachments
+      {selectedEmail && (() => {
+        const emailFrom = getEmailFrom(selectedEmail);
+        const emailTo = getEmailTo(selectedEmail);
+        const emailCc = getEmailCc(selectedEmail);
+        const emailDate = getEmailDateStr(selectedEmail);
+        const subject = getEmailSubject(selectedEmail);
+        const hasAttachments = !!(selectedEmail.hasAttachments || selectedEmail.HasAttachments);
+        type EmailParticipant = { initials: string; name: string; role: string; status: string };
+        const emailParticipants: EmailParticipant[] = [];
+        if (emailFrom) emailParticipants.push({ initials: attendeeInitials(emailFrom), name: emailFrom, role: "", status: "From" });
+        if (emailTo) emailTo.split(",").map((s) => s.trim()).filter(Boolean).forEach((addr) =>
+          emailParticipants.push({ initials: attendeeInitials(addr), name: addr, role: "", status: "To" })
+        );
+        if (emailCc) emailCc.split(",").map((s) => s.trim()).filter(Boolean).forEach((addr) =>
+          emailParticipants.push({ initials: attendeeInitials(addr), name: addr, role: "", status: "Cc" })
+        );
+
+        return (
+          <Dialog open onOpenChange={(open) => { if (!open) setSelectedEmail(null); }}>
+            <DialogContent
+              className="p-0 overflow-hidden max-w-[420px] gap-0 max-h-[82vh] [&>button:last-child]:hidden"
+              style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
+            >
+              <DialogTitle className="sr-only">Email details</DialogTitle>
+
+              {/* Header */}
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0" }}>
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "color-mix(in oklab, #444791 14%, #2e2e2e)", border: "1px solid color-mix(in oklab, #444791 35%, #2e2e2e)", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                  <Mail style={{ width: 15, height: 15, color: "#9092d8" }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {subject}
                   </div>
-                )}
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
+                    {emailDate && (
+                      <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>{emailDate}</span>
+                    )}
+                    {hasAttachments && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, font: "400 11px/14px var(--font-sans, sans-serif)", color: "#757575" }}>
+                        <span>·</span>
+                        <Paperclip style={{ width: 10, height: 10 }} />
+                        <span>Attachments</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEmail(null)}
+                  style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", background: "transparent", border: "none", cursor: "pointer" }}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                >
+                  <X style={{ width: 12, height: 12 }} />
+                </button>
               </div>
-              <div className="border-t border-teams-border pt-3">
+
+              {/* Participants list */}
+              {emailParticipants.length > 0 && (
+                <div style={{ margin: "12px 16px 0" }}>
+                  <div style={{ font: "600 10.5px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "#949494", marginBottom: 9 }}>
+                    Participants · {emailParticipants.length}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {emailParticipants.map((p, i) => (
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                        <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "#3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", font: "600 9px/1 var(--font-sans, sans-serif)", color: "#dbdbdb" }}>
+                          {p.initials}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
+                        </div>
+                        <div style={{ font: "500 11px/14px var(--font-sans, sans-serif)", color: "#949494", flexShrink: 0 }}>{p.status}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Email body */}
+              <div style={{ margin: "12px 16px 0", overflowY: "auto", maxHeight: "40vh" }}>
                 {emailDetailLoading ? (
-                  <div className="flex items-center gap-2 py-6 text-sm text-teams-foreground-muted">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Loading full email…</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "16px 0", font: "400 13px/18px var(--font-sans, sans-serif)", color: "#949494" }}>
+                    <Loader2 style={{ width: 14, height: 14, animation: "spin 1s linear infinite" }} />
+                    Loading email…
                   </div>
                 ) : emailDetailError ? (
-                  <div className="py-4 text-sm">
-                    <p className="text-teams-foreground-muted">
+                  <div style={{ padding: "12px 0", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#949494" }}>
+                    <p>
                       {String(emailDetailErrorObj instanceof Error ? emailDetailErrorObj.message : "") === "403"
                         ? "You don't have access to the full content of this email."
                         : String(emailDetailErrorObj instanceof Error ? emailDetailErrorObj.message : "") === "404"
                         ? "This message is no longer available."
                         : "Couldn't load the full email."}
                     </p>
-                    <button type="button" onClick={() => refetchEmailDetail()} className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-teams-primary hover:underline">
-                      <RefreshCw className="w-3.5 h-3.5" /> Retry
+                    <button type="button" onClick={() => refetchEmailDetail()} style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, font: "500 12px/16px var(--font-sans, sans-serif)", color: "#444791", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+                      <RefreshCw style={{ width: 12, height: 12 }} /> Retry
                     </button>
                   </div>
                 ) : (() => {
                   const fullBody = extractEmailBody(emailDetail) || extractEmailBody(selectedEmail as Record<string, unknown>);
-                  if (!fullBody) return <p className="text-sm text-teams-foreground-muted py-2">No content available.</p>;
+                  if (!fullBody) return (
+                    <div style={{ font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#757575", padding: "8px 0" }}>No content available.</div>
+                  );
                   return looksLikeHtml(fullBody) ? (
-                    // Render the email HTML on a white surface so the message's own
-                    // dark inline text colors stay readable (like a real mail client).
                     <div
                       className="rounded-md overflow-auto [&_a]:underline [&_img]:max-w-full"
-                      style={{ background: "#ffffff", color: "#242424", padding: "14px 16px", maxHeight: "55vh", fontSize: 13, lineHeight: 1.5 }}
+                      style={{ background: "#ffffff", color: "#242424", padding: "14px 16px", fontSize: 13, lineHeight: 1.5, borderRadius: 6 }}
                       dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fullBody) }}
                     />
                   ) : (
-                    <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words leading-relaxed">{fullBody}</p>
+                    <div style={{ background: "#242424", border: "1px solid #383838", borderRadius: 6, padding: "11px 13px", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#dbdbdb", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                      {fullBody}
+                    </div>
                   );
                 })()}
               </div>
+
+              {/* Replies */}
               {Array.isArray(selectedEmail.replies) && selectedEmail.replies.length > 0 && (
-                <div className="border-t border-teams-border pt-3">
-                  <p className="text-xs font-medium text-teams-foreground-muted mb-2">
+                <div style={{ margin: "10px 16px 0" }}>
+                  <div style={{ font: "600 10.5px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "#949494", marginBottom: 8 }}>
                     {selectedEmail.replies.length} {selectedEmail.replies.length === 1 ? "reply" : "replies"}
-                  </p>
+                  </div>
                   {selectedEmail.replies.map((reply, idx) => (
-                    <div key={idx} className="border-l-2 border-teams-border/50 pl-3 mb-3">
-                      <p className="text-xs text-teams-foreground-muted mb-1">{getEmailFrom(reply)}</p>
-                      <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words">{getEmailBody(reply) || "No content."}</p>
+                    <div key={idx} style={{ borderLeft: "2px solid #3d3d3d", paddingLeft: 12, marginBottom: 10 }}>
+                      <div style={{ font: "400 11.5px/15px var(--font-sans, sans-serif)", color: "#949494", marginBottom: 4 }}>{getEmailFrom(reply)}</div>
+                      <div style={{ font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#dbdbdb", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{getEmailBody(reply) || "No content."}</div>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+
+              <div style={{ height: 14 }} />
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
 
       {/* ── Meeting card dark modal ── */}
       {selectedMeetingCard && (() => {
@@ -902,8 +967,8 @@ export default function ContactTimelineFeed({
 
                 {/* Title + date/time */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>
-                    {displayTitle.length > 16 ? displayTitle.slice(0, 16) + "..." : displayTitle}
+                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {displayTitle}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
                     <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>

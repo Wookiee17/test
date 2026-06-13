@@ -27,7 +27,7 @@ import {
   mergeActivity,
 } from './activityFormMapping';
 import { useActivityMutations } from '../hooks/useActivityMutations';
-import { Phone, Mail, Users, MessageSquare, StickyNote, CheckSquare } from 'lucide-react';
+import { Phone, Mail, Users, MessageSquare, StickyNote, CheckSquare, Info } from 'lucide-react';
 
 interface LogActivityDialogProps {
   open: boolean;
@@ -50,6 +50,12 @@ const TAB_META: Record<CreateActivityTab, { label: string; Icon: typeof Phone }>
   DM: { label: 'DM', Icon: MessageSquare },
   NOTE: { label: 'Note', Icon: StickyNote },
   TASK: { label: 'Task', Icon: CheckSquare },
+};
+
+const WONT_SEND_ALERTS: Partial<Record<CreateActivityTab, string>> = {
+  EMAIL: 'This will not send the email. It only records it on the contact timeline.',
+  MEETING: "This will not send a meeting invite. Attendees won't be notified — it only records the meeting on the timeline.",
+  DM: 'This will not send the DM. It only records the message on the contact timeline.',
 };
 
 // Session-scoped tab memory for create mode.
@@ -155,6 +161,13 @@ export default function LogActivityDialog({
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Activity' : 'Log Activity'}</DialogTitle>
         </DialogHeader>
+
+        {!isEdit && WONT_SEND_ALERTS[activeTab] && (
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "4px 0 -2px", background: "color-mix(in oklab, #ca5010 16%, var(--card, #2e2e2e))", border: "1px solid color-mix(in oklab, #ca5010 38%, var(--card, #2e2e2e))", borderRadius: 6, padding: "9px 11px" }}>
+            <Info style={{ width: 14, height: 14, color: "#ca5010", flexShrink: 0, marginTop: 1 }} />
+            <span style={{ font: "400 12px/17px var(--font-sans, sans-serif)", color: "#f0d8cb" }}>{WONT_SEND_ALERTS[activeTab]}</span>
+          </div>
+        )}
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
           {!isEdit && (

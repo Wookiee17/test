@@ -6,16 +6,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { MEETING_OUTCOMES, type MeetingOutcome } from '@/api/activityApi';
+import { type MeetingOutcome } from '@/api/activityApi';
+import { useActivityOutcomes } from '../hooks/useActivityOutcomes';
 import { ActivityFromTo } from './ActivityFromTo';
-import { AttendeePicker } from './AttendeePicker';
+import { AttendeePicker, type AttendeeItem } from './AttendeePicker';
 
 export interface MeetingFormData {
+  subject: string;
   meetingOutcome: MeetingOutcome | '';
   meetingStartTime: string;
   meetingDurationMinutes: string;
   meetingNotes: string;
-  attendees: string;
+  attendees: AttendeeItem[];
 }
 
 interface MeetingTabFormProps {
@@ -28,10 +30,23 @@ interface MeetingTabFormProps {
 }
 
 export function MeetingTabForm({ data, onChange, contactName, contactEmail, contactAvatarUrl }: MeetingTabFormProps) {
+  const { meetingOutcomes } = useActivityOutcomes();
   return (
     <div className="flex flex-col gap-4">
       {/* From — read-only */}
       <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
+
+      {/* Subject */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium">Subject</label>
+        <input
+          type="text"
+          value={data.subject}
+          onChange={(e) => onChange({ ...data, subject: e.target.value })}
+          placeholder="Meeting subject"
+          className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
 
       {/* Attendees */}
       <AttendeePicker
@@ -50,7 +65,7 @@ export function MeetingTabForm({ data, onChange, contactName, contactEmail, cont
             <SelectValue placeholder="Select outcome" />
           </SelectTrigger>
           <SelectContent>
-            {MEETING_OUTCOMES.map((o) => (
+            {meetingOutcomes.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 {o.label}
               </SelectItem>
