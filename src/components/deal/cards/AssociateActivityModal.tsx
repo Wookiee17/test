@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/use-toast"
-import { cn, API_BASE_URL, GetDealContactActivities, AssociateDealActivities } from "@/lib/utils"
+import { cn, API_BASE_URL, GetAssociableActivities, AssociateDealActivities, DisassociateDealActivities } from "@/lib/utils"
 import { PastActivitiesContact } from "@/types"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -55,6 +55,57 @@ interface RawActivityItem {
   link?: string
   contactIds?: string[]
   attendees?: string[]
+}
+
+// ─── Raw shape for GET associable-activities ───────────────────────────────────
+// id is a compound key: "Provider:actualSourceId" or "Event:uuid"
+// source and type are numeric enums (same scheme as RawActivityItem)
+
+interface RawAssociableItem {
+  id?: string
+  source?: number
+  sourceId?: string
+  type?: number
+  isAssociated?: boolean
+  contactIds?: string[]
+  attendees?: Array<{ name?: string; email?: string; isUser?: boolean; contactId?: string }>
+  timestamp?: string
+  title?: string
+  subject?: string
+  preview?: string
+  direction?: string | null
+  from?: string | null
+}
+
+function mapAssociableItem(item: RawAssociableItem, idx: number): AssocEvent {
+  const compoundId = item.id || `item-${idx}`
+  // Extract the source-type prefix from the compound id ("Event", "Provider", etc.)
+  const colonIdx = compoundId.indexOf(":")
+  const sourcePrefix = colonIdx > 0 ? compoundId.slice(0, colonIdx) : ""
+  const actualId = item.sourceId || (colonIdx > 0 ? compoundId.slice(colonIdx + 1) : compoundId)
+
+  const ts = item.timestamp ? new Date(item.timestamp).getTime() : Date.now()
+  // Reuse existing numeric-type mapper; pass sourcePrefix as the source string
+  const evType = toEventType(item.type, sourcePrefix)
+  const evDir = toEventDir(item.type, item.direction || undefined)
+
+  // Prefer explicit contactIds; fall back to attendee contactId fields
+  const contacts: string[] = item.contactIds?.length
+    ? item.contactIds
+    : (item.attendees || []).map(a => a.contactId).filter((id): id is string => Boolean(id))
+
+  return {
+    id: compoundId,
+    type: evType,
+    dir: evDir,
+    contacts,
+    title: item.title || item.subject || "(no subject)",
+    preview: item.preview || "",
+    date: new Date(ts).toISOString(),
+    meta: item.from || "",
+    assocSource: sourcePrefix || "ContactActivity",
+    assocSourceId: actualId,
+  }
 }
 
 // ─── Event type config ─────────────────────────────────────────────────────────
@@ -322,10 +373,10 @@ function AssociationBar({ events, selectedIds }: { events: AssocEvent[]; selecte
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-foreground">
-            Associating <span className="text-[#444791]">{sel.length}</span> {sel.length === 1 ? "activity" : "activities"} with this deal
+            <span className="text-[#444791]">{sel.length}</span> {sel.length === 1 ? "activity" : "activities"} linked to this deal
           </div>
           <div className="text-xs text-muted-foreground mt-0.5">
-            Deal created <strong className="text-foreground">today</strong> · history backdated to <strong className="text-foreground">{fmtDateFull(first)}</strong>
+            Relationship history from <strong className="text-foreground">{fmtDateFull(first)}</strong> to <strong className="text-foreground">{fmtDateFull(last)}</strong>
           </div>
         </div>
         <div className="text-right shrink-0">
@@ -361,6 +412,7 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
   const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [originalAssociated, setOriginalAssociated] = useState<Set<string>>(new Set())
 
   // Contact lookup map for attendee display
   const contactMap = useMemo(() => {
@@ -380,20 +432,27 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
     setIsLoading(true)
     setEvents([])
     setSelectedIds(new Set())
+    setOriginalAssociated(new Set())
     setFilterTypes(new Set())
     setFilterFrom("")
 
     const authToken = localStorage.getItem("authToken") || ""
-    fetch(`${API_BASE_URL}/${GetDealContactActivities}/deals/${dealId}/contact-activities?page=1&pageSize=50`, {
+    fetch(`${API_BASE_URL}/${GetAssociableActivities}/deals/${dealId}/associable-activities`, {
       headers: { authToken },
       signal: controller.signal,
     })
       .then(r => r.ok ? r.json() : Promise.reject(r.status))
       .then(data => {
-        const raw: RawActivityItem[] = data.items || data.data || data.entries || []
-        const mapped = raw.map((item, idx) => mapRawToAssocEvent(item, idx))
+        const raw: RawAssociableItem[] = data.items || []
+        const mapped = raw.map((item, idx) => mapAssociableItem(item, idx))
+        // Use compound id (matches mapped event id) as the key
+        const associated = new Set(
+          raw.map((item, idx) => item.isAssociated ? (item.id || `item-${idx}`) : null)
+            .filter((id): id is string => id !== null)
+        )
         setEvents(mapped)
-        setSelectedIds(new Set(mapped.map(e => e.id)))
+        setSelectedIds(new Set(associated))
+        setOriginalAssociated(new Set(associated))
       })
       .catch(err => { if (err?.name !== "AbortError") setEvents([]) })
       .finally(() => setIsLoading(false))
@@ -436,24 +495,38 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
   )
 
   const handleAssociate = async () => {
-    if (!selectedIds.size) return
     setIsSaving(true)
     try {
       const authToken = localStorage.getItem("authToken") || ""
-      const selected = events.filter(e => selectedIds.has(e.id))
-      const body = {
-        activities: selected.map(e => ({ source: e.assocSource, sourceId: e.assocSourceId })),
+      const toAssociate = events.filter(e => selectedIds.has(e.id) && !originalAssociated.has(e.id))
+      const toDisassociate = events.filter(e => !selectedIds.has(e.id) && originalAssociated.has(e.id))
+
+      const calls: Promise<void>[] = []
+      if (toAssociate.length) {
+        calls.push(
+          fetch(`${API_BASE_URL}/${AssociateDealActivities}/deals/${dealId}/activities/associate`, {
+            method: "POST",
+            headers: { authToken, "Content-Type": "application/json" },
+            body: JSON.stringify({ activities: toAssociate.map(e => ({ source: e.assocSource, sourceId: e.assocSourceId })) }),
+          }).then(r => { if (!r.ok) throw new Error(`${r.status}`) })
+        )
       }
-      const res = await fetch(`${API_BASE_URL}/${AssociateDealActivities}/deals/${dealId}/activities/associate`, {
-        method: "POST",
-        headers: { authToken, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      })
-      if (!res.ok) throw new Error(`${res.status}`)
-      toast({ title: "Activities associated", description: `${selected.length} ${selected.length === 1 ? "activity" : "activities"} linked to this deal.` })
+      if (toDisassociate.length) {
+        calls.push(
+          fetch(`${API_BASE_URL}/${DisassociateDealActivities}/deals/${dealId}/activities/disassociate`, {
+            method: "POST",
+            headers: { authToken, "Content-Type": "application/json" },
+            body: JSON.stringify({ activities: toDisassociate.map(e => ({ source: e.assocSource, sourceId: e.assocSourceId })) }),
+          }).then(r => { if (!r.ok) throw new Error(`${r.status}`) })
+        )
+      }
+
+      await Promise.all(calls)
+      const changes = toAssociate.length + toDisassociate.length
+      toast({ title: "Activities updated", description: `${changes} ${changes === 1 ? "change" : "changes"} saved.` })
       onClose()
     } catch {
-      toast({ title: "Failed to associate activities", description: "Please try again.", variant: "destructive" })
+      toast({ title: "Failed to update activities", description: "Please try again.", variant: "destructive" })
     } finally {
       setIsSaving(false)
     }
@@ -461,6 +534,9 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
 
   const selCount = selectedIds.size
   const allSel = events.length > 0 && events.every(e => selectedIds.has(e.id))
+  const toAssociateCount = events.filter(e => selectedIds.has(e.id) && !originalAssociated.has(e.id)).length
+  const toDisassociateCount = events.filter(e => !selectedIds.has(e.id) && originalAssociated.has(e.id)).length
+  const hasChanges = toAssociateCount > 0 || toDisassociateCount > 0
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
@@ -568,16 +644,23 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
         <div className="px-6 py-4 border-t shrink-0 flex items-center justify-between">
           <span className="text-sm text-muted-foreground">
             {selCount > 0 ? `${selCount} ${selCount === 1 ? "activity" : "activities"} selected` : "Nothing selected"}
+            {hasChanges && (
+              <span className="ml-2 text-[#444791] font-medium">
+                {toAssociateCount > 0 && `+${toAssociateCount}`}
+                {toAssociateCount > 0 && toDisassociateCount > 0 && " "}
+                {toDisassociateCount > 0 && `−${toDisassociateCount}`}
+              </span>
+            )}
           </span>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={onClose} disabled={isSaving}>Cancel</Button>
             <Button
               size="sm"
-              disabled={selCount === 0 || isSaving}
+              disabled={!hasChanges || isSaving}
               className="bg-[#444791] hover:bg-[#3a3f82] text-white"
               onClick={handleAssociate}
             >
-              {isSaving ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Associating…</> : `Associate ${selCount > 0 ? selCount : ""} ${selCount === 1 ? "activity" : selCount > 1 ? "activities" : ""}`}
+              {isSaving ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Saving…</> : "Save changes"}
             </Button>
           </div>
         </div>
