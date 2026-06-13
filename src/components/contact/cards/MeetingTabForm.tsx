@@ -9,7 +9,7 @@ import {
 import { type MeetingOutcome } from '@/api/activityApi';
 import { useActivityOutcomes } from '../hooks/useActivityOutcomes';
 import { ActivityFromTo } from './ActivityFromTo';
-import { AttendeePicker } from './AttendeePicker';
+import { AttendeePicker, type AttendeeItem } from './AttendeePicker';
 
 export interface MeetingFormData {
   subject: string;
@@ -17,7 +17,7 @@ export interface MeetingFormData {
   meetingStartTime: string;
   meetingDurationMinutes: string;
   meetingNotes: string;
-  attendees: string;
+  attendees: AttendeeItem[];
 }
 
 interface MeetingTabFormProps {

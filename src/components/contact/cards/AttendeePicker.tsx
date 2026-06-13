@@ -2,20 +2,21 @@ import { useState, useRef, useEffect } from 'react';
 import { Search, X, Loader2 } from 'lucide-react';
 import { useContactSearch } from '@/components/meetings/hooks/useContactSearch';
 
+export interface AttendeeItem {
+  email: string;
+  name?: string;
+  contactId?: string;
+}
+
 interface AttendeePickerProps {
-  /** Comma-separated string of attendee emails */
-  value: string;
-  onChange: (value: string) => void;
+  value: AttendeeItem[];
+  onChange: (value: AttendeeItem[]) => void;
   label?: string;
   placeholder?: string;
 }
 
-function getChips(value: string): string[] {
-  return value.split(',').map((s) => s.trim()).filter(Boolean);
-}
-
-function initials(name: string): string {
-  return name.split(/[\s@.]+/).filter(Boolean).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+function initials(s: string): string {
+  return s.split(/[\s@.]+/).filter(Boolean).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
 }
 
 export function AttendeePicker({ value, onChange, label = 'Attendees', placeholder = 'Type to search or add email…' }: AttendeePickerProps) {
@@ -23,8 +24,6 @@ export function AttendeePicker({ value, onChange, label = 'Attendees', placehold
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const chips = getChips(value);
 
   const { data: results, isFetching } = useContactSearch({
     query: searchQuery,
@@ -44,15 +43,15 @@ export function AttendeePicker({ value, onChange, label = 'Attendees', placehold
     return () => document.removeEventListener('mousedown', handler);
   }, [searchOpen]);
 
-  function addAttendee(email: string) {
-    if (!email || chips.includes(email)) return;
-    onChange([...chips, email].join(', '));
+  function addAttendee(item: AttendeeItem) {
+    if (!item.email || value.some((a) => a.email === item.email)) return;
+    onChange([...value, item]);
     setSearchQuery('');
     setSearchOpen(false);
   }
 
-  function removeChip(email: string) {
-    onChange(chips.filter((c) => c !== email).join(', '));
+  function removeAttendee(email: string) {
+    onChange(value.filter((a) => a.email !== email));
   }
 
   return (
@@ -60,19 +59,22 @@ export function AttendeePicker({ value, onChange, label = 'Attendees', placehold
       <label className="text-sm font-medium">{label}</label>
 
       {/* Chips */}
-      {chips.length > 0 && (
+      {value.length > 0 && (
         <div className="flex flex-wrap gap-1.5 p-2 rounded-md border border-input bg-background min-h-[36px]">
-          {chips.map((chip) => (
-            <span key={chip} className="inline-flex items-center gap-1 text-xs bg-muted rounded-full px-2.5 py-1">
-              <span className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold flex-shrink-0" style={{ background: "#2cb6d020", color: "#2cb6d0" }}>
-                {initials(chip.split('@')[0])}
+          {value.map((item) => {
+            const display = item.name || item.email;
+            return (
+              <span key={item.email} className="inline-flex items-center gap-1 text-xs bg-muted rounded-full px-2.5 py-1">
+                <span className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold flex-shrink-0" style={{ background: "#2cb6d020", color: "#2cb6d0" }}>
+                  {initials(item.name || item.email.split('@')[0])}
+                </span>
+                <span className="max-w-[140px] truncate" title={item.name ? item.email : undefined}>{display}</span>
+                <button type="button" onClick={() => removeAttendee(item.email)} className="ml-0.5 hover:text-destructive transition-colors">
+                  <X className="w-3 h-3" />
+                </button>
               </span>
-              <span className="max-w-[140px] truncate">{chip}</span>
-              <button type="button" onClick={() => removeChip(chip)} className="ml-0.5 hover:text-destructive transition-colors">
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -108,13 +110,13 @@ export function AttendeePicker({ value, onChange, label = 'Attendees', placehold
               results.map((contact) => {
                 const hasEmail = !!contact.email;
                 const displayName = contact.displayName || [contact.firstName, contact.lastName].filter(Boolean).join(' ') || contact.email || 'Unknown';
-                const alreadyAdded = hasEmail && chips.includes(contact.email!);
+                const alreadyAdded = hasEmail && value.some((a) => a.email === contact.email);
                 return (
                   <button
                     key={contact.id}
                     type="button"
                     disabled={!hasEmail || alreadyAdded}
-                    onClick={() => hasEmail && !alreadyAdded && addAttendee(contact.email!)}
+                    onClick={() => hasEmail && !alreadyAdded && addAttendee({ email: contact.email!, name: displayName, contactId: contact.id })}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors ${
                       hasEmail && !alreadyAdded ? 'hover:bg-accent cursor-pointer' : 'cursor-not-allowed'
                     }`}
@@ -137,10 +139,10 @@ export function AttendeePicker({ value, onChange, label = 'Attendees', placehold
             )}
 
             {/* Manual add option if query looks like an email */}
-            {searchQuery.includes('@') && !chips.includes(searchQuery) && (
+            {searchQuery.includes('@') && !value.some((a) => a.email === searchQuery.trim()) && (
               <button
                 type="button"
-                onClick={() => addAttendee(searchQuery.trim())}
+                onClick={() => addAttendee({ email: searchQuery.trim() })}
                 className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-accent border-t border-border transition-colors"
               >
                 <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 bg-muted">+</div>

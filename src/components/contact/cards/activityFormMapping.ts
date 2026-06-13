@@ -16,6 +16,7 @@ import type {
 import type { CallFormData } from './CallTabForm';
 import type { EmailFormData } from './EmailTabForm';
 import type { MeetingFormData } from './MeetingTabForm';
+import type { AttendeeItem } from './AttendeePicker';
 import type { SimpleFormData } from './SimpleTabForm';
 import type { NoteFormData } from './NoteTabForm';
 import type { TaskFormData } from './TaskTabForm';
@@ -54,8 +55,8 @@ export function emptyForms(contactEmail?: string): ActivityForms {
   const attendees = contactEmail || '';
   return {
     CALL: { callOutcome: '', callDirection: '', callNotes: '', callDurationMinutes: '', occurredAt },
-    EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt, attendees },
-    MEETING: { subject: '', meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees },
+    EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt, attendees: contactEmail ? [{ email: contactEmail }] : [] },
+    MEETING: { subject: '', meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees: contactEmail ? [{ email: contactEmail }] : [] },
     DM: { subject: '', body: '', occurredAt },
     NOTE: { body: '', occurredAt },
     TASK: { body: '', dueDate: '', isCompleted: false, occurredAt },
@@ -107,9 +108,7 @@ export function buildCreatePayload(
     }
     case 'EMAIL': {
       const d = forms.EMAIL;
-      const recipients = d.attendees
-        ? d.attendees.split(',').map((a) => a.trim()).filter(Boolean)
-        : [];
+      const recipients = d.attendees.map((a) => a.email).filter(Boolean);
       return {
         ...base,
         occurredAt: toIso(d.occurredAt),
@@ -121,11 +120,9 @@ export function buildCreatePayload(
     }
     case 'MEETING': {
       const d = forms.MEETING;
-      const attendeeList = d.attendees
-        ? d.attendees.split(',').map((a) => a.trim()).filter(Boolean)
-        : contactEmail
-          ? [contactEmail]
-          : [];
+      const attendeeList = d.attendees.length > 0
+        ? d.attendees.map((a) => a.email).filter(Boolean)
+        : contactEmail ? [contactEmail] : [];
       return {
         ...base,
         subject: d.subject.trim() || undefined,
@@ -187,6 +184,7 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
           subject: d.subject.trim() || undefined,
           emailDirection: d.emailDirection || undefined,
           occurredAt: toIso(d.occurredAt),
+          attendees: d.attendees.length > 0 ? d.attendees.map((a) => a.email).filter(Boolean) : undefined,
         },
       };
     }
@@ -200,7 +198,7 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
           meetingOutcome: d.meetingOutcome || undefined,
           meetingStartTime: toIso(d.meetingStartTime),
           meetingDurationSeconds: minutesToSeconds(d.meetingDurationMinutes),
-          attendees: d.attendees ? d.attendees.split(',').map((a) => a.trim()).filter(Boolean) : undefined,
+          attendees: d.attendees.length > 0 ? d.attendees.map((a) => a.email).filter(Boolean) : undefined,
         },
       };
     }
@@ -306,6 +304,29 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
   const noteStr = str(activity.note);
   const cleanNote = (noteStr && !isPlaceholderNote(noteStr)) ? noteStr : extractBody(rawNote);
 
+  function toAttendeeItems(v: unknown): AttendeeItem[] {
+    if (Array.isArray(v)) {
+      return (v as unknown[]).flatMap((e) => {
+        if (typeof e === 'string' && e.trim()) return [{ email: e.trim() }];
+        if (e && typeof e === 'object') {
+          const obj = e as Record<string, unknown>;
+          const email = typeof obj.email === 'string' ? obj.email.trim()
+                      : typeof obj.emailAddress === 'string' ? obj.emailAddress.trim() : '';
+          if (!email) return [];
+          return [{
+            email,
+            name: typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : undefined,
+            contactId: typeof obj.contactId === 'string' && obj.contactId.trim() ? obj.contactId.trim() : undefined,
+          }];
+        }
+        return [];
+      });
+    }
+    if (typeof v === 'string' && v.trim())
+      return v.split(',').map((s) => ({ email: s.trim() })).filter((a) => a.email);
+    return [];
+  }
+
   switch (activityTypeNorm) {
     case 'CALL':
       forms.CALL = {
@@ -321,49 +342,22 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
       };
       break;
     case 'EMAIL': {
-      const toEmailList = (v: unknown): string[] => {
-        if (Array.isArray(v)) {
-          return (v as unknown[]).flatMap((e) => {
-            if (typeof e === 'string' && e.trim()) return [e.trim()];
-            if (e && typeof e === 'object') {
-              const obj = e as Record<string, unknown>;
-              const email = typeof obj.email === 'string' ? obj.email.trim() : typeof obj.emailAddress === 'string' ? obj.emailAddress.trim() : '';
-              return email ? [email] : [];
-            }
-            return [];
-          });
-        }
-        if (typeof v === 'string' && v.trim()) return v.split(',').map((s) => s.trim()).filter(Boolean);
-        return [];
-      };
-      const emailRecipients = toEmailList(m.attendees).length > 0 ? toEmailList(m.attendees) : toEmailList(a.attendees);
+      const emailRecipients = toAttendeeItems(m.attendees).length > 0
+        ? toAttendeeItems(m.attendees)
+        : toAttendeeItems(a.attendees);
       forms.EMAIL = {
-        // subject is top-level; note holds the email body
         subject: field('subject') || extractBody(rawNote),
         emailBody: cleanNote,
         emailDirection: (field('emailDirection', 'direction') || '') as EmailFormData['emailDirection'],
         occurredAt: occurredLocal,
-        attendees: emailRecipients.join(', '),
+        attendees: emailRecipients,
       };
       break;
     }
     case 'MEETING': {
-      function toAttendeeList(v: unknown): string[] {
-        if (Array.isArray(v)) {
-          return (v as unknown[]).flatMap((e) => {
-            if (typeof e === 'string' && e.trim()) return [e.trim()];
-            if (e && typeof e === 'object') {
-              const obj = e as Record<string, unknown>;
-              const email = typeof obj.email === 'string' ? obj.email.trim() : typeof obj.emailAddress === 'string' ? obj.emailAddress.trim() : '';
-              return email ? [email] : [];
-            }
-            return [];
-          });
-        }
-        if (typeof v === 'string' && v.trim()) return v.split(',').map((s) => s.trim()).filter(Boolean);
-        return [];
-      }
-      const validAttendees = toAttendeeList(m.attendees).length > 0 ? toAttendeeList(m.attendees) : toAttendeeList(a.attendees);
+      const validAttendees = toAttendeeItems(m.attendees).length > 0
+        ? toAttendeeItems(m.attendees)
+        : toAttendeeItems(a.attendees);
       forms.MEETING = {
         subject: field('subject'),
         meetingOutcome: (field('meetingOutcome', 'outcome') || '') as MeetingFormData['meetingOutcome'],
@@ -375,7 +369,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
           return s !== undefined ? String(Math.round(s / 60)) : '';
         })(),
         meetingNotes: cleanNote,
-        attendees: validAttendees.join(', '),
+        attendees: validAttendees,
       };
       break;
     }
@@ -418,7 +412,15 @@ function isMeaningful(v: unknown): boolean {
 
 /** Returns true when an array contains at least one non-empty string (valid email list). */
 function hasValidEmails(v: unknown): boolean {
-  return Array.isArray(v) && (v as unknown[]).some((e) => typeof e === 'string' && e.trim().length > 0);
+  if (!Array.isArray(v) || v.length === 0) return false;
+  return (v as unknown[]).some((e) => {
+    if (typeof e === 'string') return e.trim().length > 0;
+    if (e && typeof e === 'object') {
+      const obj = e as Record<string, unknown>;
+      return typeof obj.email === 'string' && obj.email.trim().length > 0;
+    }
+    return false;
+  });
 }
 
 /**
