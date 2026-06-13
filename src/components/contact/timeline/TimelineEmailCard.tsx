@@ -60,16 +60,16 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: "color-mix(in oklab, #10B981 12%, #141414)",
-            border: "1px solid #10B98130",
-            boxShadow: "0 0 0 1.5px #10B98140",
+            background: "#2a2a2a",
+            border: "1px solid #3d3d3d",
+            boxShadow: "0 0 0 1.5px #44444480",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             boxSizing: "border-box",
           }}
         >
-          <Mail style={{ width: 16, height: 16, color: "#10B981" }} />
+          <Mail style={{ width: 16, height: 16, color: "#757575" }} />
         </div>
 
         {/* Direction badge — top-right */}
