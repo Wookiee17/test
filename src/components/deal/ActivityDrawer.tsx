@@ -166,7 +166,7 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
               <ActivityIcon type={item.type} typeEnum={item.typeEnum} />
             </div>
             <div className="flex-1 min-w-0">
-              <DialogTitle className="text-sm font-semibold leading-snug">
+              <DialogTitle className="text-sm font-semibold leading-snug break-words">
                 {item.subject || label}
               </DialogTitle>
               <div className="flex items-center gap-2 mt-1">
@@ -238,7 +238,7 @@ export function ItemDetailModal({ item, label, onClose }: ItemDetailModalProps) 
               {body && (
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Preview</p>
-                  <p className="text-sm text-teams-foreground whitespace-pre-wrap">{body}</p>
+                  <p className="text-sm text-teams-foreground whitespace-pre-wrap break-words overflow-hidden">{body}</p>
                 </div>
               )}
               {link && (
