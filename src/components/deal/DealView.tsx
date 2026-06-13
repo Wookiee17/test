@@ -978,7 +978,7 @@ const DealView = ({
                     setPastActivitySelectedItem(item);
                   }
                 }}
-                enabled={!showPastActivitiesModal}
+                enabled={peopleYouKnow.length > 0 && !showPastActivitiesModal}
               />
             </div>
           )}

@@ -1548,7 +1548,7 @@ export default function CompanyTabularView({
       peopleYouKnowData?.contacts && (
         <CustomPeopleYouKnowCard
           key="people-you-know"
-          data={peopleYouKnowData.contacts}
+          data={peopleYouKnowData.contacts.map((c: any) => ({ ...c, title: c.title || c.designation }))}
           onAddContact={onAddContact}
           onPersonClick={handlePersonClick}
         />

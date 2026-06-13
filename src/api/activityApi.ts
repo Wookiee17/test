@@ -112,8 +112,23 @@ function authHeaders(): Record<string, string> {
   };
 }
 
+/* ─── Outcomes response ─── */
+export interface ActivityOutcomesResponse {
+  call: string[];
+  meeting: string[];
+}
+
 /* ─── API ─── */
 export const activityApi = {
+  // GET E4B2C159 — fetch dynamic call/meeting outcomes
+  getOutcomes: async (): Promise<ActivityOutcomesResponse> => {
+    const res = await fetch(`${BASE}/E4B2C159`, {
+      headers: { authToken: localStorage.getItem('authToken') || '' },
+    });
+    if (!res.ok) throw new Error(`${res.status}`);
+    return res.json();
+  },
+
   // GET D8F4A291 — fetch audit entity types (with static fallback)
   getEntityTypes: async (): Promise<string[]> => {
     try {

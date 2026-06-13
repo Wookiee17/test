@@ -175,6 +175,7 @@ export function usePastActivities(
   useEffect(() => {
     if (!enabled) {
       setItems([]);
+      setIsLoading(false);
       setHasMore(false);
       setError(null);
       return;

@@ -128,12 +128,13 @@ export function isSubjectType(type: string): boolean {
   return n === "email" || n === "dm" || n === "directmessage" || n === "message" || n === "meeting";
 }
 
-function getDirectionBadge(interactionType: string, raw: Record<string, unknown>): "out" | "in" | null {
+function getDirectionBadge(interactionType: string, raw: Record<string, unknown>, meta?: Record<string, unknown>): "out" | "in" | null {
   const n = (interactionType || "").toLowerCase().replace(/\s+/g, "");
+  const s = (v: unknown) => (typeof v === "string" ? v : typeof v === "object" && v !== null ? ((v as Record<string, unknown>).value as string | undefined) || "" : "") || "";
 
   // Email
-  if (n === "email") {
-    const dir = (raw.direction as string | undefined) || (raw.Direction as string | undefined) || "";
+  if (n === "email" || n === "emaillog") {
+    const dir = s(meta?.emailDirection) || s(meta?.direction) || s(raw.emailDirection) || s(raw.direction) || s(raw.Direction) || "";
     if (/sent|out/i.test(dir)) return "out";
     if (/received|in/i.test(dir)) return "in";
     return null;
@@ -141,7 +142,7 @@ function getDirectionBadge(interactionType: string, raw: Record<string, unknown>
 
   // Call
   if (n === "call") {
-    const dir = (raw.direction as string | undefined) || (raw.callDirection as string | undefined) || (raw.call_direction as string | undefined) || "";
+    const dir = s(meta?.callDirection) || s(meta?.direction) || s(raw.callDirection) || s(raw.call_direction) || s(raw.direction) || s(raw.Direction) || "";
     if (/out/i.test(dir)) return "out";
     if (/in/i.test(dir)) return "in";
     return null;
@@ -149,7 +150,15 @@ function getDirectionBadge(interactionType: string, raw: Record<string, unknown>
 
   // DM
   if (n === "dm" || n === "directmessage" || n === "message") {
-    const dir = (raw.direction as string | undefined) || "";
+    const dir = s(meta?.dmDirection) || s(meta?.direction) || s(raw.direction) || s(raw.Direction) || "";
+    if (/sent|out/i.test(dir)) return "out";
+    if (/received|in/i.test(dir)) return "in";
+    return null;
+  }
+
+  // Meeting invites
+  if (n === "meeting" || n === "calendarevent" || n === "meetinginvite" || n === "invite" || n === "event") {
+    const dir = s(meta?.direction) || s(raw.direction) || s(raw.Direction) || "";
     if (/sent|out/i.test(dir)) return "out";
     if (/received|in/i.test(dir)) return "in";
     return null;
@@ -159,31 +168,7 @@ function getDirectionBadge(interactionType: string, raw: Record<string, unknown>
 }
 
 function DirectionBadge({ direction }: { direction: "out" | "in" }) {
-  if (direction === "out") {
-    return (
-      <div
-        style={{
-          position: "absolute",
-          right: -3,
-          top: -3,
-          width: 14,
-          height: 14,
-          borderRadius: "50%",
-          background: "#1e1e1e",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "#444791",
-          zIndex: 2,
-        }}
-      >
-        {/* teal ↗ outgoing arrow */}
-        <svg width="8" height="8" viewBox="0 0 8 8">
-          <path d="M2.2 5.8 5.8 2.2 M5.8 2.2 H3 M5.8 2.2 V5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </svg>
-      </div>
-    );
-  }
+  const isOut = direction === "out";
   return (
     <div
       style={{
@@ -197,14 +182,19 @@ function DirectionBadge({ direction }: { direction: "out" | "in" }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: "#9e9e9e",
+        color: isOut ? "#2cb6d0" : "#9e9e9e",
         zIndex: 2,
       }}
     >
-      {/* grey ↙ incoming arrow */}
-      <svg width="8" height="8" viewBox="0 0 8 8">
-        <path d="M5.8 2.2 2.2 5.8 M2.2 5.8 H5 M2.2 5.8 V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      </svg>
+      {isOut ? (
+        <svg width="8" height="8" viewBox="0 0 8 8">
+          <path d="M2.2 5.8 5.8 2.2 M5.8 2.2 H3 M5.8 2.2 V5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      ) : (
+        <svg width="8" height="8" viewBox="0 0 8 8">
+          <path d="M5.8 2.2 2.2 5.8 M2.2 5.8 H5 M2.2 5.8 V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      )}
     </div>
   );
 }
@@ -264,7 +254,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
     : (stripTypePrefix(rawLabel) || rawLabel);
 
   const canMutate = !!item.activityId;
-  const direction = getDirectionBadge(item.interactionType || "", raw);
+  const direction = getDirectionBadge(item.interactionType || "", raw, meta);
 
   // Derived meta shown after the actor name (e.g. "· Connected · 5 min", "· Outlook")
   const cardMeta: string[] = (() => {

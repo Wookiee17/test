@@ -291,6 +291,10 @@ export function useContactTimelineData(
   const reloadTokenRef = useRef(0);
   const [reloadToken, setReloadToken] = useState(0);
   const mountedRef = useRef(true);
+  // Tracks the contactId for which we last successfully loaded interactions.
+  // Used to distinguish initial/contact-switch loads (show skeleton) from
+  // soft refreshes after adding activities (silent background refetch).
+  const interactionDataContactIdRef = useRef<string | null>(null);
 
   // Full set of the contact's email addresses (primary first), used to query all
   // of them rather than just the primary. Falls back to the single primary email.
@@ -352,7 +356,12 @@ export function useContactTimelineData(
     if (!contactId) return;
 
     mountedRef.current = true;
-    setInteractionLoading(true);
+    // Only show the loading skeleton when switching to a different contact.
+    // Soft refreshes (after add/edit) fetch silently in the background so the
+    // existing timeline items stay visible while the API call is in-flight.
+    if (interactionDataContactIdRef.current !== contactId) {
+      setInteractionLoading(true);
+    }
     setInteractionError(null);
 
     const controller = new AbortController();
@@ -393,6 +402,7 @@ export function useContactTimelineData(
           });
         });
 
+        interactionDataContactIdRef.current = contactId;
         setInteractionItems(items);
         setInteractionLoading(false);
       })
@@ -476,8 +486,6 @@ export function useContactTimelineData(
   const refresh = useCallback(() => {
     reloadTokenRef.current += 1;
     setReloadToken(reloadTokenRef.current);
-    setEmailPage(1);
-    setAccumulatedEmails([]);
   }, []);
 
   return {

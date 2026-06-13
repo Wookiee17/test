@@ -8,14 +8,14 @@ import {
 } from '@/components/ui/select';
 import { EMAIL_DIRECTIONS, type EmailDirection } from '@/api/activityApi';
 import { ActivityFromTo } from './ActivityFromTo';
-import { AttendeePicker } from './AttendeePicker';
+import { AttendeePicker, type AttendeeItem } from './AttendeePicker';
 
 export interface EmailFormData {
   subject: string;
   emailBody: string;
   emailDirection: EmailDirection | '';
   occurredAt: string;
-  attendees: string;
+  attendees: AttendeeItem[];
 }
 
 interface EmailTabFormProps {
