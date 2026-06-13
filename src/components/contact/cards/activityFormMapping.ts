@@ -247,8 +247,9 @@ function extractBody(raw: string): string {
 function localFromIso(iso: unknown): string {
   const s = str(iso);
   if (!s) return getLocalDatetime();
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? getLocalDatetime() : getLocalDatetime(d);
+  // Use timestamp as-is — strip Z/offset suffix without applying timezone conversion
+  const bare = s.replace(/Z$/i, '').replace(/[+-]\d{2}:\d{2}$/, '');
+  return bare.length >= 16 ? bare.slice(0, 16) : getLocalDatetime();
 }
 
 function dateOnly(iso: unknown): string {
@@ -339,7 +340,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         callDirection: (field('callDirection', 'direction') || '') as CallFormData['callDirection'],
         callNotes: cleanNote,
         callDurationMinutes: (() => {
-          const s = numField('callDurationSeconds', 'duration');
+          const s = numField('callDurationSeconds', 'meetingDurationSeconds', 'duration');
           return s !== undefined ? String(Math.round(s / 60)) : '';
         })(),
         occurredAt: occurredLocal,
