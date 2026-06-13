@@ -97,12 +97,14 @@ export function buildCreatePayload(
   switch (tab) {
     case 'CALL': {
       const d = forms.CALL;
+      const callDurSec = minutesToSeconds(d.callDurationMinutes);
       return {
         ...base,
         occurredAt: toIso(d.occurredAt),
         callOutcome: (d.callOutcome || undefined) as CallOutcome | undefined,
         callDirection: (d.callDirection || undefined) as CallDirection | undefined,
-        callDurationSeconds: minutesToSeconds(d.callDurationMinutes),
+        callDurationSeconds: callDurSec,
+        meetingDurationSeconds: callDurSec,
         callNotes: d.callNotes.trim() || undefined,
       };
     }
@@ -164,13 +166,15 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
   switch (tab) {
     case 'CALL': {
       const d = forms.CALL;
+      const callDurSec = minutesToSeconds(d.callDurationMinutes);
       return {
         note: d.callNotes.trim(),
         metadata: {
           activityType: 'CALL',
           callOutcome: d.callOutcome || undefined,
           callDirection: d.callDirection || undefined,
-          callDurationSeconds: minutesToSeconds(d.callDurationMinutes),
+          callDurationSeconds: callDurSec,
+          meetingDurationSeconds: callDurSec,
           occurredAt: toIso(d.occurredAt),
         },
       };
@@ -340,7 +344,8 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         callDirection: (field('callDirection', 'direction') || '') as CallFormData['callDirection'],
         callNotes: cleanNote,
         callDurationMinutes: (() => {
-          const s = numField('callDurationSeconds', 'meetingDurationSeconds', 'duration');
+          // meetingDurationSeconds first — matches what the timeline displays
+          const s = numField('meetingDurationSeconds', 'callDurationSeconds', 'duration');
           return s !== undefined ? String(Math.round(s / 60)) : '';
         })(),
         occurredAt: occurredLocal,
