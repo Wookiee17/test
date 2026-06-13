@@ -169,6 +169,11 @@ function mergePreferTruthy(base: Record<string, unknown> = {}, over: Record<stri
   return out;
 }
 
+function fmtOutcome(v: string): string {
+  if (!v) return v;
+  return v.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+}
+
 function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null): InteractionDetails {
   const raw = (payload.raw || {}) as Record<string, unknown>;
   const attendeesOut: string[] = [];
@@ -212,7 +217,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (callDurMin > 0) rows.push({ label: "Duration", value: `${callDurMin} min` });
 
     const callOutcome = strVal(act?.callOutcome) || strVal(meta.callOutcome) || strVal(act?.outcome) || strVal(meta.outcome) || strVal(raw.callOutcome) || strVal(raw.outcome);
-    if (callOutcome) rows.push({ label: "Outcome", value: callOutcome });
+    if (callOutcome) rows.push({ label: "Outcome", value: fmtOutcome(callOutcome) });
 
   } else if (type === "dm" || type === "directmessage" || type === "message") {
     const dir = strVal(meta.dmDirection) || strVal(raw.direction);
@@ -271,7 +276,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (meetDurMin > 0) rows.push({ label: "Duration", value: `${meetDurMin} min` });
 
     const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome);
-    if (meetOutcome) rows.push({ label: "Outcome", value: meetOutcome });
+    if (meetOutcome) rows.push({ label: "Outcome", value: fmtOutcome(meetOutcome) });
 
     // Parse attendees from ANY source — the detail endpoint may return an empty array
     // or objects with unrecognized keys, so try each candidate and keep the first that
