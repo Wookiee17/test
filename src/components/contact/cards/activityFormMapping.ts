@@ -97,12 +97,14 @@ export function buildCreatePayload(
   switch (tab) {
     case 'CALL': {
       const d = forms.CALL;
+      const callDurSec = minutesToSeconds(d.callDurationMinutes);
       return {
         ...base,
         occurredAt: toIso(d.occurredAt),
         callOutcome: (d.callOutcome || undefined) as CallOutcome | undefined,
         callDirection: (d.callDirection || undefined) as CallDirection | undefined,
-        callDurationSeconds: minutesToSeconds(d.callDurationMinutes),
+        callDurationSeconds: callDurSec,
+        meetingDurationSeconds: callDurSec,
         callNotes: d.callNotes.trim() || undefined,
       };
     }
@@ -164,13 +166,15 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
   switch (tab) {
     case 'CALL': {
       const d = forms.CALL;
+      const callDurSec = minutesToSeconds(d.callDurationMinutes);
       return {
         note: d.callNotes.trim(),
         metadata: {
           activityType: 'CALL',
           callOutcome: d.callOutcome || undefined,
           callDirection: d.callDirection || undefined,
-          callDurationSeconds: minutesToSeconds(d.callDurationMinutes),
+          callDurationSeconds: callDurSec,
+          meetingDurationSeconds: callDurSec,
           occurredAt: toIso(d.occurredAt),
         },
       };
@@ -247,8 +251,9 @@ function extractBody(raw: string): string {
 function localFromIso(iso: unknown): string {
   const s = str(iso);
   if (!s) return getLocalDatetime();
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? getLocalDatetime() : getLocalDatetime(d);
+  // Use timestamp as-is — strip Z/offset suffix without applying timezone conversion
+  const bare = s.replace(/Z$/i, '').replace(/[+-]\d{2}:\d{2}$/, '');
+  return bare.length >= 16 ? bare.slice(0, 16) : getLocalDatetime();
 }
 
 function dateOnly(iso: unknown): string {
@@ -339,7 +344,8 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
         callDirection: (field('callDirection', 'direction') || '') as CallFormData['callDirection'],
         callNotes: cleanNote,
         callDurationMinutes: (() => {
-          const s = numField('callDurationSeconds', 'duration');
+          // meetingDurationSeconds first — matches what the timeline displays
+          const s = numField('meetingDurationSeconds', 'callDurationSeconds', 'duration');
           return s !== undefined ? String(Math.round(s / 60)) : '';
         })(),
         occurredAt: occurredLocal,
