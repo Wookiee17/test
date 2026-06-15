@@ -2495,7 +2495,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                             draggable
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
-                            className={`bg-teams-hover border border-border/40 rounded-xl p-2.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
+                            className={`h-[152px] overflow-hidden bg-teams-hover border border-border/40 rounded-xl p-2.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
                             onMouseEnter={(e) => handleCardMouseEnter(deal.id, e)}
                             onMouseLeave={handleCardMouseLeave}
                           >
@@ -2511,7 +2511,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                               </div>
                             </div>
 
-                            <div className="text-xs font-semibold text-foreground mb-1.5 leading-tight group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
+                            <div className="text-xs font-semibold text-foreground mb-1.5 leading-tight line-clamp-2 group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
                               {deal.name}
                             </div>
 
