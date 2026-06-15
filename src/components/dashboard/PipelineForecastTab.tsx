@@ -380,6 +380,8 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       decisionmakerboughtin: "Decision Maker Bought-in",
       "decision maker bought-in": "Decision Maker Bought-in",
       contractsent: "Contract Sent",
+      closedwon: "Closed Won",
+      closedlost: "Closed Lost",
     };
     dealsApi.getKanban()
       .then(data => {

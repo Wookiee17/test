@@ -73,6 +73,8 @@ const STAGE_NORMALIZE: Record<string, string> = {
   decisionmakerboughtin: "Decision Maker Bought-in",
   "decision maker bought-in": "Decision Maker Bought-in",
   contractsent: "Contract Sent",
+  closedwon: "Closed Won",
+  closedlost: "Closed Lost",
 };
 
 function normalizeStage(raw: string): string {
