@@ -2475,7 +2475,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                     </div>
 
                     {/* Cards Wrapper */}
-                    <div className="flex flex-col gap-2 max-h-[510px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/30 pr-0.5">
+                    <div className="flex flex-col gap-2 h-[510px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/30 pr-0.5">
                       {colDeals.map(deal => {
                         const initials = (deal.representative || "SC").split(" ").map(n => n[0]).join("").substring(0, 2);
                         
@@ -2485,7 +2485,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                             draggable
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
-                            className={`h-[152px] overflow-hidden bg-teams-hover border border-border/40 rounded-xl p-2.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
+                            className={`bg-teams-hover border border-border/40 rounded-xl p-2.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
                           >
 
                             <div className="flex justify-between items-center gap-2 mb-1.5">
