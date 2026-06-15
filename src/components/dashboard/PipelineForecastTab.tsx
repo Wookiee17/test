@@ -370,8 +370,9 @@ const CustomPieTooltip = ({ active, payload }: any) => {
 export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabProps) {
   const { toast } = useToast();
 
-  // Fetch deals independently — not shared with the deal list page
-  const [ownDeals, setOwnDeals] = useState<any[]>([]);
+  // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
+  // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
+  const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
   useEffect(() => {
     const STAGE_NORM: Record<string, string> = {
       appointmentscheduled: "Appointment Scheduled",
@@ -383,19 +384,59 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       closedwon: "Closed Won",
       closedlost: "Closed Lost",
     };
+    // Probability per canonical stage name (mirrors DEFAULT_STAGES)
+    const STAGE_PROB: Record<string, number> = {
+      "Appointment Scheduled": 0.20,
+      "Qualified To Buy": 0.40,
+      "Presentation Scheduled": 0.60,
+      "Decision Maker Bought-in": 0.80,
+      "Contract Sent": 0.90,
+      "Closed Won": 1.00,
+      "Closed Lost": 0.00,
+    };
+    const toDateOnly = (s: string | null | undefined): string => {
+      if (!s) return "";
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
+      return "";
+    };
     dealsApi.getKanban()
       .then(data => {
+        // Preserve any stage overrides from drag-and-drop in this session
+        const stageOverrides: Record<string, string> = {};
+        try {
+          const saved = localStorage.getItem("aero_forecast_deals_v5");
+          if (saved) JSON.parse(saved).forEach((d: any) => { if (d.id && d.stage) stageOverrides[d.id] = d.stage; });
+        } catch (_) {}
+
         const seen = new Set<string>();
-        const deals: any[] = [];
+        const mapped: Deal[] = [];
         Object.values(data.stages).forEach((stage) => {
           stage.deals.forEach((d) => {
             if (seen.has(d.id)) return;
             seen.add(d.id);
             const raw = d.stage || stage.stageName || "";
-            deals.push({ ...d, stage: STAGE_NORM[raw.toLowerCase()] ?? raw });
+            const normalizedStage = stageOverrides[d.id] || STAGE_NORM[raw.toLowerCase()] || raw;
+            const prob = STAGE_PROB[normalizedStage] ?? (stage.probability ? parseFloat(stage.probability) : 0.20);
+            mapped.push({
+              id: d.id,
+              name: d.name,
+              company: d.companyName || d.name,
+              companyDomain: d.companyDomain || "",
+              representative: d.ownerName || "",
+              amount: d.amount ?? 0,
+              stage: normalizedStage,
+              probability: prob,
+              createDate: new Date().toISOString().split("T")[0],
+              closeDate: toDateOnly(d.closedDate),
+              lastInteractionText: "",
+              lastInteractionDate: "",
+              activities: [],
+            });
           });
         });
-        setOwnDeals(deals);
+        setLocalDeals(mapped);
+        localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(mapped));
       })
       .catch(() => {});
   }, []);
