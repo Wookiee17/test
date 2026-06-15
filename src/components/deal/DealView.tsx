@@ -309,6 +309,7 @@ const DealView = ({
   const [showPastActivitiesModal, setShowPastActivitiesModal] = useState(false);
   const [pastActivitySelectedItem, setPastActivitySelectedItem] = useState<ContactTimelineItem | null>(null);
   const [showAssociateActivityModal, setShowAssociateActivityModal] = useState(false);
+  const [pastActivitiesRefreshKey, setPastActivitiesRefreshKey] = useState(0);
 
   useEffect(() => {
     setPastActivitiesFilter({ contactIds: [], activityTypes: [] });
@@ -966,6 +967,7 @@ const DealView = ({
                 onFilterChange={setPastActivitiesFilter}
                 onShowMore={() => setShowPastActivitiesModal(true)}
                 onAssociateActivity={() => setShowAssociateActivityModal(true)}
+                refreshKey={pastActivitiesRefreshKey}
                 onItemClick={(item) => {
                   if (item.type === "meetings") {
                     if (item.id?.startsWith("CRM:")) return;
@@ -999,6 +1001,7 @@ const DealView = ({
         onClose={() => setShowAssociateActivityModal(false)}
         dealId={dealId || ""}
         contacts={pastActivitiesContacts}
+        onSaved={() => setPastActivitiesRefreshKey((k) => k + 1)}
       />
 
       {/* Past Activities Full Modal */}
