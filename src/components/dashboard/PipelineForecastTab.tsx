@@ -53,6 +53,7 @@ import {
   Inbox
 } from "lucide-react";
 import { API_BASE_URL, API_ENDPOINTS, GoLang_API_BASE_URL } from "@/lib/utils";
+import { dealsApi } from "@/api/dealsApi";
 import CreateEditDealModal from "@/components/deal/CreateEditDealModal";
 import type { Deal as GlobalDeal } from "@/types";
 
@@ -372,7 +373,6 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   // Fetch deals independently — not shared with the deal list page
   const [ownDeals, setOwnDeals] = useState<any[]>([]);
   useEffect(() => {
-    const authToken = localStorage.getItem("authToken") || "";
     const STAGE_NORM: Record<string, string> = {
       appointmentscheduled: "Appointment Scheduled",
       qualifiedtobuy: "Qualified To Buy",
@@ -381,15 +381,12 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       "decision maker bought-in": "Decision Maker Bought-in",
       contractsent: "Contract Sent",
     };
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE}?page=1&pageSize=200`, {
-      headers: { authToken },
-    })
-      .then(r => r.ok ? r.json() : Promise.reject())
+    dealsApi.getKanban()
       .then(data => {
         const seen = new Set<string>();
         const deals: any[] = [];
-        Object.values(data.stages || {}).forEach((stage: any) => {
-          (stage.deals || []).forEach((d: any) => {
+        Object.values(data.stages).forEach((stage) => {
+          stage.deals.forEach((d) => {
             if (seen.has(d.id)) return;
             seen.add(d.id);
             const raw = d.stage || stage.stageName || "";
