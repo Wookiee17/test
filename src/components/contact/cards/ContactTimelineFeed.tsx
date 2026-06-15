@@ -250,13 +250,10 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
 
   } else if (type === "email") {
     const dir = strVal(act?.emailDirection) || strVal(meta.emailDirection) || strVal(raw.emailDirection) || strVal(raw.direction);
-    const isSent = /sent|out/i.test(dir);
     const isReceived = /received|in/i.test(dir);
-    if (dir) rows.push({ label: "Direction", value: isSent ? "Sent" : isReceived ? "Received" : dir });
-    if (isSent) {
-      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "To", value: contactName });
-    } else if (isReceived) {
+    // Default to "Sent" when direction is absent — matches the default From/To ordering below
+    rows.push({ label: "Direction", value: isReceived ? "Received" : "Sent" });
+    if (isReceived) {
       if (contactName) rows.push({ label: "From", value: contactName });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
     } else {
