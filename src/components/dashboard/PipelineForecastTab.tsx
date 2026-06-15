@@ -2364,16 +2364,6 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                         <td className="p-3 font-semibold text-xs text-foreground relative">
                           <div className="flex items-center gap-3">
                             
-                            {/* Translucent popup hover tooltip inside relative cell */}
-                            <div className="absolute invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none bg-popover border border-border rounded-xl p-3 shadow-[0_12px_30px_-5px_rgba(0,0,0,0.7)] w-60 z-[100] backdrop-blur-md left-1/3 -top-5 -translate-x-1/2 -translate-y-full whitespace-normal text-[11px] text-left">
-                              <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-1.5 flex justify-between items-center">
-                                <span>Last Interaction</span>
-                                <span className="text-[9px] font-normal text-muted-foreground">{deal.lastInteractionDate ? formatDate(deal.lastInteractionDate) : 'N/A'}</span>
-                              </div>
-                              <div className="text-foreground/80 line-clamp-3 leading-relaxed">
-                                {deal.lastInteractionText || "No activities recorded"}
-                              </div>
-                            </div>
 
                             <div 
                               className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-foreground shrink-0 shadow-inner"
@@ -2496,8 +2486,6 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
                             className={`h-[152px] overflow-hidden bg-teams-hover border border-border/40 rounded-xl p-2.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
-                            onMouseEnter={(e) => handleCardMouseEnter(deal.id, e)}
-                            onMouseLeave={handleCardMouseLeave}
                           >
 
                             <div className="flex justify-between items-center gap-2 mb-1.5">
