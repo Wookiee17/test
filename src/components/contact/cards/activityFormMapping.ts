@@ -127,6 +127,7 @@ export function buildCreatePayload(
         : contactEmail ? [contactEmail] : [];
       return {
         ...base,
+        occurredAt: toIso(d.meetingStartTime),
         subject: d.subject.trim() || undefined,
         meetingStartTime: toIso(d.meetingStartTime),
         meetingOutcome: (d.meetingOutcome || undefined) as MeetingOutcome | undefined,
@@ -201,6 +202,7 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
           subject: d.subject.trim() || undefined,
           meetingOutcome: d.meetingOutcome || undefined,
           meetingStartTime: toIso(d.meetingStartTime),
+          occurredAt: toIso(d.meetingStartTime),
           meetingDurationSeconds: minutesToSeconds(d.meetingDurationMinutes),
           attendees: d.attendees.length > 0 ? d.attendees.map((a) => a.email).filter(Boolean) : undefined,
         },
@@ -368,20 +370,27 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
       const validAttendees = toAttendeeItems(m.attendees).length > 0
         ? toAttendeeItems(m.attendees)
         : toAttendeeItems(a.attendees);
+      const durationMinutes = (() => {
+        const mins = numField('meetingDurationMinutes');
+        if (mins !== undefined) return String(Math.round(mins));
+        const secs = numField('meetingDurationSeconds', 'duration');
+        if (secs !== undefined) return String(Math.round(secs / 60));
+        // Fallback: calculate from startTime/endTime
+        const start = str(m.meetingStartTime ?? m.startTime ?? a.meetingStartTime ?? a.startTime);
+        const end = str(m.endTime ?? a.endTime);
+        if (start && end) {
+          const diff = new Date(end).getTime() - new Date(start).getTime();
+          if (!isNaN(diff) && diff > 0) return String(Math.round(diff / 60000));
+        }
+        return '';
+      })();
       forms.MEETING = {
         subject: field('subject', 'title', 'meetingTitle', 'name'),
         meetingOutcome: (field('meetingOutcome', 'outcome') || '') as MeetingFormData['meetingOutcome'],
         meetingStartTime: localFromIso(
-          m.meetingStartTime ?? a.meetingStartTime ?? activity.occurredAt ?? a.timestamp
+          m.meetingStartTime ?? m.startTime ?? a.meetingStartTime ?? a.startTime ?? activity.occurredAt ?? a.timestamp
         ),
-        meetingDurationMinutes: (() => {
-          // Try explicit minutes first (no unit conversion needed)
-          const mins = numField('meetingDurationMinutes');
-          if (mins !== undefined) return String(Math.round(mins));
-          // Fall back to seconds fields and convert
-          const secs = numField('meetingDurationSeconds', 'duration');
-          return secs !== undefined ? String(Math.round(secs / 60)) : '';
-        })(),
+        meetingDurationMinutes: durationMinutes,
         meetingNotes: cleanNote,
         attendees: validAttendees,
       };
