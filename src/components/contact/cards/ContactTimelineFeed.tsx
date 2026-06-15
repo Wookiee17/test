@@ -296,7 +296,15 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (contactName) rows.push({ label: "To", value: contactName });
 
     const meetDurSec = numVal(meta.meetingDurationSeconds) || numVal(act?.meetingDurationSeconds) || numVal(meta.duration) || numVal(act?.duration) || numVal(raw.meetingDurationSeconds) || numVal(raw.duration);
-    const meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || numVal(raw.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
+    let meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || numVal(raw.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
+    if (meetDurMin === 0) {
+      const startIso = strVal(meta.meetingStartTime) || strVal(meta.startTime) || strVal(raw.meetingStartTime) || strVal(raw.startTime);
+      const endIso = strVal(meta.endTime) || strVal(raw.endTime);
+      if (startIso && endIso) {
+        const diff = new Date(endIso).getTime() - new Date(startIso).getTime();
+        if (!isNaN(diff) && diff > 0) meetDurMin = Math.round(diff / 60000);
+      }
+    }
     if (meetDurMin > 0) rows.push({ label: "Duration", value: `${meetDurMin} min` });
 
     const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome);

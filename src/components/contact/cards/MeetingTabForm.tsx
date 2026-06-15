@@ -36,6 +36,18 @@ export function MeetingTabForm({ data, onChange, contactName, contactEmail, cont
       {/* From — read-only */}
       <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} />
 
+      {/* Subject */}
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-medium">Subject</label>
+        <input
+          type="text"
+          value={data.subject}
+          onChange={(e) => onChange({ ...data, subject: e.target.value })}
+          placeholder="Meeting subject"
+          className="border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+
       {/* Attendees */}
       <AttendeePicker
         value={data.attendees}
