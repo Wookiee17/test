@@ -212,6 +212,9 @@ export const API_ENDPOINTS = {
   DEAL_GET_BY_ID: "C7E9F0A2",   // GET    — /C7E9F0A2/<id>
   DEAL_UPDATE:    "B5D3C8E1",   // PATCH  — /B5D3C8E1/<id>
   DEAL_DELETE:    "D4A6B2F9",   // DELETE — /D4A6B2F9/<id>
+
+  // Deals pipeline/kanban view
+  DEAL_PIPELINE:  "64AC602D",   // GET    — deals grouped by stage for kanban
 } as const;
 
 export const DEAL_STAGE_OPTIONS = [
