@@ -40,7 +40,7 @@ interface AssocEvent {
 interface RawActivityItem {
   id?: string
   sourceId?: string
-  source?: string
+  source?: string | number
   type?: number
   timestamp?: string | number
   title?: string
@@ -77,6 +77,17 @@ interface RawAssociableItem {
   from?: string | null
 }
 
+const SOURCE_NUM_TO_STR: Record<number, string> = { 0: "Provider", 1: "CRM", 2: "DM", 3: "Event", 4: "ContactActivity" }
+function normalizeSource(source?: string | number): string {
+  if (typeof source === "number") return SOURCE_NUM_TO_STR[source] ?? "ContactActivity"
+  if (source !== undefined && source !== "") {
+    const n = Number(source)
+    if (!isNaN(n) && n in SOURCE_NUM_TO_STR) return SOURCE_NUM_TO_STR[n]
+    return source
+  }
+  return "ContactActivity"
+}
+
 function mapAssociableItem(item: RawAssociableItem, idx: number): AssocEvent {
   const compoundId = item.id || `item-${idx}`
   // Extract the source-type prefix from the compound id ("Event", "Provider", etc.)
@@ -103,7 +114,7 @@ function mapAssociableItem(item: RawAssociableItem, idx: number): AssocEvent {
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
     meta: item.from || "",
-    assocSource: sourcePrefix || "ContactActivity",
+    assocSource: sourcePrefix || normalizeSource(item.source),
     assocSourceId: actualId,
   }
 }
@@ -184,7 +195,7 @@ function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
     meta: fromName(item),
-    assocSource: item.source || "ContactActivity",
+    assocSource: normalizeSource(item.source),
     assocSourceId: sourceId || rawId,
   }
 }
