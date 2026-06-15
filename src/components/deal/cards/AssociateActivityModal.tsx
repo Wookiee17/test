@@ -405,9 +405,10 @@ interface AssociateActivityModalProps {
   onClose: () => void
   dealId: string
   contacts?: PastActivitiesContact[]
+  onSaved?: () => void
 }
 
-export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }: AssociateActivityModalProps) {
+export function AssociateActivityModal({ open, onClose, dealId, contacts = [], onSaved }: AssociateActivityModalProps) {
   const [events, setEvents] = useState<AssocEvent[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -524,6 +525,7 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [] }:
       await Promise.all(calls)
       const changes = toAssociate.length + toDisassociate.length
       toast({ title: "Activities updated", description: `${changes} ${changes === 1 ? "change" : "changes"} saved.` })
+      onSaved?.()
       onClose()
     } catch {
       toast({ title: "Failed to update activities", description: "Please try again.", variant: "destructive" })
