@@ -373,11 +373,31 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   const [ownDeals, setOwnDeals] = useState<any[]>([]);
   useEffect(() => {
     const authToken = localStorage.getItem("authToken") || "";
-    fetch(`${API_BASE_URL}/368E0B86?page=1&pageSize=200&filter=alphabetical`, {
+    const STAGE_NORM: Record<string, string> = {
+      appointmentscheduled: "Appointment Scheduled",
+      qualifiedtobuy: "Qualified To Buy",
+      presentationscheduled: "Presentation Scheduled",
+      decisionmakerboughtin: "Decision Maker Bought-in",
+      "decision maker bought-in": "Decision Maker Bought-in",
+      contractsent: "Contract Sent",
+    };
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE}?page=1&pageSize=200`, {
       headers: { authToken },
     })
       .then(r => r.ok ? r.json() : Promise.reject())
-      .then(data => setOwnDeals(data.deals || []))
+      .then(data => {
+        const seen = new Set<string>();
+        const deals: any[] = [];
+        Object.values(data.stages || {}).forEach((stage: any) => {
+          (stage.deals || []).forEach((d: any) => {
+            if (seen.has(d.id)) return;
+            seen.add(d.id);
+            const raw = d.stage || stage.stageName || "";
+            deals.push({ ...d, stage: STAGE_NORM[raw.toLowerCase()] ?? raw });
+          });
+        });
+        setOwnDeals(deals);
+      })
       .catch(() => {});
   }, []);
 
