@@ -113,6 +113,16 @@ function toEventDir(typeEnum?: number, direction?: string): EventDir {
   if (dir === "sent" || dir === "outbound") return "out"
   return "in"
 }
+const SOURCE_NUM_TO_STR: Record<number, string> = { 0: "Provider", 1: "CRM", 2: "DM", 3: "Event", 4: "ContactActivity" }
+function normalizeSource(source?: string | number): string {
+  if (typeof source === "number") return SOURCE_NUM_TO_STR[source] ?? "ContactActivity"
+  if (source !== undefined && source !== "") {
+    const n = Number(source)
+    if (!isNaN(n) && n in SOURCE_NUM_TO_STR) return SOURCE_NUM_TO_STR[n]
+    return source
+  }
+  return "ContactActivity"
+}
 function rawFromName(item: RawActivityItem): string {
   if (typeof item.from === "string") return item.from
   if (item.from) return (item.from as { name?: string; address?: string }).name || (item.from as { name?: string; address?: string }).address || ""
@@ -131,7 +141,7 @@ function mapRawToAssocEvent(item: RawActivityItem, idx: number): AssocEvent {
     preview: item.preview || "",
     date: new Date(ts).toISOString(),
     meta: rawFromName(item),
-    assocSource: item.source || "ContactActivity",
+    assocSource: normalizeSource(item.source),
     assocSourceId,
   }
 }

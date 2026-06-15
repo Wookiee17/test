@@ -10,18 +10,21 @@ import { restoreSentryUser } from './utils/errorTracking';
 
 setupFetchInterceptor();
 
-Sentry.init({
-  dsn: "https://0c8b2aca400530b68310ed8c376602c5@o4510140665823232.ingest.de.sentry.io/4510146274132049",
-  sendDefaultPii: false,
-  environment: config.app.env,
-  tracesSampler: (samplingContext) => {
-    return 1.0;
-  }
-});
+// Skip Sentry entirely in development — only report from staging/production.
+if (!config.app.isDev) {
+  Sentry.init({
+    dsn: "https://0c8b2aca400530b68310ed8c376602c5@o4510140665823232.ingest.de.sentry.io/4510146274132049",
+    sendDefaultPii: false,
+    environment: config.app.env,
+    tracesSampler: (samplingContext) => {
+      return 1.0;
+    }
+  });
 
-// Restore Sentry user context from the persisted session on page load, so
-// errors after a reload / new tab are attributed to the logged-in user.
-restoreSentryUser();
+  // Restore Sentry user context from the persisted session on page load, so
+  // errors after a reload / new tab are attributed to the logged-in user.
+  restoreSentryUser();
+}
 
 createRoot(document.getElementById("root")!).render(
   <TagsProvider>
