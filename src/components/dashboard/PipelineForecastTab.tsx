@@ -374,6 +374,10 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
   const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
   useEffect(() => {
+    // Clear stale deal cache from previous API (368E0B86) so bootstrapData
+    // doesn't restore wrong data while the kanban API loads.
+    localStorage.removeItem("aero_forecast_deals_v5");
+
     const STAGE_NORM: Record<string, string> = {
       appointmentscheduled: "Appointment Scheduled",
       qualifiedtobuy: "Qualified To Buy",
