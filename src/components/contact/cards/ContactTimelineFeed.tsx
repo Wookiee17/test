@@ -249,8 +249,6 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     if (channel) rows.push({ label: "Channel", value: channel });
 
   } else if (type === "email") {
-    const subject = getSubject(payload);
-    if (subject) rows.push({ label: "Subject", value: subject });
     const dir = strVal(act?.emailDirection) || strVal(meta.emailDirection) || strVal(raw.emailDirection) || strVal(raw.direction);
     const isSent = /sent|out/i.test(dir);
     const isReceived = /received|in/i.test(dir);
@@ -694,8 +692,8 @@ export default function ContactTimelineFeed({
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
-                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "color-mix(in oklab, #444791 14%, #2e2e2e)", border: "1px solid color-mix(in oklab, #444791 35%, #2e2e2e)", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
-                  <Mail style={{ width: 15, height: 15, color: "#9092d8" }} />
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "#2e2e2e", border: "1px solid #3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                  <Mail style={{ width: 15, height: 15, color: "#c7c7c7" }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
                   <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -826,9 +824,9 @@ export default function ContactTimelineFeed({
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
-                {/* Purple meeting disk */}
-                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "#8B5CF61a", border: "1px solid #8B5CF630", boxShadow: "0 0 0 1.5px #8B5CF640", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
-                  <Calendar style={{ width: 15, height: 15, color: "#8B5CF6" }} />
+                {/* Meeting disk — matches timeline card */}
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "#2e2e2e", border: "1px solid #3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                  <Calendar style={{ width: 15, height: 15, color: "#c7c7c7" }} />
                 </div>
 
                 {/* Title + time */}
@@ -947,7 +945,7 @@ export default function ContactTimelineFeed({
         const raw = (payload.raw || {}) as Record<string, unknown>;
         const isCompleted = isTask && (meta.isCompleted === true || raw.isCompleted === true || raw.is_completed === true);
         const isMilestone = ["stagechange","dealstagechanged","dealcreated"].includes((payload.interactionType || "").toLowerCase().replace(/\s+/g, ""));
-        const { Icon, color, label } = getInteractionDetails(payload.interactionType, { isCompleted });
+        const { Icon, label, diskBg, diskBorder, iconColor } = getInteractionDetails(payload.interactionType, { isCompleted, isMilestone });
         const subject = isSubjectType(payload.interactionType) ? getSubject(payload) : "";
         const fullText =
           (typeof raw.note === "string" && (raw.note as string).trim()) ||
@@ -959,11 +957,6 @@ export default function ContactTimelineFeed({
         const displayTitle = subject || stripPrefix(payload.activityText || "") || label;
         // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
         const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity);
-
-        const iconColor = isMilestone ? "#444791" : isCompleted ? "#22c55e" : color;
-        const iconBg = isMilestone ? "#1a1c40" : isCompleted ? "color-mix(in oklab, #22c55e 18%, #242424)" : `color-mix(in oklab, ${color} 12%, #141414)`;
-        const iconBorder = isMilestone ? "1px solid #2d3175" : isCompleted ? "1px solid color-mix(in oklab, #22c55e 40%, transparent)" : `1px solid ${color}30`;
-        const iconShadow = `0 0 0 1.5px ${iconColor}40`;
 
         const formatTimestamp = (ts: string) => {
           try { return format(new Date(ts), "MMM d, yyyy · h:mm a"); } catch { return ts; }
@@ -979,8 +972,8 @@ export default function ContactTimelineFeed({
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
-                {/* Colored icon disk — matches timeline card */}
-                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: iconBg, border: iconBorder, boxShadow: iconShadow, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                {/* Icon disk — matches timeline card */}
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: diskBg, border: diskBorder, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
                   <Icon style={{ color: iconColor, fontSize: 15 }} />
                 </div>
 
