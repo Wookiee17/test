@@ -35,16 +35,15 @@ export default function TimelineMeetingCard({ meeting, onOpen }: TimelineMeeting
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: "color-mix(in oklab, #8B5CF6 12%, #141414)",
-            border: "1px solid #8B5CF630",
-            boxShadow: "0 0 0 1.5px #8B5CF640",
+            background: "#2e2e2e",
+            border: "1px solid #3d3d3d",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             boxSizing: "border-box",
           }}
         >
-          <Calendar style={{ width: 16, height: 16, color: "#8B5CF6" }} />
+          <Calendar style={{ width: 16, height: 16, color: "#c7c7c7" }} />
         </div>
 
         {/* Provider badge — bottom-left */}

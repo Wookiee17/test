@@ -158,7 +158,8 @@ export function usePastActivities(
   contactIds: string[],
   filter: PastActivitiesFilter,
   pageSize: number = DEFAULT_PAGE_SIZE,
-  enabled: boolean = true
+  enabled: boolean = true,
+  refreshKey: number = 0
 ): UsePastActivitiesResult {
   const [items, setItems] = useState<ContactTimelineItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -219,7 +220,7 @@ export function usePastActivities(
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dealId, contactIdsKey, filterKey, pageSize, retryCount, enabled]);
+  }, [dealId, contactIdsKey, filterKey, pageSize, retryCount, enabled, refreshKey]);
 
   const loadMore = useCallback(() => {
     if (loadingMoreRef.current || !hasMore) return;

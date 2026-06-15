@@ -16,6 +16,7 @@ interface PastActivitiesCardProps {
   onItemClick?: (item: ContactTimelineItem) => void;
   onAssociateActivity?: () => void;
   enabled?: boolean;
+  refreshKey?: number;
 }
 
 export function PastActivitiesCard({
@@ -27,9 +28,10 @@ export function PastActivitiesCard({
   onItemClick,
   onAssociateActivity,
   enabled = true,
+  refreshKey = 0,
 }: PastActivitiesCardProps) {
   const contactIds = contacts.map((c) => c.id);
-  const { items, isLoading, error, hasMore } = usePastActivities(dealId, contactIds, filter, undefined, enabled);
+  const { items, isLoading, error, hasMore } = usePastActivities(dealId, contactIds, filter, undefined, enabled, refreshKey);
 
   const isFiltered = filter.contactIds.length > 0 || filter.activityTypes.length > 0;
 
