@@ -193,6 +193,22 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     try { const d = new Date(iso); return isNaN(d.getTime()) ? null : format(d, "MMM d, yyyy · h:mm a"); } catch { return null; }
   };
 
+  const parseAttendees = (v: unknown): string[] => {
+    if (Array.isArray(v)) {
+      return (v as unknown[]).map((a) => {
+        if (typeof a === "string") return a.trim();
+        if (a && typeof a === "object") {
+          const o = a as Record<string, unknown>;
+          return strVal(o.name) || strVal(o.email) || strVal(o.emailAddress) || strVal(o.address) ||
+                 strVal(o.contactEmail) || strVal(o.mail) || strVal(o.displayName) || "";
+        }
+        return "";
+      }).filter(Boolean);
+    }
+    const s = strVal(v);
+    return s ? s.split(/[,;]/).map((x) => x.trim()).filter(Boolean) : [];
+  };
+
   if (type === "call") {
     const dir = strVal(act?.callDirection) || strVal(meta.callDirection) || strVal(act?.direction) || strVal(meta.direction) || strVal(raw.direction) || strVal(raw.callDirection) || strVal(raw.call_direction);
     const isOut = /out/i.test(dir);
@@ -247,6 +263,16 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const when = formatWhen(strVal(act?.occurredAt) || strVal(meta.occurredAt) || strVal(raw.occurredAt));
     if (when) rows.push({ label: "When", value: when });
 
+    for (const candidate of [
+      meta.attendees, act?.attendees,
+      (payload.activity?.metadata as Record<string, unknown> | undefined)?.attendees,
+      raw.attendees, raw.Attendees,
+      meta.recipients, act?.recipients, raw.recipients,
+    ]) {
+      const parsed = parseAttendees(candidate);
+      if (parsed.length > 0) { attendeesOut.push(...parsed); break; }
+    }
+
   } else if (type === "task") {
     const assignee = strVal(meta.assignee) || strVal(raw.assignee) || strVal(raw.assigned_to);
     if (assignee) rows.push(userRow("Assignee", assignee));
@@ -273,24 +299,6 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome);
     if (meetOutcome) rows.push({ label: "Outcome", value: meetOutcome });
 
-    // Parse attendees from ANY source — the detail endpoint may return an empty array
-    // or objects with unrecognized keys, so try each candidate and keep the first that
-    // yields a non-empty list (never let an empty/unparseable source win).
-    const parseAttendees = (v: unknown): string[] => {
-      if (Array.isArray(v)) {
-        return (v as unknown[]).map((a) => {
-          if (typeof a === "string") return a.trim();
-          if (a && typeof a === "object") {
-            const o = a as Record<string, unknown>;
-            return strVal(o.email) || strVal(o.emailAddress) || strVal(o.address) ||
-                   strVal(o.contactEmail) || strVal(o.mail) || strVal(o.name) || strVal(o.displayName) || "";
-          }
-          return "";
-        }).filter(Boolean);
-      }
-      const s = strVal(v);
-      return s ? s.split(/[,;]/).map((x) => x.trim()).filter(Boolean) : [];
-    };
     for (const candidate of [
       meta.attendees, act?.attendees,
       (payload.activity?.metadata as Record<string, unknown> | undefined)?.attendees,
