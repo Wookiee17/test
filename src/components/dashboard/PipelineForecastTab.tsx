@@ -2139,21 +2139,23 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               </div>
 
               <div className="flex items-center gap-2.5 flex-wrap">
-                {/* Rep Owner Filter */}
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-muted-foreground font-medium">Rep:</span>
-                  <Select value={filterOwner} onValueChange={setFilterOwner}>
-                    <SelectTrigger className="h-9 w-40 bg-muted/50 border-border text-xs text-foreground">
-                      <SelectValue placeholder="All Reps" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-popover border-border text-foreground">
-                      <SelectItem value="all">All Representatives</SelectItem>
-                      {uniqueOwners.map((owner) => (
-                        <SelectItem key={owner} value={owner}>{owner}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {/* Rep Owner Filter — only visible for managers (API returns multi-rep data) */}
+                {uniqueOwners.length > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-muted-foreground font-medium">Rep:</span>
+                    <Select value={filterOwner} onValueChange={setFilterOwner}>
+                      <SelectTrigger className="h-9 w-40 bg-muted/50 border-border text-xs text-foreground">
+                        <SelectValue placeholder="All Reps" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover border-border text-foreground">
+                        <SelectItem value="all">All Representatives</SelectItem>
+                        {uniqueOwners.map((owner) => (
+                          <SelectItem key={owner} value={owner}>{owner}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
                 {/* Create Date preset */}
                 <div className="flex items-center gap-1.5">
@@ -2203,16 +2205,16 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                   </Select>
                 </div>
 
-                {/* Advanced Filter Collapse Toggle */}
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                {/* Advanced Filter Collapse Toggle — hidden */}
+                {/* <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                   className={`h-9 border text-xs ${showAdvancedFilters ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400" : "border-border text-foreground hover:bg-white/5"}`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5 mr-1" />
                   Advanced
-                </Button>
+                </Button> */}
 
                 {/* Reset Filters */}
                 <Button 
