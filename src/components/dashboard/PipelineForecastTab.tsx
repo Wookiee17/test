@@ -2139,8 +2139,8 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               </div>
 
               <div className="flex items-center gap-2.5 flex-wrap">
-                {/* Rep Owner Filter — only visible for managers (API returns multi-rep data) */}
-                {uniqueOwners.length > 1 && (
+                {/* Rep Owner Filter — only shown for managers after API loads (no flash) */}
+                {kanbanApiData !== null && uniqueOwners.length > 1 && (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] text-muted-foreground font-medium">Rep:</span>
                     <Select value={filterOwner} onValueChange={setFilterOwner}>
