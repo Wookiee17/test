@@ -2493,7 +2493,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
         {/* 4. Render Kanban Board Lanes */}
         {currentView === "kanban" && (
-          <div className="flex gap-3 overflow-x-auto w-full pb-4 pr-4 items-start select-none" style={{ scrollbarWidth: "thin" }}>
+          <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-4 pr-4 items-start select-none" style={{ scrollbarWidth: "thin" }}>
             {localStages
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
               .map(stage => {
