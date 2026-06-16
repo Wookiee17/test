@@ -2125,7 +2125,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         {/* Deals Management Filter & Search panel */}
         <Card className="bg-teams-hover border border-border/40 p-4 rounded-xl shadow-lg">
           <div className="flex flex-col space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               
               {/* Search input */}
               <div className="relative w-full md:w-80">
