@@ -5388,11 +5388,13 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   const fetchTeamMembers = async () => {
     try {
       const data = await dealsApi.getKanban();
+      const myUserId = localStorage.getItem("userId") ?? "";
       const seen = new Set<string>();
       const members: TeamMember[] = [];
       Object.values(data.stages).forEach((stage) => {
         stage.deals.forEach((d) => {
-          if (d.ownerUserId && !seen.has(d.ownerUserId)) {
+          // Exclude current user — only OTHER owners indicate manager access
+          if (d.ownerUserId && d.ownerUserId !== myUserId && !seen.has(d.ownerUserId)) {
             seen.add(d.ownerUserId);
             const parts = (d.ownerName || "").split(" ");
             members.push({

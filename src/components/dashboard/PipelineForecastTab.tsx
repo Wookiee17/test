@@ -962,6 +962,17 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     return [...new Set(localDeals.map(d => d.representative).filter(Boolean))].sort();
   }, [localDeals]);
 
+  // isManager derived directly from kanbanApiData (unique ownerUserId count).
+  // Uses the raw API response so it's not affected by localDeals/bootstrapData timing.
+  const isManager = useMemo(() => {
+    if (!kanbanApiData) return false;
+    const seen = new Set<string>();
+    Object.values(kanbanApiData.stages).forEach((stage) => {
+      stage.deals.forEach((d) => { if (d.ownerUserId) seen.add(d.ownerUserId); });
+    });
+    return seen.size > 1;
+  }, [kanbanApiData]);
+
   // Sort Filtered Deals
   const sortedDeals = useMemo(() => {
     const sorted = [...filteredDeals];
@@ -2166,7 +2177,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
               <div className="flex items-center gap-2.5 flex-wrap">
                 {/* Rep Owner Filter — only shown for managers after API loads (no flash) */}
-                {kanbanApiData !== null && uniqueOwners.length > 1 && (
+                {isManager && (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] text-muted-foreground font-medium">Rep:</span>
                     <Select value={filterOwner} onValueChange={setFilterOwner}>
