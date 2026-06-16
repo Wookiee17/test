@@ -216,6 +216,8 @@ export const API_ENDPOINTS = {
   // Deals pipeline/kanban view
   DEAL_PIPELINE:         "64AC602D",   // GET    — deals grouped by stage for kanban
   DEAL_PIPELINE_SUMMARY: "E5C1F0D2",   // GET    — pipeline summary: totalPipelineValue, dealCount
+  DEAL_WIN_RATE:         "118CE1D4",   // GET    — winRatePercentage, wonDealCount, lostDealCount
+  DEAL_AVG_SIZE:         "B3F9A1C7",   // GET    — avgDealSize, activeDealCount
 } as const;
 
 export const DEAL_STAGE_OPTIONS = [

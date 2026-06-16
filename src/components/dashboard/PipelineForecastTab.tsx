@@ -374,7 +374,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   // reflect the live API data regardless of localDeals / bootstrapData timing.
   const [kanbanApiData, setKanbanApiData] = useState<import("@/api/dealsApi").KanbanResponse | null>(null);
 
-  // E5C1F0D2 pipeline summary — drives Total Pipeline and Avg Deal Size cards
+  // E5C1F0D2 pipeline summary — drives Total Pipeline card
   const [pipelineSummary, setPipelineSummary] = useState<{ totalPipelineValue: number; dealCount: number; currency: string } | null>(null);
   useEffect(() => {
     const authToken = localStorage.getItem("authToken") ?? "";
@@ -383,6 +383,30 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     })
       .then(r => r.ok ? r.json() : Promise.reject())
       .then(data => setPipelineSummary(data))
+      .catch(() => {});
+  }, []);
+
+  // 118CE1D4 win rate
+  const [winRateData, setWinRateData] = useState<{ winRatePercentage: number; wonDealCount: number; lostDealCount: number; totalClosedDeals: number; noData: boolean } | null>(null);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WIN_RATE}`, {
+      headers: { authToken, accept: "application/json" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setWinRateData(data))
+      .catch(() => {});
+  }, []);
+
+  // B3F9A1C7 average deal size
+  const [avgDealData, setAvgDealData] = useState<{ avgDealSize: number; activeDealCount: number; currency: string; noData: boolean } | null>(null);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_AVG_SIZE}`, {
+      headers: { authToken, accept: "application/json" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setAvgDealData(data))
       .catch(() => {});
   }, []);
 
@@ -1947,7 +1971,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                 <div className="space-y-1 w-[80%]">
                   <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Win Rate</span>
                   <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                    {metrics.winRate}%
+                    {winRateData ? `${winRateData.winRatePercentage}%` : `${metrics.winRate}%`}
                   </h3>
                 </div>
                 <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0">
@@ -1957,10 +1981,12 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
               <div className="text-[10px] text-muted-foreground mt-2 leading-normal">
                 <div className="font-semibold text-foreground/95">
-                  {metrics.periodClosedWonCount} Won, {metrics.periodClosedLostCount} Lost
+                  {winRateData
+                    ? `${winRateData.wonDealCount} Won, ${winRateData.lostDealCount} Lost`
+                    : `${metrics.periodClosedWonCount} Won, ${metrics.periodClosedLostCount} Lost`}
                 </div>
                 <div className="text-[9px] text-muted-foreground mt-0.5">
-                  Of closed deals ({getWinRatePeriodLabel()})
+                  Of closed deals (Period)
                 </div>
               </div>
             </CardContent>
@@ -1973,10 +1999,10 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Avg Deal Size</span>
                 <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(pipelineSummary && pipelineSummary.dealCount > 0 ? Math.round(pipelineSummary.totalPipelineValue / pipelineSummary.dealCount) : metrics.avgDeal)}
+                  {formatCurrency(avgDealData ? avgDealData.avgDealSize : (pipelineSummary && pipelineSummary.dealCount > 0 ? Math.round(pipelineSummary.totalPipelineValue / pipelineSummary.dealCount) : metrics.avgDeal))}
                 </h3>
                 <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-semibold mt-1">
-                  <span>Per active transaction</span>
+                  <span>{avgDealData ? `${avgDealData.activeDealCount} active deals` : "Per active transaction"}</span>
                 </div>
               </div>
               <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
