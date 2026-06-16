@@ -360,6 +360,7 @@ export default function ContactTabularView({
   // waitForEnrichmentApi = contact data loaded but personality/key-personnel not yet arrived.
   // isNewContactLoading = true from the first render of a new contact (covers the skeleton phase).
   const showEnrichmentBanner = isContactEnriched || isNewContactLoading || isEnrichmentLoading || waitForEnrichmentApi;
+
   console.log("[EnrichmentBanner] isContactEnriched:", isContactEnriched, "isNewContactLoading:", isNewContactLoading, "isEnrichmentLoading:", isEnrichmentLoading, "waitForEnrichmentApi:", waitForEnrichmentApi, "showEnrichmentBanner:", showEnrichmentBanner);
   useEffect(() => {
     if (showEnrichmentBanner) {
@@ -608,6 +609,15 @@ export default function ContactTabularView({
   // State for cards and tabs from localStorage
   const [contactCards, setContactCards] = useState<Card[]>([]);
   const [contactTabs, setContactTabs] = useState<Card[]>([]);
+
+  // Show Timeline below Basic Info card when contact is not enriched.
+  // Matches ContactInfoCard's "Add a LinkedIn URL" logic: a contact without a
+  // loaded LinkedIn URL has no enrichment data. (linkedinFromList is a transient
+  // list value and is intentionally NOT used here.)
+  const showTimelineFirst =
+    (isContactEnriched || !contactData?.data?.linkedin_url) &&
+    contactCards.some((card) => card.name === "Interaction History") &&
+    !!(selectedContactId || contactData?.data?.id);
   const [loading, setLoading] = useState(false);
   // Tracks the previously seen contact ID to detect navigation to a new contact
   const prevSelectedContactIdRef = useRef<string>("");
@@ -1751,16 +1761,36 @@ export default function ContactTabularView({
     }
 
     const effectiveEmail = email || contactData.data.email || "";
+    const contactIdForTimeline = selectedContactId || contactData.data.id || '';
 
     return [
-      // Basic info card
+      // Basic info card — when not enriched, Timeline is shown below it in the same column
       contactCards.some((card) => card.name === "Basic Information") && (
-        <ContactBasicInfoCard
-          key="basic-info"
-          data={contactData.data}
-          outreachCooldown={outreachCooldown}
-          headerSlot={stageControl}
-        />
+        showTimelineFirst ? (
+          <div key="basic-info-with-timeline" className="flex flex-col gap-4">
+            <ContactBasicInfoCard
+              data={contactData.data}
+              outreachCooldown={outreachCooldown}
+              headerSlot={stageControl}
+            />
+            <ContactTimelineFeed
+              contactId={contactIdForTimeline}
+              contactName={contactData.data.display_name}
+              contactAvatarUrl={contactData.data.profile_pic || undefined}
+              contactEmail={contactData.data.email}
+              contactEmails={contactEmailList}
+              outreachCooldown={outreachCooldown}
+              onMeetingClick={onMeetingClick}
+            />
+          </div>
+        ) : (
+          <ContactBasicInfoCard
+            key="basic-info"
+            data={contactData.data}
+            outreachCooldown={outreachCooldown}
+            headerSlot={stageControl}
+          />
+        )
       ),
 
       // Contact info card
@@ -2095,7 +2125,8 @@ export default function ContactTabularView({
     }
 
     // Unified Timeline Feed (replaces InteractionHistoryCard, ContactEmailsCard, ContactPastMeetingsCard)
-    if (contactCards.some((card) => card.name === "Interaction History") && (selectedContactId || contactData?.data?.id)) {
+    // Skip here when already shown as first card in personal info (non-enriched contacts).
+    if (!showTimelineFirst && contactCards.some((card) => card.name === "Interaction History") && (selectedContactId || contactData?.data?.id)) {
       const cId = selectedContactId || contactData?.data?.id || '';
       outreachCards.push(
         <ContactTimelineFeed
@@ -2910,24 +2941,15 @@ export default function ContactTabularView({
               className="flex -ml-4 w-auto"
               columnClassName="pl-4 bg-clip-padding"
             >
-              <div className="mb-4">
+              {/* Not-enriched contact: Basic Info with Timeline directly below it in the first column */}
+              <div className="mb-4 flex flex-col gap-4">
                 <ContactBasicInfoCard
                   data={contactBasicInfoData}
                   outreachCooldown={outreachCooldown}
                   headerSlot={stageControl}
                 />
-              </div>
-              <div className="mb-4">
-                <ContactInfoCard
-                  data={defaultContactData}
-                  onEdit={!contactData ? handleOpenEditContact : undefined}
-                  isEditable={!contactData}
-                />
-              </div>
-              {/* Unified Timeline Feed - replaces InteractionHistoryCard and Past Meetings */}
-              {contactCards.some((card) => card.name === "Interaction History") &&
-                selectedContactId && (
-                  <div className="mb-4">
+                {contactCards.some((card) => card.name === "Interaction History") &&
+                  selectedContactId && (
                     <ContactTimelineFeed
                       contactId={selectedContactId}
                       contactName={contactData?.data?.display_name}
@@ -2937,8 +2959,15 @@ export default function ContactTabularView({
                       outreachCooldown={outreachCooldown}
                       onMeetingClick={onMeetingClick}
                     />
-                  </div>
-                )}
+                  )}
+              </div>
+              <div className="mb-4">
+                <ContactInfoCard
+                  data={defaultContactData}
+                  onEdit={!contactData ? handleOpenEditContact : undefined}
+                  isEditable={!contactData}
+                />
+              </div>
 
               {/* DMs card - only show when LinkedIn URL is available */}
               {activeTab === "prospecting intelligence" &&
