@@ -2714,11 +2714,11 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   const dealsLoadedRef = useRef(false);
 
   useEffect(() => {
-    if ((selectedMenu === "deals" || selectedMenu === "dashboards") && !dealsLoadedRef.current) {
+    if (selectedMenu === "deals" && !dealsLoadedRef.current) {
       fetchDeals();
       dealsLoadedRef.current = true;
-    } else if (selectedMenu !== "deals" && selectedMenu !== "dashboards") {
-      // Reset the ref when menu changes away from deals/dashboards
+    } else if (selectedMenu !== "deals") {
+      // Reset the ref when menu changes away from deals
       dealsLoadedRef.current = false;
     }
   }, [selectedMenu, fetchDeals]);
