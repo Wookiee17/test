@@ -370,6 +370,10 @@ const CustomPieTooltip = ({ active, payload }: any) => {
 export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabProps) {
   const { toast } = useToast();
 
+  // Raw 64AC602D API response — used directly for chart computation so charts always
+  // reflect the live API data regardless of localDeals / bootstrapData timing.
+  const [kanbanApiData, setKanbanApiData] = useState<import("@/api/dealsApi").KanbanResponse | null>(null);
+
   // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
   const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
@@ -440,6 +444,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
           });
         });
         setLocalDeals(mapped);
+        setKanbanApiData(data);
         localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(mapped));
       })
       .catch(() => {});
@@ -1039,42 +1044,73 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     localStages
   ]);
 
-  // Compute chart datasets
+  // Compute chart datasets — prefer raw API data when available so charts always
+  // reflect 64AC602D response without localDeals/bootstrapData timing interference.
+  const CHART_STAGE_NORM: Record<string, string> = {
+    appointmentscheduled: "Appointment Scheduled",
+    qualifiedtobuy: "Qualified To Buy",
+    presentationscheduled: "Presentation Scheduled",
+    decisionmakerboughtin: "Decision Maker Bought-in",
+    "decision maker bought-in": "Decision Maker Bought-in",
+    contractsent: "Contract Sent",
+    closedwon: "Closed Won",
+    closedlost: "Closed Lost",
+  };
+
   const barChartData = useMemo(() => {
+    if (kanbanApiData) {
+      const totals: Record<string, number> = {};
+      const seen = new Set<string>();
+      Object.values(kanbanApiData.stages).forEach(stage => {
+        stage.deals.forEach(d => {
+          if (seen.has(d.id)) return;
+          seen.add(d.id);
+          const raw = d.stage || stage.stageName || "";
+          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
+          totals[norm] = (totals[norm] ?? 0) + (d.amount ?? 0);
+        });
+      });
+      return localStages.map(stage => ({
+        name: stage.name,
+        value: totals[stage.name] ?? 0,
+        color: stage.color,
+        isExcluded: excludedStages.has(stage.name),
+      }));
+    }
     return localStages.map(stage => {
       let valSum = 0;
-      localDeals.forEach(deal => {
-        if (deal.stage === stage.name) {
-          valSum += deal.amount;
-        }
-      });
-      return {
-        name: stage.name,
-        value: valSum,
-        color: stage.color,
-        isExcluded: excludedStages.has(stage.name)
-      };
+      localDeals.forEach(deal => { if (deal.stage === stage.name) valSum += deal.amount; });
+      return { name: stage.name, value: valSum, color: stage.color, isExcluded: excludedStages.has(stage.name) };
     });
-  }, [localStages, localDeals, excludedStages]);
+  }, [kanbanApiData, localStages, localDeals, excludedStages]);
 
   const doughnutChartData = useMemo(() => {
+    if (kanbanApiData) {
+      const counts: Record<string, number> = {};
+      const seen = new Set<string>();
+      Object.values(kanbanApiData.stages).forEach(stage => {
+        stage.deals.forEach(d => {
+          if (seen.has(d.id)) return;
+          seen.add(d.id);
+          const raw = d.stage || stage.stageName || "";
+          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
+          counts[norm] = (counts[norm] ?? 0) + 1;
+        });
+      });
+      return localStages
+        .filter(stage => !excludedStages.has(stage.name))
+        .map(stage => ({ name: stage.name, value: counts[stage.name] ?? 0, color: stage.color }))
+        .filter(item => item.value > 0);
+    }
     return localStages
       .filter(stage => !excludedStages.has(stage.name))
       .map(stage => {
         let count = 0;
-        localDeals.forEach(deal => {
-          if (deal.stage === stage.name) {
-            count++;
-          }
-        });
-        return {
-          name: stage.name,
-          value: count,
-          color: stage.color
-        };
+        localDeals.forEach(deal => { if (deal.stage === stage.name) count++; });
+        return { name: stage.name, value: count, color: stage.color };
       })
       .filter(item => item.value > 0);
-  }, [localStages, localDeals, excludedStages]);
+  }, [kanbanApiData, localStages, localDeals, excludedStages]);
 
   const toggleStageExclusion = (stageName: string) => {
     setExcludedStages(prev => {
