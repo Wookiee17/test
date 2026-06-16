@@ -53,6 +53,7 @@ import {
   Inbox
 } from "lucide-react";
 import { API_BASE_URL, API_ENDPOINTS, GoLang_API_BASE_URL } from "@/lib/utils";
+import { dealsApi } from "@/api/dealsApi";
 import CreateEditDealModal from "@/components/deal/CreateEditDealModal";
 import type { Deal as GlobalDeal } from "@/types";
 
@@ -369,15 +370,119 @@ const CustomPieTooltip = ({ active, payload }: any) => {
 export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabProps) {
   const { toast } = useToast();
 
-  // Fetch deals independently — not shared with the deal list page
-  const [ownDeals, setOwnDeals] = useState<any[]>([]);
+  // Raw 64AC602D API response — used directly for chart computation so charts always
+  // reflect the live API data regardless of localDeals / bootstrapData timing.
+  const [kanbanApiData, setKanbanApiData] = useState<import("@/api/dealsApi").KanbanResponse | null>(null);
+
+  // E5C1F0D2 pipeline summary — drives Total Pipeline card
+  const [pipelineSummary, setPipelineSummary] = useState<{ totalPipelineValue: number; dealCount: number; currency: string } | null>(null);
   useEffect(() => {
-    const authToken = localStorage.getItem("authToken") || "";
-    fetch(`${API_BASE_URL}/368E0B86?page=1&pageSize=200&filter=alphabetical`, {
-      headers: { authToken },
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE_SUMMARY}`, {
+      headers: { authToken, accept: "application/json" },
     })
       .then(r => r.ok ? r.json() : Promise.reject())
-      .then(data => setOwnDeals(data.deals || []))
+      .then(data => setPipelineSummary(data))
+      .catch(() => {});
+  }, []);
+
+  // 118CE1D4 win rate
+  const [winRateData, setWinRateData] = useState<{ winRatePercentage: number; wonDealCount: number; lostDealCount: number; totalClosedDeals: number; noData: boolean } | null>(null);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WIN_RATE}`, {
+      headers: { authToken, accept: "application/json" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setWinRateData(data))
+      .catch(() => {});
+  }, []);
+
+  // B3F9A1C7 average deal size
+  const [avgDealData, setAvgDealData] = useState<{ avgDealSize: number; activeDealCount: number; currency: string; noData: boolean } | null>(null);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_AVG_SIZE}`, {
+      headers: { authToken, accept: "application/json" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setAvgDealData(data))
+      .catch(() => {});
+  }, []);
+
+  // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
+  // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
+  const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
+  useEffect(() => {
+    // Clear stale deal cache from previous API (368E0B86) so bootstrapData
+    // doesn't restore wrong data while the kanban API loads.
+    localStorage.removeItem("aero_forecast_deals_v5");
+
+    const STAGE_NORM: Record<string, string> = {
+      appointmentscheduled: "Appointment Scheduled",
+      qualifiedtobuy: "Qualified To Buy",
+      presentationscheduled: "Presentation Scheduled",
+      decisionmakerboughtin: "Decision Maker Bought-in",
+      "decision maker bought-in": "Decision Maker Bought-in",
+      contractsent: "Contract Sent",
+      closedwon: "Closed Won",
+      closedlost: "Closed Lost",
+    };
+    // Probability per canonical stage name (mirrors DEFAULT_STAGES)
+    const STAGE_PROB: Record<string, number> = {
+      "Appointment Scheduled": 0.20,
+      "Qualified To Buy": 0.40,
+      "Presentation Scheduled": 0.60,
+      "Decision Maker Bought-in": 0.80,
+      "Contract Sent": 0.90,
+      "Closed Won": 1.00,
+      "Closed Lost": 0.00,
+    };
+    const toDateOnly = (s: string | null | undefined): string => {
+      if (!s) return "";
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
+      return "";
+    };
+    dealsApi.getKanban()
+      .then(data => {
+        // Preserve any stage overrides from drag-and-drop in this session
+        const stageOverrides: Record<string, string> = {};
+        try {
+          const saved = localStorage.getItem("aero_forecast_deals_v5");
+          if (saved) JSON.parse(saved).forEach((d: any) => { if (d.id && d.stage) stageOverrides[d.id] = d.stage; });
+        } catch (_) {}
+
+        const seen = new Set<string>();
+        const mapped: Deal[] = [];
+        Object.values(data.stages).forEach((stage) => {
+          stage.deals.forEach((d) => {
+            if (seen.has(d.id)) return;
+            seen.add(d.id);
+            const raw = d.stage || stage.stageName || "";
+            const normalizedStage = stageOverrides[d.id] || STAGE_NORM[raw.toLowerCase()] || raw;
+            const prob = STAGE_PROB[normalizedStage] ?? (stage.probability ? parseFloat(stage.probability) : 0.20);
+            mapped.push({
+              id: d.id,
+              name: d.name,
+              company: d.companyName || d.name,
+              companyDomain: d.companyDomain || "",
+              representative: d.ownerName || "",
+              amount: d.amount ?? 0,
+              stage: normalizedStage,
+              probability: prob,
+              createDate: new Date().toISOString().split("T")[0],
+              closeDate: toDateOnly(d.closedDate),
+              lastInteractionText: "",
+              lastInteractionDate: "",
+              activities: [],
+            });
+          });
+        });
+        setLocalDeals(mapped);
+        setKanbanApiData(data);
+        localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(mapped));
+      })
       .catch(() => {});
   }, []);
 
@@ -975,42 +1080,73 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     localStages
   ]);
 
-  // Compute chart datasets
+  // Compute chart datasets — prefer raw API data when available so charts always
+  // reflect 64AC602D response without localDeals/bootstrapData timing interference.
+  const CHART_STAGE_NORM: Record<string, string> = {
+    appointmentscheduled: "Appointment Scheduled",
+    qualifiedtobuy: "Qualified To Buy",
+    presentationscheduled: "Presentation Scheduled",
+    decisionmakerboughtin: "Decision Maker Bought-in",
+    "decision maker bought-in": "Decision Maker Bought-in",
+    contractsent: "Contract Sent",
+    closedwon: "Closed Won",
+    closedlost: "Closed Lost",
+  };
+
   const barChartData = useMemo(() => {
+    if (kanbanApiData) {
+      const totals: Record<string, number> = {};
+      const seen = new Set<string>();
+      Object.values(kanbanApiData.stages).forEach(stage => {
+        stage.deals.forEach(d => {
+          if (seen.has(d.id)) return;
+          seen.add(d.id);
+          const raw = d.stage || stage.stageName || "";
+          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
+          totals[norm] = (totals[norm] ?? 0) + (d.amount ?? 0);
+        });
+      });
+      return localStages.map(stage => ({
+        name: stage.name,
+        value: totals[stage.name] ?? 0,
+        color: stage.color,
+        isExcluded: excludedStages.has(stage.name),
+      }));
+    }
     return localStages.map(stage => {
       let valSum = 0;
-      localDeals.forEach(deal => {
-        if (deal.stage === stage.name) {
-          valSum += deal.amount;
-        }
-      });
-      return {
-        name: stage.name,
-        value: valSum,
-        color: stage.color,
-        isExcluded: excludedStages.has(stage.name)
-      };
+      localDeals.forEach(deal => { if (deal.stage === stage.name) valSum += deal.amount; });
+      return { name: stage.name, value: valSum, color: stage.color, isExcluded: excludedStages.has(stage.name) };
     });
-  }, [localStages, localDeals, excludedStages]);
+  }, [kanbanApiData, localStages, localDeals, excludedStages]);
 
   const doughnutChartData = useMemo(() => {
+    if (kanbanApiData) {
+      const counts: Record<string, number> = {};
+      const seen = new Set<string>();
+      Object.values(kanbanApiData.stages).forEach(stage => {
+        stage.deals.forEach(d => {
+          if (seen.has(d.id)) return;
+          seen.add(d.id);
+          const raw = d.stage || stage.stageName || "";
+          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
+          counts[norm] = (counts[norm] ?? 0) + 1;
+        });
+      });
+      return localStages
+        .filter(stage => !excludedStages.has(stage.name))
+        .map(stage => ({ name: stage.name, value: counts[stage.name] ?? 0, color: stage.color }))
+        .filter(item => item.value > 0);
+    }
     return localStages
       .filter(stage => !excludedStages.has(stage.name))
       .map(stage => {
         let count = 0;
-        localDeals.forEach(deal => {
-          if (deal.stage === stage.name) {
-            count++;
-          }
-        });
-        return {
-          name: stage.name,
-          value: count,
-          color: stage.color
-        };
+        localDeals.forEach(deal => { if (deal.stage === stage.name) count++; });
+        return { name: stage.name, value: count, color: stage.color };
       })
       .filter(item => item.value > 0);
-  }, [localStages, localDeals, excludedStages]);
+  }, [kanbanApiData, localStages, localDeals, excludedStages]);
 
   const toggleStageExclusion = (stageName: string) => {
     setExcludedStages(prev => {
@@ -1647,7 +1783,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   };
 
   return (
-    <div className="flex-1 overflow-y-auto w-full h-full bg-background text-foreground font-sans relative no-scrollbar">
+    <div className="flex-1 min-w-0 overflow-y-auto w-full h-full bg-background text-foreground font-sans relative no-scrollbar">
 
       {/* Fixed hover timeline popup — commented out */}
       {false && hoveredDealId && hoverRect && (() => {
@@ -1761,7 +1897,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Total Pipeline</span>
                 <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(metrics.totalPipeline)}
+                  {formatCurrency(pipelineSummary ? pipelineSummary.totalPipelineValue : metrics.totalPipeline)}
                 </h3>
                 <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
                   <ArrowUpRight className="w-3 h-3" />
@@ -1835,7 +1971,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                 <div className="space-y-1 w-[80%]">
                   <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Win Rate</span>
                   <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                    {metrics.winRate}%
+                    {winRateData ? `${winRateData.winRatePercentage}%` : `${metrics.winRate}%`}
                   </h3>
                 </div>
                 <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0">
@@ -1845,10 +1981,12 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
               <div className="text-[10px] text-muted-foreground mt-2 leading-normal">
                 <div className="font-semibold text-foreground/95">
-                  {metrics.periodClosedWonCount} Won, {metrics.periodClosedLostCount} Lost
+                  {winRateData
+                    ? `${winRateData.wonDealCount} Won, ${winRateData.lostDealCount} Lost`
+                    : `${metrics.periodClosedWonCount} Won, ${metrics.periodClosedLostCount} Lost`}
                 </div>
                 <div className="text-[9px] text-muted-foreground mt-0.5">
-                  Of closed deals ({getWinRatePeriodLabel()})
+                  Of closed deals (Period)
                 </div>
               </div>
             </CardContent>
@@ -1861,10 +1999,10 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Avg Deal Size</span>
                 <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(metrics.avgDeal)}
+                  {formatCurrency(avgDealData ? avgDealData.avgDealSize : (pipelineSummary && pipelineSummary.dealCount > 0 ? Math.round(pipelineSummary.totalPipelineValue / pipelineSummary.dealCount) : metrics.avgDeal))}
                 </h3>
                 <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-semibold mt-1">
-                  <span>Per active transaction</span>
+                  <span>{avgDealData ? `${avgDealData.activeDealCount} active deals` : "Per active transaction"}</span>
                 </div>
               </div>
               <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
@@ -2013,7 +2151,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         {/* Deals Management Filter & Search panel */}
         <Card className="bg-teams-hover border border-border/40 p-4 rounded-xl shadow-lg">
           <div className="flex flex-col space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               
               {/* Search input */}
               <div className="relative w-full md:w-80">
@@ -2027,21 +2165,23 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               </div>
 
               <div className="flex items-center gap-2.5 flex-wrap">
-                {/* Rep Owner Filter */}
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-muted-foreground font-medium">Rep:</span>
-                  <Select value={filterOwner} onValueChange={setFilterOwner}>
-                    <SelectTrigger className="h-9 w-40 bg-muted/50 border-border text-xs text-foreground">
-                      <SelectValue placeholder="All Reps" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-popover border-border text-foreground">
-                      <SelectItem value="all">All Representatives</SelectItem>
-                      {uniqueOwners.map((owner) => (
-                        <SelectItem key={owner} value={owner}>{owner}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {/* Rep Owner Filter — only shown for managers after API loads (no flash) */}
+                {kanbanApiData !== null && uniqueOwners.length > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-muted-foreground font-medium">Rep:</span>
+                    <Select value={filterOwner} onValueChange={setFilterOwner}>
+                      <SelectTrigger className="h-9 w-40 bg-muted/50 border-border text-xs text-foreground">
+                        <SelectValue placeholder="All Reps" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover border-border text-foreground">
+                        <SelectItem value="all">All Representatives</SelectItem>
+                        {uniqueOwners.map((owner) => (
+                          <SelectItem key={owner} value={owner}>{owner}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
                 {/* Create Date preset */}
                 <div className="flex items-center gap-1.5">
@@ -2091,16 +2231,16 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                   </Select>
                 </div>
 
-                {/* Advanced Filter Collapse Toggle */}
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                {/* Advanced Filter Collapse Toggle — hidden */}
+                {/* <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                   className={`h-9 border text-xs ${showAdvancedFilters ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400" : "border-border text-foreground hover:bg-white/5"}`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5 mr-1" />
                   Advanced
-                </Button>
+                </Button> */}
 
                 {/* Reset Filters */}
                 <Button 
@@ -2300,16 +2440,6 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                         <td className="p-3 font-semibold text-xs text-foreground relative">
                           <div className="flex items-center gap-3">
                             
-                            {/* Translucent popup hover tooltip inside relative cell */}
-                            <div className="absolute invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none bg-popover border border-border rounded-xl p-3 shadow-[0_12px_30px_-5px_rgba(0,0,0,0.7)] w-60 z-[100] backdrop-blur-md left-1/3 -top-5 -translate-x-1/2 -translate-y-full whitespace-normal text-[11px] text-left">
-                              <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-1.5 flex justify-between items-center">
-                                <span>Last Interaction</span>
-                                <span className="text-[9px] font-normal text-muted-foreground">{deal.lastInteractionDate ? formatDate(deal.lastInteractionDate) : 'N/A'}</span>
-                              </div>
-                              <div className="text-foreground/80 line-clamp-3 leading-relaxed">
-                                {deal.lastInteractionText || "No activities recorded"}
-                              </div>
-                            </div>
 
                             <div 
                               className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-foreground shrink-0 shadow-inner"
@@ -2391,7 +2521,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
         {/* 4. Render Kanban Board Lanes */}
         {currentView === "kanban" && (
-          <div className="grid gap-3 overflow-x-auto w-full pb-4 items-start select-none" style={{ gridTemplateColumns: `repeat(${localStages.filter(s => activeTab === 'all' || getStageState(s.name) === activeTab).length || 1}, 1fr)`, minWidth: `${localStages.filter(s => activeTab === 'all' || getStageState(s.name) === activeTab).length * 200}px` }}>
+          <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-3 pr-4 items-start select-none scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20 scrollbar-track-transparent" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.12) transparent" }}>
             {localStages
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
               .map(stage => {
@@ -2404,7 +2534,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                     onDragOver={(e) => handleDragOver(e, stage.name)}
                     onDragLeave={handleDragLeave}
                     onDrop={(e) => handleDrop(e, stage.name)}
-                    className={`flex flex-col border rounded-2xl p-3 transition-all duration-300 ${isDragOver ? "bg-[#444791]/10 border-[#444791]/40 shadow-2xl scale-[1.01]" : "bg-teams border-border/40"}`}
+                    className={`flex flex-col border rounded-2xl p-3 transition-all duration-300 shrink-0 w-[260px] ${isDragOver ? "bg-[#444791]/10 border-[#444791]/40 shadow-2xl scale-[1.01]" : "bg-teams border-border/40"}`}
                   >
                     
                     {/* Lane Header */}
@@ -2421,7 +2551,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                     </div>
 
                     {/* Cards Wrapper */}
-                    <div className="flex flex-col gap-2 max-h-[510px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/30 pr-0.5">
+                    <div className="flex flex-col gap-2 h-[510px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/30 pr-0.5">
                       {colDeals.map(deal => {
                         const initials = (deal.representative || "SC").split(" ").map(n => n[0]).join("").substring(0, 2);
                         
@@ -2432,8 +2562,6 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                             onDragStart={(e) => handleDragStart(e, deal.id)}
                             onDragEnd={handleDragEnd}
                             className={`bg-teams-hover border border-border/40 rounded-xl p-2.5 hover:translate-y-[-2px] hover:border-white/15 hover:shadow-xl hover:bg-teams-hover transition-all duration-200 cursor-grab active:cursor-grabbing relative ${draggedDealId === deal.id ? "opacity-45 border-dashed border-indigo-500" : ""}`}
-                            onMouseEnter={(e) => handleCardMouseEnter(deal.id, e)}
-                            onMouseLeave={handleCardMouseLeave}
                           >
 
                             <div className="flex justify-between items-center gap-2 mb-1.5">
@@ -2447,7 +2575,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                               </div>
                             </div>
 
-                            <div className="text-xs font-semibold text-foreground mb-1.5 leading-tight group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
+                            <div className="text-xs font-semibold text-foreground mb-1.5 leading-tight line-clamp-2 group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
                               {deal.name}
                             </div>
 

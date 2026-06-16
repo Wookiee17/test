@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { dealsApi } from "@/api/dealsApi";
 import "@/styles/cro-command-center.css";
 import "@/styles/rep-command-center.css";
 import "@/styles/deal-intel-leadership.css";
@@ -2714,11 +2715,11 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   const dealsLoadedRef = useRef(false);
 
   useEffect(() => {
-    if ((selectedMenu === "deals" || selectedMenu === "dashboards") && !dealsLoadedRef.current) {
+    if (selectedMenu === "deals" && !dealsLoadedRef.current) {
       fetchDeals();
       dealsLoadedRef.current = true;
-    } else if (selectedMenu !== "deals" && selectedMenu !== "dashboards") {
-      // Reset the ref when menu changes away from deals/dashboards
+    } else if (selectedMenu !== "deals") {
+      // Reset the ref when menu changes away from deals
       dealsLoadedRef.current = false;
     }
   }, [selectedMenu, fetchDeals]);
@@ -5386,13 +5387,23 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
 
   const fetchTeamMembers = async () => {
     try {
-      const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/F8C2A7B6`, {
-        headers: { authToken: token || "" },
+      const data = await dealsApi.getKanban();
+      const seen = new Set<string>();
+      const members: TeamMember[] = [];
+      Object.values(data.stages).forEach((stage) => {
+        stage.deals.forEach((d) => {
+          if (d.ownerUserId && !seen.has(d.ownerUserId)) {
+            seen.add(d.ownerUserId);
+            const parts = (d.ownerName || "").split(" ");
+            members.push({
+              id: d.ownerUserId,
+              firstName: parts[0] || "",
+              lastName: parts.slice(1).join(" ") || "",
+            });
+          }
+        });
       });
-      if (!response.ok) return;
-      const data = await response.json();
-      setTeamMembers(Array.isArray(data?.members) ? data.members : []);
+      setTeamMembers(members);
     } catch (error) {
       console.error("Error fetching team members:", error);
     }
