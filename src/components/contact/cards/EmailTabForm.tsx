@@ -87,7 +87,7 @@ export function EmailTabForm({ data, onChange, contactName, contactEmail, contac
 
       {/* Email Body */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium">Email Body</label>
+        <label className="text-sm font-medium">Email Body <span className="text-destructive">*</span></label>
         <RichTextEditor
           value={data.emailBody}
           onChange={(v) => onChange({ ...data, emailBody: v })}

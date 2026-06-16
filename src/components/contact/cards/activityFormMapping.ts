@@ -71,7 +71,10 @@ export function isTabValid(tab: CreateActivityTab, forms: ActivityForms): boolea
     case 'CALL':
       return forms.CALL.callNotes.trim().length > 0;
     case 'EMAIL':
-      return forms.EMAIL.subject.trim().length > 0;
+      return (
+        forms.EMAIL.subject.trim().length > 0 &&
+        forms.EMAIL.emailBody.replace(/<[^>]*>/g, '').trim().length > 0
+      );
     case 'MEETING':
       return forms.MEETING.meetingNotes.trim().length > 0;
     case 'DM':
