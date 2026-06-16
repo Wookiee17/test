@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Users, ExternalLink } from "lucide-react";
+import { Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import CardActions from "@/components/ui/CardActions";
@@ -57,14 +57,6 @@ function ContactRow({ contact, onClick }: ContactRowProps) {
         <p className="font-medium text-teams-foreground text-sm line-clamp-1">
           {contact.name}
         </p>
-        {/* External-domain badge — every row is a cross-domain stakeholder (FR-013) */}
-        <span
-          className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-medium text-teams-foreground-muted bg-teams-divider/40 rounded px-1.5 py-0.5"
-          title="External domain — does not match the company domain"
-        >
-          <ExternalLink className="w-3 h-3" />
-          External
-        </span>
       </div>
       {contact.email && (
         <p className="text-xs text-teams-foreground-muted mt-0.5 line-clamp-1">

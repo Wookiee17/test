@@ -13,7 +13,7 @@ interface ContactDealsCardProps {
 }
 
 function formatAssociatedAt(dateStr: string | null): string {
-  if (!dateStr) return "—";
+  if (!dateStr) return "";
   try {
     return new Date(dateStr).toLocaleDateString("en-US", {
       month: "short",
@@ -21,7 +21,7 @@ function formatAssociatedAt(dateStr: string | null): string {
       year: "numeric",
     });
   } catch {
-    return "—";
+    return "";
   }
 }
 
@@ -57,10 +57,12 @@ function DealRow({ deal, onClick }: DealRowProps) {
           {deal.stage}
         </span>
       </div>
-      <div className="flex items-center justify-between mt-2 text-xs text-teams-foreground-muted">
-        <span>{deal.role ?? "—"}</span>
-        <span>{formatAssociatedAt(deal.associatedAt)}</span>
-      </div>
+      {(deal.role || formatAssociatedAt(deal.associatedAt)) && (
+        <div className="flex items-center justify-between mt-2 text-xs text-teams-foreground-muted">
+          <span>{deal.role ?? ""}</span>
+          <span>{formatAssociatedAt(deal.associatedAt)}</span>
+        </div>
+      )}
     </div>
   );
 }

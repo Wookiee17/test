@@ -13,7 +13,7 @@ interface ContactCompaniesCardProps {
 }
 
 function formatAssociatedAt(dateStr: string | null): string {
-  if (!dateStr) return "—";
+  if (!dateStr) return "";
   try {
     return new Date(dateStr).toLocaleDateString("en-US", {
       month: "short",
@@ -21,7 +21,7 @@ function formatAssociatedAt(dateStr: string | null): string {
       year: "numeric",
     });
   } catch {
-    return "—";
+    return "";
   }
 }
 
@@ -48,14 +48,18 @@ function CompanyRow({ company, onClick }: CompanyRowProps) {
         <p className="font-medium text-teams-foreground text-sm line-clamp-1">
           {company.companyName}
         </p>
-        <p className="text-xs text-teams-foreground-muted mt-0.5 line-clamp-1">
-          {company.domain ?? "—"}
-        </p>
+        {company.domain && (
+          <p className="text-xs text-teams-foreground-muted mt-0.5 line-clamp-1">
+            {company.domain}
+          </p>
+        )}
       </div>
-      <div className="flex items-center justify-between mt-2 text-xs text-teams-foreground-muted">
-        <span>{company.role ?? "—"}</span>
-        <span>{formatAssociatedAt(company.associatedAt)}</span>
-      </div>
+      {(company.role || formatAssociatedAt(company.associatedAt)) && (
+        <div className="flex items-center justify-between mt-2 text-xs text-teams-foreground-muted">
+          <span>{company.role ?? ""}</span>
+          <span>{formatAssociatedAt(company.associatedAt)}</span>
+        </div>
+      )}
     </div>
   );
 }
