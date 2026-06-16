@@ -374,6 +374,18 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   // reflect the live API data regardless of localDeals / bootstrapData timing.
   const [kanbanApiData, setKanbanApiData] = useState<import("@/api/dealsApi").KanbanResponse | null>(null);
 
+  // E5C1F0D2 pipeline summary — drives Total Pipeline and Avg Deal Size cards
+  const [pipelineSummary, setPipelineSummary] = useState<{ totalPipelineValue: number; dealCount: number; currency: string } | null>(null);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE_SUMMARY}`, {
+      headers: { authToken, accept: "application/json" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setPipelineSummary(data))
+      .catch(() => {});
+  }, []);
+
   // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
   const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
@@ -1747,7 +1759,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   };
 
   return (
-    <div className="flex-1 overflow-y-auto w-full h-full bg-background text-foreground font-sans relative no-scrollbar">
+    <div className="flex-1 min-w-0 overflow-y-auto w-full h-full bg-background text-foreground font-sans relative no-scrollbar">
 
       {/* Fixed hover timeline popup — commented out */}
       {false && hoveredDealId && hoverRect && (() => {
@@ -1861,7 +1873,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Total Pipeline</span>
                 <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(metrics.totalPipeline)}
+                  {formatCurrency(pipelineSummary ? pipelineSummary.totalPipelineValue : metrics.totalPipeline)}
                 </h3>
                 <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
                   <ArrowUpRight className="w-3 h-3" />
@@ -1961,7 +1973,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Avg Deal Size</span>
                 <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(metrics.avgDeal)}
+                  {formatCurrency(pipelineSummary && pipelineSummary.dealCount > 0 ? Math.round(pipelineSummary.totalPipelineValue / pipelineSummary.dealCount) : metrics.avgDeal)}
                 </h3>
                 <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-semibold mt-1">
                   <span>Per active transaction</span>
@@ -2481,7 +2493,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
         {/* 4. Render Kanban Board Lanes */}
         {currentView === "kanban" && (
-          <div className="flex gap-3 overflow-x-auto w-full pb-4 items-start select-none" style={{ scrollbarWidth: "thin" }}>
+          <div className="flex gap-3 overflow-x-auto w-full pb-4 pr-4 items-start select-none" style={{ scrollbarWidth: "thin" }}>
             {localStages
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
               .map(stage => {
