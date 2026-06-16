@@ -14,6 +14,7 @@ import {
 import { useContactTimelineData } from "../hooks/useContactTimelineData";
 import { useEmailDetail, getEmailActivityUuid, extractEmailBody } from "../hooks/useEmailDetail";
 import { sanitizeEmailHtml, looksLikeHtml } from "@/utils/sanitizeHtml";
+import { getInitials, getAvatarColor } from "@/components/deal/utils/contactCardUtils";
 import TimelineSkeletonRows from "../timeline/TimelineSkeletonRows";
 import TimelineInteractionItem, { getInteractionDetails, getSubject, isSubjectType, formatRelativeTime } from "../timeline/TimelineInteractionItem";
 import TimelineEmailCard from "../timeline/TimelineEmailCard";
@@ -221,10 +222,10 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
 
     if (isIn) {
       if (contactName) rows.push({ label: "From", value: contactName });
-      rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
+      rows.push({ label: "with", value: getCurrentUser().name, isUser: true });
     } else {
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "To", value: contactName });
+      if (contactName) rows.push({ label: "with", value: contactName });
     }
     if (dir) rows.push({ label: "Status", value: isIn ? "Inbound" : "Outbound" });
 
@@ -327,7 +328,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
   if (!rows.some((r) => r.label === "From")) {
     rows.unshift({ label: "From", value: getCurrentUser().name, isUser: true });
   }
-  if (!rows.some((r) => r.label === "To") && contactName) {
+  if (!rows.some((r) => r.label === "To" || r.label === "with") && contactName) {
     const fromIdx = rows.findIndex((r) => r.label === "From");
     rows.splice(fromIdx + 1, 0, { label: "To", value: contactName });
   }
@@ -338,6 +339,31 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
 // Initials from a name or email for attendee avatars
 function attendeeInitials(s: string): string {
   return s.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "?";
+}
+
+// Person avatar — renders the real profile picture when available, falling back to
+// the app-standard colored-initials circle (same treatment as AttendeeRow / contact cards).
+function PersonAvatar({ name, email, image, size = 24 }: { name?: string; email?: string; image?: string; size?: number }) {
+  const [imgError, setImgError] = useState(false);
+  const label = name?.trim() || email?.trim() || "?";
+  if (image && !imgError) {
+    return (
+      <img
+        src={image}
+        alt={label}
+        onError={() => setImgError(true)}
+        style={{ width: size, height: size, flexShrink: 0, borderRadius: "50%", objectFit: "cover" }}
+      />
+    );
+  }
+  return (
+    <div
+      className={`rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0 ${getAvatarColor(label)}`}
+      style={{ width: size, height: size, fontSize: size <= 24 ? 9 : 11 }}
+    >
+      {getInitials(label)}
+    </div>
+  );
 }
 
 // Module-level activity cache — survives component remounts triggered by WebSocket
@@ -726,12 +752,10 @@ export default function ContactTimelineFeed({
                   <div style={{ font: "600 10.5px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "#949494", marginBottom: 9 }}>
                     Participants · {emailParticipants.length}
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div className="scrollbar-visible" style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 104, overflowY: "auto", paddingRight: 4 }}>
                     {emailParticipants.map((p, i) => (
                       <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                        <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "#3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", font: "600 9px/1 var(--font-sans, sans-serif)", color: "#dbdbdb" }}>
-                          {p.initials}
-                        </div>
+                        <PersonAvatar name={p.name} email={p.name} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
                         </div>
@@ -814,7 +838,7 @@ export default function ContactTimelineFeed({
         return (
           <Dialog open onOpenChange={(open) => { if (!open) setSelectedMeetingCard(null); }}>
             <DialogContent
-              className="p-0 overflow-hidden max-w-[400px] gap-0 max-h-[80vh] [&>button:last-child]:hidden"
+              className="p-0 overflow-y-auto scrollbar-visible max-w-[400px] gap-0 max-h-[80vh] [&>button:last-child]:hidden"
               style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
             >
               <DialogTitle className="sr-only">Meeting details</DialogTitle>
@@ -903,14 +927,11 @@ export default function ContactTimelineFeed({
                   <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#757575", marginBottom: 8 }}>
                     Attendees · {attendees.length}
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 200, overflowY: "auto" }}>
+                  <div className="scrollbar-visible" style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 124, overflowY: "auto", paddingRight: 4 }}>
                     {attendees.map((att, i) => {
-                      const initials = (att.name || att.email || "?").slice(0, 2).toUpperCase();
                       return (
                         <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                          <div style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "#3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", font: "600 9px/1 var(--font-sans, sans-serif)", color: "#dbdbdb" }}>
-                            {initials}
-                          </div>
+                          <PersonAvatar name={att.name} email={att.email} image={att.profileimage} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             {att.name && <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.name}</div>}
                             <div style={{ font: "400 11px/14px var(--font-sans, sans-serif)", color: "#949494", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.email}</div>

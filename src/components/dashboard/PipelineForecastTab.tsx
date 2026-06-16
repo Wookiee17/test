@@ -1818,7 +1818,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                   {formatCurrency(metrics.periodClosedWonSum)} of {formatCurrency(quotaTarget)}
                 </div>
                 <div className="text-[9px] text-muted-foreground mt-0.5">
-                  {getQuotaPeriodLabel()} Quota {metrics.quotaGap > 0 ? `(Gap: ${formatCurrency(metrics.quotaGap)})` : `(Surplus: ${formatCurrency(Math.abs(metrics.quotaGap))})`}
+                  {getQuotaPeriodLabel()} Quota {metrics.quotaGap > 0 ? `(Gap: ${formatCurrency(metrics.quotaGap)})` : `(Surplus: ${formatCurrency(Math.abs(metrics.quotaGap))})`} YTD
                 </div>
               </div>
             </CardContent>
