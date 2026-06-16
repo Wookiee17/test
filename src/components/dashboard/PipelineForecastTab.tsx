@@ -2481,7 +2481,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
         {/* 4. Render Kanban Board Lanes */}
         {currentView === "kanban" && (
-          <div className="grid gap-3 overflow-x-auto w-full pb-4 items-start select-none" style={{ gridTemplateColumns: `repeat(${localStages.filter(s => activeTab === 'all' || getStageState(s.name) === activeTab).length || 1}, 1fr)`, minWidth: `${localStages.filter(s => activeTab === 'all' || getStageState(s.name) === activeTab).length * 200}px` }}>
+          <div className="flex gap-3 overflow-x-auto w-full pb-4 items-start select-none" style={{ scrollbarWidth: "thin" }}>
             {localStages
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
               .map(stage => {
@@ -2494,7 +2494,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                     onDragOver={(e) => handleDragOver(e, stage.name)}
                     onDragLeave={handleDragLeave}
                     onDrop={(e) => handleDrop(e, stage.name)}
-                    className={`flex flex-col border rounded-2xl p-3 transition-all duration-300 ${isDragOver ? "bg-[#444791]/10 border-[#444791]/40 shadow-2xl scale-[1.01]" : "bg-teams border-border/40"}`}
+                    className={`flex flex-col border rounded-2xl p-3 transition-all duration-300 shrink-0 w-[260px] ${isDragOver ? "bg-[#444791]/10 border-[#444791]/40 shadow-2xl scale-[1.01]" : "bg-teams border-border/40"}`}
                   >
                     
                     {/* Lane Header */}
