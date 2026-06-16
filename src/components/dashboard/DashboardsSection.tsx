@@ -86,7 +86,7 @@ export default function DashboardsSection({
   };
 
   return (
-    <div className="flex w-full h-full">
+    <div className="flex flex-1 min-w-0 h-full">
       {/* Left nav panel — only shown when multiple dashboards are active */}
       {DASHBOARD_LIST.length > 1 && (
         <div className="w-[300px] min-w-[300px] h-full bg-teams border-r border-teams-divider flex flex-col flex-shrink-0">
