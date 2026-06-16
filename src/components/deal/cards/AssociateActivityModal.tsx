@@ -477,10 +477,11 @@ export function AssociateActivityModal({ open, onClose, dealId, contacts = [], o
     setFilterTypes(prev => { const s = new Set(prev); s.has(type) ? s.delete(type) : s.add(type); return s })
   }
 
-  // Single effect: re-compute selection whenever any filter changes.
-  // Clearing a filter re-selects everything that matches the remaining filters.
+  // Re-compute selection when filters change. Guard: if no filters are active,
+  // do nothing so the isAssociated selection from the fetch is preserved.
   useEffect(() => {
     if (events.length === 0) return
+    if (filterTypes.size === 0 && !filterFrom) return
     setSelectedIds(new Set(
       events.filter(e => {
         if (filterTypes.size > 0 && !filterTypes.has(e.type)) return false
