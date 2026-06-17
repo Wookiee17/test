@@ -220,12 +220,30 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const isOut = /out/i.test(dir);
     const isIn = /in/i.test(dir) && !isOut;
 
-    if (isIn) {
-      if (contactName || contactEmail) rows.push({ label: "From", value: contactName || contactEmail!, isContact: true });
-      rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
+    // Use explicit from/to objects when the API returns them
+    const metaFrom = meta.from && typeof meta.from === 'object' ? meta.from as Record<string, unknown> : null;
+    const metaTo   = meta.to   && typeof meta.to   === 'object' ? meta.to   as Record<string, unknown> : null;
+    const fromDisplay = metaFrom ? (strVal(metaFrom.name) || strVal(metaFrom.email)) : '';
+    const toDisplay   = metaTo   ? (strVal(metaTo.name)   || strVal(metaTo.email))   : '';
+    const currentUserEmail = (localStorage.getItem('email') || '').toLowerCase();
+    const fromIsUser = metaFrom ? strVal(metaFrom.email).toLowerCase() === currentUserEmail : false;
+    const toIsUser   = metaTo   ? strVal(metaTo.email).toLowerCase()   === currentUserEmail : false;
+
+    if (fromDisplay || toDisplay) {
+      if (fromDisplay) rows.push(fromIsUser
+        ? { label: "From", value: getCurrentUser().name, isUser: true }
+        : { label: "From", value: fromDisplay, isContact: true });
+      if (toDisplay) rows.push(toIsUser
+        ? { label: "To", value: getCurrentUser().name, isUser: true }
+        : { label: "To", value: toDisplay, isContact: true });
     } else {
-      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName || contactEmail) rows.push({ label: "To", value: contactName || contactEmail!, isContact: true });
+      if (isIn) {
+        if (contactName || contactEmail) rows.push({ label: "From", value: contactName || contactEmail!, isContact: true });
+        rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
+      } else {
+        rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
+        if (contactName || contactEmail) rows.push({ label: "To", value: contactName || contactEmail!, isContact: true });
+      }
     }
     if (dir) rows.push({ label: "Status", value: isIn ? "Inbound" : "Outbound" });
 
