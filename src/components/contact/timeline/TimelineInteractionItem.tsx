@@ -269,13 +269,22 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
       const channel = s(item.sourceLabel) || s(raw.channel);
       if (channel && !["user", "me", "you"].includes(channel.toLowerCase())) out.push(channel);
     } else if (normalized === "meeting") {
-      const att = meta.attendees ?? raw.attendees;
+      const rawMeta = (raw.metadata && typeof raw.metadata === "object") ? raw.metadata as Record<string, unknown> : {};
+      const att = meta.attendees ?? raw.attendees ?? rawMeta.attendees;
       const count = Array.isArray(att) ? att.length : (typeof att === "string" && att.trim() ? att.split(/[,;]/).filter(Boolean).length : 0);
       if (count > 0) out.push(`${count} attendee${count !== 1 ? "s" : ""}`);
-      const outcome = pretty(s(meta.meetingOutcome) || s(meta.outcome));
+      const outcome = pretty(s(meta.meetingOutcome) || s(meta.outcome) || s(rawMeta.outcome));
       if (outcome) out.push(outcome);
       const meetDurSec = Number(meta.meetingDurationSeconds ?? meta.duration ?? raw.meetingDurationSeconds ?? raw.duration ?? 0);
-      const meetDurMin = Number(meta.meetingDurationMinutes ?? raw.meetingDurationMinutes ?? (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0));
+      let meetDurMin = Number(meta.meetingDurationMinutes ?? raw.meetingDurationMinutes ?? (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0));
+      if (meetDurMin === 0) {
+        const stStr = s(meta.startTime) || s(meta.meetingStartTime) || s(rawMeta.startTime);
+        const etStr = s(meta.endTime) || s(rawMeta.endTime);
+        if (stStr && etStr) {
+          const diff = new Date(etStr).getTime() - new Date(stStr).getTime();
+          if (!isNaN(diff) && diff > 0) meetDurMin = Math.round(diff / 60000);
+        }
+      }
       if (meetDurMin > 0) out.push(`${meetDurMin} min`);
     } else if (normalized === "email") {
       const dir = pretty(s(meta.emailDirection) || s(meta.direction) || s(raw.direction));
