@@ -410,6 +410,18 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       .catch(() => {});
   }, []);
 
+  // F6C3D1A9 weighted forecast
+  const [weightedForecastData, setWeightedForecastData] = useState<{ weightedForecastValue: number; closedWonValue: number; currency: string; dealCount: number; noData: boolean } | null>(null);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WEIGHTED_FORECAST}`, {
+      headers: { authToken, accept: "application/json" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setWeightedForecastData(data))
+      .catch(() => {});
+  }, []);
+
   // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
   const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
@@ -1928,7 +1940,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Weighted Forecast</span>
                 <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(metrics.weightedForecast)}
+                  {formatCurrency(weightedForecastData?.weightedForecastValue ?? metrics.weightedForecast)}
                 </h3>
                 <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
                   <ShieldCheck className="w-3 h-3" />

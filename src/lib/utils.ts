@@ -219,6 +219,7 @@ export const API_ENDPOINTS = {
   DEAL_PIPELINE_SUMMARY: "E5C1F0D2",   // GET    — pipeline summary: totalPipelineValue, dealCount
   DEAL_WIN_RATE:         "118CE1D4",   // GET    — winRatePercentage, wonDealCount, lostDealCount
   DEAL_AVG_SIZE:         "B3F9A1C7",   // GET    — avgDealSize, activeDealCount
+  DEAL_WEIGHTED_FORECAST:"F6C3D1A9",   // GET    — weightedForecastValue, closedWonValue, dealCount
 } as const;
 
 export const DEAL_STAGE_OPTIONS = [
