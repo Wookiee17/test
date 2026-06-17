@@ -72,6 +72,7 @@ export function DealAssociatedContactsCard({
   onContactClick,
 }: DealAssociatedContactsCardProps) {
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const {
     contacts,
@@ -83,10 +84,12 @@ export function DealAssociatedContactsCard({
     loadMore,
   } = useDealAssociatedContacts(dealId);
 
-  // IntersectionObserver for infinite scroll
+  // IntersectionObserver scoped to the scroll container so pagination
+  // triggers when the sentinel becomes visible inside the card, not the viewport.
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || !hasNextPage) return;
+    const root = scrollContainerRef.current;
+    if (!sentinel || !root || !hasNextPage) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -94,7 +97,7 @@ export function DealAssociatedContactsCard({
           loadMore();
         }
       },
-      { threshold: 0.1 }
+      { root, threshold: 0.1 }
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -114,7 +117,7 @@ export function DealAssociatedContactsCard({
       {/* Loading skeleton */}
       {isLoading && (
         <div className="space-y-3">
-          {[1, 2, 3, 4, 5].map((i) => (
+          {[1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-16 w-full rounded-md" />
           ))}
         </div>
@@ -132,9 +135,14 @@ export function DealAssociatedContactsCard({
         </p>
       )}
 
-      {/* Contact list */}
+      {/* Contact list — fixed height shows ~3 rows, scrolls internally */}
       {!isLoading && !error && contacts.length > 0 && (
-        <div role="list" aria-label="Associated contacts" className="space-y-2">
+        <div
+          ref={scrollContainerRef}
+          role="list"
+          aria-label="Associated contacts"
+          className="space-y-2 max-h-[240px] overflow-y-auto pr-1"
+        >
           {contacts.map((contact) => (
             <ContactRow
               key={contact.contactId}
@@ -143,7 +151,7 @@ export function DealAssociatedContactsCard({
             />
           ))}
 
-          {/* Infinite scroll sentinel */}
+          {/* Infinite scroll sentinel — observed within scroll container */}
           {hasNextPage && (
             <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           )}
