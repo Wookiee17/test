@@ -34,8 +34,8 @@ export function CallTabForm({ data, onChange, contactName, contactEmail, contact
   const { callOutcomes } = useActivityOutcomes();
   return (
     <div className="flex flex-col gap-4">
-      {/* From / To — read-only */}
-      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} showTo />
+      {/* From / To — swaps based on direction */}
+      <ActivityFromTo contactName={contactName} contactEmail={contactEmail} contactAvatarUrl={contactAvatarUrl} showTo direction={data.callDirection} />
 
       {/* Call Outcome */}
       <div className="flex flex-col gap-1">

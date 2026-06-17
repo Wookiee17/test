@@ -2113,6 +2113,8 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
             // Append new successes to existing ones
             setSuccesses((prev) => [...prev, ...successesArray]);
             setSuccessesPage(successesPage + 1);
+            // Search API has no pagination — stop after first load-more
+            setSuccessesHasMore(false);
           })
           .catch((error) => {
             console.error("Dashboard - Error loading more search results:", error);
@@ -2208,10 +2210,13 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
 
           // Replace successes completely, don't append
           setSuccesses(successesArray);
+          // Search API returns all results at once — no pagination
+          setSuccessesHasMore(false);
         })
         .catch((error) => {
           console.error("Dashboard - Error searching successes:", error);
           setSuccesses([]);
+          setSuccessesHasMore(false);
         })
         .finally(() => {
           setIsSuccessesLoading(false);

@@ -60,6 +60,8 @@ export interface LogActivityRequest {
   callDirection?: CallDirection;
   callDurationSeconds?: number;
   callNotes?: string;
+  from?: string;
+  to?: string;
   // Email-specific
   emailBody?: string;
   emailDirection?: EmailDirection;

@@ -71,7 +71,10 @@ export function isTabValid(tab: CreateActivityTab, forms: ActivityForms): boolea
     case 'CALL':
       return forms.CALL.callNotes.trim().length > 0;
     case 'EMAIL':
-      return forms.EMAIL.subject.trim().length > 0;
+      return (
+        forms.EMAIL.subject.trim().length > 0 &&
+        forms.EMAIL.emailBody.replace(/<[^>]*>/g, '').trim().length > 0
+      );
     case 'MEETING':
       return forms.MEETING.meetingNotes.trim().length > 0;
     case 'DM':
@@ -90,7 +93,8 @@ export function buildCreatePayload(
   tab: CreateActivityTab,
   forms: ActivityForms,
   contactId: string,
-  contactEmail?: string
+  contactEmail?: string,
+  contactName?: string,
 ): LogActivityRequest {
   const base: LogActivityRequest = { contactId, activityType: tab };
 
@@ -98,6 +102,10 @@ export function buildCreatePayload(
     case 'CALL': {
       const d = forms.CALL;
       const callDurSec = minutesToSeconds(d.callDurationMinutes);
+      const currentUser = localStorage.getItem('email') || localStorage.getItem('userName') || '';
+      const isInbound = (d.callDirection || '').toUpperCase() === 'INBOUND';
+      const callFrom = isInbound ? (contactName || contactEmail || '') : currentUser;
+      const callTo   = isInbound ? currentUser : (contactName || contactEmail || '');
       return {
         ...base,
         occurredAt: toIso(d.occurredAt),
@@ -106,6 +114,8 @@ export function buildCreatePayload(
         callDurationSeconds: callDurSec,
         meetingDurationSeconds: callDurSec,
         callNotes: d.callNotes.trim() || undefined,
+        from: callFrom || undefined,
+        to: callTo || undefined,
       };
     }
     case 'EMAIL': {
@@ -163,11 +173,15 @@ export function buildCreatePayload(
  * Build the PATCH /D4E5F6A7 body. The contract is { note (required), metadata (replaces) }.
  * Primary text → note; ALL other type-specific fields → metadata (full set, since it replaces).
  */
-export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): UpdateActivityRequest {
+export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms, contactName?: string, contactEmail?: string): UpdateActivityRequest {
   switch (tab) {
     case 'CALL': {
       const d = forms.CALL;
       const callDurSec = minutesToSeconds(d.callDurationMinutes);
+      const currentUser = localStorage.getItem('email') || localStorage.getItem('userName') || '';
+      const isInbound = (d.callDirection || '').toUpperCase() === 'INBOUND';
+      const callFrom = isInbound ? (contactName || contactEmail || '') : currentUser;
+      const callTo   = isInbound ? currentUser : (contactName || contactEmail || '');
       return {
         note: d.callNotes.trim(),
         metadata: {
@@ -177,6 +191,8 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms): Up
           callDurationSeconds: callDurSec,
           meetingDurationSeconds: callDurSec,
           occurredAt: toIso(d.occurredAt),
+          from: callFrom || undefined,
+          to: callTo || undefined,
         },
       };
     }
