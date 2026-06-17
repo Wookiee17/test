@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -86,6 +86,7 @@ interface PersonCardProps {
     personLinkedinUrl?: string
   ) => Promise<ContactResponse | null>;
   onAIPillClick?: (person: OrgChartPosition) => void;
+  onSyncToCrm?: (person: OrgChartPosition) => Promise<void>;
 }
 
 export function PersonCard({
@@ -97,10 +98,12 @@ export function PersonCard({
   isMatching = true,
   handleCreateContact,
   onAIPillClick,
+  onSyncToCrm,
 }: PersonCardProps) {
   const [isNavigating, setIsNavigating] = useState(false);
-  // Guard against duplicate navigations (state updates are async)
   const navigatingRef = useRef(false);
+  const [isSynced, setIsSynced] = useState(person.crm_synced ?? false);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Normalize role/persona to avoid showing "None" with different cases/spaces
   const roleValue = typeof role === 'string' ? role.trim() : role;
@@ -112,7 +115,6 @@ export function PersonCard({
   const cardOpacity = isAlumni ? 'opacity-60' : '';
   const additionalDimming = !isMatching ? 'opacity-30 grayscale hover:opacity-50' : '';
 
-  // Single place to trigger contact navigation safely
   const navigateToContact = async () => {
     if (navigatingRef.current || !handleCreateContact) return;
     navigatingRef.current = true;
@@ -124,6 +126,20 @@ export function PersonCard({
     } finally {
       setIsNavigating(false);
       navigatingRef.current = false;
+    }
+  };
+
+  const handleSyncToCrm = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isSyncing || isSynced || !onSyncToCrm) return;
+    try {
+      setIsSyncing(true);
+      await onSyncToCrm(person);
+      setIsSynced(true);
+    } catch (error) {
+      console.error('Error syncing contact to CRM:', error);
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -196,7 +212,30 @@ export function PersonCard({
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-end">
+        <div className="mt-3 flex items-center justify-between">
+          {onSyncToCrm ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isSyncing || isSynced}
+              onClick={handleSyncToCrm}
+              className={`p-1 h-auto gap-1 ${!isMatching ? 'opacity-50' : ''}`}
+              title={isSynced ? 'Synced to CRM' : 'Sync to CRM'}
+            >
+              {isSyncing ? (
+                <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+              ) : isSynced ? (
+                <CheckCircle2 className="w-3 h-3 text-green-500" />
+              ) : (
+                <RefreshCw className="w-3 h-3 text-muted-foreground hover:text-primary" />
+              )}
+              <span className={`text-xs ${isSynced ? 'text-green-500' : 'text-muted-foreground'}`}>
+                {isSynced ? 'Synced' : 'Sync to CRM'}
+              </span>
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button
             variant="ghost"
             size="sm"

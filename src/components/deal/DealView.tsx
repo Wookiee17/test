@@ -36,6 +36,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import DealHeader from "./DealHeader";
 import { ActivityModal, ItemDetailModal, ACTIVITY_LABELS } from "./ActivityDrawer";
 import { PastActivitiesCard } from "./cards/PastActivitiesCard";
+import { DealAssociatedContactsCard } from "./cards/DealAssociatedContactsCard";
 import { PastActivitiesFullModal } from "./cards/PastActivitiesFullModal";
 import { AssociateActivityModal } from "./cards/AssociateActivityModal";
 import DealHealthCardComponent from "@/components/deal-health/DealHealthCard";
@@ -981,6 +982,16 @@ const DealView = ({
                   }
                 }}
                 enabled={peopleYouKnow.length > 0 && !showPastActivitiesModal}
+              />
+            </div>
+          )}
+
+          {/* Associated Contacts */}
+          {dealCards.some((card) => card.name === "Associated contacts") && (
+            <div className="w-full">
+              <DealAssociatedContactsCard
+                dealId={dealId}
+                onContactClick={onContactClick}
               />
             </div>
           )}

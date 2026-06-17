@@ -682,6 +682,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         isInBuyingCommittee?: boolean;
         addedWithAI?: boolean;
         needsConfirmation?: boolean;
+        crm_synced?: boolean;
       }
 
       // Convert flat data to OrgChartPosition format with children arrays
@@ -713,6 +714,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
           isInBuyingCommittee: Boolean(item.isInBuyingCommittee),
           addedWithAI: Boolean(item.addedWithAI),
           needsConfirmation: Boolean(item.needsConfirmation),
+          crm_synced: Boolean(item.crm_synced),
         };
 
         return position;
@@ -1234,6 +1236,45 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       setIsCreatingContact(false);
     }
   }, [onContactClick]);
+
+  const syncContactToCrm = useCallback(async (person: OrgChartPosition): Promise<void> => {
+    const nameParts = person.fullName.trim().split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+
+    const contactRes = await fetch(`${API_BASE_URL}/8D1FD405?${getAppVersionParam()}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        authToken: localStorage.getItem('authToken') || '',
+      },
+      body: JSON.stringify({
+        firstName,
+        lastName,
+        email: person.email || '',
+        linkedin: person.linkedInUrl || '',
+      }),
+    });
+
+    if (!contactRes.ok) throw new Error('Failed to resolve contact');
+
+    const contactData = await contactRes.json();
+    const contactId = contactData?.contactId;
+    if (!contactId) throw new Error('No contactId returned');
+
+    const syncRes = await fetch(`${API_BASE_URL}/B3F91D5A/${contactId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        authToken: localStorage.getItem('authToken') || '',
+      },
+    });
+
+    if (syncRes.ok) {
+      await fetchOrgChartData();
+    }
+  }, [fetchOrgChartData]);
+
   const handlePersonaIdentify = useCallback((person: OrgChartPosition, persona: PersonaType) => {
     identifyPersona(person.id, persona);
     try {
@@ -2283,6 +2324,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                     isMatching={true}
                     handleCreateContact={handleCreateContact}
                     onAIPillClick={setAiConfirmPerson}
+                    onSyncToCrm={syncContactToCrm}
                   />
                 ))}
             </div>
@@ -2722,6 +2764,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         onDeleteFromMyOrgChart={orgView === 'my' ? handleDeleteFromMyOrgChart : undefined}
         onAddToBuyingCommittee={orgView === 'buying' ? undefined : handleAddToBuyingCommittee}
         onDeleteFromBuyingCommittee={orgView === 'buying' ? handleDeleteFromBuyingCommittee : undefined}
+        onSyncToCrm={syncContactToCrm}
       />
 
       {/* AI Confirmation Dialog */}

@@ -89,6 +89,7 @@ export const GetDealContactActivities = "C7D8E9F0";
 export const GetAssociableActivities = "A9F2C6D4";
 export const GetUnassociatedActivities = "F0E1D2C3";
 export const GetCompanyAssociatedContacts = "B1D6E3A7";
+export const GetDealAssociatedContacts = "D2F7A4C1";
 export const AssociateDealActivities = "8A1D2E3F";
 export const DisassociateDealActivities = "9B5C6D7E";
 
