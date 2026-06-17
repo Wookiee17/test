@@ -306,14 +306,15 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     rows.push({ label: "Status", value: isCompleted ? "✓ Completed" : "Open" });
 
   } else if (type === "meeting") {
+    const rawMeta = (raw.metadata && typeof raw.metadata === "object") ? raw.metadata as Record<string, unknown> : {};
     rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
     if (contactName || contactEmail) rows.push({ label: "To", value: contactName || contactEmail!, isContact: true });
 
     const meetDurSec = numVal(meta.meetingDurationSeconds) || numVal(act?.meetingDurationSeconds) || numVal(meta.duration) || numVal(act?.duration) || numVal(raw.meetingDurationSeconds) || numVal(raw.duration);
     let meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || numVal(raw.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
     if (meetDurMin === 0) {
-      const startIso = strVal(meta.meetingStartTime) || strVal(meta.startTime) || strVal(raw.meetingStartTime) || strVal(raw.startTime);
-      const endIso = strVal(meta.endTime) || strVal(raw.endTime);
+      const startIso = strVal(meta.meetingStartTime) || strVal(meta.startTime) || strVal(raw.meetingStartTime) || strVal(raw.startTime) || strVal(rawMeta.startTime);
+      const endIso = strVal(meta.endTime) || strVal(raw.endTime) || strVal(rawMeta.endTime);
       if (startIso && endIso) {
         const diff = new Date(endIso).getTime() - new Date(startIso).getTime();
         if (!isNaN(diff) && diff > 0) meetDurMin = Math.round(diff / 60000);
@@ -321,13 +322,18 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     }
     if (meetDurMin > 0) rows.push({ label: "Duration", value: `${meetDurMin} min` });
 
-    const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome);
+    const meetOutcome = strVal(meta.meetingOutcome) || strVal(act?.meetingOutcome) || strVal(meta.outcome) || strVal(act?.outcome) || strVal(raw.meetingOutcome) || strVal(raw.outcome) || strVal(rawMeta.outcome);
     if (meetOutcome) rows.push({ label: "Outcome", value: fmtOutcome(meetOutcome) });
+
+    const whenIso = strVal(meta.meetingStartTime) || strVal(meta.startTime) || strVal(rawMeta.startTime);
+    const when = whenIso ? formatWhen(whenIso) : null;
+    if (when) rows.push({ label: "When", value: when });
 
     for (const candidate of [
       meta.attendees, act?.attendees,
       (payload.activity?.metadata as Record<string, unknown> | undefined)?.attendees,
       raw.attendees, raw.Attendees,
+      rawMeta.attendees,
       meta.recipients, act?.recipients, raw.recipients,
     ]) {
       const parsed = parseAttendees(candidate);
