@@ -45,6 +45,25 @@ function normalizeTimelineEntries(raw: unknown): TimelineEntry[] {
   return raw.filter((e) => e && typeof e === "object") as TimelineEntry[];
 }
 
+// When the API returns a CRM "Meeting" and a calendar "Event" at the same
+// timestamp they represent the same calendar event. Keep only the Event entry
+// because it carries the actual meeting name; drop the plain "Meeting logged".
+function deduplicateMeetingEventPairs(entries: TimelineEntry[]): TimelineEntry[] {
+  // Collect timestamps that have an Event entry
+  const eventTimestamps = new Set<string>();
+  for (const e of entries) {
+    if (e.activityType === "Event" && e.source === "Event" && e.timestamp) {
+      eventTimestamps.add(e.timestamp);
+    }
+  }
+  if (eventTimestamps.size === 0) return entries;
+  // Drop CRM Meeting entries whose timestamp is covered by an Event entry
+  return entries.filter(
+    (e) =>
+      !(e.activityType === "Meeting" && e.source === "CRM" && eventTimestamps.has(e.timestamp))
+  );
+}
+
 // SAL-600: detect rep-logged (mutable) activities and surface their activityId + a
 // pre-fill record. Read several candidate raw keys (exact field confirmed at runtime — R1).
 // B9C4E2A7 marks rep-logged rows with source "User" (synced/CRM rows use a
@@ -375,7 +394,7 @@ export function useContactTimelineData(
       .then((timelineRaw) => {
         if (!mountedRef.current) return;
 
-        const timelineEntries = normalizeTimelineEntries(timelineRaw);
+        const timelineEntries = deduplicateMeetingEventPairs(normalizeTimelineEntries(timelineRaw));
 
         const items: TimelineActivityItem[] = [];
 
