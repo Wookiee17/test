@@ -9,6 +9,7 @@ interface ActivityFromToProps {
   contactEmail?: string;
   contactAvatarUrl?: string;
   showTo?: boolean;
+  direction?: string;
 }
 
 function getInitials(str: string): string {
@@ -63,11 +64,12 @@ function Avatar({ initials, color, avatarUrl }: { initials: string; color: strin
   );
 }
 
-export function ActivityFromTo({ contactName, contactEmail, contactAvatarUrl, showTo }: ActivityFromToProps) {
+export function ActivityFromTo({ contactName, contactEmail, contactAvatarUrl, showTo, direction }: ActivityFromToProps) {
   const rawUserName = localStorage.getItem('userName') || localStorage.getItem('email') || 'Me';
   const userInitials = getInitials(rawUserName);
   const contactDisplay = contactName || contactEmail || 'Contact';
   const contactInitials = getInitials(contactDisplay);
+  const isInbound = (direction || '').toUpperCase() === 'INBOUND';
 
   const [userAvatarUrl, setUserAvatarUrl] = useState<string | null>(
     cachedUserAvatarUrl === undefined ? null : cachedUserAvatarUrl
@@ -95,18 +97,28 @@ export function ActivityFromTo({ contactName, contactEmail, contactAvatarUrl, sh
       .catch(() => { cachedUserAvatarUrl = null; });
   }, []);
 
+  const fromInitials = isInbound ? contactInitials : userInitials;
+  const fromName     = isInbound ? contactDisplay  : rawUserName;
+  const fromAvatar   = isInbound ? contactAvatarUrl : userAvatarUrl;
+  const fromColor    = isInbound ? '#a78bfa' : '#2cb6d0';
+
+  const toInitials = isInbound ? userInitials : contactInitials;
+  const toName     = isInbound ? rawUserName  : contactDisplay;
+  const toAvatar   = isInbound ? userAvatarUrl : contactAvatarUrl;
+  const toColor    = isInbound ? '#2cb6d0' : '#a78bfa';
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2.5 p-3 rounded-lg border border-input bg-muted/30">
         <span className="text-xs text-muted-foreground w-8 flex-shrink-0">From</span>
-        <Avatar initials={userInitials} color="#2cb6d0" avatarUrl={userAvatarUrl} />
-        <span className="text-sm font-medium truncate">{rawUserName}</span>
+        <Avatar initials={fromInitials} color={fromColor} avatarUrl={fromAvatar} />
+        <span className="text-sm font-medium truncate">{fromName}</span>
       </div>
       {showTo && (
         <div className="flex items-center gap-2.5 p-3 rounded-lg border border-input bg-muted/30">
           <span className="text-xs text-muted-foreground w-8 flex-shrink-0">To</span>
-          <Avatar initials={contactInitials} color="#a78bfa" avatarUrl={contactAvatarUrl} />
-          <span className="text-sm font-medium truncate">{contactDisplay}</span>
+          <Avatar initials={toInitials} color={toColor} avatarUrl={toAvatar} />
+          <span className="text-sm font-medium truncate">{toName}</span>
         </div>
       )}
     </div>

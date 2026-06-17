@@ -45,10 +45,10 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
   const completed = opts?.isCompleted;
   const milestone = opts?.isMilestone;
 
-  const pastDisk = { diskBg: "#2e2e2e", diskBorder: "1px solid #3d3d3d", iconColor: "#c7c7c7" };
-  const futureDisk = { diskBg: "#242424", diskBorder: "1px dashed #575757", iconColor: "#949494" };
+  const pastDisk = { diskBg: "hsl(var(--muted))", diskBorder: "1px solid hsl(var(--border))", iconColor: "hsl(var(--muted-foreground))" };
+  const futureDisk = { diskBg: "hsl(var(--background))", diskBorder: "1px dashed hsl(var(--muted-foreground))", iconColor: "hsl(var(--muted-foreground))" };
   const milestoneDisk = { diskBg: "#1a1c40", diskBorder: "1px solid #2d3175", iconColor: "#444791" };
-  const greenDisk = { diskBg: "color-mix(in oklab, #107c41 22%, #242424)", diskBorder: "1px solid color-mix(in oklab, #107c41 42%, #242424)", iconColor: "color-mix(in oklab, #107c41 55%, #ffffff)" };
+  const greenDisk = { diskBg: "color-mix(in oklab, #107c41 25%, hsl(var(--muted)))", diskBorder: "1px solid color-mix(in oklab, #107c41 45%, hsl(var(--border)))", iconColor: "color-mix(in oklab, #107c41 70%, hsl(var(--muted-foreground)))" };
 
   const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : pastDisk;
 
@@ -178,11 +178,11 @@ function DirectionBadge({ direction }: { direction: "out" | "in" }) {
         width: 14,
         height: 14,
         borderRadius: "50%",
-        background: "#1e1e1e",
+        background: "hsl(var(--background))",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: isOut ? "#444791" : "#9e9e9e",
+        color: isOut ? "#444791" : "hsl(var(--muted-foreground))",
         zIndex: 2,
       }}
     >
@@ -209,7 +209,7 @@ function ProviderBadge({ providerId }: { providerId: string }) {
         width: 15,
         height: 15,
         borderRadius: 5,
-        background: "#1e1e1e",
+        background: "hsl(var(--background))",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -293,7 +293,7 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
       {/* 32px icon marker */}
       <div
         className="relative flex-shrink-0"
-        style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "#141414" }}
+        style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "hsl(var(--background))" }}
       >
         <div
           style={{
@@ -322,26 +322,26 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
       <div
         className={`flex-1 min-w-0 group cursor-pointer transition-colors`}
         style={{
-          background: "#292929",
-          border: "1px solid #383838",
+          background: "hsl(var(--card))",
+          border: "1px solid hsl(var(--border))",
           borderRadius: 8,
           padding: "10px 12px",
         }}
         onClick={() => onOpen?.(item, timestamp)}
         onMouseEnter={(e) => {
-          (e.currentTarget as HTMLDivElement).style.background = "#2e2e2e";
-          (e.currentTarget as HTMLDivElement).style.borderColor = "#575757";
+          (e.currentTarget as HTMLDivElement).style.background = "hsl(var(--muted))";
+          (e.currentTarget as HTMLDivElement).style.borderColor = "hsl(var(--muted-foreground))";
         }}
         onMouseLeave={(e) => {
-          (e.currentTarget as HTMLDivElement).style.background = "#292929";
-          (e.currentTarget as HTMLDivElement).style.borderColor = "#383838";
+          (e.currentTarget as HTMLDivElement).style.background = "hsl(var(--card))";
+          (e.currentTarget as HTMLDivElement).style.borderColor = "hsl(var(--border))";
         }}
       >
         {/* Row 1: title + [edit/delete on hover] + timestamp */}
         <div className="flex items-center justify-between gap-2">
           <span
             className={`truncate min-w-0 ${isCompleted ? "line-through opacity-70" : ""}`}
-            style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5" }}
+            style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "hsl(var(--card-foreground))" }}
           >
             {subject || summaryText || getInteractionDetails(item.interactionType).label}
           </span>
@@ -354,9 +354,9 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                     onClick={(e) => { e.stopPropagation(); onEdit(item); }}
                     title="Edit activity"
                     aria-label="Edit activity"
-                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
-                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--muted-foreground))", cursor: "pointer", background: "transparent" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--muted))"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--card-foreground))"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))"; }}
                   >
                     <Edit20Regular style={{ width: 9, height: 9, display: "block" }} />
                   </button>
@@ -367,16 +367,16 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                     onClick={(e) => { e.stopPropagation(); onDelete(item); }}
                     title="Delete activity"
                     aria-label="Delete activity"
-                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", cursor: "pointer", background: "transparent" }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in oklab, #d13438 22%, #292929)"; (e.currentTarget as HTMLButtonElement).style.color = "color-mix(in oklab, #d13438 50%, #ffffff)"; }}
-                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                    style={{ width: 16, height: 16, borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--muted-foreground))", cursor: "pointer", background: "transparent" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in oklab, #d13438 20%, hsl(var(--muted)))"; (e.currentTarget as HTMLButtonElement).style.color = "#d13438"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))"; }}
                   >
                     <Delete20Regular style={{ width: 9, height: 9, display: "block" }} />
                   </button>
                 )}
               </div>
             )}
-            <span className="whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "#757575" }}>
+            <span className="whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
               {formatRelativeTime(timestamp)}
             </span>
           </div>
@@ -384,14 +384,14 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
 
         {/* Row 2: summary */}
         {subject && summaryText && summaryText !== subject && (
-          <div className="truncate mt-0.5" style={{ font: "400 12.5px/17px var(--font-sans, sans-serif)", color: "#c7c7c7" }}>
+          <div className="truncate mt-0.5" style={{ font: "400 12.5px/17px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
             {summaryText}
           </div>
         )}
 
         {/* Task due date / completed row */}
         {isTask && (dueDate || isCompleted) && (
-          <div className="flex items-center gap-2 mt-1" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#949494" }}>
+          <div className="flex items-center gap-2 mt-1" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
             {dueDate && <span>Due {dueDate}</span>}
             {isCompleted && <span style={{ color: "#22c55e" }}>✓ Completed</span>}
           </div>
@@ -414,9 +414,9 @@ export default function TimelineInteractionItem({ item, timestamp, isFuture = fa
                   {userName.charAt(0).toUpperCase()}
                 </span>
               ))}
-              <span style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#949494", flexShrink: 0 }}>{actorName}</span>
+              <span style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", flexShrink: 0 }}>{actorName}</span>
               {cardMeta.length > 0 && (
-                <span className="truncate" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575", minWidth: 0 }}>
+                <span className="truncate" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", minWidth: 0 }}>
                   · {cardMeta.join(" · ")}
                 </span>
               )}
