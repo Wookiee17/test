@@ -52,7 +52,7 @@ function deduplicateMeetingEventPairs(entries: TimelineEntry[]): TimelineEntry[]
   // Collect timestamps that have an Event entry
   const eventTimestamps = new Set<string>();
   for (const e of entries) {
-    if (e.activityType === "Event" && e.source === "Event" && e.timestamp) {
+    if (e.activityType === "Meeting" && e.source === "Event" && e.timestamp) {
       eventTimestamps.add(e.timestamp);
     }
   }
