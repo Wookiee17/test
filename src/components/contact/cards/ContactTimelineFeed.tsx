@@ -672,7 +672,7 @@ export default function ContactTimelineFeed({
           {/* Today divider */}
           <div className="relative z-10 flex items-center gap-2.5 px-2 py-3">
             <div className="flex-1" style={{ height: 1.5, background: "#444791" }} />
-            <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#9092d8", background: "#1a1c40", borderRadius: 9999, padding: "2px 9px", whiteSpace: "nowrap" }}>
+            <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#ffffff", background: "#444791", borderRadius: 9999, padding: "2px 9px", whiteSpace: "nowrap" }}>
               {`Today · ${format(new Date(), "MMM d")}`}
             </div>
             <div className="flex-1" style={{ height: 1.5, background: "#444791" }} />
