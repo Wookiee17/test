@@ -133,7 +133,7 @@ function isCurrentUserLabel(s: string): boolean {
 
 // ─── Interaction modal metadata builder ──────────────────────────────────────
 
-interface MetaRow { label: string; value: string; isUser?: boolean }
+interface MetaRow { label: string; value: string; isUser?: boolean; isContact?: boolean }
 interface InteractionDetails { rows: MetaRow[]; attendees: string[] }
 
 // Safe string extractor — API may return enum objects like { value: "COMPLETED" }
@@ -175,7 +175,7 @@ function fmtOutcome(v: string): string {
   return v.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
 }
 
-function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null): InteractionDetails {
+function buildInteractionRows(payload: InteractionPayload, contactName?: string, fullActivity?: ContactActivity | null, contactEmail?: string): InteractionDetails {
   const raw = (payload.raw || {}) as Record<string, unknown>;
   const attendeesOut: string[] = [];
   // Merge list payload + detail response, keeping truthy values from EITHER (detail's
@@ -220,12 +220,30 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const isOut = /out/i.test(dir);
     const isIn = /in/i.test(dir) && !isOut;
 
-    if (isIn) {
-      if (contactName) rows.push({ label: "From", value: contactName });
-      rows.push({ label: "with", value: getCurrentUser().name, isUser: true });
+    // Use explicit from/to objects when the API returns them
+    const metaFrom = meta.from && typeof meta.from === 'object' ? meta.from as Record<string, unknown> : null;
+    const metaTo   = meta.to   && typeof meta.to   === 'object' ? meta.to   as Record<string, unknown> : null;
+    const fromDisplay = metaFrom ? (strVal(metaFrom.name) || strVal(metaFrom.email)) : '';
+    const toDisplay   = metaTo   ? (strVal(metaTo.name)   || strVal(metaTo.email))   : '';
+    const currentUserEmail = (localStorage.getItem('email') || '').toLowerCase();
+    const fromIsUser = metaFrom ? strVal(metaFrom.email).toLowerCase() === currentUserEmail : false;
+    const toIsUser   = metaTo   ? strVal(metaTo.email).toLowerCase()   === currentUserEmail : false;
+
+    if (fromDisplay || toDisplay) {
+      if (fromDisplay) rows.push(fromIsUser
+        ? { label: "From", value: getCurrentUser().name, isUser: true }
+        : { label: "From", value: fromDisplay, isContact: true });
+      if (toDisplay) rows.push(toIsUser
+        ? { label: "To", value: getCurrentUser().name, isUser: true }
+        : { label: "To", value: toDisplay, isContact: true });
     } else {
-      rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "with", value: contactName });
+      if (isIn) {
+        if (contactName || contactEmail) rows.push({ label: "From", value: contactName || contactEmail!, isContact: true });
+        rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
+      } else {
+        rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
+        if (contactName || contactEmail) rows.push({ label: "To", value: contactName || contactEmail!, isContact: true });
+      }
     }
     if (dir) rows.push({ label: "Status", value: isIn ? "Inbound" : "Outbound" });
 
@@ -240,11 +258,11 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     const dir = strVal(meta.dmDirection) || strVal(raw.direction);
     const isIn = /in|received/i.test(dir);
     if (isIn) {
-      if (contactName) rows.push({ label: "From", value: contactName });
+      if (contactName || contactEmail) rows.push({ label: "From", value: contactName || contactEmail!, isContact: true });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
     } else {
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "To", value: contactName });
+      if (contactName || contactEmail) rows.push({ label: "To", value: contactName || contactEmail!, isContact: true });
     }
     const channel = !isCurrentUserLabel(payload.sourceLabel || "") ? payload.sourceLabel || strVal(raw.channel) : "";
     if (channel) rows.push({ label: "Channel", value: channel });
@@ -255,11 +273,11 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
     // Default to "Sent" when direction is absent — matches the default From/To ordering below
     rows.push({ label: "Direction", value: isReceived ? "Received" : "Sent" });
     if (isReceived) {
-      if (contactName) rows.push({ label: "From", value: contactName });
+      if (contactName || contactEmail) rows.push({ label: "From", value: contactName || contactEmail!, isContact: true });
       rows.push({ label: "To", value: getCurrentUser().name, isUser: true });
     } else {
       rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-      if (contactName) rows.push({ label: "To", value: contactName });
+      if (contactName || contactEmail) rows.push({ label: "To", value: contactName || contactEmail!, isContact: true });
     }
     const when = formatWhen(strVal(act?.occurredAt) || strVal(meta.occurredAt) || strVal(raw.occurredAt));
     if (when) rows.push({ label: "When", value: when });
@@ -289,7 +307,7 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
 
   } else if (type === "meeting") {
     rows.push({ label: "From", value: getCurrentUser().name, isUser: true });
-    if (contactName) rows.push({ label: "To", value: contactName });
+    if (contactName || contactEmail) rows.push({ label: "To", value: contactName || contactEmail!, isContact: true });
 
     const meetDurSec = numVal(meta.meetingDurationSeconds) || numVal(act?.meetingDurationSeconds) || numVal(meta.duration) || numVal(act?.duration) || numVal(raw.meetingDurationSeconds) || numVal(raw.duration);
     let meetDurMin = numVal(meta.meetingDurationMinutes) || numVal(act?.meetingDurationMinutes) || numVal(raw.meetingDurationMinutes) || (meetDurSec > 0 ? Math.round(meetDurSec / 60) : 0);
@@ -328,9 +346,9 @@ function buildInteractionRows(payload: InteractionPayload, contactName?: string,
   if (!rows.some((r) => r.label === "From")) {
     rows.unshift({ label: "From", value: getCurrentUser().name, isUser: true });
   }
-  if (!rows.some((r) => r.label === "To" || r.label === "with") && contactName) {
+  if (!rows.some((r) => r.label === "To") && (contactName || contactEmail)) {
     const fromIdx = rows.findIndex((r) => r.label === "From");
-    rows.splice(fromIdx + 1, 0, { label: "To", value: contactName });
+    rows.splice(fromIdx + 1, 0, { label: "To", value: contactName || contactEmail!, isContact: true });
   }
 
   return { rows, attendees: attendeesOut };
@@ -533,8 +551,8 @@ export default function ContactTimelineFeed({
                 onClick={() => setFilterMenuOpen((v) => !v)}
                 className="flex items-center gap-1 text-[11px] rounded-full px-2.5 py-1 transition-colors"
                 style={{
-                  color: filterType !== "all" ? "#9092d8" : "#c7c7c7",
-                  border: `1px solid ${filterType !== "all" ? "#2d3175" : "#3d3d3d"}`,
+                  color: filterType !== "all" ? "#9092d8" : "hsl(var(--muted-foreground))",
+                  border: `1px solid ${filterType !== "all" ? "#2d3175" : "hsl(var(--border))"}`,
                   background: "transparent",
                   lineHeight: 1.4,
                 }}
@@ -549,11 +567,11 @@ export default function ContactTimelineFeed({
                   style={{
                     top: "calc(100% + 6px)",
                     width: 160,
-                    background: "#2e2e2e",
-                    border: "1px solid #474747",
+                    background: "hsl(var(--popover))",
+                    border: "1px solid hsl(var(--border))",
                     borderRadius: 6,
                     padding: 4,
-                    boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+                    boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
                   }}
                 >
                   {FILTER_OPTIONS.map((opt) => (
@@ -562,9 +580,9 @@ export default function ContactTimelineFeed({
                       type="button"
                       onClick={() => { setFilterType(opt.id); setFilterMenuOpen(false); }}
                       className="flex items-center gap-2 w-full rounded px-2 py-1.5 transition-colors"
-                      style={{ background: opt.id === filterType ? "#3d3d3d" : "transparent" }}
-                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; }}
-                      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = opt.id === filterType ? "#3d3d3d" : "transparent"; }}
+                      style={{ background: opt.id === filterType ? "hsl(var(--muted))" : "transparent" }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--muted))"; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = opt.id === filterType ? "hsl(var(--muted))" : "transparent"; }}
                     >
                       {opt.id === filterType && (
                         <svg width="10" height="10" viewBox="0 0 20 20" style={{ color: "#444791", flexShrink: 0 }}>
@@ -572,7 +590,7 @@ export default function ContactTimelineFeed({
                         </svg>
                       )}
                       {opt.id !== filterType && <span style={{ width: 10, flexShrink: 0 }} />}
-                      <span style={{ font: "400 12px/17px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{opt.label}</span>
+                      <span style={{ font: "400 12px/17px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))" }}>{opt.label}</span>
                     </button>
                   ))}
                 </div>
@@ -643,7 +661,7 @@ export default function ContactTimelineFeed({
             <div className="relative">
               <div
                 className="absolute pointer-events-none"
-                style={{ left: 23.5, top: 22, bottom: -6, width: 1, zIndex: 0, backgroundImage: "repeating-linear-gradient(to bottom, #575757 0 4px, transparent 4px 9px)" }}
+                style={{ left: 23.5, top: 22, bottom: -6, width: 1, zIndex: 0, backgroundImage: "repeating-linear-gradient(to bottom, hsl(var(--border)) 0 4px, transparent 4px 9px)" }}
               />
               <div className="flex flex-col gap-2.5">
                 {filteredUpcoming.map((item) => renderItem(item))}
@@ -654,7 +672,7 @@ export default function ContactTimelineFeed({
           {/* Today divider */}
           <div className="relative z-10 flex items-center gap-2.5 px-2 py-3">
             <div className="flex-1" style={{ height: 1.5, background: "#444791" }} />
-            <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#9092d8", background: "#1a1c40", borderRadius: 9999, padding: "2px 9px", whiteSpace: "nowrap" }}>
+            <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#ffffff", background: "#444791", borderRadius: 9999, padding: "2px 9px", whiteSpace: "nowrap" }}>
               {`Today · ${format(new Date(), "MMM d")}`}
             </div>
             <div className="flex-1" style={{ height: 1.5, background: "#444791" }} />
@@ -665,7 +683,7 @@ export default function ContactTimelineFeed({
             <div className="relative">
               <div
                 className="absolute pointer-events-none"
-                style={{ left: 23.5, top: -6, bottom: 16, width: 1, zIndex: 0, background: "#3d3d3d" }}
+                style={{ left: 23.5, top: -6, bottom: 16, width: 1, zIndex: 0, background: "hsl(var(--border))" }}
               />
               <div className="flex flex-col gap-2.5">
                 {filteredPast.map((item) => renderItem(item))}
@@ -709,25 +727,25 @@ export default function ContactTimelineFeed({
           <Dialog open onOpenChange={(open) => { if (!open) setSelectedEmail(null); }}>
             <DialogContent
               className="p-0 overflow-hidden max-w-[420px] gap-0 max-h-[82vh] [&>button:last-child]:hidden"
-              style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
+              style={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 8 }}
             >
               <DialogTitle className="sr-only">Email details</DialogTitle>
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
-                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "#2e2e2e", border: "1px solid #3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
-                  <Mail style={{ width: 15, height: 15, color: "#c7c7c7" }} />
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "hsl(var(--muted))", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                  <Mail style={{ width: 15, height: 15, color: "hsl(var(--muted-foreground))" }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
-                  <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div title={subject} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {subject}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
                     {emailDate && (
-                      <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>{emailDate}</span>
+                      <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>{emailDate}</span>
                     )}
                     {hasAttachments && (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, font: "400 11px/14px var(--font-sans, sans-serif)", color: "#757575" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, font: "400 11px/14px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
                         <span>·</span>
                         <Paperclip style={{ width: 10, height: 10 }} />
                         <span>Attachments</span>
@@ -738,9 +756,9 @@ export default function ContactTimelineFeed({
                 <button
                   type="button"
                   onClick={() => setSelectedEmail(null)}
-                  style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", background: "transparent", border: "none", cursor: "pointer" }}
-                  onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                  style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--muted-foreground))", background: "transparent", border: "none", cursor: "pointer" }}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--muted))"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--popover-foreground))"; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))"; }}
                 >
                   <X style={{ width: 12, height: 12 }} />
                 </button>
@@ -749,7 +767,7 @@ export default function ContactTimelineFeed({
               {/* Participants list */}
               {emailParticipants.length > 0 && (
                 <div style={{ margin: "12px 16px 0" }}>
-                  <div style={{ font: "600 10.5px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "#949494", marginBottom: 9 }}>
+                  <div style={{ font: "600 10.5px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "hsl(var(--muted-foreground))", marginBottom: 9 }}>
                     Participants · {emailParticipants.length}
                   </div>
                   <div className="scrollbar-visible" style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 104, overflowY: "auto", paddingRight: 4 }}>
@@ -757,9 +775,9 @@ export default function ContactTimelineFeed({
                       <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                         <PersonAvatar name={p.name} email={p.name} />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
+                          <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
                         </div>
-                        <div style={{ font: "500 11px/14px var(--font-sans, sans-serif)", color: "#949494", flexShrink: 0 }}>{p.status}</div>
+                        <div style={{ font: "500 11px/14px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", flexShrink: 0 }}>{p.status}</div>
                       </div>
                     ))}
                   </div>
@@ -769,12 +787,12 @@ export default function ContactTimelineFeed({
               {/* Email body */}
               <div style={{ margin: "12px 16px 0", overflowY: "auto", maxHeight: "40vh" }}>
                 {emailDetailLoading ? (
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "16px 0", font: "400 13px/18px var(--font-sans, sans-serif)", color: "#949494" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "16px 0", font: "400 13px/18px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
                     <Loader2 style={{ width: 14, height: 14, animation: "spin 1s linear infinite" }} />
                     Loading email…
                   </div>
                 ) : emailDetailError ? (
-                  <div style={{ padding: "12px 0", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#949494" }}>
+                  <div style={{ padding: "12px 0", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
                     <p>
                       {String(emailDetailErrorObj instanceof Error ? emailDetailErrorObj.message : "") === "403"
                         ? "You don't have access to the full content of this email."
@@ -789,7 +807,7 @@ export default function ContactTimelineFeed({
                 ) : (() => {
                   const fullBody = extractEmailBody(emailDetail) || extractEmailBody(selectedEmail as Record<string, unknown>);
                   if (!fullBody) return (
-                    <div style={{ font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#757575", padding: "8px 0" }}>No content available.</div>
+                    <div style={{ font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", padding: "8px 0" }}>No content available.</div>
                   );
                   return looksLikeHtml(fullBody) ? (
                     <div
@@ -798,7 +816,7 @@ export default function ContactTimelineFeed({
                       dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fullBody) }}
                     />
                   ) : (
-                    <div style={{ background: "#242424", border: "1px solid #383838", borderRadius: 6, padding: "11px 13px", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#dbdbdb", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                    <div style={{ background: "hsl(var(--muted))", border: "1px solid hsl(var(--border))", borderRadius: 6, padding: "11px 13px", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                       {fullBody}
                     </div>
                   );
@@ -808,13 +826,13 @@ export default function ContactTimelineFeed({
               {/* Replies */}
               {Array.isArray(selectedEmail.replies) && selectedEmail.replies.length > 0 && (
                 <div style={{ margin: "10px 16px 0" }}>
-                  <div style={{ font: "600 10.5px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "#949494", marginBottom: 8 }}>
+                  <div style={{ font: "600 10.5px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "hsl(var(--muted-foreground))", marginBottom: 8 }}>
                     {selectedEmail.replies.length} {selectedEmail.replies.length === 1 ? "reply" : "replies"}
                   </div>
                   {selectedEmail.replies.map((reply, idx) => (
-                    <div key={idx} style={{ borderLeft: "2px solid #3d3d3d", paddingLeft: 12, marginBottom: 10 }}>
-                      <div style={{ font: "400 11.5px/15px var(--font-sans, sans-serif)", color: "#949494", marginBottom: 4 }}>{getEmailFrom(reply)}</div>
-                      <div style={{ font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#dbdbdb", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{getEmailBody(reply) || "No content."}</div>
+                    <div key={idx} style={{ borderLeft: "2px solid hsl(var(--border))", paddingLeft: 12, marginBottom: 10 }}>
+                      <div style={{ font: "400 11.5px/15px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", marginBottom: 4 }}>{getEmailFrom(reply)}</div>
+                      <div style={{ font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{getEmailBody(reply) || "No content."}</div>
                     </div>
                   ))}
                 </div>
@@ -839,23 +857,23 @@ export default function ContactTimelineFeed({
           <Dialog open onOpenChange={(open) => { if (!open) setSelectedMeetingCard(null); }}>
             <DialogContent
               className="p-0 overflow-y-auto scrollbar-visible max-w-[400px] gap-0 max-h-[80vh] [&>button:last-child]:hidden"
-              style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
+              style={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 8 }}
             >
               <DialogTitle className="sr-only">Meeting details</DialogTitle>
 
               {/* Header */}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "14px 16px 0", minWidth: 0 }}>
                 {/* Meeting disk — matches timeline card */}
-                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "#2e2e2e", border: "1px solid #3d3d3d", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
-                  <Calendar style={{ width: 15, height: 15, color: "#c7c7c7" }} />
+                <div style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: "hsl(var(--muted))", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>
+                  <Calendar style={{ width: 15, height: 15, color: "hsl(var(--muted-foreground))" }} />
                 </div>
 
                 {/* Title + time */}
                 <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
-                  <div title={m.subject || "(no subject)"} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div title={m.subject || "(no subject)"} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {m.subject || "(no subject)"}
                   </div>
-                  <div style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", marginTop: 1 }}>
+                  <div style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", marginTop: 1 }}>
                     {formatMeetingTime(m.start)}{m.end ? ` – ${formatEnd(m.end)}` : ""}
                   </div>
                 </div>
@@ -875,7 +893,7 @@ export default function ContactTimelineFeed({
                         }
                       }}
                       style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#444791", background: "transparent", border: "none", cursor: "pointer" }}
-                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#1a1c40"; }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--muted))"; }}
                       onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
                     >
                       <ExternalLink style={{ width: 13, height: 13 }} />
@@ -884,9 +902,9 @@ export default function ContactTimelineFeed({
                   <button
                     type="button"
                     onClick={() => setSelectedMeetingCard(null)}
-                    style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", background: "transparent", border: "none", cursor: "pointer" }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
-                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                    style={{ width: 24, height: 24, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--muted-foreground))", background: "transparent", border: "none", cursor: "pointer" }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--muted))"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--popover-foreground))"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))"; }}
                   >
                     <X style={{ width: 12, height: 12 }} />
                   </button>
@@ -902,12 +920,12 @@ export default function ContactTimelineFeed({
                   </span>
                 )}
                 {m.location && !m.isOnline && (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
                     <MapPin style={{ width: 12, height: 12 }} />
                     {m.location}
                   </span>
                 )}
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
                   <Users style={{ width: 12, height: 12 }} />
                   {m.attendeeCount} attendee{m.attendeeCount !== 1 ? "s" : ""}
                 </span>
@@ -924,7 +942,7 @@ export default function ContactTimelineFeed({
               {/* Attendees list */}
               {attendees.length > 0 && (
                 <div style={{ margin: "12px 16px 0" }}>
-                  <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "#757575", marginBottom: 8 }}>
+                  <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.06em", textTransform: "uppercase", color: "hsl(var(--muted-foreground))", marginBottom: 8 }}>
                     Attendees · {attendees.length}
                   </div>
                   <div className="scrollbar-visible" style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 124, overflowY: "auto", paddingRight: 4 }}>
@@ -933,11 +951,11 @@ export default function ContactTimelineFeed({
                         <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                           <PersonAvatar name={att.name} email={att.email} image={att.profileimage} />
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            {att.name && <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.name}</div>}
-                            <div style={{ font: "400 11px/14px var(--font-sans, sans-serif)", color: "#949494", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.email}</div>
+                            {att.name && <div style={{ font: "500 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.name}</div>}
+                            <div style={{ font: "400 11px/14px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.email}</div>
                           </div>
                           {att.isorganizer && (
-                            <span style={{ font: "400 10px/13px var(--font-sans, sans-serif)", color: "#757575", flexShrink: 0 }}>Organizer</span>
+                            <span style={{ font: "400 10px/13px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", flexShrink: 0 }}>Organizer</span>
                           )}
                           {att.isuser && !att.isorganizer && (
                             <span style={{ font: "400 10px/13px var(--font-sans, sans-serif)", color: "#2cb6d0", flexShrink: 0 }}>You</span>
@@ -974,7 +992,7 @@ export default function ContactTimelineFeed({
         const bodyText = stripPrefix(fullText) || fullText;
         const displayTitle = subject || stripPrefix(payload.activityText || "") || label;
         // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
-        const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity);
+        const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity, contactEmail);
 
         const formatTimestamp = (ts: string) => {
           try { return format(new Date(ts), "MMM d, yyyy · h:mm a"); } catch { return ts; }
@@ -984,7 +1002,7 @@ export default function ContactTimelineFeed({
           <Dialog open onOpenChange={(open) => { if (!open) { setSelectedInteraction(null); setCurrentModalActivity(null); } }}>
             <DialogContent
               className="p-0 overflow-hidden max-w-[360px] gap-0 [&>button:last-child]:hidden"
-              style={{ background: "#2e2e2e", border: "1px solid #474747", borderRadius: 8 }}
+              style={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 8 }}
             >
               <DialogTitle className="sr-only">{label} details</DialogTitle>
 
@@ -997,16 +1015,16 @@ export default function ContactTimelineFeed({
 
                 {/* Title + date/time */}
                 <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
-                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div title={displayTitle} style={{ font: "600 14px/19px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {displayTitle}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
-                    <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494" }}>
+                    <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
                       {formatTimestamp(timestamp)}
                     </span>
                     {payload.providerId && (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <span style={{ color: "#757575", fontSize: 11 }}>·</span>
+                        <span style={{ color: "hsl(var(--muted-foreground))", fontSize: 11 }}>·</span>
                         <img
                           src={`https://wcst01.blob.core.windows.net/provider/${payload.providerId}.png`}
                           alt="provider"
@@ -1022,9 +1040,9 @@ export default function ContactTimelineFeed({
                 <button
                   type="button"
                   onClick={() => { setSelectedInteraction(null); setCurrentModalActivity(null); }}
-                  style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "#949494", background: "transparent", border: "none", cursor: "pointer" }}
-                  onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#3d3d3d"; (e.currentTarget as HTMLButtonElement).style.color = "#f5f5f5"; }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "#949494"; }}
+                  style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--muted-foreground))", background: "transparent", border: "none", cursor: "pointer" }}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--muted))"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--popover-foreground))"; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "transparent"; (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))"; }}
                 >
                   <X style={{ width: 12, height: 12 }} />
                 </button>
@@ -1035,18 +1053,28 @@ export default function ContactTimelineFeed({
                 <div style={{ padding: "12px 16px 2px", display: "grid", gridTemplateColumns: "80px 1fr", rowGap: 7, columnGap: 10 }}>
                   {rows.map((row, i) => {
                     const cu = row.isUser ? getCurrentUser() : null;
+                    const contactInitials = row.isContact
+                      ? row.value.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w: string) => w[0]?.toUpperCase() || '').join('') || '?'
+                      : null;
                     return (
                       <span key={i} style={{ display: "contents" }}>
-                        <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "#949494", display: "flex", alignItems: "center" }}>{row.label}</span>
+                        <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", display: "flex", alignItems: "center" }}>{row.label}</span>
                         {cu ? (
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                             <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#44479120", border: "1px solid #44479140", color: "#444791", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, flexShrink: 0 }}>
                               {cu.initials}
                             </span>
-                            <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5" }}>{cu.name}</span>
+                            <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))" }}>{cu.name}</span>
+                          </span>
+                        ) : row.isContact ? (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                            <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#a78bfa20", border: "1px solid #a78bfa40", color: "#a78bfa", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 700, flexShrink: 0 }}>
+                              {contactInitials}
+                            </span>
+                            <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
                           </span>
                         ) : (
-                          <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
+                          <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
                         )}
                       </span>
                     );
@@ -1057,7 +1085,7 @@ export default function ContactTimelineFeed({
               {/* Attendees — vertical list with avatars */}
               {modalAttendees.length > 0 && (
                 <div style={{ margin: "12px 16px 0" }}>
-                  <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "#949494", marginBottom: 9 }}>
+                  <div style={{ font: "600 10px/14px var(--font-sans, sans-serif)", letterSpacing: "0.05em", textTransform: "uppercase", color: "hsl(var(--muted-foreground))", marginBottom: 9 }}>
                     Attendees · {modalAttendees.length}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1066,7 +1094,7 @@ export default function ContactTimelineFeed({
                         <span style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "#8B5CF620", border: "1px solid #8B5CF640", color: "#a78bfa", display: "flex", alignItems: "center", justifyContent: "center", font: "600 9px/1 var(--font-sans, sans-serif)" }}>
                           {attendeeInitials(att)}
                         </span>
-                        <span style={{ flex: 1, minWidth: 0, font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#f5f5f5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ flex: 1, minWidth: 0, font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {att}
                         </span>
                       </div>
@@ -1077,7 +1105,7 @@ export default function ContactTimelineFeed({
 
               {/* Body content */}
               {bodyText && (
-                <div style={{ margin: "10px 16px 0", background: "#242424", border: "1px solid #383838", borderRadius: 6, padding: "11px 13px", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "#dbdbdb", whiteSpace: "pre-line", wordBreak: "break-word" }}>
+                <div style={{ margin: "10px 16px 0", background: "hsl(var(--muted))", border: "1px solid hsl(var(--border))", borderRadius: 6, padding: "11px 13px", font: "400 12.5px/18px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", whiteSpace: "pre-line", wordBreak: "break-word" }}>
                   {bodyText}
                 </div>
               )}

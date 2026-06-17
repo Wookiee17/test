@@ -135,10 +135,10 @@ export default function LogActivityDialog({
     setIsSubmitting(true);
     try {
       if (isEdit) {
-        await updateActivity(activity!.activityId, buildEditPatch(activeTab, forms));
+        await updateActivity(activity!.activityId, buildEditPatch(activeTab, forms, contactName, contactEmail));
         toast({ title: 'Activity updated' });
       } else {
-        await activityApi.logActivity(buildCreatePayload(activeTab, forms, contactId, contactEmail));
+        await activityApi.logActivity(buildCreatePayload(activeTab, forms, contactId, contactEmail, contactName));
         toast({ title: 'Activity logged successfully' });
       }
       onSuccess();

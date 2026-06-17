@@ -1377,7 +1377,6 @@ export default function ContactListSimple({
                               onStageChanged={(updated) => onContactUpdated?.(updated)}
                               readOnly
                             />
-                            <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
                           </div>
                         );
                       }
@@ -1395,9 +1394,6 @@ export default function ContactListSimple({
                               onStageChanged={(updated) => onContactUpdated?.(updated)}
                               readOnly
                             />
-                            {isGrey && (
-                              <span className="text-xs" style={{ color: stageIndicator.color }}>Not interested</span>
-                            )}
                           </div>
                         );
                       }
@@ -1421,9 +1417,9 @@ export default function ContactListSimple({
                         return (
                           <div className="flex items-center gap-2">
                             {stageDot}
-                            <span className="text-xs" style={isGrey ? { color: stageIndicator.color } : undefined}>
-                              {isGrey ? 'Not interested' : 'No interactions recorded yet'}
-                            </span>
+                            {!isGrey && (
+                              <span className="text-xs">No interactions recorded yet</span>
+                            )}
                           </div>
                         );
                       }

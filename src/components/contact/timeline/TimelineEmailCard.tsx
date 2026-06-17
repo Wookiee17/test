@@ -29,11 +29,11 @@ function DirectionBadge({ direction }: { direction: "sent" | "received" }) {
         width: 14,
         height: 14,
         borderRadius: "50%",
-        background: "#1e1e1e",
+        background: "hsl(var(--background))",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: isOut ? "#444791" : "#9e9e9e",
+        color: isOut ? "#444791" : "hsl(var(--muted-foreground))",
         zIndex: 2,
       }}
     >
@@ -54,21 +54,21 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
   return (
     <div className="relative flex gap-3 px-2">
       {/* 32px icon marker */}
-      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "#141414" }}>
+      <div className="relative flex-shrink-0" style={{ width: 32, height: 32, marginTop: 6, zIndex: 1, borderRadius: "50%", background: "hsl(var(--background))" }}>
         <div
           style={{
             width: 32,
             height: 32,
             borderRadius: "50%",
-            background: "#2e2e2e",
-            border: "1px solid #3d3d3d",
+            background: "hsl(var(--muted))",
+            border: "1px solid hsl(var(--border))",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             boxSizing: "border-box",
           }}
         >
-          <Mail style={{ width: 16, height: 16, color: "#c7c7c7" }} />
+          <Mail style={{ width: 16, height: 16, color: "hsl(var(--muted-foreground))" }} />
         </div>
 
         {/* Direction badge — top-right */}
@@ -84,7 +84,7 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
               width: 15,
               height: 15,
               borderRadius: 5,
-              background: "#1e1e1e",
+              background: "hsl(var(--background))",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -110,38 +110,38 @@ export default function TimelineEmailCard({ email, onOpen }: TimelineEmailCardPr
         aria-label={`Open full email: ${email.subject || "(no subject)"}`}
         className="flex-1 min-w-0 text-left transition-colors"
         style={{
-          background: "#292929",
-          border: "1px solid #383838",
+          background: "hsl(var(--card))",
+          border: "1px solid hsl(var(--border))",
           borderRadius: 8,
           padding: "10px 12px",
           cursor: "pointer",
         }}
         onMouseEnter={(e) => {
-          (e.currentTarget as HTMLButtonElement).style.background = "#2e2e2e";
-          (e.currentTarget as HTMLButtonElement).style.borderColor = "#575757";
+          (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--muted))";
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "hsl(var(--muted-foreground))";
         }}
         onMouseLeave={(e) => {
-          (e.currentTarget as HTMLButtonElement).style.background = "#292929";
-          (e.currentTarget as HTMLButtonElement).style.borderColor = "#383838";
+          (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--card))";
+          (e.currentTarget as HTMLButtonElement).style.borderColor = "hsl(var(--border))";
         }}
       >
         {/* Row 1: subject + timestamp */}
         <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate" style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "#f5f5f5", minWidth: 0 }}>
+          <span className="truncate" style={{ font: "600 13px/18px var(--font-sans, sans-serif)", color: "hsl(var(--card-foreground))", minWidth: 0 }}>
             {email.subject || "(no subject)"}
           </span>
-          <span className="flex-shrink-0 whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "#757575" }}>
+          <span className="flex-shrink-0 whitespace-nowrap" style={{ font: "400 11px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
             {formatRelativeTime(email.receivedAt)}
           </span>
         </div>
 
         {/* Row 2: from + reply count */}
         <div className="flex items-center gap-2 mt-0.5">
-          <span className="truncate" style={{ font: "400 12.5px/17px var(--font-sans, sans-serif)", color: "#c7c7c7" }}>
+          <span className="truncate" style={{ font: "400 12.5px/17px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
             {email.from}
           </span>
           {email.replyCount > 0 && (
-            <span className="flex items-center gap-0.5 flex-shrink-0" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "#757575" }}>
+            <span className="flex items-center gap-0.5 flex-shrink-0" style={{ font: "400 11px/15px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))" }}>
               <MessageSquare style={{ width: 10, height: 10 }} />
               {email.replyCount}
             </span>
