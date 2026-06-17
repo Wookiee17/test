@@ -1987,3 +1987,19 @@ export interface CompanyAssociatedContactsResponse {
   hasNextPage: boolean;
 }
 
+export interface DealAssociatedContact {
+  contactId: string;        // real CRM contact id — used to open the contact tab
+  name: string;             // display name (normalized; may fall back to email local-part)
+  email: string;            // contact email
+  jobTitle: string | null;  // job title / designation; null when missing → display "—"
+  linkedin?: string;        // optional, passed to onContactClick for tab context
+}
+
+export interface DealAssociatedContactsResponse {
+  data: any[];              // raw contact rows — normalized by useDealAssociatedContacts
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  hasNextPage: boolean;
+}
+
