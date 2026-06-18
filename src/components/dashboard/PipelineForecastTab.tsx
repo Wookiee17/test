@@ -420,6 +420,18 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       .catch(() => {});
   }, []);
 
+  // 2F4B8E1A quota attainment
+  const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number } | null>(null);
+  useEffect(() => {
+    const authToken = localStorage.getItem("authToken") ?? "";
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_QUOTA_ATTAINMENT}`, {
+      headers: { authToken, accept: "application/json" },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => setQuotaAttainmentData(data))
+      .catch(() => {});
+  }, []);
+
   // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
   const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
@@ -1980,11 +1992,11 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="flex items-start justify-between w-full">
                 <div className="space-y-1 w-[80%]">
                   <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Quota Attainment</span>
-                  {kanbanApiData === null ? (
+                  {quotaAttainmentData === null ? (
                     <Skeleton className="h-7 w-20 rounded mt-1" />
                   ) : (
                     <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                      {metrics.quotaAttainment}%
+                      {quotaAttainmentData.attainmentPercentage}%
                     </h3>
                   )}
                 </div>
@@ -1993,7 +2005,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                 </div>
               </div>
 
-              {kanbanApiData === null ? (
+              {quotaAttainmentData === null ? (
                 <div className="mt-2 space-y-1.5">
                   <Skeleton className="h-3 w-36 rounded" />
                   <Skeleton className="h-3 w-28 rounded" />
@@ -2001,10 +2013,13 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               ) : (
                 <div className="text-[10px] text-muted-foreground mt-2 leading-normal">
                   <div className="font-semibold text-foreground/95">
-                    {formatCurrency(metrics.periodClosedWonSum)} of {formatCurrency(quotaTarget)}
+                    {formatCurrency(quotaAttainmentData.closedWonAmount)} of {formatCurrency(quotaAttainmentData.quotaTarget)}
                   </div>
                   <div className="text-[9px] text-muted-foreground mt-0.5">
-                    {getQuotaPeriodLabel()} Quota {metrics.quotaGap > 0 ? `(Gap: ${formatCurrency(metrics.quotaGap)})` : `(Surplus: ${formatCurrency(Math.abs(metrics.quotaGap))})`} YTD
+                    {(() => {
+                      const gap = quotaAttainmentData.quotaTarget - quotaAttainmentData.closedWonAmount;
+                      return `Annual Quota ${gap > 0 ? `(Gap: ${formatCurrency(gap)})` : `(Surplus: ${formatCurrency(Math.abs(gap))})`} YTD`;
+                    })()}
                   </div>
                 </div>
               )}
