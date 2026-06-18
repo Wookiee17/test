@@ -74,6 +74,7 @@ export interface LogActivityRequest {
   // DM / Note / Message (generic)
   subject?: string;
   body?: string;
+  linkedinUrl?: string;
   // Task-specific
   dueDate?: string;
   isCompleted?: boolean;

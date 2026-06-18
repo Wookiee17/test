@@ -57,7 +57,7 @@ export function emptyForms(contactEmail?: string): ActivityForms {
     CALL: { callOutcome: '', callDirection: '', callNotes: '', callDurationMinutes: '', occurredAt },
     EMAIL: { subject: '', emailBody: '', emailDirection: '', occurredAt, attendees: contactEmail ? [{ email: contactEmail }] : [] },
     MEETING: { subject: '', meetingOutcome: '', meetingStartTime: occurredAt, meetingDurationMinutes: '', meetingNotes: '', attendees: contactEmail ? [{ email: contactEmail }] : [] },
-    DM: { subject: '', body: '', occurredAt },
+    DM: { subject: '', body: '', occurredAt, linkedinUrl: '' },
     NOTE: { body: '', occurredAt },
     TASK: { body: '', dueDate: '', isCompleted: false, occurredAt },
   };
@@ -148,7 +148,7 @@ export function buildCreatePayload(
     }
     case 'DM': {
       const d = forms.DM;
-      return { ...base, occurredAt: toIso(d.occurredAt), subject: d.subject.trim() || undefined, body: d.body.trim() || undefined };
+      return { ...base, occurredAt: toIso(d.occurredAt), subject: d.subject.trim() || undefined, body: d.body.trim() || undefined, linkedinUrl: d.linkedinUrl.trim() || undefined };
     }
     case 'NOTE': {
       const d = forms.NOTE;
@@ -226,7 +226,7 @@ export function buildEditPatch(tab: CreateActivityTab, forms: ActivityForms, con
     }
     case 'DM': {
       const d = forms.DM;
-      return { note: d.body.trim(), metadata: { activityType: 'DM', subject: d.subject.trim() || undefined, occurredAt: toIso(d.occurredAt) } };
+      return { note: d.body.trim(), metadata: { activityType: 'DM', subject: d.subject.trim() || undefined, linkedinUrl: d.linkedinUrl.trim() || undefined, occurredAt: toIso(d.occurredAt) } };
     }
     case 'NOTE': {
       const d = forms.NOTE;
@@ -416,7 +416,7 @@ export function formsFromActivity(activity: ContactActivity): ActivityForms {
     case 'DM':
     case 'MESSAGE':
       // subject is top-level; note holds the message body
-      forms.DM = { subject: field('subject'), body: cleanNote, occurredAt: occurredLocal };
+      forms.DM = { subject: field('subject'), body: cleanNote, occurredAt: occurredLocal, linkedinUrl: field('linkedinUrl', 'linkedin', 'linkedinurl') };
       break;
     case 'NOTE':
       forms.NOTE = { body: cleanNote, occurredAt: occurredLocal };
