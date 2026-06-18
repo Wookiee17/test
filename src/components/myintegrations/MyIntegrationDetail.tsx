@@ -5,6 +5,7 @@ import { toast } from "@/hooks/use-toast";
 import { ArrowLeft, Trash2, RefreshCcw, Upload, Download } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useDropzone } from "react-dropzone";
+import HubSpotSyncLogPanel from "@/components/hubspot-sync-log/HubSpotSyncLogPanel";
 
 type MyIntegrationDetailProps = {
   provider: Provider;
@@ -496,6 +497,13 @@ export default function MyIntegrationDetail({
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* SAL-320: HubSpot Sync Log — shown for HubSpot (CRM) provider only */}
+        {isCrmProvider && provider.name.toLowerCase().includes("hubspot") && (
+          <div className="bg-teams rounded-lg p-4 border border-teams-border">
+            <HubSpotSyncLogPanel />
           </div>
         )}
       </div>

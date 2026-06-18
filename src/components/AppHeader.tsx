@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, ChevronLeft, ChevronRight, MoreHorizontal, Video, Users, LogOut, Sun, Moon, UserCircle, Linkedin, Edit2, Check, X, Loader2, HelpCircle, ClipboardList } from 'lucide-react';
+import SyncLogNotificationIcon from '@/components/hubspot-sync-log/SyncLogNotificationIcon';
 import SupportDialog from '@/components/support/SupportDialog';
 import { AuditLogPanel } from '@/components/auditLog/AuditLogPanel';
 import WhatsNewPanel from '@/components/releaseNotes/WhatsNewPanel';
@@ -487,6 +488,8 @@ const AppHeader = () => {
           >
             <HelpCircle className="w-5 h-5 text-muted-foreground" />
           </button>
+          {/* SAL-320: HubSpot sync notification icon */}
+          <SyncLogNotificationIcon />
           {/* <button className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-teams-hover teams-transition">
             <Video className="w-5 h-5 text-muted-foreground" />
           </button>
