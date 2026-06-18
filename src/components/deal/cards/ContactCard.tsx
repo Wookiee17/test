@@ -1,14 +1,13 @@
 import React from "react";
+import { Linkedin } from "lucide-react";
 import {
-  CalendarIcon,
-  Linkedin,
-  MessageSquare,
-  Send,
-  Inbox,
-  CheckSquare,
-  StickyNote,
-  PhoneCall,
-} from "lucide-react";
+  Mail20Regular,
+  Chat20Regular,
+  CalendarLtr20Regular,
+  Call20Regular,
+  TaskListSquareLtr20Regular,
+  Note20Regular,
+} from "@fluentui/react-icons";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
@@ -205,7 +204,7 @@ export function ContactCard({
                 }
               >
                 <span className="font-medium leading-none">{contact.stats.emailSent}</span>
-                <Send className="w-3 h-3" style={{ color: "#EF4444" }} />
+                <Mail20Regular style={{ fontSize: 12, color: "#EF4444" }} />
               </div>
               <div
                 className={cn(
@@ -226,7 +225,7 @@ export function ContactCard({
                 <span className="font-medium leading-none">
                   {contact.stats.emailReceived}
                 </span>
-                <Inbox className="w-3 h-3" style={{ color: "#EF4444" }} />
+                <Mail20Regular style={{ fontSize: 12, color: "#10B981" }} />
               </div>
               <div
                 className={cn(
@@ -245,7 +244,7 @@ export function ContactCard({
                 }
               >
                 <span className="font-medium leading-none">{contact.stats.dmsSent}</span>
-                <MessageSquare className="w-3 h-3" style={{ color: "#444791" }} />
+                <Chat20Regular style={{ fontSize: 12, color: "#444791" }} />
               </div>
               <div
                 className={cn(
@@ -264,7 +263,7 @@ export function ContactCard({
                 }
               >
                 <span className="font-medium leading-none">{contact.stats.callsDone}</span>
-                <PhoneCall className="w-3 h-3" style={{ color: "#EC4899" }} />
+                <Call20Regular style={{ fontSize: 12, color: "#EC4899" }} />
               </div>
               <div
                 className={cn(
@@ -285,7 +284,7 @@ export function ContactCard({
                 <span className="font-medium leading-none">
                   {contact.stats.eventsScheduled}
                 </span>
-                <CalendarIcon className="w-3 h-3" style={{ color: "#8B5CF6" }} />
+                <CalendarLtr20Regular style={{ fontSize: 12, color: "#8B5CF6" }} />
               </div>
               <div
                 className={cn(
@@ -304,7 +303,7 @@ export function ContactCard({
                 }
               >
                 <span className="font-medium leading-none">{contact.stats.tasksDone}</span>
-                <CheckSquare className="w-3 h-3" style={{ color: "#0EA5E9" }} />
+                <TaskListSquareLtr20Regular style={{ fontSize: 12, color: "#22C55E" }} />
               </div>
               <div
                 className={cn(
@@ -323,7 +322,7 @@ export function ContactCard({
                 }
               >
                 <span className="font-medium leading-none">{contact.stats.notesDone}</span>
-                <StickyNote className="w-3 h-3" style={{ color: "#F97316" }} />
+                <Note20Regular style={{ fontSize: 12, color: "#0EA5E9" }} />
               </div>
             </div>
           ) : null)}
