@@ -26,14 +26,13 @@ export function useSyncNotificationBadge() {
     refetchOnWindowFocus: true,
   })
 
-  // Accumulate pages — clear isRefreshing once data arrives
+  // Accumulate pages
   useEffect(() => {
     if (!query.data) return
     const incoming = query.data.items ?? []
     if (currentPage === 1) {
       setAllEvents(incoming)
       initialized.current = true
-      setIsRefreshing(false)
     } else {
       setAllEvents((prev) => [...prev, ...incoming])
     }
@@ -53,9 +52,19 @@ export function useSyncNotificationBadge() {
   const refetch = () => {
     setIsRefreshing(true)
     setCurrentPage(1)
-    setAllEvents([])
     initialized.current = false
-    query.refetch()
+    // Repopulate from the refetch result directly. The accumulate effect won't
+    // re-fire when TanStack Query returns a structurally-identical response
+    // (same data reference), so we read the resolved result here instead.
+    query
+      .refetch()
+      .then((result) => {
+        setAllEvents(result.data?.items ?? [])
+      })
+      .finally(() => {
+        initialized.current = true
+        setIsRefreshing(false)
+      })
   }
 
   const lastViewed = localStorage.getItem("hubspot_sync_last_viewed_at")
