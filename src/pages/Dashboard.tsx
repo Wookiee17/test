@@ -2371,11 +2371,15 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   );
 
   // When a deal is deleted from the list, drop it from local state and — if it is the
-  // deal currently open in the detail panel — flag it so DealView shows a deleted state.
+  // deal currently open in the detail panel — clear the right panel entirely.
   const handleDealDeleted = (deletedId: string) => {
     setDeals((prev) => prev.filter((d) => d.id !== deletedId));
     if (selectedDealId === deletedId || selectedDeal?.id === deletedId) {
-      setDeletedDealId(deletedId);
+      setSelectedDeal(null);
+      setSelectedDealId(null);
+      setSelectedSecondaryItem(null);
+      setDeletedDealId(null);
+      navigate('/d');
     }
   };
 
@@ -2633,6 +2637,11 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   // deal lands at its alphabetical position (server filter=alphabetical, pageSize 20)
   // and is invisible until the user scrolls/paginates to it.
   const handleDealAdded = useCallback((deal: Deal) => {
+    // Prepend the new deal immediately so the route handler finds it synchronously
+    // and highlights it without waiting for the async fetchDealById.
+    if (deal?.id) {
+      setDeals(prev => prev.some(d => d.id === deal.id) ? prev : [deal, ...prev]);
+    }
     setDealsSearchValue(deal?.name || "");
   }, []);
 
