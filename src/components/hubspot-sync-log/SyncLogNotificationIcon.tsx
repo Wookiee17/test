@@ -94,7 +94,8 @@ export default function SyncLogNotificationIcon() {
   const [isOpen, setIsOpen] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const { hasUnread, events, totalCount, isLoading, refetch } = useSyncNotificationBadge()
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const { hasUnread, events, totalCount, isLoading, isFetching, hasMore, loadMore, refetch } = useSyncNotificationBadge()
 
   // Close on outside click
   useEffect(() => {
@@ -122,6 +123,20 @@ export default function SyncLogNotificationIcon() {
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
   }, [isOpen])
+
+  // Infinite scroll — load next page when sentinel enters view
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel || !hasMore || !isOpen) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore()
+      },
+      { threshold: 0.1 }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [hasMore, isOpen, isFetching, loadMore])
 
   const handleOpen = () => {
     trackEvent({ page: "hubspot-sync-log", element: "SyncLogNotificationIcon", pageAction: "clicked" })
@@ -204,46 +219,45 @@ export default function SyncLogNotificationIcon() {
                 <p className="text-sm text-muted-foreground">All syncs completed successfully</p>
               </div>
             ) : (
-              <ul className="divide-y divide-teams-border">
-                {events.map((event) => (
-                  <li key={event.syncEventId} className="px-4 py-3 space-y-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-medium leading-snug flex-1">{event.userFacingSummary}</p>
-                      <RetryButton event={event} />
-                    </div>
-
-                    <p
-                      className="text-xs text-muted-foreground"
-                      title={formatAbsoluteTime(event.completedAt)}
-                    >
-                      {formatRelativeTime(event.completedAt)}
-                    </p>
-
-                    {event.userFacingDetail.map((detail, i) => (
-                      <div
-                        key={detail.crmId ?? i}
-                        className={cn("text-xs rounded px-2 py-1.5 bg-red-50 dark:bg-red-950/30")}
-                      >
-                        <p className="text-foreground">{detail.action}</p>
-                        {detail.reason && (
-                          <p className="text-red-600 dark:text-red-400 mt-0.5">{detail.reason}</p>
-                        )}
+              <>
+                <ul className="divide-y divide-teams-border">
+                  {events.map((event) => (
+                    <li key={event.syncEventId} className="px-4 py-3 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-medium leading-snug flex-1">{event.userFacingSummary}</p>
+                        <RetryButton event={event} />
                       </div>
-                    ))}
-                  </li>
-                ))}
-              </ul>
+
+                      <p
+                        className="text-xs text-muted-foreground"
+                        title={formatAbsoluteTime(event.completedAt)}
+                      >
+                        {formatRelativeTime(event.completedAt)}
+                      </p>
+
+                      {event.userFacingDetail.map((detail, i) => (
+                        <div
+                          key={detail.crmId ?? i}
+                          className={cn("text-xs rounded px-2 py-1.5 bg-red-50 dark:bg-red-950/30")}
+                        >
+                          <p className="text-foreground">{detail.action}</p>
+                          {detail.reason && (
+                            <p className="text-red-600 dark:text-red-400 mt-0.5">{detail.reason}</p>
+                          )}
+                        </div>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+                {/* Sentinel lives inside the scrollable div so IntersectionObserver fires correctly */}
+                <div ref={sentinelRef} className="py-2 flex justify-center">
+                  {isFetching && (
+                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" aria-hidden="true" />
+                  )}
+                </div>
+              </>
             )}
           </div>
-
-          {/* Footer — shown when there are more results than displayed */}
-          {totalCount > events.length && (
-            <div className="px-4 py-2 border-t border-teams-border shrink-0">
-              <p className="text-xs text-muted-foreground text-center">
-                Showing {events.length} of {totalCount} failures
-              </p>
-            </div>
-          )}
         </div>
       )}
     </div>

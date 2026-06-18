@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
 import { API_BASE_URL } from "@/lib/utils"
-import { SyncLogListResponse } from "@/types"
+import { SyncBatchEvent, SyncLogListResponse } from "@/types"
 
-async function fetchRecentFailures(): Promise<SyncLogListResponse> {
+async function fetchRecentFailures(page: number): Promise<SyncLogListResponse> {
   const authToken = localStorage.getItem("authToken")
   const res = await fetch(
-    `${API_BASE_URL}/397D1712?status=failed&pageSize=20&page=1&objectType=all`,
+    `${API_BASE_URL}/397D1712?status=failed&pageSize=20&page=${page}&objectType=all`,
     { headers: { authToken: authToken ?? "" } }
   )
   if (!res.ok) throw new Error(`${res.status}`)
@@ -13,17 +14,49 @@ async function fetchRecentFailures(): Promise<SyncLogListResponse> {
 }
 
 export function useSyncNotificationBadge() {
+  const [allEvents, setAllEvents] = useState<SyncBatchEvent[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const initialized = useRef(false)
+
   const query = useQuery<SyncLogListResponse>({
-    queryKey: ["hubspot-sync-log-badge"],
-    queryFn: fetchRecentFailures,
+    queryKey: ["hubspot-sync-log-badge", currentPage],
+    queryFn: () => fetchRecentFailures(currentPage),
     staleTime: 60_000,
     refetchOnWindowFocus: true,
   })
 
-  const lastViewed = localStorage.getItem("hubspot_sync_last_viewed_at")
-  const events = query.data?.items ?? []
+  // Accumulate pages
+  useEffect(() => {
+    if (!query.data) return
+    const incoming = query.data.items ?? []
+    if (currentPage === 1) {
+      setAllEvents(incoming)
+      initialized.current = true
+    } else {
+      setAllEvents((prev) => [...prev, ...incoming])
+    }
+  }, [query.data, currentPage])
 
-  const hasUnread = events.some(
+  const totalPages = query.data
+    ? Math.ceil(query.data.totalCount / query.data.pageSize)
+    : 0
+  const hasMore = currentPage < totalPages
+
+  const loadMore = () => {
+    if (hasMore && !query.isFetching) {
+      setCurrentPage((p) => p + 1)
+    }
+  }
+
+  const refetch = () => {
+    setCurrentPage(1)
+    setAllEvents([])
+    initialized.current = false
+    query.refetch()
+  }
+
+  const lastViewed = localStorage.getItem("hubspot_sync_last_viewed_at")
+  const hasUnread = allEvents.some(
     (e) =>
       (e.status === "failed" || e.status === "partial") &&
       (!lastViewed || e.completedAt > lastViewed)
@@ -31,9 +64,12 @@ export function useSyncNotificationBadge() {
 
   return {
     hasUnread,
-    events,
+    events: allEvents,
     totalCount: query.data?.totalCount ?? 0,
-    isLoading: query.isLoading,
-    refetch: query.refetch,
+    isLoading: query.isLoading && !initialized.current,
+    isFetching: query.isFetching,
+    hasMore,
+    loadMore,
+    refetch,
   }
 }
