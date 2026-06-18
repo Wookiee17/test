@@ -16,6 +16,7 @@ async function fetchRecentFailures(page: number): Promise<SyncLogListResponse> {
 export function useSyncNotificationBadge() {
   const [allEvents, setAllEvents] = useState<SyncBatchEvent[]>([])
   const [currentPage, setCurrentPage] = useState(1)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const initialized = useRef(false)
 
   const query = useQuery<SyncLogListResponse>({
@@ -25,13 +26,14 @@ export function useSyncNotificationBadge() {
     refetchOnWindowFocus: true,
   })
 
-  // Accumulate pages
+  // Accumulate pages — clear isRefreshing once data arrives
   useEffect(() => {
     if (!query.data) return
     const incoming = query.data.items ?? []
     if (currentPage === 1) {
       setAllEvents(incoming)
       initialized.current = true
+      setIsRefreshing(false)
     } else {
       setAllEvents((prev) => [...prev, ...incoming])
     }
@@ -49,6 +51,7 @@ export function useSyncNotificationBadge() {
   }
 
   const refetch = () => {
+    setIsRefreshing(true)
     setCurrentPage(1)
     setAllEvents([])
     initialized.current = false
@@ -66,7 +69,7 @@ export function useSyncNotificationBadge() {
     hasUnread,
     events: allEvents,
     totalCount: query.data?.totalCount ?? 0,
-    isLoading: query.isLoading && !initialized.current,
+    isLoading: (query.isLoading && !initialized.current) || isRefreshing,
     isFetching: query.isFetching,
     hasMore,
     loadMore,
