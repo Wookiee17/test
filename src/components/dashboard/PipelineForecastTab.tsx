@@ -77,6 +77,7 @@ interface Deal {
   closeDate: string;
   lastInteractionText?: string;
   lastInteractionDate?: string;
+  lastInteractionType?: string;
   activities?: DealActivity[];
 }
 
@@ -473,8 +474,9 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               probability: prob,
               createDate: new Date().toISOString().split("T")[0],
               closeDate: toDateOnly(d.closedDate),
-              lastInteractionText: "",
-              lastInteractionDate: "",
+              lastInteractionText: d.lastInteractionSummary || "",
+              lastInteractionDate: d.lastInteractionDate || "",
+              lastInteractionType: d.lastInteractionType || "",
               activities: [],
             });
           });
@@ -2599,6 +2601,19 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                                 {Math.round(deal.probability * 100)}%
                               </span>
                             </div>
+
+                            {/* Last Interaction — SAL-686 */}
+                            {deal.lastInteractionDate && (
+                              <div className="flex items-center gap-1.5 mt-2 mb-1 text-[9px] text-muted-foreground/80">
+                                <span className="shrink-0">
+                                  {deal.lastInteractionType === "meeting" ? "🤝" :
+                                   deal.lastInteractionType === "call" ? "📞" :
+                                   deal.lastInteractionType === "email" ? "✉️" : "💬"}
+                                </span>
+                                <span className="truncate flex-1">{deal.lastInteractionText || deal.lastInteractionType}</span>
+                                <span className="shrink-0 text-muted-foreground/50">{formatDateShort(deal.lastInteractionDate)}</span>
+                              </div>
+                            )}
 
                             {/* Card Footer Actions */}
                             <div className="flex items-center justify-between border-t border-white/[0.04] pt-2 mt-2 text-[9px] text-muted-foreground/70">

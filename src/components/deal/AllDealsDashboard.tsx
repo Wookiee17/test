@@ -40,6 +40,9 @@ interface Deal {
   healthScore: number;
   engagementScore: number;
   lastActivity: string;
+  lastInteractionDate: string | null;
+  lastInteractionType: string | null;
+  lastInteractionSummary: string | null;
   expectedClose: string;
   stage: string;
   risk?: "at-risk" | "stalled" | "accelerating" | "highly-engaged";
@@ -157,11 +160,25 @@ function DealCard({ deal }: { deal: Deal }) {
       </div>
 
       <div className="flex items-center justify-between mb-3 text-[10px]">
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Clock className="w-3 h-3" />
-          Last active {deal.lastActivity}{isSynthetic("lastActivity") && <Sup1 />}
+        <div className="flex items-center gap-1.5 text-muted-foreground min-w-0">
+          {deal.lastInteractionDate ? (
+            <>
+              <span className="shrink-0">
+                {deal.lastInteractionType === "meeting" ? "🤝" :
+                 deal.lastInteractionType === "call" ? "📞" :
+                 deal.lastInteractionType === "email" ? "✉️" : "💬"}
+              </span>
+              <span className="truncate">{deal.lastInteractionSummary || deal.lastInteractionType || "Interaction"}</span>
+              <span className="shrink-0 text-muted-foreground/60">{deal.lastActivity}</span>
+            </>
+          ) : (
+            <>
+              <Clock className="w-3 h-3 shrink-0" />
+              <span className="text-muted-foreground/50">No recent activity</span>
+            </>
+          )}
         </div>
-        <div className="flex items-center gap-1.5 font-medium">
+        <div className="flex items-center gap-1.5 font-medium shrink-0 ml-2">
           <Calendar className="w-3 h-3" />
           {deal.expectedClose}
         </div>
@@ -239,14 +256,17 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
             probability: prob,
             healthScore: 0,
             engagementScore: 0,
-            lastActivity: "--",
+            lastActivity: d.lastInteractionDate ? formatClosedDate(d.lastInteractionDate) : "--",
+            lastInteractionDate: d.lastInteractionDate ?? null,
+            lastInteractionType: d.lastInteractionType ?? null,
+            lastInteractionSummary: d.lastInteractionSummary ?? null,
             expectedClose: d.closedDate ? formatClosedDate(d.closedDate) : "--",
             stage: canonStage,
             risk: undefined,
             nextAction: "--",
             championStrength: 0,
             _syntheticFields: new Set([
-              "healthScore", "engagementScore", "lastActivity",
+              "healthScore", "engagementScore",
               "risk", "nextAction", "championStrength",
             ]),
           });
