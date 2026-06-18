@@ -1000,6 +1000,11 @@ export default function ContactTimelineFeed({
         // currentModalActivity is React state set in openInteractionModal — never lost to re-renders
         const { rows, attendees: modalAttendees } = buildInteractionRows(payload, contactName, currentModalActivity, contactEmail);
 
+        const isDm = ["dm", "directmessage", "message"].includes((payload.interactionType || "").toLowerCase().replace(/\s+/g, ""));
+        const linkedinUrl =
+          (typeof raw.linkedinUrl === "string" && raw.linkedinUrl.trim()) ||
+          (typeof meta.linkedinUrl === "string" && (meta.linkedinUrl as string).trim()) || "";
+
         const formatTimestamp = (ts: string) => {
           try { return format(new Date(ts), "MMM d, yyyy · h:mm a"); } catch { return ts; }
         };
@@ -1085,6 +1090,25 @@ export default function ContactTimelineFeed({
                       </span>
                     );
                   })}
+                </div>
+              )}
+
+              {/* LinkedIn URL — DM activities */}
+              {isDm && linkedinUrl && (
+                <div style={{ padding: "7px 16px 2px", display: "grid", gridTemplateColumns: "80px 1fr", columnGap: 10, alignItems: "center" }}>
+                  <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", display: "flex", alignItems: "center" }}>LinkedIn</span>
+                  <a
+                    href={linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={linkedinUrl}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "#9092d8", textDecoration: "none", minWidth: 0, overflow: "hidden" }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style={{ flexShrink: 0 }}>
+                      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14zM8.34 18.34V9.99H5.67v8.35h2.67zM7 8.84a1.55 1.55 0 1 0 0-3.1 1.55 1.55 0 0 0 0 3.1zm11.34 9.5v-4.58c0-2.45-1.31-3.59-3.06-3.59-1.41 0-2.04.78-2.39 1.32v-1.13h-2.67c.04.75 0 8.35 0 8.35h2.67v-4.66c0-.24.02-.48.09-.65.19-.48.63-.97 1.37-.97.97 0 1.36.74 1.36 1.82v4.46h2.67z" />
+                    </svg>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{linkedinUrl}</span>
+                  </a>
                 </div>
               )}
 
