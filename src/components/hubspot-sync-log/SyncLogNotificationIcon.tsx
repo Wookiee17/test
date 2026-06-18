@@ -207,7 +207,7 @@ export default function SyncLogNotificationIcon() {
 
           {/* Body — scrollable */}
           <div className="overflow-y-auto flex-1">
-            {isLoading ? (
+            {isLoading || (isFetching && events.length === 0) ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" aria-hidden="true" />
               </div>
