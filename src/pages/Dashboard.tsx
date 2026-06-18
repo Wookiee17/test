@@ -179,6 +179,7 @@ import EditRoleForm from "@/components/roleManagement/EditRoleForm";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
+import SetQuotaModal from "@/components/userManagement/SetQuotaModal";
 import TeamList from "@/components/teamManagement/TeamList";
 import TeamDetailView from "@/components/teamManagement/TeamDetailView";
 import AddTeamForm from "@/components/teamManagement/AddTeamForm";
@@ -700,6 +701,8 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
     string | null
   >(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [showSetQuota, setShowSetQuota] = useState(false);
+  const [settingQuota, setSettingQuota] = useState(false);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
@@ -3288,6 +3291,50 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
         description: "Failed to update user",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleSetQuota = async (quotaData: {
+    userId: string;
+    quotaTarget: number;
+    currency: string;
+    periodType: number;
+    periodFrom: string;
+    periodTo: string;
+  }) => {
+    setSettingQuota(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/9A3E5C7D?userId=${quotaData.userId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify({
+          quotaTarget: quotaData.quotaTarget,
+          currency: quotaData.currency,
+          periodType: quotaData.periodType,
+          periodFrom: quotaData.periodFrom,
+          periodTo: quotaData.periodTo,
+        }),
+      });
+      if (!response.ok) {
+        const status = response.status;
+        if (status === 403) throw new Error("Only admins can set quotas");
+        if (status === 400) throw new Error("Invalid quota data — check target and period dates");
+        throw new Error(`Failed to set quota: ${status}`);
+      }
+      setShowSetQuota(false);
+      toast({ title: "Success", description: "Quota set successfully" });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to set quota",
+        variant: "destructive",
+      });
+    } finally {
+      setSettingQuota(false);
     }
   };
 
@@ -10603,6 +10650,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
                     fetchRoles={fetchRoles}
                     onSubmit={handleEditUser}
                     onClose={() => setSelectedSecondaryItem(null)}
+                    onSetQuota={() => setShowSetQuota(true)}
                   />
                 )}
               </>
@@ -11271,6 +11319,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
                       onSubmit={handleEditUser}
                       fetchRoles={fetchRoles}
                       isLoading={loadingUsers}
+                      onSetQuota={() => setShowSetQuota(true)}
                     />
                   </div>
                 )}
@@ -11326,6 +11375,17 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
           </>
         )}
       </div>
+
+      {/* Set Quota Modal */}
+      {showSetQuota && selectedUser && (
+        <SetQuotaModal
+          userId={selectedUser.id}
+          userName={`${selectedUser.firstName} ${selectedUser.lastName}`}
+          onSubmit={handleSetQuota}
+          onClose={() => setShowSetQuota(false)}
+          isLoading={settingQuota}
+        />
+      )}
 
       {/* Timezone Update Modal */}
       <TimezoneUpdateModal
