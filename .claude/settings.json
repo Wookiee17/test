@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(awk 'NR>=870 && NR<=905' src/components/deal/DealView.tsx)"
+      "Bash(awk 'NR>=870 && NR<=905' src/components/deal/DealView.tsx)",
+      "Bash(Get-ChildItem -Path \"src\" -Recurse -Filter \"*.ts*\")",
+      "Bash(Select-Object -First 20)"
     ]
   }
 }

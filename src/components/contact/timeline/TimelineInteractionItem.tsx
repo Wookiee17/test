@@ -45,7 +45,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
   const completed = opts?.isCompleted;
   const milestone = opts?.isMilestone;
 
-  const futureDisk = { diskBg: "hsl(var(--background))", diskBorder: "1px dashed hsl(var(--muted-foreground))", iconColor: "hsl(var(--muted-foreground))" };
+  const futureDisk = (color: string) => ({ diskBg: `color-mix(in oklab, ${color} 12%, hsl(var(--background)))`, diskBorder: `1px dashed ${color}`, iconColor: color });
   const milestoneDisk = { diskBg: "#1a1c40", diskBorder: "1px solid #2d3175", iconColor: "#444791" };
   const greenDisk = { diskBg: "color-mix(in oklab, #107c41 25%, hsl(var(--muted)))", diskBorder: "1px solid color-mix(in oklab, #107c41 45%, hsl(var(--border)))", iconColor: "color-mix(in oklab, #107c41 70%, hsl(var(--muted-foreground)))" };
 
@@ -58,7 +58,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
   switch (normalized) {
     case "email":
     case "emaillog": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#EF4444");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#EF4444") : coloredDisk("#EF4444");
       return { Icon: Mail20Regular, color: "#EF4444", label: "Email", ...disk };
     }
     case "event":
@@ -66,36 +66,36 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
     case "meetinginvite":
     case "invite":
     case "meeting": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#8B5CF6");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#8B5CF6") : coloredDisk("#8B5CF6");
       return { Icon: CalendarLtr20Regular, color: "#8B5CF6", label: "Meeting", ...disk };
     }
     case "videonote":
     case "video": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#F59E0B");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#F59E0B") : coloredDisk("#F59E0B");
       return { Icon: Video20Regular, color: "#F59E0B", label: "Video Note", ...disk };
     }
     case "voicenote":
     case "voicemessage":
     case "voice": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#10B981");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#10B981") : coloredDisk("#10B981");
       return { Icon: Mic20Regular, color: "#10B981", label: "Voice Note", ...disk };
     }
     case "dm":
     case "directmessage":
     case "message": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#444791");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#444791") : coloredDisk("#444791");
       return { Icon: Chat20Regular, color: "#444791", label: "DM", ...disk };
     }
     case "call": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#EC4899");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#EC4899") : coloredDisk("#EC4899");
       return { Icon: Call20Regular, color: "#EC4899", label: "Call", ...disk };
     }
     case "note": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#0EA5E9");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#0EA5E9") : coloredDisk("#0EA5E9");
       return { Icon: Note20Regular, color: "#0EA5E9", label: "Note", ...disk };
     }
     case "task": {
-      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk : coloredDisk("#22C55E");
+      const disk = milestone ? milestoneDisk : completed ? greenDisk : future ? futureDisk("#22C55E") : coloredDisk("#22C55E");
       if (completed) return { Icon: CheckmarkCircle20Regular, color: "#22C55E", label: "Task", ...disk };
       return { Icon: TaskListSquareLtr20Regular, color: "#22C55E", label: "Task", ...disk };
     }
@@ -104,7 +104,7 @@ export function getInteractionDetails(type: string, opts?: { isFuture?: boolean;
     case "dealcreated":
       return { Icon: Flag20Regular, color: "#444791", label: "Stage Change", ...milestoneDisk };
     default: {
-      const disk = future ? futureDisk : coloredDisk("#6B7280");
+      const disk = future ? futureDisk("#6B7280") : coloredDisk("#6B7280");
       return { Icon: Note20Regular, color: "#6B7280", label: type || "Activity", ...disk };
     }
   }
