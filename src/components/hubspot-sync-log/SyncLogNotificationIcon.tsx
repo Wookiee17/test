@@ -144,6 +144,7 @@ export default function SyncLogNotificationIcon() {
     setIsOpen(opening)
     if (opening) {
       localStorage.setItem("hubspot_sync_last_viewed_at", new Date().toISOString())
+      refetch()
     }
   }
 
