@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { dealsApi } from "@/api/dealsApi";
 import "@/styles/cro-command-center.css";
 import "@/styles/rep-command-center.css";
 import "@/styles/deal-intel-leadership.css";
@@ -178,6 +179,7 @@ import EditRoleForm from "@/components/roleManagement/EditRoleForm";
 import UserList from "@/components/userManagement/UserList";
 import UserDetailView from "@/components/userManagement/UserDetailView";
 import EditUserForm from "@/components/userManagement/EditUserForm";
+import SetQuotaModal from "@/components/userManagement/SetQuotaModal";
 import TeamList from "@/components/teamManagement/TeamList";
 import TeamDetailView from "@/components/teamManagement/TeamDetailView";
 import AddTeamForm from "@/components/teamManagement/AddTeamForm";
@@ -699,6 +701,8 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
     string | null
   >(null);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [showSetQuota, setShowSetQuota] = useState(false);
+  const [settingQuota, setSettingQuota] = useState(false);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
@@ -2370,11 +2374,15 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   );
 
   // When a deal is deleted from the list, drop it from local state and — if it is the
-  // deal currently open in the detail panel — flag it so DealView shows a deleted state.
+  // deal currently open in the detail panel — clear the right panel entirely.
   const handleDealDeleted = (deletedId: string) => {
     setDeals((prev) => prev.filter((d) => d.id !== deletedId));
     if (selectedDealId === deletedId || selectedDeal?.id === deletedId) {
-      setDeletedDealId(deletedId);
+      setSelectedDeal(null);
+      setSelectedDealId(null);
+      setSelectedSecondaryItem(null);
+      setDeletedDealId(null);
+      navigate('/d');
     }
   };
 
@@ -2632,6 +2640,11 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   // deal lands at its alphabetical position (server filter=alphabetical, pageSize 20)
   // and is invisible until the user scrolls/paginates to it.
   const handleDealAdded = useCallback((deal: Deal) => {
+    // Prepend the new deal immediately so the route handler finds it synchronously
+    // and highlights it without waiting for the async fetchDealById.
+    if (deal?.id) {
+      setDeals(prev => prev.some(d => d.id === deal.id) ? prev : [deal, ...prev]);
+    }
     setDealsSearchValue(deal?.name || "");
   }, []);
 
@@ -2719,11 +2732,11 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   const dealsLoadedRef = useRef(false);
 
   useEffect(() => {
-    if ((selectedMenu === "deals" || selectedMenu === "dashboards") && !dealsLoadedRef.current) {
+    if (selectedMenu === "deals" && !dealsLoadedRef.current) {
       fetchDeals();
       dealsLoadedRef.current = true;
-    } else if (selectedMenu !== "deals" && selectedMenu !== "dashboards") {
-      // Reset the ref when menu changes away from deals/dashboards
+    } else if (selectedMenu !== "deals") {
+      // Reset the ref when menu changes away from deals
       dealsLoadedRef.current = false;
     }
   }, [selectedMenu, fetchDeals]);
@@ -3278,6 +3291,50 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
         description: "Failed to update user",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleSetQuota = async (quotaData: {
+    userId: string;
+    quotaTarget: number;
+    currency: string;
+    periodType: number;
+    periodFrom: string;
+    periodTo: string;
+  }) => {
+    setSettingQuota(true);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/9A3E5C7D?userId=${quotaData.userId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authToken: token || "",
+        },
+        body: JSON.stringify({
+          quotaTarget: quotaData.quotaTarget,
+          currency: quotaData.currency,
+          periodType: quotaData.periodType,
+          periodFrom: quotaData.periodFrom,
+          periodTo: quotaData.periodTo,
+        }),
+      });
+      if (!response.ok) {
+        const status = response.status;
+        if (status === 403) throw new Error("Only admins can set quotas");
+        if (status === 400) throw new Error("Invalid quota data — check target and period dates");
+        throw new Error(`Failed to set quota: ${status}`);
+      }
+      setShowSetQuota(false);
+      toast({ title: "Success", description: "Quota set successfully" });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to set quota",
+        variant: "destructive",
+      });
+    } finally {
+      setSettingQuota(false);
     }
   };
 
@@ -5391,13 +5448,25 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
 
   const fetchTeamMembers = async () => {
     try {
-      const token = localStorage.getItem("authToken");
-      const response = await fetch(`${API_BASE_URL}/F8C2A7B6`, {
-        headers: { authToken: token || "" },
+      const data = await dealsApi.getKanban();
+      const myUserId = localStorage.getItem("userId") ?? "";
+      const seen = new Set<string>();
+      const members: TeamMember[] = [];
+      Object.values(data.stages).forEach((stage) => {
+        stage.deals.forEach((d) => {
+          // Exclude current user — only OTHER owners indicate manager access
+          if (d.ownerUserId && d.ownerUserId !== myUserId && !seen.has(d.ownerUserId)) {
+            seen.add(d.ownerUserId);
+            const parts = (d.ownerName || "").split(" ");
+            members.push({
+              id: d.ownerUserId,
+              firstName: parts[0] || "",
+              lastName: parts.slice(1).join(" ") || "",
+            });
+          }
+        });
       });
-      if (!response.ok) return;
-      const data = await response.json();
-      setTeamMembers(Array.isArray(data?.members) ? data.members : []);
+      setTeamMembers(members);
     } catch (error) {
       console.error("Error fetching team members:", error);
     }
@@ -10581,6 +10650,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
                     fetchRoles={fetchRoles}
                     onSubmit={handleEditUser}
                     onClose={() => setSelectedSecondaryItem(null)}
+                    onSetQuota={() => setShowSetQuota(true)}
                   />
                 )}
               </>
@@ -11249,6 +11319,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
                       onSubmit={handleEditUser}
                       fetchRoles={fetchRoles}
                       isLoading={loadingUsers}
+                      onSetQuota={() => setShowSetQuota(true)}
                     />
                   </div>
                 )}
@@ -11304,6 +11375,17 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
           </>
         )}
       </div>
+
+      {/* Set Quota Modal */}
+      {showSetQuota && selectedUser && (
+        <SetQuotaModal
+          userId={selectedUser.id}
+          userName={`${selectedUser.firstName} ${selectedUser.lastName}`}
+          onSubmit={handleSetQuota}
+          onClose={() => setShowSetQuota(false)}
+          isLoading={settingQuota}
+        />
+      )}
 
       {/* Timezone Update Modal */}
       <TimezoneUpdateModal

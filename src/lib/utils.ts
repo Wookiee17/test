@@ -89,6 +89,7 @@ export const GetDealContactActivities = "C7D8E9F0";
 export const GetAssociableActivities = "A9F2C6D4";
 export const GetUnassociatedActivities = "F0E1D2C3";
 export const GetCompanyAssociatedContacts = "B1D6E3A7";
+export const GetDealAssociatedContacts = "D2F7A4C1";
 export const AssociateDealActivities = "8A1D2E3F";
 export const DisassociateDealActivities = "9B5C6D7E";
 
@@ -212,6 +213,12 @@ export const API_ENDPOINTS = {
   DEAL_GET_BY_ID: "C7E9F0A2",   // GET    — /C7E9F0A2/<id>
   DEAL_UPDATE:    "B5D3C8E1",   // PATCH  — /B5D3C8E1/<id>
   DEAL_DELETE:    "D4A6B2F9",   // DELETE — /D4A6B2F9/<id>
+
+  // Deals pipeline/kanban view
+  DEAL_PIPELINE:         "64AC602D",   // GET    — deals grouped by stage for kanban
+  DEAL_PIPELINE_SUMMARY: "E5C1F0D2",   // GET    — pipeline summary: totalPipelineValue, dealCount
+  DEAL_WIN_RATE:         "118CE1D4",   // GET    — winRatePercentage, wonDealCount, lostDealCount
+  DEAL_AVG_SIZE:         "B3F9A1C7",   // GET    — avgDealSize, activeDealCount
 } as const;
 
 export const DEAL_STAGE_OPTIONS = [

@@ -1,18 +1,18 @@
-import React, { useState, useMemo } from "react";
-import { 
-  ChevronDown, 
+import React, { useState, useMemo, useEffect } from "react";
+import {
+  ChevronDown,
   ChevronUp,
-  Search, 
-  Filter, 
-  LayoutGrid, 
-  Table as TableIcon, 
-  Calendar, 
-  TrendingUp, 
-  Zap, 
-  AlertCircle, 
-  CheckCircle2, 
-  Clock, 
-  Users, 
+  Search,
+  Filter,
+  LayoutGrid,
+  Table as TableIcon,
+  Calendar,
+  TrendingUp,
+  Zap,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Users,
   ArrowRight,
   Sparkles,
   BarChart3,
@@ -21,12 +21,14 @@ import {
   Gavel,
   Trophy,
   XCircle,
-  MoreVertical
+  MoreVertical,
 } from "lucide-react";
 import { cn, DEAL_STAGE_OPTIONS } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DealHealthScoreCard } from "./DealHealthScoreCard";
+import { dealsApi } from "@/api/dealsApi";
 
 type Role = "salesperson" | "manager";
 
@@ -38,6 +40,9 @@ interface Deal {
   healthScore: number;
   engagementScore: number;
   lastActivity: string;
+  lastInteractionDate: string | null;
+  lastInteractionType: string | null;
+  lastInteractionSummary: string | null;
   expectedClose: string;
   stage: string;
   risk?: "at-risk" | "stalled" | "accelerating" | "highly-engaged";
@@ -64,66 +69,69 @@ function Sup1({ label }: { label?: string }) {
   );
 }
 
-const MOCK_DEALS: Deal[] = [
-  {
-    id: "titan",
-    company: "Titan Manufacturing",
-    value: "$420,000",
-    probability: 60,
-    healthScore: 52,
-    engagementScore: 61,
-    lastActivity: "2h ago",
-    expectedClose: "Jun 30, 2026",
-    stage: "Proposal",
-    risk: "at-risk",
-    nextAction: "Push for CFO introduction",
-    championStrength: 48,
-    _syntheticFields: new Set(["probability", "healthScore", "engagementScore", "lastActivity", "risk", "nextAction", "championStrength"])
-  },
-  {
-    id: "meridian",
-    company: "Meridian Health",
-    value: "$210,000",
-    probability: 85,
-    healthScore: 79,
-    engagementScore: 88,
-    lastActivity: "1h ago",
-    expectedClose: "Jul 5, 2026",
-    stage: "Negotiation",
-    risk: "highly-engaged",
-    nextAction: "Confirm final contract redlines",
-    championStrength: 82,
-    _syntheticFields: new Set(["probability", "healthScore", "engagementScore", "lastActivity", "risk", "nextAction", "championStrength"])
-  },
-  {
-    id: "apex",
-    company: "Apex Bank",
-    value: "$380,000",
-    probability: 40,
-    healthScore: 38,
-    engagementScore: 44,
-    lastActivity: "3d ago",
-    expectedClose: "Jun 28, 2026",
-    stage: "Proposal",
-    risk: "at-risk",
-    nextAction: "Re-engage IT Lead on budget",
-    championStrength: 41,
-    _syntheticFields: new Set(["probability", "healthScore", "engagementScore", "lastActivity", "risk", "nextAction", "championStrength"])
+const STAGE_NORMALIZE: Record<string, string> = {
+  appointmentscheduled: "Appointment Scheduled",
+  qualifiedtobuy: "Qualified To Buy",
+  presentationscheduled: "Presentation Scheduled",
+  decisionmakerboughtin: "Decision Maker Bought-in",
+  "decision maker bought-in": "Decision Maker Bought-in",
+  contractsent: "Contract Sent",
+  closedwon: "Closed Won",
+  closedlost: "Closed Lost",
+};
+
+function normalizeStage(raw: string): string {
+  return STAGE_NORMALIZE[raw.toLowerCase()] ?? raw;
+}
+
+function formatClosedDate(raw: string): string {
+  try {
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return "--";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  } catch {
+    return "--";
   }
-];
+}
 
 function DealCard({ deal }: { deal: Deal }) {
   const isSynthetic = (field: string) => deal._syntheticFields.has(field);
+  const interactionIcon = deal.lastInteractionType === "meeting" ? "🤝" :
+                          deal.lastInteractionType === "call" ? "📞" :
+                          deal.lastInteractionType === "email" ? "✉️" : "💬";
   return (
-    <div 
-      className={cn(
-        "group bg-background border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer relative overflow-hidden border-l-4",
-        deal.risk === "at-risk" ? "border-l-rose-500" : 
-        deal.risk === "accelerating" ? "border-l-emerald-500" : 
-        deal.risk === "highly-engaged" ? "border-l-teams-accent" : 
-        deal.risk === "stalled" ? "border-l-amber-500" : "border-l-transparent"
+    <div className="group relative">
+      {/* Last Interaction tooltip — SAL-686 */}
+      {deal.lastInteractionDate && (
+        <div className="absolute bottom-full left-0 right-0 mb-1.5 z-50 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none">
+          <div className="bg-popover border border-border/60 rounded-xl p-3 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-sm">
+            <div className="flex items-start gap-2">
+              <span className="text-sm leading-none mt-0.5 shrink-0">{interactionIcon}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold capitalize">
+                    {deal.lastInteractionType || "Interaction"}
+                  </span>
+                  <span className="text-[9px] text-muted-foreground/60 shrink-0">{deal.lastActivity}</span>
+                </div>
+                <p className="text-[10px] text-foreground/90 leading-relaxed line-clamp-3">
+                  {deal.lastInteractionSummary || "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
-    >
+
+      <div
+        className={cn(
+          "bg-background border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer relative overflow-hidden border-l-4",
+          deal.risk === "at-risk" ? "border-l-rose-500" :
+          deal.risk === "accelerating" ? "border-l-emerald-500" :
+          deal.risk === "highly-engaged" ? "border-l-teams-accent" :
+          deal.risk === "stalled" ? "border-l-amber-500" : "border-l-transparent"
+        )}
+      >
       <div className="flex justify-between items-start mb-3">
         <div>
           <h4 className="font-bold text-sm group-hover:text-teams-accent transition-colors">{deal.company}</h4>
@@ -179,8 +187,14 @@ function DealCard({ deal }: { deal: Deal }) {
 
       <div className="flex items-center justify-between mb-3 text-[10px]">
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Clock className="w-3 h-3" />
-          Last active {deal.lastActivity}{isSynthetic("lastActivity") && <Sup1 />}
+          {deal.lastInteractionDate ? (
+            <span title="Hover card to see details">{interactionIcon} {deal.lastActivity}</span>
+          ) : (
+            <>
+              <Clock className="w-3 h-3" />
+              <span className="text-muted-foreground/50">No activity</span>
+            </>
+          )}
         </div>
         <div className="flex items-center gap-1.5 font-medium">
           <Calendar className="w-3 h-3" />
@@ -219,6 +233,7 @@ function DealCard({ deal }: { deal: Deal }) {
           </Badge>
         </div>
       )}
+      </div>{/* end inner card */}
     </div>
   );
 }
@@ -242,13 +257,52 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
   const [metricFilter, setMetricFilter] = useState<MetricFilter>(null);
   const [expandedDealId, setExpandedDealId] = useState<string | null>(null);
 
+  const [kanbanDeals, setKanbanDeals] = useState<Deal[]>([]);
+  const [isLoadingKanban, setIsLoadingKanban] = useState(true);
+
+  useEffect(() => {
+    dealsApi.getKanban().then((resp) => {
+      const seen = new Map<string, Deal>();
+      Object.values(resp.stages).forEach((stage) => {
+        const prob = stage.probability ? Math.round(parseFloat(stage.probability) * 100) : 0;
+        stage.deals.forEach((d) => {
+          if (seen.has(d.id)) return;
+          const canonStage = normalizeStage(d.stage ?? stage.stageName);
+          seen.set(d.id, {
+            id: d.id,
+            company: d.companyName ?? d.name,
+            value: d.amount != null ? `$${d.amount.toLocaleString()}` : "$0",
+            probability: prob,
+            healthScore: 0,
+            engagementScore: 0,
+            lastActivity: d.lastInteractionDate ? formatClosedDate(d.lastInteractionDate) : "--",
+            lastInteractionDate: d.lastInteractionDate ?? null,
+            lastInteractionType: d.lastInteractionType ?? null,
+            lastInteractionSummary: d.lastInteractionSummary ?? null,
+            expectedClose: d.closedDate ? formatClosedDate(d.closedDate) : "--",
+            stage: canonStage,
+            risk: undefined,
+            nextAction: "--",
+            championStrength: 0,
+            _syntheticFields: new Set([
+              "healthScore", "engagementScore",
+              "risk", "nextAction", "championStrength",
+            ]),
+          });
+        });
+      });
+      setKanbanDeals([...seen.values()]);
+      setIsLoadingKanban(false);
+    }).catch(() => setIsLoadingKanban(false));
+  }, []);
+
   const toggleMetricFilter = (filter: NonNullable<MetricFilter>) => {
     setMetricFilter(prev => (prev === filter ? null : filter));
   };
 
   const processedDeals = useMemo(() => {
     if (!deals || deals.length === 0) {
-      return MOCK_DEALS;
+      return [];
     }
 
     return deals.map((d: any) => {
@@ -401,6 +455,14 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
     });
   }, [processedDeals, dealFilter, metricFilter]);
 
+  const kanbanFilteredDeals = useMemo(() => {
+    if (!dealFilter) return kanbanDeals;
+    const q = dealFilter.toLowerCase();
+    return kanbanDeals.filter(
+      (d) => d.company.toLowerCase().includes(q) || d.stage.toLowerCase().includes(q)
+    );
+  }, [kanbanDeals, dealFilter]);
+
   const summary = useMemo(() => {
     if (role === "salesperson") {
       return "Your pipeline remains healthy overall with strong momentum in enterprise healthcare opportunities. Two deals are showing elevated risk due to declining stakeholder engagement and delayed procurement activity. Your forecast currently sits at 92% attainment probability, with the strongest upside opportunity coming from the Horizon Financial expansion deal.";
@@ -508,20 +570,20 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
     };
   }, [processedDeals]);
 
-  // Compute Kanban columns: standard stages + any extra stages from the data
+  // Compute Kanban columns: standard stages + any extra stages from the API data
   const kanbanStages = useMemo(() => {
+    const source = kanbanDeals.length > 0 ? kanbanDeals : processedDeals;
     const extraStages = new Set<string>();
-    processedDeals.forEach(d => {
-      if (!STANDARD_STAGES.includes(d.stage)) {
+    source.forEach(d => {
+      if (!STANDARD_STAGES.includes(d.stage as typeof STANDARD_STAGES[number])) {
         extraStages.add(d.stage);
       }
     });
-    // Insert extra stages before "Closed Won" / "Closed Lost" for a logical pipeline flow
     const closedIdx = STANDARD_STAGES.indexOf("Closed Won");
     const before = STANDARD_STAGES.slice(0, closedIdx >= 0 ? closedIdx : STANDARD_STAGES.length);
     const closed = closedIdx >= 0 ? STANDARD_STAGES.slice(closedIdx) : [];
     return [...before, ...Array.from(extraStages), ...closed];
-  }, [processedDeals]);
+  }, [kanbanDeals, processedDeals]);
 
   const formatCompactVal = (num: number) => {
     if (num >= 1000000) {
@@ -827,38 +889,49 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
           <div className="flex-1 flex flex-col overflow-hidden">
             {view === "kanban" && (
               <div className="flex-1 flex flex-col bg-muted/10 overflow-hidden">
-                <div className="flex-1 overflow-x-auto overflow-y-hidden flex p-6 gap-6">
-                  {kanbanStages.map((stage) => (
-                    <div key={stage} className="flex flex-col min-w-[320px] max-w-[320px] gap-4 shrink-0 self-stretch">
-                      <div className="flex items-center justify-between px-2 shrink-0">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{stage}</h3>
-                          <Badge variant="outline" className="bg-background/50 text-[10px] px-1.5 py-0 h-4 border-muted-foreground/20">
-                            {filteredDeals.filter(d => d.stage === stage).length}
-                          </Badge>
+                {isLoadingKanban ? (
+                  <div className="flex-1 overflow-x-auto flex p-6 gap-6">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="min-w-[320px] max-w-[320px] space-y-4 shrink-0">
+                        <Skeleton className="h-5 w-36" />
+                        <Skeleton className="h-36 w-full rounded-xl" />
+                        <Skeleton className="h-36 w-full rounded-xl" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex-1 overflow-x-auto overflow-y-hidden flex p-6 gap-6">
+                    {kanbanStages.map((stage) => (
+                      <div key={stage} className="flex flex-col min-w-[320px] max-w-[320px] gap-4 shrink-0 self-stretch">
+                        <div className="flex items-center justify-between px-2 shrink-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{stage}</h3>
+                            <Badge variant="outline" className="bg-background/50 text-[10px] px-1.5 py-0 h-4 border-muted-foreground/20">
+                              {kanbanFilteredDeals.filter(d => d.stage === stage).length}
+                            </Badge>
+                          </div>
+                          <div className="text-[10px] font-medium text-muted-foreground">
+                            ${kanbanFilteredDeals.filter(d => d.stage === stage).reduce((acc, d) => acc + parseInt(d.value.replace(/[^0-9]/g, '') || "0"), 0).toLocaleString()}
+                          </div>
                         </div>
-                        <div className="text-[10px] font-medium text-muted-foreground">
-                          ${filteredDeals.filter(d => d.stage === stage).reduce((acc, d) => acc + parseInt(d.value.replace(/[^0-9]/g, '') || "0"), 0).toLocaleString()}
+
+                        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/10 hover:scrollbar-thumb-muted-foreground/20 transition-all">
+                          {kanbanFilteredDeals.filter(d => d.stage === stage).map((deal) => (
+                            <DealCard key={deal.id} deal={deal} />
+                          ))}
+
+                          <button className="w-full py-3 border-2 border-dashed rounded-xl border-muted hover:border-teams-accent/30 hover:bg-teams-accent/5 text-muted-foreground hover:text-teams-accent transition-all flex items-center justify-center gap-2 group">
+                            <Plus className="w-4 h-4 transition-transform group-hover:rotate-90" />
+                            <span className="text-xs font-medium">Add Deal</span>
+                          </button>
                         </div>
                       </div>
-
-                      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1 scrollbar-thin scrollbar-thumb-muted-foreground/10 hover:scrollbar-thumb-muted-foreground/20 transition-all">
-                        {filteredDeals.filter(d => d.stage === stage).map((deal) => (
-                          <DealCard key={deal.id} deal={deal} />
-                        ))}
-
-                        <button className="w-full py-3 border-2 border-dashed rounded-xl border-muted hover:border-teams-accent/30 hover:bg-teams-accent/5 text-muted-foreground hover:text-teams-accent transition-all flex items-center justify-center gap-2 group">
-                          <Plus className="w-4 h-4 transition-transform group-hover:rotate-90" />
-                          <span className="text-xs font-medium">Add Deal</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {/* Synthetic data footnote */}
+                    ))}
+                  </div>
+                )}
                 <div className="px-6 py-2 border-t bg-background/50 text-[10px] text-muted-foreground flex items-center gap-1.5 shrink-0">
                   <span className="text-amber-500/80 font-bold text-[9px]">¹</span>
-                  <span>Synthetic data — not sourced from CRM/API</span>
+                  <span>¹ AI-estimated fields (health score, engagement, risk) — not from CRM</span>
                 </div>
               </div>
             )}

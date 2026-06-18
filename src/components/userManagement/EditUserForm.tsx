@@ -16,9 +16,10 @@ interface EditUserFormProps {
   onClose: () => void;
   fetchRoles: () => Promise<RoleResponseModel[]>;
   isLoading?: boolean;
+  onSetQuota?: () => void;
 }
 
-export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLoading = false }: EditUserFormProps) {
+export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLoading = false, onSetQuota }: EditUserFormProps) {
   const [formData, setFormData] = useState({
     firstName: user.firstName,
     lastName: user.lastName,
@@ -184,20 +185,32 @@ export default function EditUserForm({ user, onSubmit, onClose, fetchRoles, isLo
               </div>
             )}
           </div>
-          <div className="flex justify-end gap-3 mt-6">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-md text-sm text-foreground bg-teams-hover teams-transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
-            >
-              Save Changes
-            </button>
+          <div className="flex justify-between items-center mt-6">
+            {onSetQuota && (
+              <button
+                type="button"
+                onClick={onSetQuota}
+                disabled={isLoading}
+                className="px-4 py-2 rounded-md text-sm border border-input text-foreground hover:bg-teams-hover teams-transition disabled:opacity-50"
+              >
+                Set Quota
+              </button>
+            )}
+            <div className={`flex gap-3 ${onSetQuota ? '' : 'ml-auto'}`}>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-md text-sm text-foreground bg-teams-hover teams-transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-md text-sm bg-teams-icon-hover text-white teams-transition"
+              >
+                Save Changes
+              </button>
+            </div>
           </div>
         </form>
       </div>

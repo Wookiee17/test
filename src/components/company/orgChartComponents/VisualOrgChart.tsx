@@ -619,12 +619,26 @@ function OrgNode({
 
         {/* Avatar */}
         <div className="flex justify-center mb-3">
-          <div className="w-12 h-12 bg-card rounded-full flex items-center justify-center bg-teams-icon-hover text-foreground font-semibold text-sm border border-border shadow-sm">
-            {node.fullName
-              .split(" ")
-              .map((n) => n[0])
-              .join("")
-              .slice(0, 2)}
+          <div className="relative">
+            <div className="w-12 h-12 bg-card rounded-full flex items-center justify-center bg-teams-icon-hover text-foreground font-semibold text-sm border border-border shadow-sm">
+              {node.fullName
+                .split(" ")
+                .map((n) => n[0])
+                .join("")
+                .slice(0, 2)}
+            </div>
+            {node.crm_synced !== undefined && (
+              <div
+                className="absolute -top-1 -right-1"
+                title={node.crm_synced ? 'Synced to CRM' : 'Not synced to CRM'}
+              >
+                {node.crm_synced ? (
+                  <LucideIcons.CheckCircle2 className="w-4 h-4 text-green-500 bg-card rounded-full" />
+                ) : (
+                  <LucideIcons.CloudOff className="w-4 h-4 text-muted-foreground/60 bg-card rounded-full" />
+                )}
+              </div>
+            )}
           </div>
         </div>
 

@@ -14,6 +14,8 @@ export interface Person {
     // Flags from API indicating current membership in special views
     isInMyOrgChart?: boolean;
     isInBuyingCommittee?: boolean;
+    // HubSpot CRM sync status
+    crm_synced?: boolean;
   }
   
   // export interface HierarchyNode extends Person {
@@ -48,6 +50,8 @@ export interface Person {
     // AI-added entry flags
     addedWithAI?: boolean;
     needsConfirmation?: boolean;
+    // HubSpot CRM sync status
+    crm_synced?: boolean;
   }
 
   export interface Place {

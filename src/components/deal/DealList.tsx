@@ -156,11 +156,16 @@ export default function DealList({
     };
   }, [showFilters]);
 
-  // Team member filter options from API
-  const dealMemberFilterOptions = teamMembers.map((m) => ({
-    userId: m.id,
-    name: `${m.firstName} ${m.lastName}`,
-  }));
+  // Team member filter options — current user first, then rest of team
+  const currentUserName = localStorage.getItem("userName") ?? "";
+  const dealMemberFilterOptions = [
+    ...(currentUserId && currentUserName
+      ? [{ userId: currentUserId, name: currentUserName }]
+      : []),
+    ...teamMembers
+      .filter((m) => m.id !== currentUserId)
+      .map((m) => ({ userId: m.id, name: `${m.firstName} ${m.lastName}` })),
+  ];
 
   // Initialize intersection observer for infinite scrolling
   useEffect(() => {

@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React from 'react';
-import { GraduationCap, Users2, Linkedin, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { GraduationCap, Users2, Linkedin, Pencil, Trash2, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -30,6 +30,7 @@ interface PersonDetailsModalProps {
   onDeleteFromMyOrgChart?: (person: Person) => void;
   onAddToBuyingCommittee?: (person: Person) => void;
   onDeleteFromBuyingCommittee?: (person: Person) => void;
+  onSyncToCrm?: (person: Person) => Promise<void>;
 }
 
 export function PersonDetailsModal({
@@ -47,7 +48,8 @@ export function PersonDetailsModal({
   onAddToMyOrgChart,
   onDeleteFromMyOrgChart,
   onAddToBuyingCommittee,
-  onDeleteFromBuyingCommittee
+  onDeleteFromBuyingCommittee,
+  onSyncToCrm,
 }: PersonDetailsModalProps) {
   // Find direct reports for the current person
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
@@ -82,13 +84,27 @@ export function PersonDetailsModal({
   const [isInMyOrg, setIsInMyOrg] = React.useState<boolean>(!!person?.isInMyOrgChart);
   const [isAddingToOrg, setIsAddingToOrg] = React.useState<boolean>(false);
   const [isNavigatingToContact, setIsNavigatingToContact] = React.useState<boolean>(false);
+  const [isSynced, setIsSynced] = React.useState<boolean>(false);
+  const [isSyncing, setIsSyncing] = React.useState<boolean>(false);
 
-  // Keep local state in sync when viewing a different person.
-  // Do not resync on isInMyOrgChart prop changes to avoid overwriting
-  // optimistic local state during background refreshes.
   React.useEffect(() => {
     setIsInMyOrg(!!person?.isInMyOrgChart);
+    setIsSynced(!!person?.crm_synced);
+    setIsSyncing(false);
   }, [person?.id]);
+
+  const handleSyncToCrm = async () => {
+    if (isSyncing || isSynced || !onSyncToCrm || !person) return;
+    try {
+      setIsSyncing(true);
+      await onSyncToCrm(person);
+      setIsSynced(true);
+    } catch (error) {
+      console.error('Error syncing contact to CRM:', error);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   const handleAddToMyOrgChart = async () => {
     if (!onAddToMyOrgChart || !person) return;
@@ -326,6 +342,26 @@ export function PersonDetailsModal({
                 <span className="hidden sm:inline">{person.isAlumni ? 'Alumni Status' : 'Mark Alumni'}</span>
                 <span className="sm:hidden">Alumni</span>
               </Button>
+              {onSyncToCrm && (
+                <Button
+                  variant="outline"
+                  onClick={handleSyncToCrm}
+                  disabled={isSyncing || isSynced}
+                  className="flex-1 items-center gap-2 bg-teams-icon-hover"
+                  title={isSynced ? 'Synced to CRM' : 'Sync to CRM (HubSpot)'}
+                >
+                  {isSyncing ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : isSynced ? (
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4" />
+                  )}
+                  <span className={isSynced ? 'text-green-500' : ''}>
+                    {isSynced ? 'Synced' : 'Sync to CRM'}
+                  </span>
+                </Button>
+              )}
             </div>
 
             {directReports.length > 0 && (
