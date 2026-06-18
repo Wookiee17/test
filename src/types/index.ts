@@ -2003,3 +2003,45 @@ export interface DealAssociatedContactsResponse {
   hasNextPage: boolean;
 }
 
+// SAL-320: HubSpot Sync Log
+
+export type SyncStatus = "success" | "partial" | "failed" | "pending"
+
+export type SyncObjectType = "all" | "contacts" | "companies" | "deals" | "activities"
+
+export interface SyncDetailItem {
+  crmId: string
+  action: string
+  reason?: string
+  status: SyncStatus
+  objectType: string
+}
+
+export interface SyncBatchEvent {
+  syncEventId: string
+  objectType: Exclude<SyncObjectType, "all">
+  actionType: string
+  status: SyncStatus
+  itemCount: number
+  startedAt: string
+  completedAt: string
+  userFacingSummary: string
+  userFacingDetail: SyncDetailItem[]
+}
+
+export interface SyncLogListResponse {
+  totalCount: number
+  page: number
+  pageSize: number
+  items: SyncBatchEvent[]
+}
+
+export interface SyncLogFilters {
+  objectType: SyncObjectType
+  status: "all" | SyncStatus
+  dateFrom?: string
+  dateTo?: string
+  page: number
+  pageSize: number
+}
+
