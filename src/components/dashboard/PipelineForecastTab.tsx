@@ -53,6 +53,13 @@ import {
   Activity,
   Inbox
 } from "lucide-react";
+import {
+  Mail20Regular,
+  Chat20Regular,
+  CalendarLtr20Regular,
+  Call20Regular,
+  Note20Regular,
+} from "@fluentui/react-icons";
 import { API_BASE_URL, API_ENDPOINTS, GoLang_API_BASE_URL } from "@/lib/utils";
 import { dealsApi } from "@/api/dealsApi";
 import CreateEditDealModal from "@/components/deal/CreateEditDealModal";
@@ -2709,14 +2716,19 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
                             {/* Last Interaction tooltip — SAL-686 */}
                             {deal.lastInteractionDate && (
-                              <div className="absolute inset-x-0 bottom-0 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50 p-2.5 pt-0">
-                                <div className="bg-background/95 border border-border/50 rounded-lg p-2 shadow-xl backdrop-blur-sm">
+                              <div className="absolute inset-x-0 bottom-full mb-1.5 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50">
+                                <div className="bg-background/95 border border-border/50 rounded-lg p-2.5 shadow-xl backdrop-blur-sm">
+                                  <p className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-bold mb-1.5">Last Activity</p>
                                   <div className="flex items-start gap-1.5">
-                                    <span className="shrink-0 text-xs leading-none mt-0.5">
-                                      {deal.lastInteractionType === "meeting" ? "🤝" :
-                                       deal.lastInteractionType === "call" ? "📞" :
-                                       deal.lastInteractionType === "email" ? "✉️" : "💬"}
-                                    </span>
+                                    {(() => {
+                                      const n = (deal.lastInteractionType || "").toLowerCase().replace(/\s+/g, "");
+                                      const iconStyle = { fontSize: 14, marginTop: 1, flexShrink: 0 } as React.CSSProperties;
+                                      if (n === "meeting" || n === "calendarevent" || n === "event") return <CalendarLtr20Regular style={{ ...iconStyle, color: "#8B5CF6" }} />;
+                                      if (n === "call") return <Call20Regular style={{ ...iconStyle, color: "#EC4899" }} />;
+                                      if (n === "email" || n === "emaillog") return <Mail20Regular style={{ ...iconStyle, color: "#EF4444" }} />;
+                                      if (n === "note") return <Note20Regular style={{ ...iconStyle, color: "#0EA5E9" }} />;
+                                      return <Chat20Regular style={{ ...iconStyle, color: "#444791" }} />;
+                                    })()}
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center justify-between gap-1 mb-0.5">
                                         <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold capitalize">

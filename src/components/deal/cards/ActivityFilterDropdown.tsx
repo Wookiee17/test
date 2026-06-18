@@ -1,4 +1,13 @@
-import { Check, Send, Inbox, MessageSquare, CalendarIcon, Filter, X, CheckSquare, StickyNote, PhoneCall } from "lucide-react";
+import React from "react";
+import { Check, Filter, X } from "lucide-react";
+import {
+  Mail20Regular,
+  Chat20Regular,
+  CalendarLtr20Regular,
+  Call20Regular,
+  TaskListSquareLtr20Regular,
+  Note20Regular,
+} from "@fluentui/react-icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,13 +20,13 @@ import { ActivityType, PastActivitiesContact, PastActivitiesFilter } from "@/typ
 import { cn } from "@/lib/utils";
 
 const ACTIVITY_TYPES: { type: ActivityType; label: string; icon: React.ReactNode }[] = [
-  { type: "email-sent", label: "Emails Sent", icon: <Send className="w-3.5 h-3.5" style={{ color: "#EF4444" }} /> },
-  { type: "email-received", label: "Emails Received", icon: <Inbox className="w-3.5 h-3.5" style={{ color: "#EF4444" }} /> },
-  { type: "dm", label: "Direct Messages", icon: <MessageSquare className="w-3.5 h-3.5" style={{ color: "#444791" }} /> },
-  { type: "calls", label: "Calls", icon: <PhoneCall className="w-3.5 h-3.5" style={{ color: "#EC4899" }} /> },
-  { type: "meetings", label: "Meetings", icon: <CalendarIcon className="w-3.5 h-3.5" style={{ color: "#8B5CF6" }} /> },
-  { type: "tasks", label: "Tasks", icon: <CheckSquare className="w-3.5 h-3.5" style={{ color: "#0EA5E9" }} /> },
-  { type: "notes", label: "Notes", icon: <StickyNote className="w-3.5 h-3.5" style={{ color: "#F97316" }} /> },
+  { type: "email-sent", label: "Emails Sent", icon: <Mail20Regular style={{ fontSize: 14, color: "#EF4444" }} /> },
+  { type: "email-received", label: "Emails Received", icon: <Mail20Regular style={{ fontSize: 14, color: "#10B981" }} /> },
+  { type: "dm", label: "Direct Messages", icon: <Chat20Regular style={{ fontSize: 14, color: "#444791" }} /> },
+  { type: "calls", label: "Calls", icon: <Call20Regular style={{ fontSize: 14, color: "#EC4899" }} /> },
+  { type: "meetings", label: "Meetings", icon: <CalendarLtr20Regular style={{ fontSize: 14, color: "#8B5CF6" }} /> },
+  { type: "tasks", label: "Tasks", icon: <TaskListSquareLtr20Regular style={{ fontSize: 14, color: "#22C55E" }} /> },
+  { type: "notes", label: "Notes", icon: <Note20Regular style={{ fontSize: 14, color: "#0EA5E9" }} /> },
 ];
 
 interface ActivityFilterDropdownProps {
