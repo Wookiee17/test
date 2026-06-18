@@ -2003,3 +2003,56 @@ export interface DealAssociatedContactsResponse {
   hasNextPage: boolean;
 }
 
+// SAL-320: HubSpot Sync Log
+
+export type SyncStatus = "success" | "partial" | "failed" | "pending"
+
+export type SyncObjectType = "all" | "contacts" | "companies" | "deals" | "activities"
+
+export interface SyncBatchItem {
+  // ⚠️ I1: Confirm with backend — API endpoint is POST /C5B2E4F8/{sync-event-id-guid}.
+  // If each item has its own sync_event_id, use that as the retry path param.
+  sync_event_id: string
+  object_name: string
+  action_description: string
+  fields_updated: string[]
+  synced_at: string
+  failure_reason?: string
+}
+
+export interface SyncBatchEvent {
+  sync_event_id: string
+  org_id: string
+  user_id: string
+  // ⚠️ I2: Confirm user_display_name is returned by backend before implementing T023
+  user_display_name?: string
+  object_type: Exclude<SyncObjectType, "all">
+  action_type: string
+  status: SyncStatus
+  item_count: number
+  started_at: string
+  completed_at: string
+  user_facing_summary: string
+  items: SyncBatchItem[]
+}
+
+export interface SyncLogListResponse {
+  data: SyncBatchEvent[]
+  pagination: {
+    page: number
+    pageSize: number
+    totalPages: number
+    totalCount: number
+  }
+  lastSyncedAt: string | null
+}
+
+export interface SyncLogFilters {
+  objectType: SyncObjectType
+  status: "all" | SyncStatus
+  dateFrom?: string
+  dateTo?: string
+  page: number
+  pageSize: number
+}
+
