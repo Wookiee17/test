@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ import { API_BASE_URL, API_ENDPOINTS, GoLang_API_BASE_URL } from "@/lib/utils";
 import { dealsApi } from "@/api/dealsApi";
 import CreateEditDealModal from "@/components/deal/CreateEditDealModal";
 import type { Deal as GlobalDeal } from "@/types";
+import { getInitials, getAvatarColor } from "@/components/deal/utils/contactCardUtils";
 
 interface DealActivity {
   id: string;
@@ -1909,13 +1911,22 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
             <CardContent className="p-5 flex items-start justify-between">
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Total Pipeline</span>
-                <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(pipelineSummary ? pipelineSummary.totalPipelineValue : metrics.totalPipeline)}
-                </h3>
-                <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
-                  <ArrowUpRight className="w-3 h-3" />
-                  <span>Non-excluded deals</span>
-                </div>
+                {pipelineSummary === null ? (
+                  <>
+                    <Skeleton className="h-7 w-36 rounded" />
+                    <Skeleton className="h-3 w-28 rounded mt-1" />
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
+                      {formatCurrency(pipelineSummary.totalPipelineValue)}
+                    </h3>
+                    <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
+                      <ArrowUpRight className="w-3 h-3" />
+                      <span>Non-excluded deals</span>
+                    </div>
+                  </>
+                )}
               </div>
               <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
                 <TrendingUp className="w-4 h-4" />
@@ -1929,13 +1940,22 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
             <CardContent className="p-5 flex items-start justify-between">
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Weighted Forecast</span>
-                <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(metrics.weightedForecast)}
-                </h3>
-                <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
-                  <ShieldCheck className="w-3 h-3" />
-                  <span>Probability-adjusted</span>
-                </div>
+                {kanbanApiData === null ? (
+                  <>
+                    <Skeleton className="h-7 w-36 rounded" />
+                    <Skeleton className="h-3 w-28 rounded mt-1" />
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
+                      {formatCurrency(metrics.weightedForecast)}
+                    </h3>
+                    <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
+                      <ShieldCheck className="w-3 h-3" />
+                      <span>Probability-adjusted</span>
+                    </div>
+                  </>
+                )}
               </div>
               <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
                 <Briefcase className="w-4 h-4" />
@@ -1953,23 +1973,34 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="flex items-start justify-between w-full">
                 <div className="space-y-1 w-[80%]">
                   <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Quota Attainment</span>
-                  <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                    {metrics.quotaAttainment}%
-                  </h3>
+                  {kanbanApiData === null ? (
+                    <Skeleton className="h-7 w-20 rounded mt-1" />
+                  ) : (
+                    <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
+                      {metrics.quotaAttainment}%
+                    </h3>
+                  )}
                 </div>
                 <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 shrink-0">
                   <Target className="w-4 h-4" />
                 </div>
               </div>
 
-              <div className="text-[10px] text-muted-foreground mt-2 leading-normal">
-                <div className="font-semibold text-foreground/95">
-                  {formatCurrency(metrics.periodClosedWonSum)} of {formatCurrency(quotaTarget)}
+              {kanbanApiData === null ? (
+                <div className="mt-2 space-y-1.5">
+                  <Skeleton className="h-3 w-36 rounded" />
+                  <Skeleton className="h-3 w-28 rounded" />
                 </div>
-                <div className="text-[9px] text-muted-foreground mt-0.5">
-                  {getQuotaPeriodLabel()} Quota {metrics.quotaGap > 0 ? `(Gap: ${formatCurrency(metrics.quotaGap)})` : `(Surplus: ${formatCurrency(Math.abs(metrics.quotaGap))})`} YTD
+              ) : (
+                <div className="text-[10px] text-muted-foreground mt-2 leading-normal">
+                  <div className="font-semibold text-foreground/95">
+                    {formatCurrency(metrics.periodClosedWonSum)} of {formatCurrency(quotaTarget)}
+                  </div>
+                  <div className="text-[9px] text-muted-foreground mt-0.5">
+                    {getQuotaPeriodLabel()} Quota {metrics.quotaGap > 0 ? `(Gap: ${formatCurrency(metrics.quotaGap)})` : `(Surplus: ${formatCurrency(Math.abs(metrics.quotaGap))})`} YTD
+                  </div>
                 </div>
-              </div>
+              )}
             </CardContent>
           </Card>
 
@@ -1983,25 +2014,34 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               <div className="flex items-start justify-between w-full">
                 <div className="space-y-1 w-[80%]">
                   <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Win Rate</span>
-                  <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                    {winRateData ? `${winRateData.winRatePercentage}%` : `${metrics.winRate}%`}
-                  </h3>
+                  {winRateData === null ? (
+                    <Skeleton className="h-7 w-20 rounded mt-1" />
+                  ) : (
+                    <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
+                      {winRateData.winRatePercentage}%
+                    </h3>
+                  )}
                 </div>
                 <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0">
                   <Trophy className="w-4 h-4" />
                 </div>
               </div>
 
-              <div className="text-[10px] text-muted-foreground mt-2 leading-normal">
-                <div className="font-semibold text-foreground/95">
-                  {winRateData
-                    ? `${winRateData.wonDealCount} Won, ${winRateData.lostDealCount} Lost`
-                    : `${metrics.periodClosedWonCount} Won, ${metrics.periodClosedLostCount} Lost`}
+              {winRateData === null ? (
+                <div className="mt-2 space-y-1.5">
+                  <Skeleton className="h-3 w-28 rounded" />
+                  <Skeleton className="h-3 w-24 rounded" />
                 </div>
-                <div className="text-[9px] text-muted-foreground mt-0.5">
-                  Of closed deals (Period)
+              ) : (
+                <div className="text-[10px] text-muted-foreground mt-2 leading-normal">
+                  <div className="font-semibold text-foreground/95">
+                    {`${winRateData.wonDealCount} Won, ${winRateData.lostDealCount} Lost`}
+                  </div>
+                  <div className="text-[9px] text-muted-foreground mt-0.5">
+                    Of closed deals (Period)
+                  </div>
                 </div>
-              </div>
+              )}
             </CardContent>
           </Card>
 
@@ -2011,12 +2051,21 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
             <CardContent className="p-5 flex items-start justify-between">
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Avg Deal Size</span>
-                <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                  {formatCurrency(avgDealData ? avgDealData.avgDealSize : (pipelineSummary && pipelineSummary.dealCount > 0 ? Math.round(pipelineSummary.totalPipelineValue / pipelineSummary.dealCount) : metrics.avgDeal))}
-                </h3>
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-semibold mt-1">
-                  <span>{avgDealData ? `${avgDealData.activeDealCount} active deals` : "Per active transaction"}</span>
-                </div>
+                {avgDealData === null ? (
+                  <>
+                    <Skeleton className="h-7 w-28 rounded" />
+                    <Skeleton className="h-3 w-24 rounded mt-1" />
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
+                      {formatCurrency(avgDealData.avgDealSize)}
+                    </h3>
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-semibold mt-1">
+                      <span>{avgDealData.activeDealCount} active deals</span>
+                    </div>
+                  </>
+                )}
               </div>
               <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
                 <Hash className="w-4 h-4" />
@@ -2442,21 +2491,20 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                   </tr>
                 ) : (
                   sortedDeals.map((deal) => {
-                    const initials = (deal.representative || "SC").split(" ").map(n => n[0]).join("").substring(0, 2);
+                    const initials = getInitials(deal.representative || "SC");
                     const stageObj = localStages.find(s => s.name === deal.stage);
                     const badgeColor = stageObj ? stageObj.color : "#9ca3af";
-                    
+
                     return (
                       <tr key={deal.id} className="border-b border-border/50 hover:bg-white/[0.01] transition-all group">
-                        
+
                         {/* Name Info (with hover interaction tooltip) */}
                         <td className="p-3 font-semibold text-xs text-foreground relative">
                           <div className="flex items-center gap-3">
-                            
 
-                            <div 
-                              className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-foreground shrink-0 shadow-inner"
-                              style={{ background: `linear-gradient(135deg, ${badgeColor} 0%, #080b11 100%)` }}
+
+                            <div
+                              className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0 ${getAvatarColor(deal.representative || "SC")}`}
                             >
                               {initials}
                             </div>
@@ -2566,8 +2614,8 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                     {/* Cards Wrapper */}
                     <div className="flex flex-col gap-2 h-[510px] overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/30 pr-0.5">
                       {colDeals.map(deal => {
-                        const initials = (deal.representative || "SC").split(" ").map(n => n[0]).join("").substring(0, 2);
-                        
+                        const initials = getInitials(deal.representative || "SC");
+
                         return (
                           <div
                             key={deal.id}
@@ -2580,8 +2628,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                             <div className="flex justify-between items-center gap-2 mb-1.5">
                               <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider truncate max-w-[70%]">{deal.company}</span>
                               <div
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-foreground shadow-inner shrink-0"
-                                style={{ backgroundColor: stage.color }}
+                                className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0 ${getAvatarColor(deal.representative || "SC")}`}
                                 title={`Owner: ${deal.representative}`}
                               >
                                 {initials}
