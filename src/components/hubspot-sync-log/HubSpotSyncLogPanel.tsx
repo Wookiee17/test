@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { formatDistanceToNow } from "date-fns"
 import { RefreshCcw } from "lucide-react"
 import { SyncLogFilters } from "@/types"
 import { trackEvent } from "@/utils/tracking"
@@ -52,13 +53,23 @@ export default function HubSpotSyncLogPanel() {
     !!filters.dateFrom ||
     !!filters.dateTo
 
+  // API returns most-recent-first, so the first row is the latest sync.
+  const lastSyncedAt = allRows[0]?.completedAt
+  const lastSyncedLabel = lastSyncedAt
+    ? formatDistanceToNow(new Date(lastSyncedAt), { addSuffix: true })
+        .replace(/^about /, "")
+        .replace("less than a minute ago", "just now")
+    : null
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold">Sync Log</h3>
-        {totalCount > 0 && (
+        {lastSyncedLabel ? (
+          <span className="text-xs text-muted-foreground">Last sync: {lastSyncedLabel}</span>
+        ) : totalCount > 0 ? (
           <span className="text-xs text-muted-foreground">{totalCount} events</span>
-        )}
+        ) : null}
       </div>
 
       <SyncLogFiltersBar filters={filters} onChange={setFilters} />
