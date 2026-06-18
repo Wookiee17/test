@@ -17,6 +17,9 @@ export interface KanbanDeal {
   companyDomain: string | null;
   crmRedirectUrl: string | null;
   source: string | null;
+  lastInteractionDate: string | null;
+  lastInteractionType: string | null;
+  lastInteractionSummary: string | null;
 }
 
 export interface KanbanStage {

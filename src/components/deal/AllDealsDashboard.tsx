@@ -40,6 +40,9 @@ interface Deal {
   healthScore: number;
   engagementScore: number;
   lastActivity: string;
+  lastInteractionDate: string | null;
+  lastInteractionType: string | null;
+  lastInteractionSummary: string | null;
   expectedClose: string;
   stage: string;
   risk?: "at-risk" | "stalled" | "accelerating" | "highly-engaged";
@@ -93,16 +96,42 @@ function formatClosedDate(raw: string): string {
 
 function DealCard({ deal }: { deal: Deal }) {
   const isSynthetic = (field: string) => deal._syntheticFields.has(field);
+  const interactionIcon = deal.lastInteractionType === "meeting" ? "🤝" :
+                          deal.lastInteractionType === "call" ? "📞" :
+                          deal.lastInteractionType === "email" ? "✉️" : "💬";
   return (
-    <div 
-      className={cn(
-        "group bg-background border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer relative overflow-hidden border-l-4",
-        deal.risk === "at-risk" ? "border-l-rose-500" : 
-        deal.risk === "accelerating" ? "border-l-emerald-500" : 
-        deal.risk === "highly-engaged" ? "border-l-teams-accent" : 
-        deal.risk === "stalled" ? "border-l-amber-500" : "border-l-transparent"
+    <div className="group relative">
+      {/* Last Interaction tooltip — SAL-686 */}
+      {deal.lastInteractionDate && (
+        <div className="absolute bottom-full left-0 right-0 mb-1.5 z-50 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none">
+          <div className="bg-popover border border-border/60 rounded-xl p-3 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-sm">
+            <div className="flex items-start gap-2">
+              <span className="text-sm leading-none mt-0.5 shrink-0">{interactionIcon}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold capitalize">
+                    {deal.lastInteractionType || "Interaction"}
+                  </span>
+                  <span className="text-[9px] text-muted-foreground/60 shrink-0">{deal.lastActivity}</span>
+                </div>
+                <p className="text-[10px] text-foreground/90 leading-relaxed line-clamp-3">
+                  {deal.lastInteractionSummary || "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
-    >
+
+      <div
+        className={cn(
+          "bg-background border rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer relative overflow-hidden border-l-4",
+          deal.risk === "at-risk" ? "border-l-rose-500" :
+          deal.risk === "accelerating" ? "border-l-emerald-500" :
+          deal.risk === "highly-engaged" ? "border-l-teams-accent" :
+          deal.risk === "stalled" ? "border-l-amber-500" : "border-l-transparent"
+        )}
+      >
       <div className="flex justify-between items-start mb-3">
         <div>
           <h4 className="font-bold text-sm group-hover:text-teams-accent transition-colors">{deal.company}</h4>
@@ -158,8 +187,14 @@ function DealCard({ deal }: { deal: Deal }) {
 
       <div className="flex items-center justify-between mb-3 text-[10px]">
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Clock className="w-3 h-3" />
-          Last active {deal.lastActivity}{isSynthetic("lastActivity") && <Sup1 />}
+          {deal.lastInteractionDate ? (
+            <span title="Hover card to see details">{interactionIcon} {deal.lastActivity}</span>
+          ) : (
+            <>
+              <Clock className="w-3 h-3" />
+              <span className="text-muted-foreground/50">No activity</span>
+            </>
+          )}
         </div>
         <div className="flex items-center gap-1.5 font-medium">
           <Calendar className="w-3 h-3" />
@@ -198,6 +233,7 @@ function DealCard({ deal }: { deal: Deal }) {
           </Badge>
         </div>
       )}
+      </div>{/* end inner card */}
     </div>
   );
 }
@@ -239,14 +275,17 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
             probability: prob,
             healthScore: 0,
             engagementScore: 0,
-            lastActivity: "--",
+            lastActivity: d.lastInteractionDate ? formatClosedDate(d.lastInteractionDate) : "--",
+            lastInteractionDate: d.lastInteractionDate ?? null,
+            lastInteractionType: d.lastInteractionType ?? null,
+            lastInteractionSummary: d.lastInteractionSummary ?? null,
             expectedClose: d.closedDate ? formatClosedDate(d.closedDate) : "--",
             stage: canonStage,
             risk: undefined,
             nextAction: "--",
             championStrength: 0,
             _syntheticFields: new Set([
-              "healthScore", "engagementScore", "lastActivity",
+              "healthScore", "engagementScore",
               "risk", "nextAction", "championStrength",
             ]),
           });
