@@ -215,10 +215,11 @@ export const API_ENDPOINTS = {
   DEAL_DELETE:    "D4A6B2F9",   // DELETE — /D4A6B2F9/<id>
 
   // Deals pipeline/kanban view
-  DEAL_PIPELINE:         "64AC602D",   // GET    — deals grouped by stage for kanban
-  DEAL_PIPELINE_SUMMARY: "E5C1F0D2",   // GET    — pipeline summary: totalPipelineValue, dealCount
-  DEAL_WIN_RATE:         "118CE1D4",   // GET    — winRatePercentage, wonDealCount, lostDealCount
-  DEAL_AVG_SIZE:         "B3F9A1C7",   // GET    — avgDealSize, activeDealCount
+  DEAL_PIPELINE:          "64AC602D",   // GET    — deals grouped by stage for kanban
+  DEAL_PIPELINE_SUMMARY:  "E5C1F0D2",   // GET    — pipeline summary: totalPipelineValue, dealCount
+  DEAL_WIN_RATE:          "118CE1D4",   // GET    — winRatePercentage, wonDealCount, lostDealCount
+  DEAL_AVG_SIZE:          "B3F9A1C7",   // GET    — avgDealSize, activeDealCount
+  DEAL_QUOTA_ATTAINMENT:  "2F4B8E1A",   // GET    — attainmentPercentage, closedWonAmount, quotaTarget
 } as const;
 
 export const DEAL_STAGE_OPTIONS = [
