@@ -5,7 +5,7 @@ import { SyncLogListResponse } from "@/types"
 async function fetchRecentFailures(): Promise<SyncLogListResponse> {
   const authToken = localStorage.getItem("authToken")
   const res = await fetch(
-    `${API_BASE_URL}/397D1712?status=failed&pageSize=5&page=1&objectType=all`,
+    `${API_BASE_URL}/397D1712?status=failed&pageSize=20&page=1&objectType=all`,
     { headers: { authToken: authToken ?? "" } }
   )
   if (!res.ok) throw new Error(`${res.status}`)
@@ -21,13 +21,19 @@ export function useSyncNotificationBadge() {
   })
 
   const lastViewed = localStorage.getItem("hubspot_sync_last_viewed_at")
-  const events = query.data?.data ?? []
+  const events = query.data?.items ?? []
 
   const hasUnread = events.some(
     (e) =>
       (e.status === "failed" || e.status === "partial") &&
-      (!lastViewed || e.completed_at > lastViewed)
+      (!lastViewed || e.completedAt > lastViewed)
   )
 
-  return { hasUnread }
+  return {
+    hasUnread,
+    events,
+    totalCount: query.data?.totalCount ?? 0,
+    isLoading: query.isLoading,
+    refetch: query.refetch,
+  }
 }

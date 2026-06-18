@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react"
-import { formatDistanceToNow } from "date-fns"
 import { RefreshCcw } from "lucide-react"
 import { SyncLogFilters } from "@/types"
 import { trackEvent } from "@/utils/tracking"
@@ -16,16 +15,12 @@ const DEFAULT_FILTERS: SyncLogFilters = {
   pageSize: 20,
 }
 
-type HubSpotSyncLogPanelProps = {
-  isAdmin?: boolean
-}
-
-export default function HubSpotSyncLogPanel({ isAdmin = false }: HubSpotSyncLogPanelProps) {
+export default function HubSpotSyncLogPanel() {
   const [filters, setFilters] = useState<SyncLogFilters>(DEFAULT_FILTERS)
   const [showBanner, setShowBanner] = useState(false)
-  const displayedLastSyncedAt = useRef<string | null>(null)
+  const prevTotalRef = useRef<number | null>(null)
 
-  const { allRows, isLoading, isFetching, isError, hasMore, loadMore, refetch, lastSyncedAt } =
+  const { allRows, totalCount, isLoading, isFetching, isError, hasMore, loadMore, refetch } =
     useSyncLog(filters)
 
   // Track page view + mark events as seen
@@ -34,23 +29,19 @@ export default function HubSpotSyncLogPanel({ isAdmin = false }: HubSpotSyncLogP
     localStorage.setItem("hubspot_sync_last_viewed_at", new Date().toISOString())
   }, [])
 
-  // Set initial lastSyncedAt reference
+  // Detect new activity on background refetch
   useEffect(() => {
-    if (lastSyncedAt && displayedLastSyncedAt.current === null) {
-      displayedLastSyncedAt.current = lastSyncedAt
+    if (prevTotalRef.current === null) {
+      prevTotalRef.current = totalCount
+      return
     }
-  }, [lastSyncedAt])
-
-  // Detect new activity without auto-refreshing
-  useEffect(() => {
-    if (!lastSyncedAt || !displayedLastSyncedAt.current) return
-    if (lastSyncedAt > displayedLastSyncedAt.current) {
+    if (totalCount > prevTotalRef.current) {
       setShowBanner(true)
     }
-  }, [lastSyncedAt])
+  }, [totalCount])
 
   const handleBannerRefresh = () => {
-    displayedLastSyncedAt.current = lastSyncedAt
+    prevTotalRef.current = null
     setShowBanner(false)
     refetch()
   }
@@ -61,18 +52,12 @@ export default function HubSpotSyncLogPanel({ isAdmin = false }: HubSpotSyncLogP
     !!filters.dateFrom ||
     !!filters.dateTo
 
-  const lastSyncedLabel = lastSyncedAt
-    ? formatDistanceToNow(new Date(lastSyncedAt), { addSuffix: true })
-        .replace(/^about /, "")
-        .replace("less than a minute ago", "just now")
-    : null
-
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold">Sync Log</h3>
-        {lastSyncedLabel && (
-          <span className="text-xs text-muted-foreground">Last sync: {lastSyncedLabel}</span>
+        {totalCount > 0 && (
+          <span className="text-xs text-muted-foreground">{totalCount} events</span>
         )}
       </div>
 
@@ -110,7 +95,7 @@ export default function HubSpotSyncLogPanel({ isAdmin = false }: HubSpotSyncLogP
         ) : (
           <>
             {allRows.map((event) => (
-              <SyncLogRow key={event.sync_event_id} event={event} isAdmin={isAdmin} />
+              <SyncLogRow key={event.syncEventId} event={event} />
             ))}
             {isFetching && !isLoading && (
               Array.from({ length: 2 }).map((_, i) => <SyncLogRowSkeleton key={`more-${i}`} />)

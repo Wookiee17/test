@@ -23,7 +23,6 @@ async function fetchSyncLog(filters: SyncLogFilters): Promise<SyncLogListRespons
   const params = new URLSearchParams()
 
   params.set("objectType", filters.objectType)
-  // ⚠️ C1: "partial" mapped to "failed" — confirm with backend if dedicated param exists
   params.set("status", filters.status === "partial" ? "failed" : filters.status)
   params.set("page", String(filters.page))
   params.set("pageSize", String(filters.pageSize))
@@ -75,7 +74,7 @@ export function useSyncLog(filters: SyncLogFilters = DEFAULT_FILTERS) {
   // Accumulate pages
   useEffect(() => {
     if (!query.data) return
-    const incoming = query.data.data ?? []
+    const incoming = query.data.items ?? []
     if (currentPage === 1) {
       setAllRows(incoming)
     } else {
@@ -83,8 +82,10 @@ export function useSyncLog(filters: SyncLogFilters = DEFAULT_FILTERS) {
     }
   }, [query.data, currentPage])
 
-  const pagination = query.data?.pagination
-  const hasMore = pagination ? currentPage < pagination.totalPages : false
+  const totalPages = query.data
+    ? Math.ceil(query.data.totalCount / query.data.pageSize)
+    : 0
+  const hasMore = currentPage < totalPages
 
   const loadMore = () => {
     if (hasMore && !query.isFetching) {
@@ -94,13 +95,12 @@ export function useSyncLog(filters: SyncLogFilters = DEFAULT_FILTERS) {
 
   return {
     allRows,
-    pagination,
+    totalCount: query.data?.totalCount ?? 0,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
     hasMore,
     loadMore,
     refetch: query.refetch,
-    lastSyncedAt: query.data?.lastSyncedAt ?? null,
   }
 }
