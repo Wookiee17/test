@@ -1,5 +1,10 @@
 import React from "react";
-import { Users2, User, XCircle, Mail, MessageSquare, Calendar } from "lucide-react";
+import { Users2, User, XCircle } from "lucide-react";
+import {
+  Mail20Regular,
+  Chat20Regular,
+  CalendarLtr20Regular,
+} from "@fluentui/react-icons";
 import { Personnel } from "@/types";
 import CardActions from "../ui/CardActions";
 import { Badge } from "@/components/ui/badge";
@@ -110,19 +115,19 @@ export default function PeopleYouKnowCard({
                       <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1" title="Emails sent">
                           <span className="font-medium">{emailCount}</span>
-                          <Mail className="w-3 h-3 text-blue-500" />
+                          <Mail20Regular style={{ fontSize: 12, color: "#3B82F6" }} />
                         </div>
                         <div className="flex items-center gap-1" title="Emails received">
                           <span className="font-medium">{incomingEmailCount}</span>
-                          <Mail className="w-3 h-3 text-emerald-500" />
+                          <Mail20Regular style={{ fontSize: 12, color: "#10B981" }} />
                         </div>
                         <div className="flex items-center gap-1" title="DMs sent">
                           <span className="font-medium">{dmSent}</span>
-                          <MessageSquare className="w-3 h-3 text-purple-500" />
+                          <Chat20Regular style={{ fontSize: 12, color: "#8B5CF6" }} />
                         </div>
                         <div className="flex items-center gap-1" title="Events">
                           <span className="font-medium">{eventCount}</span>
-                          <Calendar className="w-3 h-3 text-amber-500" />
+                          <CalendarLtr20Regular style={{ fontSize: 12, color: "#F59E0B" }} />
                         </div>
                       </div>
                     )}

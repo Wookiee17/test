@@ -23,6 +23,13 @@ import {
   XCircle,
   MoreVertical,
 } from "lucide-react";
+import {
+  Mail20Regular,
+  Chat20Regular,
+  CalendarLtr20Regular,
+  Call20Regular,
+  Note20Regular,
+} from "@fluentui/react-icons";
 import { cn, DEAL_STAGE_OPTIONS } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -94,19 +101,27 @@ function formatClosedDate(raw: string): string {
   }
 }
 
+function getLastInteractionIcon(type: string | undefined) {
+  const n = (type || "").toLowerCase().replace(/\s+/g, "");
+  if (n === "meeting" || n === "calendarevent" || n === "event") return { Icon: CalendarLtr20Regular, color: "#8B5CF6" };
+  if (n === "call") return { Icon: Call20Regular, color: "#EC4899" };
+  if (n === "email" || n === "emaillog") return { Icon: Mail20Regular, color: "#EF4444" };
+  if (n === "note") return { Icon: Note20Regular, color: "#0EA5E9" };
+  return { Icon: Chat20Regular, color: "#444791" };
+}
+
 function DealCard({ deal }: { deal: Deal }) {
   const isSynthetic = (field: string) => deal._syntheticFields.has(field);
-  const interactionIcon = deal.lastInteractionType === "meeting" ? "🤝" :
-                          deal.lastInteractionType === "call" ? "📞" :
-                          deal.lastInteractionType === "email" ? "✉️" : "💬";
+  const { Icon: InteractionIcon, color: interactionColor } = getLastInteractionIcon(deal.lastInteractionType);
   return (
     <div className="group relative">
       {/* Last Interaction tooltip — SAL-686 */}
       {deal.lastInteractionDate && (
         <div className="absolute bottom-full left-0 right-0 mb-1.5 z-50 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none">
           <div className="bg-popover border border-border/60 rounded-xl p-3 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-sm">
+            <p className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-bold mb-2">Last Activity</p>
             <div className="flex items-start gap-2">
-              <span className="text-sm leading-none mt-0.5 shrink-0">{interactionIcon}</span>
+              <InteractionIcon style={{ color: interactionColor, fontSize: 16, marginTop: 2, flexShrink: 0 }} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold capitalize">
@@ -188,7 +203,10 @@ function DealCard({ deal }: { deal: Deal }) {
       <div className="flex items-center justify-between mb-3 text-[10px]">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           {deal.lastInteractionDate ? (
-            <span title="Hover card to see details">{interactionIcon} {deal.lastActivity}</span>
+            <span title="Hover card to see details" className="flex items-center gap-1">
+              <InteractionIcon style={{ color: interactionColor, fontSize: 12 }} />
+              {deal.lastActivity}
+            </span>
           ) : (
             <>
               <Clock className="w-3 h-3" />
