@@ -493,7 +493,10 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               amount: d.amount ?? 0,
               stage: normalizedStage,
               probability: prob,
-              createDate: new Date().toISOString().split("T")[0],
+              // Use a real create date from the API if present (field may be
+              // untyped on KanbanDeal); otherwise leave empty so the deal only
+              // shows under "All Time" — never fake it as today.
+              createDate: toDateOnly((d as any).createdDate || (d as any).createDate || (d as any).createdAt),
               closeDate: toDateOnly(d.closedDate),
               lastInteractionText: d.lastInteractionSummary || "",
               lastInteractionDate: d.lastInteractionDate || "",
@@ -981,6 +984,49 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     });
   }, [localDeals, searchQuery, filterOwner, filterCreatePreset, filterCreateStart, filterCreateEnd, filterClosePreset, filterCloseStart, filterCloseEnd, activeTab, localStages]);
 
+  // Deals filtered by everything EXCEPT the open/won/lost tab — drives the
+  // Revenue Forecast bar chart and Deals Allocation doughnut so both react to
+  // the search box, owner, Created, and Close Date filters. The tab is omitted
+  // on purpose: the charts are a per-stage breakdown of the full pipeline, so
+  // toggling Open/Won/Lost should not collapse the stage columns.
+  const chartFilteredDeals = useMemo(() => {
+    return localDeals.filter(deal => {
+      // Search query
+      if (searchQuery.trim() !== "") {
+        const query = searchQuery.toLowerCase();
+        const nameMatch = (deal.name || "").toLowerCase().includes(query);
+        const companyMatch = (deal.company || "").toLowerCase().includes(query);
+        const repMatch = (deal.representative || "").toLowerCase().includes(query);
+        if (!nameMatch && !companyMatch && !repMatch) return false;
+      }
+
+      // Owner filter
+      if (filterOwner !== "all" && deal.representative !== filterOwner) return false;
+
+      // Create Date filter
+      if (filterCreatePreset === "custom") {
+        if (deal.createDate) {
+          if (filterCreateStart && deal.createDate < filterCreateStart) return false;
+          if (filterCreateEnd && deal.createDate > filterCreateEnd) return false;
+        }
+      } else {
+        if (!checkDatePreset(deal.createDate, filterCreatePreset)) return false;
+      }
+
+      // Close Date filter
+      if (filterClosePreset === "custom") {
+        if (deal.closeDate) {
+          if (filterCloseStart && deal.closeDate < filterCloseStart) return false;
+          if (filterCloseEnd && deal.closeDate > filterCloseEnd) return false;
+        }
+      } else {
+        if (!checkDatePreset(deal.closeDate, filterClosePreset)) return false;
+      }
+
+      return true;
+    });
+  }, [localDeals, searchQuery, filterOwner, filterCreatePreset, filterCreateStart, filterCreateEnd, filterClosePreset, filterCloseStart, filterCloseEnd]);
+
   const uniqueOwners = useMemo(() => {
     return [...new Set(localDeals.map(d => d.representative).filter(Boolean))].sort();
   }, [localDeals]);
@@ -1114,73 +1160,27 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     localStages
   ]);
 
-  // Compute chart datasets — prefer raw API data when available so charts always
-  // reflect 64AC602D response without localDeals/bootstrapData timing interference.
-  const CHART_STAGE_NORM: Record<string, string> = {
-    appointmentscheduled: "Appointment Scheduled",
-    qualifiedtobuy: "Qualified To Buy",
-    presentationscheduled: "Presentation Scheduled",
-    decisionmakerboughtin: "Decision Maker Bought-in",
-    "decision maker bought-in": "Decision Maker Bought-in",
-    contractsent: "Contract Sent",
-    closedwon: "Closed Won",
-    closedlost: "Closed Lost",
-  };
-
+  // Compute chart datasets from the filter-aware deal list so the Revenue
+  // Forecast bar chart and Deals Allocation doughnut update whenever the
+  // search / owner / Created / Close Date filters change.
   const barChartData = useMemo(() => {
-    if (kanbanApiData) {
-      const totals: Record<string, number> = {};
-      const seen = new Set<string>();
-      Object.values(kanbanApiData.stages).forEach(stage => {
-        stage.deals.forEach(d => {
-          if (seen.has(d.id)) return;
-          seen.add(d.id);
-          const raw = d.stage || stage.stageName || "";
-          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
-          totals[norm] = (totals[norm] ?? 0) + (d.amount ?? 0);
-        });
-      });
-      return localStages.map(stage => ({
-        name: stage.name,
-        value: totals[stage.name] ?? 0,
-        color: stage.color,
-        isExcluded: excludedStages.has(stage.name),
-      }));
-    }
     return localStages.map(stage => {
       let valSum = 0;
-      localDeals.forEach(deal => { if (deal.stage === stage.name) valSum += deal.amount; });
+      chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) valSum += deal.amount; });
       return { name: stage.name, value: valSum, color: stage.color, isExcluded: excludedStages.has(stage.name) };
     });
-  }, [kanbanApiData, localStages, localDeals, excludedStages]);
+  }, [chartFilteredDeals, localStages, excludedStages]);
 
   const doughnutChartData = useMemo(() => {
-    if (kanbanApiData) {
-      const counts: Record<string, number> = {};
-      const seen = new Set<string>();
-      Object.values(kanbanApiData.stages).forEach(stage => {
-        stage.deals.forEach(d => {
-          if (seen.has(d.id)) return;
-          seen.add(d.id);
-          const raw = d.stage || stage.stageName || "";
-          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
-          counts[norm] = (counts[norm] ?? 0) + 1;
-        });
-      });
-      return localStages
-        .filter(stage => !excludedStages.has(stage.name))
-        .map(stage => ({ name: stage.name, value: counts[stage.name] ?? 0, color: stage.color }))
-        .filter(item => item.value > 0);
-    }
     return localStages
       .filter(stage => !excludedStages.has(stage.name))
       .map(stage => {
         let count = 0;
-        localDeals.forEach(deal => { if (deal.stage === stage.name) count++; });
+        chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) count++; });
         return { name: stage.name, value: count, color: stage.color };
       })
       .filter(item => item.value > 0);
-  }, [kanbanApiData, localStages, localDeals, excludedStages]);
+  }, [chartFilteredDeals, localStages, excludedStages]);
 
   const toggleStageExclusion = (stageName: string) => {
     setExcludedStages(prev => {
