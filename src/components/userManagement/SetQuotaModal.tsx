@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 
+export interface ExistingQuota {
+  quotaTarget: number;
+  currency: string;
+  periodType: number;
+  periodFrom: string;
+  periodTo: string;
+}
+
 interface SetQuotaModalProps {
   userId: string;
   userName: string;
+  initialData?: ExistingQuota;
   onSubmit: (quotaData: {
     userId: string;
     quotaTarget: number;
@@ -35,14 +44,14 @@ function getMonthBounds() {
   };
 }
 
-export default function SetQuotaModal({ userId, userName, onSubmit, onClose, isLoading = false }: SetQuotaModalProps) {
+export default function SetQuotaModal({ userId, userName, initialData, onSubmit, onClose, isLoading = false }: SetQuotaModalProps) {
   const { from, to } = getMonthBounds();
   const [formData, setFormData] = useState({
-    quotaTarget: '',
-    currency: 'USD',
-    periodType: 1,
-    periodFrom: from,
-    periodTo: to,
+    quotaTarget: initialData ? String(initialData.quotaTarget) : '',
+    currency: initialData?.currency ?? 'USD',
+    periodType: initialData?.periodType ?? 1,
+    periodFrom: initialData?.periodFrom ?? from,
+    periodTo: initialData?.periodTo ?? to,
   });
   const [error, setError] = useState('');
 
