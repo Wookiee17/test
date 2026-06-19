@@ -444,7 +444,19 @@ export default function ContactTimelineFeed({
   }
 
   function handleEditInteraction(payload: InteractionPayload) {
-    if (payload.activity) setEditingActivity(payload.activity);
+    if (!payload.activity) return;
+    // The display modal reads linkedinUrl from payload.raw first; mirror that into the
+    // activity so formsFromActivity() can pre-fill the edit field.
+    const rawLinkedinUrl = typeof payload.raw?.linkedinUrl === 'string' ? payload.raw.linkedinUrl.trim() : '';
+    const hasLinkedinUrl =
+      (typeof (payload.activity.metadata as Record<string, unknown> | undefined)?.linkedinUrl === 'string' &&
+        ((payload.activity.metadata as Record<string, unknown>).linkedinUrl as string).trim()) ||
+      (typeof payload.activity.linkedinUrl === 'string' && payload.activity.linkedinUrl.trim());
+    if (rawLinkedinUrl && !hasLinkedinUrl) {
+      setEditingActivity({ ...payload.activity, metadata: { ...(payload.activity.metadata || {}), linkedinUrl: rawLinkedinUrl } });
+    } else {
+      setEditingActivity(payload.activity);
+    }
   }
 
   function handleDeleteInteraction(payload: InteractionPayload) {
