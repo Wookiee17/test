@@ -3027,6 +3027,8 @@ export function MeetingDetail({
                     loading={prepLoading}
                     processing={prepProcessing}
                     context="meeting"
+                    hasDeal={!!selectedDealId}
+                    isRecording={isRecording}
                   />
                 )}
                 {/* Meeting Media Card (Summary) — only for past meetings */}
@@ -3626,9 +3628,26 @@ export function MeetingDetail({
                 </div> */}
 
                 {/* Deals Card — Create / Sync deal actions (extracted from old Playbook card) */}
-                {companies.length > 0 && (
+                {(meetingDealsLoading || companies.length > 0) && (
                   <div className="w-full min-w-0 bg-card rounded-lg p-4 border border-input hover:border-teams-icon-DEFAULT transition-colors">
                     <h2 className="text-xs font-semibold mb-3">Deals</h2>
+                    {meetingDealsLoading && (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2.5">
+                          <Skeleton className="w-8 h-8 rounded-md flex-shrink-0" />
+                          <div className="flex-1 space-y-1.5">
+                            <Skeleton className="h-3 w-3/4 rounded" />
+                            <Skeleton className="h-2.5 w-1/2 rounded" />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Skeleton className="h-2.5 w-2/3 rounded" />
+                          <Skeleton className="h-2.5 w-1/2 rounded" />
+                        </div>
+                        <Skeleton className="h-7 w-full rounded" />
+                      </div>
+                    )}
+                    {!meetingDealsLoading && <>
 
                     {/* Multi-deal meeting with no server-side default: user must pick.
                         Hidden when a defaultDealId is returned (server already knows the choice)
@@ -3797,6 +3816,7 @@ export function MeetingDetail({
                         </Button>
                       ) : null}
                     </div>
+                    </>}
                   </div>
                 )}
 
