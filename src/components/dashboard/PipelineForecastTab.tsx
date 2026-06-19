@@ -437,7 +437,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   }, []);
 
   // 2F4B8E1A quota attainment
-  const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number } | null>(null);
+  const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number; periodFrom?: string; periodTo?: string } | null>(null);
   useEffect(() => {
     const authToken = localStorage.getItem("authToken") ?? "";
     fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_QUOTA_ATTAINMENT}`, {
@@ -2102,7 +2102,12 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                   <div className="text-[9px] text-muted-foreground mt-0.5">
                     {(() => {
                       const gap = quotaAttainmentData.quotaTarget - quotaAttainmentData.closedWonAmount;
-                      return `Annual Quota ${gap > 0 ? `(Gap: ${formatCurrency(gap)})` : `(Surplus: ${formatCurrency(Math.abs(gap))})`} YTD`;
+                      const gapLabel = gap > 0 ? `Gap: ${formatCurrency(gap)}` : `Surplus: ${formatCurrency(Math.abs(gap))}`;
+                      if (quotaAttainmentData.periodFrom && quotaAttainmentData.periodTo) {
+                        const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                        return `${fmt(quotaAttainmentData.periodFrom)} – ${fmt(quotaAttainmentData.periodTo)} (${gapLabel})`;
+                      }
+                      return `Annual Quota (${gapLabel}) YTD`;
                     })()}
                   </div>
                 </div>
