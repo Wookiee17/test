@@ -640,6 +640,8 @@ export type MeetingModel = {
   eventid?: string; // Adding optional eventId field for API calls
   location?: string;
   onlineMeetingLink?: string;
+  /** Top-level join link returned by the B32B822F detail endpoint (preferred over onlineMeetingLink). */
+  meetingLink?: string;
   notes?: string;
   companies?: {
     id: string;
