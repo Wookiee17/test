@@ -663,6 +663,8 @@ export function useMeetingCache(
               eventid: eventData.eventid,
               location: eventData.location || undefined,
               onlineMeetingLink: eventData.onlinemeetinglink || undefined,
+              // Top-level meetingLink takes precedence; falls back to the event's online link.
+              meetingLink: data.meetingLink || eventData.onlinemeetinglink || undefined,
               notes: eventData.notes || undefined,
               companies: data.companies || [],
             };

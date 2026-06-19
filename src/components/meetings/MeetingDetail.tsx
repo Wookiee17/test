@@ -2216,11 +2216,11 @@ export function MeetingDetail({
     return () => controller.abort();
   }, [isPastMeeting, selectedDealId]);
 
-  // Derive the meeting join URL from description / onlineMeetingLink
-  const meetingJoinUrl = extractMeetingUrl(
-    meeting?.description || "",
-    meeting?.onlineMeetingLink
-  );
+  // Derive the meeting join URL. Prefer the top-level meetingLink from the detail
+  // endpoint, then fall back to onlineMeetingLink / a link parsed from the description.
+  const meetingJoinUrl =
+    meeting?.meetingLink ||
+    extractMeetingUrl(meeting?.description || "", meeting?.onlineMeetingLink);
   const meetingProviderInfo = meetingJoinUrl ? getMeetingProviderInfo(meetingJoinUrl) : null;
 
   // SAL-102: only enable join buttons within 15 min of meeting start through meeting end
@@ -2759,13 +2759,22 @@ export function MeetingDetail({
                             );
                           })()}
                         </div>
-                        {/* Right: 3 action buttons — hidden for completed meetings or when no join URL */}
-                        {!isPastMeeting && meetingJoinUrl && (() => {
+                        {/* Right: 3 action buttons — always visible for upcoming/in-progress meetings.
+                            Join is disabled when there is no meeting link; Listen is always enabled. */}
+                        {!isPastMeeting && (() => {
                           const playbooksReady = !isPlaybooksLoading && !localPlaybooksLoading;
-                          const recordingActionDisabled = !playbooksReady;
-                          const recordingTooltip = !playbooksReady
-                            ? "Loading playbooks…"
-                            : undefined;
+                          // "Join with Recording" waits for playbooks to load and needs a meeting link.
+                          const recordingActionDisabled = !playbooksReady || !meetingJoinUrl;
+                          const recordingTooltip = !meetingJoinUrl
+                            ? "No meeting link available"
+                            : !playbooksReady
+                              ? "Loading playbooks…"
+                              : undefined;
+                          // "Join" (open meeting only) requires a link and the join window.
+                          const joinDisabled = !meetingJoinUrl || !joinable;
+                          const joinDisabledTooltip = !meetingJoinUrl
+                            ? "No meeting link available"
+                            : joinTooltip;
                           return (
                             <div className="flex flex-col gap-1.5 flex-shrink-0 min-w-[130px]">
                               <button
@@ -2774,7 +2783,7 @@ export function MeetingDetail({
                                 title={recordingTooltip}
                                 className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-[#6264A7] text-white text-xs font-medium hover:bg-[#4f5196] transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6264A7]"
                               >
-                                {recordingActionDisabled ? (
+                                {!playbooksReady ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 ) : (
                                   <Mic className="w-3.5 h-3.5" />
@@ -2784,11 +2793,10 @@ export function MeetingDetail({
                               <div className="flex gap-1.5">
                                 <button
                                   onClick={() => handleJoinMeetingAndListen(undefined, true)}
-                                  disabled={recordingActionDisabled}
-                                  title={recordingTooltip}
-                                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-[#6264A7] text-[#6264A7] text-xs font-medium hover:bg-[#6264A7]/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6264A7]"
+                                  title={!playbooksReady ? "Loading playbooks…" : undefined}
+                                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-[#6264A7] text-[#6264A7] text-xs font-medium hover:bg-[#6264A7]/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6264A7]"
                                 >
-                                  {recordingActionDisabled ? (
+                                  {!playbooksReady ? (
                                     <Loader2 className="w-3 h-3 animate-spin" />
                                   ) : (
                                     <Headphones className="w-3 h-3" />
@@ -2797,8 +2805,8 @@ export function MeetingDetail({
                                 </button>
                                 <button
                                   onClick={handleJoinMeetingOnly}
-                                  disabled={!joinable}
-                                  title={joinTooltip}
+                                  disabled={joinDisabled}
+                                  title={joinDisabledTooltip}
                                   className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-input text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                   <ExternalLink className="w-3 h-3" />
