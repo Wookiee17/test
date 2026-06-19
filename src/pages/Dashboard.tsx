@@ -11258,6 +11258,7 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
                 setSelectedCompanyId={setSelectedCompanyId}
                 setSelectedCompany={setSelectedCompany}
                 setSelectedCompanyDomain={setSelectedCompanyDomain}
+                isTeamManager={isTeamManager}
               />
             ) : selectedMenu === "dashboard" ? (
               <DashboardView />

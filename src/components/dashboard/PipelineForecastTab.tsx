@@ -92,6 +92,9 @@ interface Deal {
 
 interface PipelineForecastTabProps {
   onAddDeal?: () => void;
+  /** Manager status from the team-members API (Dashboard). When true, the Rep
+   *  filter is shown regardless of how many distinct owners the pipeline data has. */
+  isTeamManager?: boolean;
 }
 
 const DEFAULT_STAGES = [
@@ -377,7 +380,7 @@ const CustomPieTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabProps) {
+export default function PipelineForecastTab({ onAddDeal, isTeamManager }: PipelineForecastTabProps) {
   const { toast } = useToast();
 
   // Raw 64AC602D API response — used directly for chart computation so charts always
@@ -985,16 +988,19 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
     return [...new Set(localDeals.map(d => d.representative).filter(Boolean))].sort();
   }, [localDeals]);
 
-  // isManager derived directly from kanbanApiData (unique ownerUserId count).
-  // Uses the raw API response so it's not affected by localDeals/bootstrapData timing.
+  // isManager: prefer the reliable team-members signal from Dashboard (isTeamManager).
+  // Falls back to inferring from kanbanApiData (>1 distinct ownerUserId) only when the
+  // prop isn't provided — the inference is fragile (a manager whose visible pipeline
+  // happens to have a single owner, or deals with empty ownerUserId, would be missed).
   const isManager = useMemo(() => {
+    if (isTeamManager !== undefined) return isTeamManager;
     if (!kanbanApiData) return false;
     const seen = new Set<string>();
     Object.values(kanbanApiData.stages).forEach((stage) => {
       stage.deals.forEach((d) => { if (d.ownerUserId) seen.add(d.ownerUserId); });
     });
     return seen.size > 1;
-  }, [kanbanApiData]);
+  }, [isTeamManager, kanbanApiData]);
 
   // Sort Filtered Deals
   const sortedDeals = useMemo(() => {
