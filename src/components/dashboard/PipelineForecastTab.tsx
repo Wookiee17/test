@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -402,51 +402,26 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
 
   // E5C1F0D2 pipeline summary — drives Total Pipeline card
   const [pipelineSummary, setPipelineSummary] = useState<{ totalPipelineValue: number; dealCount: number; currency: string } | null>(null);
-  useEffect(() => {
-    const authToken = localStorage.getItem("authToken") ?? "";
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE_SUMMARY}`, {
-      headers: { authToken, accept: "application/json" },
-    })
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(data => setPipelineSummary(data))
-      .catch(() => {});
-  }, []);
-
   // 118CE1D4 win rate
   const [winRateData, setWinRateData] = useState<{ winRatePercentage: number; wonDealCount: number; lostDealCount: number; totalClosedDeals: number; noData: boolean } | null>(null);
-  useEffect(() => {
-    const authToken = localStorage.getItem("authToken") ?? "";
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WIN_RATE}`, {
-      headers: { authToken, accept: "application/json" },
-    })
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(data => setWinRateData(data))
-      .catch(() => {});
-  }, []);
-
   // B3F9A1C7 average deal size
   const [avgDealData, setAvgDealData] = useState<{ avgDealSize: number; activeDealCount: number; currency: string; noData: boolean } | null>(null);
-  useEffect(() => {
-    const authToken = localStorage.getItem("authToken") ?? "";
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_AVG_SIZE}`, {
-      headers: { authToken, accept: "application/json" },
-    })
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(data => setAvgDealData(data))
-      .catch(() => {});
-  }, []);
-
   // 2F4B8E1A quota attainment
   const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number; periodFrom?: string; periodTo?: string } | null>(null);
-  useEffect(() => {
+
+  const refreshCardData = useCallback(() => {
     const authToken = localStorage.getItem("authToken") ?? "";
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_QUOTA_ATTAINMENT}`, {
-      headers: { authToken, accept: "application/json" },
-    })
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(data => setQuotaAttainmentData(data))
-      .catch(() => {});
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE_SUMMARY}`, { headers: { authToken, accept: "application/json" } })
+      .then(r => r.ok ? r.json() : Promise.reject()).then(data => setPipelineSummary(data)).catch(() => {});
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WIN_RATE}`, { headers: { authToken, accept: "application/json" } })
+      .then(r => r.ok ? r.json() : Promise.reject()).then(data => setWinRateData(data)).catch(() => {});
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_AVG_SIZE}`, { headers: { authToken, accept: "application/json" } })
+      .then(r => r.ok ? r.json() : Promise.reject()).then(data => setAvgDealData(data)).catch(() => {});
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_QUOTA_ATTAINMENT}`, { headers: { authToken, accept: "application/json" } })
+      .then(r => r.ok ? r.json() : Promise.reject()).then(data => setQuotaAttainmentData(data)).catch(() => {});
   }, []);
+
+  useEffect(() => { refreshCardData(); }, [refreshCardData]);
 
   // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
@@ -1323,6 +1298,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
       if (!res.ok) throw new Error(`${res.status}`);
       setLocalDeals(prev => prev.map(d => d.id === dealId ? { ...d, stage: targetStageName, probability: targetStageObj.probability } : d));
       toast({ title: "Stage updated", description: `"${deal.name}" moved to ${targetStageName}` });
+      refreshCardData();
     }).catch(() => {
       toast({ title: "Failed to update stage", variant: "destructive" });
     });
@@ -1346,6 +1322,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
       if (!res.ok) throw new Error(`${res.status}`);
       setLocalDeals(prev => prev.map(d => d.id === dealId ? { ...d, stage: nextStage.name, probability: nextStage.probability } : d));
       toast({ title: "Stage updated", description: `Moved to "${nextStage.name}"` });
+      refreshCardData();
     }).catch(() => {
       toast({ title: "Failed to update stage", variant: "destructive" });
     });
