@@ -350,6 +350,9 @@ const CustomBarTooltip = ({ active, payload }: any) => {
         <div className="text-foreground/80">
           Pipeline: <span className="font-semibold text-emerald-400">{formatCurrency(data.value)}</span>
         </div>
+        <div className="text-foreground/80">
+          Total Deals: <span className="font-semibold text-sky-400">{data.count ?? 0}</span>
+        </div>
         {data.isExcluded && (
           <div className="text-[10px] text-amber-500 font-medium mt-1">
             Excluded from pipeline metrics
@@ -379,6 +382,11 @@ const CustomPieTooltip = ({ active, payload }: any) => {
 
 export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabProps) {
   const { toast } = useToast();
+
+  // True until the (paginated) kanban deals API has fully resolved — gates the
+  // skeletons for both the charts and the kanban board so neither renders with
+  // partial/stale data.
+  const [dealsLoading, setDealsLoading] = useState(true);
 
   // Raw 64AC602D API response — used directly for chart computation so charts always
   // reflect the live API data regardless of localDeals / bootstrapData timing.
@@ -436,6 +444,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
   const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
   useEffect(() => {
+    setDealsLoading(true);
     // Clear stale deal cache from previous API (368E0B86) so bootstrapData
     // doesn't restore wrong data while the kanban API loads.
     localStorage.removeItem("aero_forecast_deals_v5");
@@ -460,9 +469,21 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
       "Closed Won": 1.00,
       "Closed Lost": 0.00,
     };
+    // Normalizes API date strings to YYYY-MM-DD (the format the filters expect).
+    // The pipeline API sends "DD/MM/YYYY h:mm:ss AM" with a narrow no-break
+    // space ( ) before AM/PM, which new Date() cannot parse — handle that
+    // day/month/year shape explicitly, then fall back to native parsing for
+    // ISO/other formats.
     const toDateOnly = (s: string | null | undefined): string => {
       if (!s) return "";
-      const d = new Date(s);
+      const str = String(s).replace(/[  ]/g, " ").trim();
+      const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) {
+        const day = m[1].padStart(2, "0");
+        const month = m[2].padStart(2, "0");
+        return `${m[3]}-${month}-${day}`;
+      }
+      const d = new Date(str);
       if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
       return "";
     };
@@ -493,10 +514,9 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               amount: d.amount ?? 0,
               stage: normalizedStage,
               probability: prob,
-              // Use a real create date from the API if present (field may be
-              // untyped on KanbanDeal); otherwise leave empty so the deal only
-              // shows under "All Time" — never fake it as today.
-              createDate: toDateOnly((d as any).createdDate || (d as any).createDate || (d as any).createdAt),
+              // Real create date from the API; if absent, left empty so the
+              // deal only shows under "All Time" — never faked as today.
+              createDate: toDateOnly(d.createDate),
               closeDate: toDateOnly(d.closedDate),
               lastInteractionText: d.lastInteractionSummary || "",
               lastInteractionDate: d.lastInteractionDate || "",
@@ -509,7 +529,8 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         setKanbanApiData(data);
         localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(mapped));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setDealsLoading(false));
   }, []);
 
   // 1. Dynamic Databases Local State — always use DEFAULT_STAGES as canonical columns
@@ -1166,8 +1187,9 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   const barChartData = useMemo(() => {
     return localStages.map(stage => {
       let valSum = 0;
-      chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) valSum += deal.amount; });
-      return { name: stage.name, value: valSum, color: stage.color, isExcluded: excludedStages.has(stage.name) };
+      let count = 0;
+      chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) { valSum += deal.amount; count++; } });
+      return { name: stage.name, value: valSum, count, color: stage.color, isExcluded: excludedStages.has(stage.name) };
     });
   }, [chartFilteredDeals, localStages, excludedStages]);
 
@@ -2098,7 +2120,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         </div>
 
         {/* Charts Grid */}
-        {(loadingStages || kanbanApiData === null) ? (
+        {(loadingStages || dealsLoading) ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Bar chart skeleton */}
             <Card className="lg:col-span-2 bg-teams-hover border border-border/40 rounded-2xl p-5 flex flex-col space-y-4 shadow-xl">
@@ -2625,7 +2647,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
         )}
 
         {/* 4. Render Kanban Board Lanes */}
-        {currentView === "kanban" && kanbanApiData === null && (
+        {currentView === "kanban" && dealsLoading && (
           <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-3 pr-4 items-start select-none" style={{ scrollbarWidth: "thin" }}>
             {[1,2,3,4,5].map(col => (
               <div key={col} className="flex flex-col border border-border/40 rounded-2xl p-3 shrink-0 w-[260px] bg-teams gap-3">
@@ -2661,7 +2683,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
             ))}
           </div>
         )}
-        {currentView === "kanban" && kanbanApiData !== null && (
+        {currentView === "kanban" && !dealsLoading && (
           <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-3 pr-4 items-start select-none scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20 scrollbar-track-transparent" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.12) transparent" }}>
             {localStages
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
