@@ -2099,17 +2099,20 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                   <div className="font-semibold text-foreground/95">
                     {formatCurrency(quotaAttainmentData.closedWonAmount)} of {formatCurrency(quotaAttainmentData.quotaTarget)}
                   </div>
-                  <div className="text-[9px] text-muted-foreground mt-0.5">
-                    {(() => {
-                      const gap = quotaAttainmentData.quotaTarget - quotaAttainmentData.closedWonAmount;
-                      const gapLabel = gap > 0 ? `Gap: ${formatCurrency(gap)}` : `Surplus: ${formatCurrency(Math.abs(gap))}`;
-                      if (quotaAttainmentData.periodFrom && quotaAttainmentData.periodTo) {
-                        const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-                        return `${fmt(quotaAttainmentData.periodFrom)} – ${fmt(quotaAttainmentData.periodTo)} (${gapLabel})`;
-                      }
-                      return `Annual Quota (${gapLabel}) YTD`;
-                    })()}
-                  </div>
+                  {(() => {
+                    const gap = quotaAttainmentData.quotaTarget - quotaAttainmentData.closedWonAmount;
+                    const gapLabel = gap > 0 ? `Gap: ${formatCurrency(gap)}` : `Surplus: ${formatCurrency(Math.abs(gap))}`;
+                    if (quotaAttainmentData.periodFrom && quotaAttainmentData.periodTo) {
+                      const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+                      return (
+                        <>
+                          <div className="text-[9px] text-muted-foreground mt-0.5">{gapLabel}</div>
+                          <div className="text-[9px] text-muted-foreground mt-0.5">{fmt(quotaAttainmentData.periodFrom)} – {fmt(quotaAttainmentData.periodTo)}</div>
+                        </>
+                      );
+                    }
+                    return <div className="text-[9px] text-muted-foreground mt-0.5">Annual Quota ({gapLabel}) YTD</div>;
+                  })()}
                 </div>
               )}
             </CardContent>
