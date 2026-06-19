@@ -47,6 +47,7 @@ interface DashboardsSectionProps {
   setSelectedCompanyId: (id: string | null) => void;
   setSelectedCompany: (name: string | null) => void;
   setSelectedCompanyDomain: (domain: string | null) => void;
+  isTeamManager?: boolean;
 }
 
 export default function DashboardsSection({
@@ -62,6 +63,7 @@ export default function DashboardsSection({
   setSelectedCompanyId,
   setSelectedCompany,
   setSelectedCompanyDomain,
+  isTeamManager,
 }: DashboardsSectionProps) {
   const [newDealOpen, setNewDealOpen] = useState(false);
 
@@ -224,7 +226,7 @@ export default function DashboardsSection({
           <AllDealsDashboard deals={deals} />
         ) : dashboardsSubTab === "pipeline-forecast" ? (
           <>
-            <PipelineForecastTab onAddDeal={() => setNewDealOpen(true)} />
+            <PipelineForecastTab onAddDeal={() => setNewDealOpen(true)} isTeamManager={isTeamManager} />
             <NewDealModal
               open={newDealOpen}
               onClose={() => setNewDealOpen(false)}
