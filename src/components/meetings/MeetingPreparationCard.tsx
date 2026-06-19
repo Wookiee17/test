@@ -11,6 +11,7 @@ import {
   MessageSquare,
   MicOff,
   Plus,
+  Radio,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -29,6 +30,8 @@ interface MeetingPreparationCardProps {
   meetingCount?: number | null;
   processing?: boolean;
   context?: "deal" | "meeting";
+  hasDeal?: boolean;
+  isRecording?: boolean;
   onModalOpen?: () => void;
   emptyAction?: { label: string; onClick: () => void };
 }
@@ -41,6 +44,8 @@ export function MeetingPreparationCard({
   meetingCount,
   processing = false,
   context = "meeting",
+  hasDeal = false,
+  isRecording = false,
   onModalOpen,
   emptyAction,
 }: MeetingPreparationCardProps) {
@@ -68,6 +73,8 @@ export function MeetingPreparationCard({
 
   const recordingState: RecordingDisplayState = hasPrep
     ? "ready"
+    : isRecording
+    ? "in_progress"
     : processing
     ? "processing"
     : context === "deal"
@@ -75,6 +82,10 @@ export function MeetingPreparationCard({
     : "not_recorded_single";
 
   const recordingMessage: Record<Exclude<RecordingDisplayState, "ready">, { icon: JSX.Element; text: string }> = {
+    in_progress: {
+      icon: <Radio className="w-6 h-6 text-red-500 animate-pulse" />,
+      text: "Meeting in progress — summary will be available after it ends",
+    },
     processing: {
       icon: <Loader2 className="w-6 h-6 text-teams-icon-DEFAULT animate-spin" />,
       text: "This meeting recording is being processed",
@@ -242,7 +253,7 @@ export function MeetingPreparationCard({
             <Skeleton className="h-3 w-1/4 rounded mt-3" />
             <Skeleton className="h-3 w-3/4 rounded" />
           </div>
-        ) : recordingState !== "ready" ? (
+        ) : (recordingState === "in_progress" || recordingState === "processing") ? (
           <div className="flex flex-col items-center justify-center py-4 gap-2 text-muted-foreground">
             {recordingMessage[recordingState].icon}
             <p className="text-xs italic text-center">{recordingMessage[recordingState].text}</p>
@@ -289,14 +300,16 @@ export function MeetingPreparationCard({
             </button>
           </div>
         ) : (
-          <div>
-            <p className="text-xs text-muted-foreground italic">
-              No preparation summary available yet.
+          <div className="flex flex-col items-center justify-center py-4 gap-2">
+            <p className="text-xs text-muted-foreground italic text-center">
+              {hasDeal
+                ? "No previous meeting data available for this deal yet."
+                : "Not linked to a deal — no prior context available."}
             </p>
             {emptyAction && (
               <button
                 onClick={emptyAction.onClick}
-                className="mt-2 inline-flex items-center gap-1.5 text-xs text-teams-icon-DEFAULT hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs text-teams-icon-DEFAULT hover:underline"
               >
                 <Plus className="w-3 h-3" />
                 {emptyAction.label}

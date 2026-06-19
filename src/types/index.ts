@@ -1894,6 +1894,7 @@ export interface DealMeetingSynthesisResponse {
 }
 
 export type RecordingDisplayState =
+  | "in_progress"
   | "processing"
   | "not_recorded_single"
   | "not_recorded_aggregate"

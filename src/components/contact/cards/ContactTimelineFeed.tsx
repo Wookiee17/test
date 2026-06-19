@@ -1095,6 +1095,19 @@ export default function ContactTimelineFeed({
                               {contactInitials}
                             </span>
                             <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
+                            {isDm && linkedinUrl && (
+                              <a
+                                href={linkedinUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={linkedinUrl}
+                                style={{ display: "inline-flex", alignItems: "center", color: "#9092d8", textDecoration: "none", flexShrink: 0 }}
+                              >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14zM8.34 18.34V9.99H5.67v8.35h2.67zM7 8.84a1.55 1.55 0 1 0 0-3.1 1.55 1.55 0 0 0 0 3.1zm11.34 9.5v-4.58c0-2.45-1.31-3.59-3.06-3.59-1.41 0-2.04.78-2.39 1.32v-1.13h-2.67c.04.75 0 8.35 0 8.35h2.67v-4.66c0-.24.02-.48.09-.65.19-.48.63-.97 1.37-.97.97 0 1.36.74 1.36 1.82v4.46h2.67z" />
+                                </svg>
+                              </a>
+                            )}
                           </span>
                         ) : (
                           <span style={{ font: "400 12.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--popover-foreground))", display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
@@ -1102,24 +1115,6 @@ export default function ContactTimelineFeed({
                       </span>
                     );
                   })}
-                </div>
-              )}
-
-              {/* LinkedIn URL — DM activities, icon only */}
-              {isDm && linkedinUrl && (
-                <div style={{ padding: "7px 16px 2px", display: "grid", gridTemplateColumns: "80px 1fr", columnGap: 10, alignItems: "center" }}>
-                  <span style={{ font: "400 11.5px/16px var(--font-sans, sans-serif)", color: "hsl(var(--muted-foreground))", display: "flex", alignItems: "center" }}>LinkedIn</span>
-                  <a
-                    href={linkedinUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={linkedinUrl}
-                    style={{ display: "inline-flex", alignItems: "center", color: "#9092d8", textDecoration: "none" }}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14zM8.34 18.34V9.99H5.67v8.35h2.67zM7 8.84a1.55 1.55 0 1 0 0-3.1 1.55 1.55 0 0 0 0 3.1zm11.34 9.5v-4.58c0-2.45-1.31-3.59-3.06-3.59-1.41 0-2.04.78-2.39 1.32v-1.13h-2.67c.04.75 0 8.35 0 8.35h2.67v-4.66c0-.24.02-.48.09-.65.19-.48.63-.97 1.37-.97.97 0 1.36.74 1.36 1.82v4.46h2.67z" />
-                    </svg>
-                  </a>
                 </div>
               )}
 
