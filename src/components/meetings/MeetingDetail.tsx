@@ -3027,6 +3027,8 @@ export function MeetingDetail({
                     loading={prepLoading}
                     processing={prepProcessing}
                     context="meeting"
+                    hasDeal={!!selectedDealId}
+                    isRecording={isRecording}
                   />
                 )}
                 {/* Meeting Media Card (Summary) — only for past meetings */}
