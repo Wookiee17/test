@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -562,7 +563,57 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
   const [filterClosePreset, setFilterClosePreset] = useState("all");
   const [filterCloseStart, setFilterCloseStart] = useState("");
   const [filterCloseEnd, setFilterCloseEnd] = useState("");
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+
+  // Custom date-range picker modal (opened when "Custom Range" is chosen for
+  // either the Created or Close Date filter).
+  const [dateModalOpen, setDateModalOpen] = useState(false);
+  const [dateModalType, setDateModalType] = useState<"create" | "close">("create");
+  const [draftStart, setDraftStart] = useState("");
+  const [draftEnd, setDraftEnd] = useState("");
+
+  const openDateModal = (type: "create" | "close") => {
+    setDateModalType(type);
+    if (type === "create") {
+      setDraftStart(filterCreateStart);
+      setDraftEnd(filterCreateEnd);
+    } else {
+      setDraftStart(filterCloseStart);
+      setDraftEnd(filterCloseEnd);
+    }
+    setDateModalOpen(true);
+  };
+
+  const handleCreatePresetChange = (val: string) => {
+    setFilterCreatePreset(val);
+    if (val === "custom") openDateModal("create");
+  };
+
+  const handleClosePresetChange = (val: string) => {
+    setFilterClosePreset(val);
+    if (val === "custom") openDateModal("close");
+  };
+
+  const applyDateRange = () => {
+    if (dateModalType === "create") {
+      setFilterCreateStart(draftStart);
+      setFilterCreateEnd(draftEnd);
+    } else {
+      setFilterCloseStart(draftStart);
+      setFilterCloseEnd(draftEnd);
+    }
+    setDateModalOpen(false);
+  };
+
+  // Closing without applying: if no range was ever committed, revert the
+  // dropdown back to "All Time" so it never shows "Custom Range" with no dates.
+  const cancelDateRange = () => {
+    if (dateModalType === "create") {
+      if (!filterCreateStart && !filterCreateEnd) setFilterCreatePreset("all");
+    } else {
+      if (!filterCloseStart && !filterCloseEnd) setFilterClosePreset("all");
+    }
+    setDateModalOpen(false);
+  };
 
   // Tab View Controls
   const [activeTab, setActiveTab] = useState<"all" | "open" | "won" | "lost">("open");
@@ -2314,7 +2365,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                 {/* Create Date preset */}
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] text-muted-foreground font-medium">Created:</span>
-                  <Select value={filterCreatePreset} onValueChange={setFilterCreatePreset}>
+                  <Select value={filterCreatePreset} onValueChange={handleCreatePresetChange}>
                     <SelectTrigger className="h-9 w-36 bg-muted/50 border-border text-xs text-foreground">
                       <SelectValue placeholder="Created Preset" />
                     </SelectTrigger>
@@ -2333,12 +2384,22 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                       <SelectItem value="custom">Custom Range</SelectItem>
                     </SelectContent>
                   </Select>
+                  {filterCreatePreset === "custom" && (
+                    <button
+                      onClick={() => openDateModal("create")}
+                      className="text-[10px] text-indigo-400 hover:text-indigo-300 underline whitespace-nowrap"
+                    >
+                      {filterCreateStart || filterCreateEnd
+                        ? `${filterCreateStart || "…"} → ${filterCreateEnd || "…"}`
+                        : "Pick dates"}
+                    </button>
+                  )}
                 </div>
 
                 {/* Close Date preset */}
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] text-muted-foreground font-medium">Close Date:</span>
-                  <Select value={filterClosePreset} onValueChange={setFilterClosePreset}>
+                  <Select value={filterClosePreset} onValueChange={handleClosePresetChange}>
                     <SelectTrigger className="h-9 w-36 bg-muted/50 border-border text-xs text-foreground">
                       <SelectValue placeholder="Close Preset" />
                     </SelectTrigger>
@@ -2357,6 +2418,16 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                       <SelectItem value="custom">Custom Range</SelectItem>
                     </SelectContent>
                   </Select>
+                  {filterClosePreset === "custom" && (
+                    <button
+                      onClick={() => openDateModal("close")}
+                      className="text-[10px] text-indigo-400 hover:text-indigo-300 underline whitespace-nowrap"
+                    >
+                      {filterCloseStart || filterCloseEnd
+                        ? `${filterCloseStart || "…"} → ${filterCloseEnd || "…"}`
+                        : "Pick dates"}
+                    </button>
+                  )}
                 </div>
 
                 {/* Advanced Filter Collapse Toggle — hidden */}
@@ -2393,45 +2464,61 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
 
             </div>
 
-            {/* Collapsible advanced date inputs */}
-            {showAdvancedFilters && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-border/50">
-                {filterCreatePreset === "custom" && (
-                  <div className="grid grid-cols-2 gap-2 bg-muted/30 p-2.5 rounded-lg border border-border/50">
-                    <div className="col-span-2 text-[9px] uppercase font-bold text-muted-foreground mb-0.5">Custom Created Date</div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">Start Date</label>
-                      <Input type="date" value={filterCreateStart} onChange={(e) => setFilterCreateStart(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">End Date</label>
-                      <Input type="date" value={filterCreateEnd} onChange={(e) => setFilterCreateEnd(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                  </div>
-                )}
-                {filterClosePreset === "custom" && (
-                  <div className="grid grid-cols-2 gap-2 bg-muted/30 p-2.5 rounded-lg border border-border/50">
-                    <div className="col-span-2 text-[9px] uppercase font-bold text-muted-foreground mb-0.5">Custom Expected Close Date</div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">Start Date</label>
-                      <Input type="date" value={filterCloseStart} onChange={(e) => setFilterCloseStart(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">End Date</label>
-                      <Input type="date" value={filterCloseEnd} onChange={(e) => setFilterCloseEnd(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                  </div>
-                )}
-                {filterCreatePreset !== "custom" && filterClosePreset !== "custom" && (
-                  <div className="col-span-2 text-center py-2 text-[11px] text-muted-foreground/70 font-medium">
-                    To use custom range filters, set Created or Close Date dropdowns to 'Custom Range'.
-                  </div>
-                )}
-              </div>
-            )}
-
           </div>
         </Card>
+
+        {/* Custom date-range picker modal */}
+        <Dialog open={dateModalOpen} onOpenChange={(open) => { if (!open) cancelDateRange(); }}>
+          <DialogContent className="sm:max-w-[420px] bg-popover border-border text-foreground">
+            <DialogHeader>
+              <DialogTitle>
+                {dateModalType === "create" ? "Custom Created Date Range" : "Custom Close Date Range"}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Pick a start and/or end date. Deals outside the range are hidden.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-3 py-2">
+              <div className="space-y-1.5">
+                <label className="text-[11px] text-muted-foreground font-medium">Start Date</label>
+                <Input
+                  type="date"
+                  value={draftStart}
+                  max={draftEnd || undefined}
+                  onChange={(e) => setDraftStart(e.target.value)}
+                  className="h-9 bg-muted border-border text-xs text-foreground"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] text-muted-foreground font-medium">End Date</label>
+                <Input
+                  type="date"
+                  value={draftEnd}
+                  min={draftStart || undefined}
+                  onChange={(e) => setDraftEnd(e.target.value)}
+                  className="h-9 bg-muted border-border text-xs text-foreground"
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              {(draftStart || draftEnd) && (
+                <Button
+                  variant="ghost"
+                  onClick={() => { setDraftStart(""); setDraftEnd(""); }}
+                  className="h-9 text-xs text-muted-foreground hover:text-white mr-auto"
+                >
+                  Clear
+                </Button>
+              )}
+              <Button variant="ghost" onClick={cancelDateRange} className="h-9 text-xs border border-border">
+                Cancel
+              </Button>
+              <Button onClick={applyDateRange} className="h-9 text-xs bg-[#444791] hover:bg-[#444791]/90 text-white">
+                Apply
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* View switcher and Status Filter Tabs row */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-border/50 pb-2">
