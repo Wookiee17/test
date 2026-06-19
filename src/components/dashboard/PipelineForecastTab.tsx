@@ -80,6 +80,7 @@ interface Deal {
   company: string;
   companyDomain?: string;
   representative: string;
+  ownerUserId?: string;
   amount: number;
   stage: string;
   probability: number;
@@ -384,6 +385,9 @@ const CustomPieTooltip = ({ active, payload }: any) => {
 export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabProps) {
   const { toast } = useToast();
 
+  // Logged-in user — used to flag deals owned by a different team member.
+  const currentUserId = localStorage.getItem("userId") ?? "";
+
   // True until the (paginated) kanban deals API has fully resolved — gates the
   // skeletons for both the charts and the kanban board so neither renders with
   // partial/stale data.
@@ -512,6 +516,7 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
               company: d.companyName || d.name,
               companyDomain: d.companyDomain || "",
               representative: d.ownerName || "",
+              ownerUserId: d.ownerUserId || "",
               amount: d.amount ?? 0,
               stage: normalizedStage,
               probability: prob,
@@ -2827,6 +2832,15 @@ export default function PipelineForecastTab({ onAddDeal }: PipelineForecastTabPr
                             <div className="text-xs font-semibold text-foreground mb-1.5 leading-tight line-clamp-2 group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
                               {deal.name}
                             </div>
+
+                            {/* Pill flagging a deal owned by another team member */}
+                            {isManager && deal.representative && deal.ownerUserId && deal.ownerUserId !== currentUserId && (
+                              <div className="mb-1.5">
+                                <span className="inline-flex items-center text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
+                                  {deal.representative}
+                                </span>
+                              </div>
+                            )}
 
                             <div className="flex items-center justify-between border-t border-border/50 pt-2.5 mt-2">
                               <div className="flex flex-col">
