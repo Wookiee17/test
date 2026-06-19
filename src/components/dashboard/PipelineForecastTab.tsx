@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -79,6 +80,7 @@ interface Deal {
   company: string;
   companyDomain?: string;
   representative: string;
+  ownerUserId?: string;
   amount: number;
   stage: string;
   probability: number;
@@ -353,6 +355,9 @@ const CustomBarTooltip = ({ active, payload }: any) => {
         <div className="text-foreground/80">
           Pipeline: <span className="font-semibold text-emerald-400">{formatCurrency(data.value)}</span>
         </div>
+        <div className="text-foreground/80">
+          Total Deals: <span className="font-semibold text-sky-400">{data.count ?? 0}</span>
+        </div>
         {data.isExcluded && (
           <div className="text-[10px] text-amber-500 font-medium mt-1">
             Excluded from pipeline metrics
@@ -382,6 +387,14 @@ const CustomPieTooltip = ({ active, payload }: any) => {
 
 export default function PipelineForecastTab({ onAddDeal, isTeamManager }: PipelineForecastTabProps) {
   const { toast } = useToast();
+
+  // Logged-in user — used to flag deals owned by a different team member.
+  const currentUserId = localStorage.getItem("userId") ?? "";
+
+  // True until the (paginated) kanban deals API has fully resolved — gates the
+  // skeletons for both the charts and the kanban board so neither renders with
+  // partial/stale data.
+  const [dealsLoading, setDealsLoading] = useState(true);
 
   // Raw 64AC602D API response — used directly for chart computation so charts always
   // reflect the live API data regardless of localDeals / bootstrapData timing.
@@ -439,6 +452,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
   const [ownDeals] = useState<any[]>([]); // kept empty so bootstrapData uses localStorage fallback
   useEffect(() => {
+    setDealsLoading(true);
     // Clear stale deal cache from previous API (368E0B86) so bootstrapData
     // doesn't restore wrong data while the kanban API loads.
     localStorage.removeItem("aero_forecast_deals_v5");
@@ -463,9 +477,21 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
       "Closed Won": 1.00,
       "Closed Lost": 0.00,
     };
+    // Normalizes API date strings to YYYY-MM-DD (the format the filters expect).
+    // The pipeline API sends "DD/MM/YYYY h:mm:ss AM" with a narrow no-break
+    // space ( ) before AM/PM, which new Date() cannot parse — handle that
+    // day/month/year shape explicitly, then fall back to native parsing for
+    // ISO/other formats.
     const toDateOnly = (s: string | null | undefined): string => {
       if (!s) return "";
-      const d = new Date(s);
+      const str = String(s).replace(/[  ]/g, " ").trim();
+      const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) {
+        const day = m[1].padStart(2, "0");
+        const month = m[2].padStart(2, "0");
+        return `${m[3]}-${month}-${day}`;
+      }
+      const d = new Date(str);
       if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
       return "";
     };
@@ -493,10 +519,13 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
               company: d.companyName || d.name,
               companyDomain: d.companyDomain || "",
               representative: d.ownerName || "",
+              ownerUserId: d.ownerUserId || "",
               amount: d.amount ?? 0,
               stage: normalizedStage,
               probability: prob,
-              createDate: new Date().toISOString().split("T")[0],
+              // Real create date from the API; if absent, left empty so the
+              // deal only shows under "All Time" — never faked as today.
+              createDate: toDateOnly(d.createDate),
               closeDate: toDateOnly(d.closedDate),
               lastInteractionText: d.lastInteractionSummary || "",
               lastInteractionDate: d.lastInteractionDate || "",
@@ -509,7 +538,8 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
         setKanbanApiData(data);
         localStorage.setItem("aero_forecast_deals_v5", JSON.stringify(mapped));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setDealsLoading(false));
   }, []);
 
   // 1. Dynamic Databases Local State — always use DEFAULT_STAGES as canonical columns
@@ -541,7 +571,57 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   const [filterClosePreset, setFilterClosePreset] = useState("all");
   const [filterCloseStart, setFilterCloseStart] = useState("");
   const [filterCloseEnd, setFilterCloseEnd] = useState("");
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+
+  // Custom date-range picker modal (opened when "Custom Range" is chosen for
+  // either the Created or Close Date filter).
+  const [dateModalOpen, setDateModalOpen] = useState(false);
+  const [dateModalType, setDateModalType] = useState<"create" | "close">("create");
+  const [draftStart, setDraftStart] = useState("");
+  const [draftEnd, setDraftEnd] = useState("");
+
+  const openDateModal = (type: "create" | "close") => {
+    setDateModalType(type);
+    if (type === "create") {
+      setDraftStart(filterCreateStart);
+      setDraftEnd(filterCreateEnd);
+    } else {
+      setDraftStart(filterCloseStart);
+      setDraftEnd(filterCloseEnd);
+    }
+    setDateModalOpen(true);
+  };
+
+  const handleCreatePresetChange = (val: string) => {
+    setFilterCreatePreset(val);
+    if (val === "custom") openDateModal("create");
+  };
+
+  const handleClosePresetChange = (val: string) => {
+    setFilterClosePreset(val);
+    if (val === "custom") openDateModal("close");
+  };
+
+  const applyDateRange = () => {
+    if (dateModalType === "create") {
+      setFilterCreateStart(draftStart);
+      setFilterCreateEnd(draftEnd);
+    } else {
+      setFilterCloseStart(draftStart);
+      setFilterCloseEnd(draftEnd);
+    }
+    setDateModalOpen(false);
+  };
+
+  // Closing without applying: if no range was ever committed, revert the
+  // dropdown back to "All Time" so it never shows "Custom Range" with no dates.
+  const cancelDateRange = () => {
+    if (dateModalType === "create") {
+      if (!filterCreateStart && !filterCreateEnd) setFilterCreatePreset("all");
+    } else {
+      if (!filterCloseStart && !filterCloseEnd) setFilterClosePreset("all");
+    }
+    setDateModalOpen(false);
+  };
 
   // Tab View Controls
   const [activeTab, setActiveTab] = useState<"all" | "open" | "won" | "lost">("open");
@@ -984,6 +1064,49 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
     });
   }, [localDeals, searchQuery, filterOwner, filterCreatePreset, filterCreateStart, filterCreateEnd, filterClosePreset, filterCloseStart, filterCloseEnd, activeTab, localStages]);
 
+  // Deals filtered by everything EXCEPT the open/won/lost tab — drives the
+  // Revenue Forecast bar chart and Deals Allocation doughnut so both react to
+  // the search box, owner, Created, and Close Date filters. The tab is omitted
+  // on purpose: the charts are a per-stage breakdown of the full pipeline, so
+  // toggling Open/Won/Lost should not collapse the stage columns.
+  const chartFilteredDeals = useMemo(() => {
+    return localDeals.filter(deal => {
+      // Search query
+      if (searchQuery.trim() !== "") {
+        const query = searchQuery.toLowerCase();
+        const nameMatch = (deal.name || "").toLowerCase().includes(query);
+        const companyMatch = (deal.company || "").toLowerCase().includes(query);
+        const repMatch = (deal.representative || "").toLowerCase().includes(query);
+        if (!nameMatch && !companyMatch && !repMatch) return false;
+      }
+
+      // Owner filter
+      if (filterOwner !== "all" && deal.representative !== filterOwner) return false;
+
+      // Create Date filter
+      if (filterCreatePreset === "custom") {
+        if (deal.createDate) {
+          if (filterCreateStart && deal.createDate < filterCreateStart) return false;
+          if (filterCreateEnd && deal.createDate > filterCreateEnd) return false;
+        }
+      } else {
+        if (!checkDatePreset(deal.createDate, filterCreatePreset)) return false;
+      }
+
+      // Close Date filter
+      if (filterClosePreset === "custom") {
+        if (deal.closeDate) {
+          if (filterCloseStart && deal.closeDate < filterCloseStart) return false;
+          if (filterCloseEnd && deal.closeDate > filterCloseEnd) return false;
+        }
+      } else {
+        if (!checkDatePreset(deal.closeDate, filterClosePreset)) return false;
+      }
+
+      return true;
+    });
+  }, [localDeals, searchQuery, filterOwner, filterCreatePreset, filterCreateStart, filterCreateEnd, filterClosePreset, filterCloseStart, filterCloseEnd]);
+
   const uniqueOwners = useMemo(() => {
     return [...new Set(localDeals.map(d => d.representative).filter(Boolean))].sort();
   }, [localDeals]);
@@ -1120,73 +1243,28 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
     localStages
   ]);
 
-  // Compute chart datasets — prefer raw API data when available so charts always
-  // reflect 64AC602D response without localDeals/bootstrapData timing interference.
-  const CHART_STAGE_NORM: Record<string, string> = {
-    appointmentscheduled: "Appointment Scheduled",
-    qualifiedtobuy: "Qualified To Buy",
-    presentationscheduled: "Presentation Scheduled",
-    decisionmakerboughtin: "Decision Maker Bought-in",
-    "decision maker bought-in": "Decision Maker Bought-in",
-    contractsent: "Contract Sent",
-    closedwon: "Closed Won",
-    closedlost: "Closed Lost",
-  };
-
+  // Compute chart datasets from the filter-aware deal list so the Revenue
+  // Forecast bar chart and Deals Allocation doughnut update whenever the
+  // search / owner / Created / Close Date filters change.
   const barChartData = useMemo(() => {
-    if (kanbanApiData) {
-      const totals: Record<string, number> = {};
-      const seen = new Set<string>();
-      Object.values(kanbanApiData.stages).forEach(stage => {
-        stage.deals.forEach(d => {
-          if (seen.has(d.id)) return;
-          seen.add(d.id);
-          const raw = d.stage || stage.stageName || "";
-          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
-          totals[norm] = (totals[norm] ?? 0) + (d.amount ?? 0);
-        });
-      });
-      return localStages.map(stage => ({
-        name: stage.name,
-        value: totals[stage.name] ?? 0,
-        color: stage.color,
-        isExcluded: excludedStages.has(stage.name),
-      }));
-    }
     return localStages.map(stage => {
       let valSum = 0;
-      localDeals.forEach(deal => { if (deal.stage === stage.name) valSum += deal.amount; });
-      return { name: stage.name, value: valSum, color: stage.color, isExcluded: excludedStages.has(stage.name) };
+      let count = 0;
+      chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) { valSum += deal.amount; count++; } });
+      return { name: stage.name, value: valSum, count, color: stage.color, isExcluded: excludedStages.has(stage.name) };
     });
-  }, [kanbanApiData, localStages, localDeals, excludedStages]);
+  }, [chartFilteredDeals, localStages, excludedStages]);
 
   const doughnutChartData = useMemo(() => {
-    if (kanbanApiData) {
-      const counts: Record<string, number> = {};
-      const seen = new Set<string>();
-      Object.values(kanbanApiData.stages).forEach(stage => {
-        stage.deals.forEach(d => {
-          if (seen.has(d.id)) return;
-          seen.add(d.id);
-          const raw = d.stage || stage.stageName || "";
-          const norm = CHART_STAGE_NORM[raw.toLowerCase()] ?? raw;
-          counts[norm] = (counts[norm] ?? 0) + 1;
-        });
-      });
-      return localStages
-        .filter(stage => !excludedStages.has(stage.name))
-        .map(stage => ({ name: stage.name, value: counts[stage.name] ?? 0, color: stage.color }))
-        .filter(item => item.value > 0);
-    }
     return localStages
       .filter(stage => !excludedStages.has(stage.name))
       .map(stage => {
         let count = 0;
-        localDeals.forEach(deal => { if (deal.stage === stage.name) count++; });
+        chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) count++; });
         return { name: stage.name, value: count, color: stage.color };
       })
       .filter(item => item.value > 0);
-  }, [kanbanApiData, localStages, localDeals, excludedStages]);
+  }, [chartFilteredDeals, localStages, excludedStages]);
 
   const toggleStageExclusion = (stageName: string) => {
     setExcludedStages(prev => {
@@ -2104,7 +2182,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
         </div>
 
         {/* Charts Grid */}
-        {(loadingStages || kanbanApiData === null) ? (
+        {(loadingStages || dealsLoading) ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Bar chart skeleton */}
             <Card className="lg:col-span-2 bg-teams-hover border border-border/40 rounded-2xl p-5 flex flex-col space-y-4 shadow-xl">
@@ -2298,7 +2376,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                 {/* Create Date preset */}
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] text-muted-foreground font-medium">Created:</span>
-                  <Select value={filterCreatePreset} onValueChange={setFilterCreatePreset}>
+                  <Select value={filterCreatePreset} onValueChange={handleCreatePresetChange}>
                     <SelectTrigger className="h-9 w-36 bg-muted/50 border-border text-xs text-foreground">
                       <SelectValue placeholder="Created Preset" />
                     </SelectTrigger>
@@ -2317,12 +2395,22 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                       <SelectItem value="custom">Custom Range</SelectItem>
                     </SelectContent>
                   </Select>
+                  {filterCreatePreset === "custom" && (
+                    <button
+                      onClick={() => openDateModal("create")}
+                      className="text-[10px] text-indigo-400 hover:text-indigo-300 underline whitespace-nowrap"
+                    >
+                      {filterCreateStart || filterCreateEnd
+                        ? `${filterCreateStart || "…"} → ${filterCreateEnd || "…"}`
+                        : "Pick dates"}
+                    </button>
+                  )}
                 </div>
 
                 {/* Close Date preset */}
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] text-muted-foreground font-medium">Close Date:</span>
-                  <Select value={filterClosePreset} onValueChange={setFilterClosePreset}>
+                  <Select value={filterClosePreset} onValueChange={handleClosePresetChange}>
                     <SelectTrigger className="h-9 w-36 bg-muted/50 border-border text-xs text-foreground">
                       <SelectValue placeholder="Close Preset" />
                     </SelectTrigger>
@@ -2341,6 +2429,16 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                       <SelectItem value="custom">Custom Range</SelectItem>
                     </SelectContent>
                   </Select>
+                  {filterClosePreset === "custom" && (
+                    <button
+                      onClick={() => openDateModal("close")}
+                      className="text-[10px] text-indigo-400 hover:text-indigo-300 underline whitespace-nowrap"
+                    >
+                      {filterCloseStart || filterCloseEnd
+                        ? `${filterCloseStart || "…"} → ${filterCloseEnd || "…"}`
+                        : "Pick dates"}
+                    </button>
+                  )}
                 </div>
 
                 {/* Advanced Filter Collapse Toggle — hidden */}
@@ -2377,45 +2475,61 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
 
             </div>
 
-            {/* Collapsible advanced date inputs */}
-            {showAdvancedFilters && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-border/50">
-                {filterCreatePreset === "custom" && (
-                  <div className="grid grid-cols-2 gap-2 bg-muted/30 p-2.5 rounded-lg border border-border/50">
-                    <div className="col-span-2 text-[9px] uppercase font-bold text-muted-foreground mb-0.5">Custom Created Date</div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">Start Date</label>
-                      <Input type="date" value={filterCreateStart} onChange={(e) => setFilterCreateStart(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">End Date</label>
-                      <Input type="date" value={filterCreateEnd} onChange={(e) => setFilterCreateEnd(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                  </div>
-                )}
-                {filterClosePreset === "custom" && (
-                  <div className="grid grid-cols-2 gap-2 bg-muted/30 p-2.5 rounded-lg border border-border/50">
-                    <div className="col-span-2 text-[9px] uppercase font-bold text-muted-foreground mb-0.5">Custom Expected Close Date</div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">Start Date</label>
-                      <Input type="date" value={filterCloseStart} onChange={(e) => setFilterCloseStart(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] text-muted-foreground">End Date</label>
-                      <Input type="date" value={filterCloseEnd} onChange={(e) => setFilterCloseEnd(e.target.value)} className="h-8 bg-muted border-border text-xs text-foreground" />
-                    </div>
-                  </div>
-                )}
-                {filterCreatePreset !== "custom" && filterClosePreset !== "custom" && (
-                  <div className="col-span-2 text-center py-2 text-[11px] text-muted-foreground/70 font-medium">
-                    To use custom range filters, set Created or Close Date dropdowns to 'Custom Range'.
-                  </div>
-                )}
-              </div>
-            )}
-
           </div>
         </Card>
+
+        {/* Custom date-range picker modal */}
+        <Dialog open={dateModalOpen} onOpenChange={(open) => { if (!open) cancelDateRange(); }}>
+          <DialogContent className="sm:max-w-[420px] bg-popover border-border text-foreground">
+            <DialogHeader>
+              <DialogTitle>
+                {dateModalType === "create" ? "Custom Created Date Range" : "Custom Close Date Range"}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Pick a start and/or end date. Deals outside the range are hidden.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-3 py-2">
+              <div className="space-y-1.5">
+                <label className="text-[11px] text-muted-foreground font-medium">Start Date</label>
+                <Input
+                  type="date"
+                  value={draftStart}
+                  max={draftEnd || undefined}
+                  onChange={(e) => setDraftStart(e.target.value)}
+                  className="h-9 bg-muted border-border text-xs text-foreground"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] text-muted-foreground font-medium">End Date</label>
+                <Input
+                  type="date"
+                  value={draftEnd}
+                  min={draftStart || undefined}
+                  onChange={(e) => setDraftEnd(e.target.value)}
+                  className="h-9 bg-muted border-border text-xs text-foreground"
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              {(draftStart || draftEnd) && (
+                <Button
+                  variant="ghost"
+                  onClick={() => { setDraftStart(""); setDraftEnd(""); }}
+                  className="h-9 text-xs text-muted-foreground hover:text-white mr-auto"
+                >
+                  Clear
+                </Button>
+              )}
+              <Button variant="ghost" onClick={cancelDateRange} className="h-9 text-xs border border-border">
+                Cancel
+              </Button>
+              <Button onClick={applyDateRange} className="h-9 text-xs bg-[#444791] hover:bg-[#444791]/90 text-white">
+                Apply
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* View switcher and Status Filter Tabs row */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-border/50 pb-2">
@@ -2631,7 +2745,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
         )}
 
         {/* 4. Render Kanban Board Lanes */}
-        {currentView === "kanban" && kanbanApiData === null && (
+        {currentView === "kanban" && dealsLoading && (
           <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-3 pr-4 items-start select-none" style={{ scrollbarWidth: "thin" }}>
             {[1,2,3,4,5].map(col => (
               <div key={col} className="flex flex-col border border-border/40 rounded-2xl p-3 shrink-0 w-[260px] bg-teams gap-3">
@@ -2667,7 +2781,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
             ))}
           </div>
         )}
-        {currentView === "kanban" && kanbanApiData !== null && (
+        {currentView === "kanban" && !dealsLoading && (
           <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-3 pr-4 items-start select-none scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20 scrollbar-track-transparent" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.12) transparent" }}>
             {localStages
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
@@ -2724,6 +2838,15 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                             <div className="text-xs font-semibold text-foreground mb-1.5 leading-tight line-clamp-2 group-hover:text-indigo-400 transition-colors cursor-pointer" onClick={() => openDealModal(deal.id)}>
                               {deal.name}
                             </div>
+
+                            {/* Pill flagging a deal owned by another team member */}
+                            {isManager && deal.representative && deal.ownerUserId && deal.ownerUserId !== currentUserId && (
+                              <div className="mb-1.5">
+                                <span className="inline-flex items-center text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
+                                  {deal.representative}
+                                </span>
+                              </div>
+                            )}
 
                             <div className="flex items-center justify-between border-t border-border/50 pt-2.5 mt-2">
                               <div className="flex flex-col">

@@ -7,6 +7,7 @@ export interface KanbanDeal {
   name: string;
   amount: number | null;
   stage: string;
+  createDate: string | null;
   closedDate: string | null;
   ownerId: string;
   ownerName: string;
