@@ -703,6 +703,8 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [showSetQuota, setShowSetQuota] = useState(false);
   const [settingQuota, setSettingQuota] = useState(false);
+  const [fetchingQuota, setFetchingQuota] = useState(false);
+  const [existingQuota, setExistingQuota] = useState<{ quotaTarget: number; currency: string; periodType: number; periodFrom: string; periodTo: string } | undefined>(undefined);
   const [fetchFeaturesAndPermissionsData, setFetchFeaturesAndPermissionsData] =
     useState<RoleFeatureModel[]>([]);
   const [isPlaybooksLoading, setIsPlaybooksLoading] = useState(false);
@@ -3291,6 +3293,35 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
         description: "Failed to update user",
         variant: "destructive",
       });
+    }
+  };
+
+  const openSetQuotaModal = async () => {
+    if (!selectedUser) return;
+    setFetchingQuota(true);
+    setExistingQuota(undefined);
+    try {
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(`${API_BASE_URL}/D7B3F1E5?userId=${selectedUser.id}`, {
+        headers: { authToken: token || "" },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data) {
+          setExistingQuota({
+            quotaTarget: data.quotaTarget,
+            currency: data.currency,
+            periodType: data.periodType,
+            periodFrom: data.periodFrom ? data.periodFrom.split('T')[0] : '',
+            periodTo: data.periodTo ? data.periodTo.split('T')[0] : '',
+          });
+        }
+      }
+    } catch {
+      // no existing quota or fetch failed — open modal with empty defaults
+    } finally {
+      setFetchingQuota(false);
+      setShowSetQuota(true);
     }
   };
 
@@ -10650,7 +10681,8 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
                     fetchRoles={fetchRoles}
                     onSubmit={handleEditUser}
                     onClose={() => setSelectedSecondaryItem(null)}
-                    onSetQuota={() => setShowSetQuota(true)}
+                    isLoading={fetchingQuota}
+                    onSetQuota={openSetQuotaModal}
                   />
                 )}
               </>
@@ -11319,8 +11351,8 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
                       onClose={() => setSelectedSecondaryItem(null)}
                       onSubmit={handleEditUser}
                       fetchRoles={fetchRoles}
-                      isLoading={loadingUsers}
-                      onSetQuota={() => setShowSetQuota(true)}
+                      isLoading={loadingUsers || fetchingQuota}
+                      onSetQuota={openSetQuotaModal}
                     />
                   </div>
                 )}
@@ -11382,9 +11414,10 @@ const Dashboard = ({ initialMenu, initialDashboardTab }: DashboardProps = {}) =>
         <SetQuotaModal
           userId={selectedUser.id}
           userName={`${selectedUser.firstName} ${selectedUser.lastName}`}
+          initialData={existingQuota}
           onSubmit={handleSetQuota}
-          onClose={() => setShowSetQuota(false)}
-          isLoading={settingQuota}
+          onClose={() => { setShowSetQuota(false); setExistingQuota(undefined); }}
+          isLoading={settingQuota || fetchingQuota}
         />
       )}
 
