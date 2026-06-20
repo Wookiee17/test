@@ -20,6 +20,7 @@ interface ActiveDelivery {
   call_id: string
   type: SummaryType
   triggeredAt: number
+  passive?: boolean
 }
 
 // consumerKey = "${call_id}:${type}"
@@ -68,6 +69,11 @@ async function _handleWsOpen(): Promise<void> {
     const resubscribeCalls = new Set<string>()
     for (const [consumerKey, delivery] of _activeDeliveries) {
       if (!_activeDeliveries.has(consumerKey)) continue // may have been resolved by a race push
+      // Passive types have no REST trigger — skip re-poll and just re-subscribe
+      if (delivery.passive) {
+        resubscribeCalls.add(delivery.call_id)
+        continue
+      }
       const httpStatus = await _fireTrigger(delivery.call_id, delivery.type, new AbortController().signal)
       if (httpStatus === 200) {
         console.debug(`[SummaryDelivery] Reconnect REST 200 for ${consumerKey} — completed during disconnect`)
@@ -349,7 +355,7 @@ export function subscribePassive(
 
   // Insert into active deliveries so _handleWsMessage can route the push
   if (!_activeDeliveries.has(consumerKey)) {
-    _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now() })
+    _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now(), passive: true })
     console.debug(`[SummaryDelivery] subscribePassive: registered ${consumerKey}`)
   } else {
     console.debug(`[SummaryDelivery] subscribePassive: fan-out join for ${consumerKey}`)

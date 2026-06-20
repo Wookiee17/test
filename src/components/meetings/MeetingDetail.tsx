@@ -2202,9 +2202,10 @@ export function MeetingDetail({
     void fetchHighlights();
   }, [fetchHighlights]);
 
-  // SAL-708: highlights still generating → re-fetch on the "highlights" WS push.
+  // SAL-708: subscribe from mount so we don't race with the backend push firing
+  // before the 202 response returns (which was the previous gate).
   const { deliveryState: highlightsDelivery } = useMediaDelivery(
-    highlightsNeedsDelivery ? meetingId : undefined,
+    meetingId,
     "highlights"
   );
   useEffect(() => {
@@ -2223,8 +2224,10 @@ export function MeetingDetail({
   // uploaded, so the meeting is effectively completed. Force the status to
   // "completed" and re-fetch all meeting data (highlights, transcript+media via the
   // refresh key, and summary).
+  // Subscribe from mount (meetingId from URL) — no REST trigger exists for this type,
+  // so gating on isPastMeeting caused a race when the event fired before meeting data loaded.
   const { deliveryState: audioUploadDelivery } = useMediaDelivery(
-    isPastMeeting ? meetingId : undefined,
+    meetingId,
     "audio_upload"
   );
   useEffect(() => {
