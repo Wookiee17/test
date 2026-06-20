@@ -509,7 +509,10 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
             seen.add(d.id);
             const raw = d.stage || stage.stageName || "";
             const normalizedStage = stageOverrides[d.id] || STAGE_NORM[raw.toLowerCase()] || raw;
-            const prob = STAGE_PROB[normalizedStage] ?? (stage.probability ? parseFloat(stage.probability) : 0.20);
+            // Prefer the real CRM probability from the kanban API; fall back to the
+            // canonical map (then 0.20) only for custom stages that send null/blank.
+            const apiProb = stage.probability != null && stage.probability !== "" ? parseFloat(stage.probability) : NaN;
+            const prob = !isNaN(apiProb) ? apiProb : (STAGE_PROB[normalizedStage] ?? 0.20);
             mapped.push({
               id: d.id,
               name: d.name,
