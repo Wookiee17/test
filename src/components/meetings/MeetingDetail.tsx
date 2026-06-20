@@ -739,8 +739,17 @@ export function MeetingDetail({
   );
   const [isSaving, setIsSaving] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [isRecordingCompleted, setIsRecordingCompleted] = useState(false);
   const [showPlaybookPanel, setShowPlaybookPanel] = useState(false);
   const [showJoinPlaybookPicker, setShowJoinPlaybookPicker] = useState(false);
+
+  // Seed recording state from API response once meeting data loads
+  useEffect(() => {
+    if (!meetingData) return;
+    if (meetingData.isRecordingInProgress) setIsRecording(true);
+    setIsRecordingCompleted(meetingData.isRecordingCompleted ?? false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meetingData?.id]);
 
   const handleRecordingStatusUpdate = useCallback((payload: RecordingStatusUpdatePayload) => {
     if (payload.changeType !== 'stopped') return;
@@ -751,6 +760,7 @@ export function MeetingDetail({
 
     const id = selectedMeeting?.id || meetingId;
     setIsRecording(false);
+    setIsRecordingCompleted(true);
     if (id) {
       localStorage.setItem(`recording_${id}`, 'false');
     }
@@ -3063,7 +3073,7 @@ export function MeetingDetail({
                           )}
                         </div>
                       )}
-                      <div className="mt-3">
+                      <div className="mt-3 space-y-2">
                         <button
                           onClick={handleRecordClick}
                           disabled={!selectedPlaybook && playbooks.length === 0}
@@ -3072,6 +3082,18 @@ export function MeetingDetail({
                           <Mic className="w-5 h-5" />
                           <span className="font-medium text-sm">{isRecording ? "Stop Listening" : "Start Listening"}</span>
                         </button>
+                        {isRecording && (
+                          <div className="flex items-center gap-1.5 text-xs text-red-500">
+                            <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse inline-block" />
+                            Recording in progress...
+                          </div>
+                        )}
+                        {!isRecording && isRecordingCompleted && (
+                          <div className="flex items-center gap-1.5 text-xs text-green-600">
+                            <span className="w-2 h-2 bg-green-500 rounded-full inline-block" />
+                            Recording completed
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -4076,7 +4098,7 @@ export function MeetingDetail({
                           )}
                         </div>
                       )}
-                      <div className="mt-4 space-y-4">
+                      <div className="mt-4 space-y-2">
                         <button
                           onClick={handleRecordClick}
                           disabled={!selectedPlaybook && playbooks.length === 0}
@@ -4088,6 +4110,18 @@ export function MeetingDetail({
                             {isRecording ? "Stop Listening" : "Start Listening"}
                           </span>
                         </button>
+                        {isRecording && (
+                          <div className="flex items-center gap-1.5 text-xs text-red-500">
+                            <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse inline-block" />
+                            Recording in progress...
+                          </div>
+                        )}
+                        {!isRecording && isRecordingCompleted && (
+                          <div className="flex items-center gap-1.5 text-xs text-green-600">
+                            <span className="w-2 h-2 bg-green-500 rounded-full inline-block" />
+                            Recording completed
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}

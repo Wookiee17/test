@@ -7,7 +7,7 @@ import { hasReadyTranscript } from './transcriptService'
 
 export type ConsumerCallback = (state: SummaryDeliveryState) => void
 
-const WS_URL = config.apis.main.replace(/^https?/, 'wss').replace(/\/$/, '') + '/api/v1/ws/summary'
+const WS_URL = config.apis.meetingsData.replace(/^https?/, 'wss').replace(/\/$/, '') + '/api/v1/ws/summary'
 const RECONNECT_DELAYS = [1000, 2000, 4000, 8000]
 const API_BASE = config.apis.main.replace(/\/$/, '')
 

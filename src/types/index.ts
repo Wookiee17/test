@@ -652,6 +652,10 @@ export type MeetingModel = {
     isDealSyncedToCrm?: boolean;
   }[];
   surfacedUnknownParticipants?: SurfacedUnknownParticipant[];
+  /** From B32B822F: true while the recorder is actively capturing this meeting. */
+  isRecordingInProgress?: boolean;
+  /** From B32B822F: true once a recording has been completed for this meeting. */
+  isRecordingCompleted?: boolean;
   // meetingSummary property removed - now handled directly in MeetingDetail component
 };
 
