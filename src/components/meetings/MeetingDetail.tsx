@@ -3,6 +3,7 @@ import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { setEntityTag, clearEntityTag } from "@/utils/errorTracking";
 import { trackEvent } from "@/utils/analytics";
 import { useSummaryDelivery } from "./hooks/useSummaryDelivery";
+import { useMediaDelivery } from "./hooks/useMediaDelivery";
 import {
   useMeetingCache,
   CompanyModel,
@@ -907,6 +908,13 @@ export function MeetingDetail({
   };
   const [apiHighlights, setApiHighlights] = useState<HighlightsData | null>(null);
   const [apiAgendaLoading, setApiAgendaLoading] = useState(false);
+  // SAL-708: highlights GET returned 202 (still generating) — wait for the
+  // "highlights" WS event before re-fetching.
+  const [highlightsNeedsDelivery, setHighlightsNeedsDelivery] = useState(false);
+  // SAL-708: once the recorder's audio_upload WS event arrives the meeting is
+  // effectively done — force the status badge to "completed" regardless of the
+  // time-derived status.
+  const [recordingCompleted, setRecordingCompleted] = useState(false);
 
   // Close the inline agenda input when the user clicks outside it
   useEffect(() => {
@@ -2152,37 +2160,78 @@ export function MeetingDetail({
   // Fetch meeting highlights (Agenda data) for past meetings only.
   // GET {CORE}/A3F72B01?callID={meetingId}
   // Response: { success, status_code, message, data: { decisions_made, customer_requirements, pricing_discussed, risks_and_objections, other_key_signals } }
-  useEffect(() => {
+  // SAL-708: 200 = render; 202 = still generating → wait for the "highlights" WS
+  // event (handled below), then re-fetch.
+  const fetchHighlights = useCallback(async () => {
     if (!isPastMeeting || !meetingId) {
       setApiHighlights(null);
       return;
     }
     const token = localStorage.getItem("authToken") || "";
     if (!token) return;
-    const controller = new AbortController();
     setApiAgendaLoading(true);
-    fetch(`${CORE_API_BASE_URL}/A3F72B01?callID=${meetingId}`, {
-      method: "GET",
-      headers: { accept: "application/json", authToken: token },
-      signal: controller.signal,
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((res) => {
-        const d = (res && res.data) || {};
-        setApiHighlights({
-          decisions_made: Array.isArray(d.decisions_made) ? d.decisions_made : [],
-          customer_requirements: Array.isArray(d.customer_requirements) ? d.customer_requirements : [],
-          pricing_discussed: Array.isArray(d.pricing_discussed) ? d.pricing_discussed : [],
-          risks_and_objections: Array.isArray(d.risks_and_objections) ? d.risks_and_objections : [],
-          other_key_signals: Array.isArray(d.other_key_signals) ? d.other_key_signals : [],
-        });
-      })
-      .catch(() => {
-        setApiHighlights({});
-      })
-      .finally(() => setApiAgendaLoading(false));
-    return () => controller.abort();
+    setHighlightsNeedsDelivery(false);
+    try {
+      const r = await fetch(`${CORE_API_BASE_URL}/A3F72B01?callID=${meetingId}`, {
+        method: "GET",
+        headers: { accept: "application/json", authToken: token },
+      });
+      if (r.status === 202) {
+        // Still generating — keep apiAgendaLoading=true (shows the loading state)
+        // and wait for the WS push.
+        setHighlightsNeedsDelivery(true);
+        return;
+      }
+      const res = r.ok ? await r.json() : null;
+      const d = (res && res.data) || {};
+      setApiHighlights({
+        decisions_made: Array.isArray(d.decisions_made) ? d.decisions_made : [],
+        customer_requirements: Array.isArray(d.customer_requirements) ? d.customer_requirements : [],
+        pricing_discussed: Array.isArray(d.pricing_discussed) ? d.pricing_discussed : [],
+        risks_and_objections: Array.isArray(d.risks_and_objections) ? d.risks_and_objections : [],
+        other_key_signals: Array.isArray(d.other_key_signals) ? d.other_key_signals : [],
+      });
+      setApiAgendaLoading(false);
+    } catch {
+      setApiHighlights({});
+      setApiAgendaLoading(false);
+    }
   }, [isPastMeeting, meetingId]);
+
+  useEffect(() => {
+    void fetchHighlights();
+  }, [fetchHighlights]);
+
+  // SAL-708: highlights still generating → re-fetch on the "highlights" WS push.
+  const { deliveryState: highlightsDelivery } = useMediaDelivery(
+    highlightsNeedsDelivery ? meetingId : undefined,
+    "highlights"
+  );
+  useEffect(() => {
+    if (highlightsDelivery === "ready") {
+      setHighlightsNeedsDelivery(false);
+      void fetchHighlights();
+    } else if (highlightsDelivery === "error") {
+      setHighlightsNeedsDelivery(false);
+      setApiAgendaLoading(false);
+    }
+  }, [highlightsDelivery, fetchHighlights]);
+
+  // SAL-708: audio_upload is a recorder-side notification — the recording has been
+  // uploaded, so the meeting is effectively completed. Force the status to
+  // "completed" and re-fetch all meeting data (highlights, transcript+media via the
+  // refresh key, and summary).
+  const { deliveryState: audioUploadDelivery } = useMediaDelivery(
+    isPastMeeting ? meetingId : undefined,
+    "audio_upload"
+  );
+  useEffect(() => {
+    if (audioUploadDelivery !== "ready") return;
+    setRecordingCompleted(true);
+    void fetchHighlights();
+    refreshSummary();
+    setTranscriptRefreshKey((k) => k + 1);
+  }, [audioUploadDelivery, fetchHighlights, refreshSummary]);
 
   // Fetch AI Meeting Preparation summary for upcoming/in-progress meetings.
   // GET {CORE}/B2E4C812?deal_id={selectedDealId}
@@ -2228,7 +2277,11 @@ export function MeetingDetail({
   const joinTooltip = joinable ? undefined : getJoinAvailableTooltip(meeting?.starttime);
 
   // Meeting status badge (computed once at page load)
-  const meetingStatus = getMeetingStatus(meeting?.starttime, meeting?.endtime);
+  // SAL-708: audio_upload WS event forces "completed" (recording uploaded), else
+  // fall back to the time-derived status.
+  const meetingStatus: MeetingStatus = recordingCompleted
+    ? "completed"
+    : getMeetingStatus(meeting?.starttime, meeting?.endtime);
   const statusBadgeClass: Record<MeetingStatus, string> = {
     upcoming: "bg-muted text-muted-foreground border-muted-foreground/20",
     "starting-soon": "bg-yellow-500/20 text-yellow-600 border-yellow-500/30",

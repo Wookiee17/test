@@ -665,7 +665,15 @@ export type PostMeetingTabId = "summary" | "highlights" | "next-steps" | "method
 
 // --- Meeting Summary Delivery (018-meeting-summary-delivery) ---
 
-export type SummaryType = "meeting_summary" | "cumulative_summary" | "unhandled_events"
+export type SummaryType =
+  | "meeting_summary"
+  | "cumulative_summary"
+  | "unhandled_events"
+  // SAL-708: highlights/transcript GETs now return 202 while generating and push a
+  // matching WS event on completion; audio_upload is a recorder-side notification.
+  | "highlights"
+  | "transcript"
+  | "audio_upload"
 
 export type SummaryDeliveryStatus =
   | "idle"

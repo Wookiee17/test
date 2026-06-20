@@ -46,6 +46,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { toast } from "@/components/ui/use-toast";
 import type { MeetingMediaData, MeetingSummaryData } from "@/types/index";
 import { useMeetingSummaryEdit } from "@/components/meetings/hooks/useMeetingSummaryEdit";
+import { useMediaDelivery } from "@/components/meetings/hooks/useMediaDelivery";
 import { SummaryEditForm } from "@/components/meetings/cards/SummaryEditForm";
 import { SignalsTabContent } from "@/components/meetings/cards/SignalsTabContent";
 
@@ -978,6 +979,10 @@ export function MeetingMediaCard({
   const [transcriptSegments, setTranscriptSegments] = useState<SrtSegment[]>([]);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
   const [transcriptFetchError, setTranscriptFetchError] = useState<string | null>(null);
+  // SAL-708: when the transcript GET returns 202, the transcript is still being
+  // generated — we keep the loading skeleton and wait for the "transcript" WS event,
+  // then re-fetch. Gating the delivery hook on this flag.
+  const [transcriptNeedsDelivery, setTranscriptNeedsDelivery] = useState(false);
 
   // Media refs & current-time tracking
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -1018,7 +1023,9 @@ export function MeetingMediaCard({
       }
     })();
     return () => { cancelled = true; };
-  }, [meetingId]);
+    // SAL-708: transcriptRefreshKey is bumped on the audio_upload WS event so the
+    // media URLs (recording/audio) are re-fetched alongside the transcript.
+  }, [meetingId, transcriptRefreshKey]);
 
   // ── Fetch + parse SRT transcript (from D2B84E17 API) ───────────────────────
   const fetchTranscript = useCallback(async (): Promise<void> => {
@@ -1029,22 +1036,31 @@ export function MeetingMediaCard({
     setTranscriptLoading(true);
     setTranscriptFetchError(null);
     setTranscriptSegments([]);
+    setTranscriptNeedsDelivery(false);
 
     try {
       const res = await fetch(
         `${MEETINGS_DATA_API_BASE_URL}/api/v1/D2B84E17?callId=${meetingId}`,
         { method: "GET", headers: { accept: "application/json", authToken } }
       );
+      // SAL-708: 202 = transcript still generating. Keep the loading skeleton and
+      // wait for the "transcript" WS event (handled below) before re-fetching.
+      if (res.status === 202) {
+        setTranscriptNeedsDelivery(true);
+        return; // leave transcriptLoading=true so the skeleton reads as "generating"
+      }
       if (!res.ok) {
         const msg = `HTTP ${res.status}`;
         console.error("[MeetingMediaCard] Transcript fetch failed:", msg);
         setTranscriptFetchError(msg);
+        setTranscriptLoading(false);
         return;
       }
       const json = await res.json();
       const srtText: string | undefined = json?.data?.srt;
       if (!srtText) {
         // API succeeded but no transcript yet — fall through to "No transcript available"
+        setTranscriptLoading(false);
         return;
       }
 
@@ -1054,6 +1070,7 @@ export function MeetingMediaCard({
       if (!parsed || parsed.length === 0) {
         console.error("[MeetingMediaCard] SRT parsed 0 segments. First 200 chars:", srtText.slice(0, 200));
         setTranscriptFetchError("parse");
+        setTranscriptLoading(false);
         return;
       }
 
@@ -1066,13 +1083,30 @@ export function MeetingMediaCard({
 
       setTranscriptSegments(segments);
       onTranscriptReady?.();
+      setTranscriptLoading(false);
     } catch (err) {
       console.error("[MeetingMediaCard] Transcript fetch error:", err);
       setTranscriptFetchError("network");
-    } finally {
       setTranscriptLoading(false);
     }
   }, [meetingId]);
+
+  // SAL-708: while the transcript is generating (GET returned 202), listen for the
+  // "transcript" WS push and re-fetch on completion. On timeout/error, drop the
+  // skeleton so the UI falls back to "No transcript available".
+  const { deliveryState: transcriptDelivery } = useMediaDelivery(
+    transcriptNeedsDelivery ? meetingId : undefined,
+    "transcript"
+  );
+  useEffect(() => {
+    if (transcriptDelivery === "ready") {
+      setTranscriptNeedsDelivery(false);
+      void fetchTranscript();
+    } else if (transcriptDelivery === "error") {
+      setTranscriptNeedsDelivery(false);
+      setTranscriptLoading(false);
+    }
+  }, [transcriptDelivery, fetchTranscript]);
 
   useEffect(() => {
     void fetchTranscript();
