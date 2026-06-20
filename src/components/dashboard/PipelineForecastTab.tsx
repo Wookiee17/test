@@ -346,6 +346,17 @@ const formatDateShort = (dateStr: string) => {
   }
 };
 
+const isDateOlderThan30Days = (dateStr: string): boolean => {
+  if (!dateStr) return false;
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return false;
+    return (Date.now() - d.getTime()) > 30 * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+};
+
 const CustomBarTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
@@ -354,6 +365,9 @@ const CustomBarTooltip = ({ active, payload }: any) => {
         <div className="font-bold text-foreground mb-1">{data.name}</div>
         <div className="text-foreground/80">
           Pipeline: <span className="font-semibold text-emerald-400">{formatCurrency(data.value)}</span>
+        </div>
+        <div className="text-foreground/80">
+          Probability: <span className="font-semibold text-violet-400">{Math.round((data.probability ?? 0) * 100)}%</span>
         </div>
         <div className="text-foreground/80">
           Total Deals: <span className="font-semibold text-sky-400">{data.count ?? 0}</span>
@@ -408,20 +422,31 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   const [avgDealData, setAvgDealData] = useState<{ avgDealSize: number; activeDealCount: number; currency: string; noData: boolean } | null>(null);
   // 2F4B8E1A quota attainment
   const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number; periodType?: number; periodFrom?: string; periodTo?: string } | null>(null);
+  // F6C3D1A9 weighted forecast
+  const [weightedForecastData, setWeightedForecastData] = useState<{ weightedForecastValue: number; closedWonValue: number; currency: string; dealCount: number; noData: boolean } | null>(null);
 
-  const refreshCardData = useCallback(() => {
+  // Fetches all four metric cards. `qs` is the filter query string built from the
+  // toolbar filters (see cardQueryString memo) so the cards stay in sync with the board.
+  const refreshCardData = useCallback((qs: string = "") => {
     const authToken = localStorage.getItem("authToken") ?? "";
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE_SUMMARY}`, { headers: { authToken, accept: "application/json" } })
+    const suffix = qs ? `?${qs}` : "";
+    // Reset to null so every card shows its loading skeleton while the data refreshes.
+    setPipelineSummary(null);
+    setWinRateData(null);
+    setAvgDealData(null);
+    setQuotaAttainmentData(null);
+    setWeightedForecastData(null);
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE_SUMMARY}${suffix}`, { headers: { authToken, accept: "application/json" } })
       .then(r => r.ok ? r.json() : Promise.reject()).then(data => setPipelineSummary(data)).catch(() => {});
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WIN_RATE}`, { headers: { authToken, accept: "application/json" } })
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WIN_RATE}${suffix}`, { headers: { authToken, accept: "application/json" } })
       .then(r => r.ok ? r.json() : Promise.reject()).then(data => setWinRateData(data)).catch(() => {});
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_AVG_SIZE}`, { headers: { authToken, accept: "application/json" } })
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_AVG_SIZE}${suffix}`, { headers: { authToken, accept: "application/json" } })
       .then(r => r.ok ? r.json() : Promise.reject()).then(data => setAvgDealData(data)).catch(() => {});
-    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_QUOTA_ATTAINMENT}`, { headers: { authToken, accept: "application/json" } })
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_QUOTA_ATTAINMENT}${suffix}`, { headers: { authToken, accept: "application/json" } })
       .then(r => r.ok ? r.json() : Promise.reject()).then(data => setQuotaAttainmentData(data)).catch(() => {});
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WEIGHTED_FORECAST}${suffix}`, { headers: { authToken, accept: "application/json" } })
+      .then(r => r.ok ? r.json() : Promise.reject()).then(data => setWeightedForecastData(data)).catch(() => {});
   }, []);
-
-  useEffect(() => { refreshCardData(); }, [refreshCardData]);
 
   // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
   // mapApiDeal stage-matching which can misplace deals when stage keys are inconsistent.
@@ -487,7 +512,10 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
             seen.add(d.id);
             const raw = d.stage || stage.stageName || "";
             const normalizedStage = stageOverrides[d.id] || STAGE_NORM[raw.toLowerCase()] || raw;
-            const prob = STAGE_PROB[normalizedStage] ?? (stage.probability ? parseFloat(stage.probability) : 0.20);
+            // Prefer the real CRM probability from the kanban API; fall back to the
+            // canonical map (then 0.20) only for custom stages that send null/blank.
+            const apiProb = stage.probability != null && stage.probability !== "" ? parseFloat(stage.probability) : NaN;
+            const prob = !isNaN(apiProb) ? apiProb : (STAGE_PROB[normalizedStage] ?? 0.20);
             mapped.push({
               id: d.id,
               name: d.name,
@@ -994,6 +1022,82 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
     }
   };
 
+  // Converts a date preset into concrete { start, end } YYYY-MM-DD bounds, reusing the
+  // same boundary math as checkDatePreset so the metric-card API calls agree exactly with
+  // the client-side filtered list. Returns null for "all" (param omitted). Every preset is
+  // sent to the API as closeDateRange=custom + dates, avoiding preset-name mismatches.
+  const presetToDateRange = (preset: string, customStart: string, customEnd: string): { start: string; end: string } | null => {
+    if (preset === 'all') return null;
+    if (preset === 'custom') return { start: customStart, end: customEnd };
+
+    const ymd = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const startOfWeek = (d: Date) => {
+      const s = new Date(d);
+      s.setDate(d.getDate() - d.getDay()); // Sunday
+      s.setHours(0, 0, 0, 0);
+      return s;
+    };
+
+    switch (preset) {
+      case 'today':
+        return { start: ymd(today), end: ymd(today) };
+      case 'yesterday': {
+        const y = new Date(today);
+        y.setDate(today.getDate() - 1);
+        return { start: ymd(y), end: ymd(y) };
+      }
+      case 'this-week': {
+        const s = startOfWeek(today);
+        const e = new Date(s);
+        e.setDate(s.getDate() + 6);
+        return { start: ymd(s), end: ymd(e) };
+      }
+      case 'last-week': {
+        const ref = new Date(today);
+        ref.setDate(today.getDate() - 7);
+        const s = startOfWeek(ref);
+        const e = new Date(s);
+        e.setDate(s.getDate() + 6);
+        return { start: ymd(s), end: ymd(e) };
+      }
+      case 'this-month': {
+        const s = new Date(today.getFullYear(), today.getMonth(), 1);
+        const e = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        return { start: ymd(s), end: ymd(e) };
+      }
+      case 'last-month': {
+        const s = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        const e = new Date(today.getFullYear(), today.getMonth(), 0);
+        return { start: ymd(s), end: ymd(e) };
+      }
+      case 'this-quarter': {
+        const startMonth = Math.floor(today.getMonth() / 3) * 3;
+        const s = new Date(today.getFullYear(), startMonth, 1);
+        const e = new Date(today.getFullYear(), startMonth + 3, 0);
+        return { start: ymd(s), end: ymd(e) };
+      }
+      case 'last-quarter': {
+        let startMonth = (Math.floor(today.getMonth() / 3) - 1) * 3;
+        let year = today.getFullYear();
+        if (startMonth < 0) { startMonth = 9; year -= 1; }
+        const s = new Date(year, startMonth, 1);
+        const e = new Date(year, startMonth + 3, 0);
+        return { start: ymd(s), end: ymd(e) };
+      }
+      case 'this-year':
+        return { start: `${today.getFullYear()}-01-01`, end: `${today.getFullYear()}-12-31` };
+      case 'last-year':
+        return { start: `${today.getFullYear() - 1}-01-01`, end: `${today.getFullYear() - 1}-12-31` };
+      default:
+        return null;
+    }
+  };
+
   // 2. Compute Filtered Deals
   const filteredDeals = useMemo(() => {
     return localDeals.filter(deal => {
@@ -1085,6 +1189,50 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   const uniqueOwners = useMemo(() => {
     return [...new Set(localDeals.map(d => d.representative).filter(Boolean))].sort();
   }, [localDeals]);
+
+  // Builds the filter query string forwarded to the four metric-card endpoints so the
+  // cards reflect the active toolbar filters. The Open/Won/Lost tab is intentionally NOT
+  // included (view-only, mirrors how the charts ignore it).
+  const cardQueryString = useMemo(() => {
+    const params = new URLSearchParams();
+
+    // Stages — included = all stages not toggled off. localStages[].id is already the
+    // API's expected identifier (stage-qualified, crmStageId for CRM stages, etc.).
+    localStages
+      .filter(s => !excludedStages.has(s.name))
+      .forEach(s => { if (s.id) params.append("stages", s.id); });
+
+    const closeRange = presetToDateRange(filterClosePreset, filterCloseStart, filterCloseEnd);
+    if (closeRange) {
+      params.set("closeDateRange", "custom");
+      if (closeRange.start) params.set("closeStartDate", closeRange.start);
+      if (closeRange.end) params.set("closeEndDate", closeRange.end);
+    }
+
+    const createRange = presetToDateRange(filterCreatePreset, filterCreateStart, filterCreateEnd);
+    if (createRange) {
+      params.set("createDateRange", "custom");
+      if (createRange.start) params.set("createStartDate", createRange.start);
+      if (createRange.end) params.set("createEndDate", createRange.end);
+    }
+
+    if (searchQuery.trim()) params.set("search", searchQuery.trim());
+
+    // Rep filter holds a display name; the API wants the owner's GUID.
+    if (filterOwner !== "all") {
+      const ownerId = localDeals.find(d => d.representative === filterOwner)?.ownerUserId;
+      if (ownerId) params.append("repUserIds", ownerId);
+    }
+
+    return params.toString();
+  }, [localStages, excludedStages, filterClosePreset, filterCloseStart, filterCloseEnd, filterCreatePreset, filterCreateStart, filterCreateEnd, searchQuery, filterOwner, localDeals]);
+
+  // Refetch the metric cards whenever the filters change (debounced so typing in the
+  // search box doesn't fire a request per keystroke). Covers the initial load too.
+  useEffect(() => {
+    const t = setTimeout(() => refreshCardData(cardQueryString), 400);
+    return () => clearTimeout(t);
+  }, [cardQueryString, refreshCardData]);
 
   // isManager: prefer the reliable team-members signal from Dashboard (isTeamManager).
   // Falls back to inferring from kanbanApiData (>1 distinct ownerUserId) only when the
@@ -1225,8 +1373,15 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
     return localStages.map(stage => {
       let valSum = 0;
       let count = 0;
-      chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) { valSum += deal.amount; count++; } });
-      return { name: stage.name, value: valSum, count, color: stage.color, isExcluded: excludedStages.has(stage.name) };
+      let probability = stage.probability ?? 0;
+      chartFilteredDeals.forEach(deal => {
+        if (deal.stage === stage.name) {
+          valSum += deal.amount;
+          probability = deal.probability; // real CRM probability for this stage
+          count++;
+        }
+      });
+      return { name: stage.name, value: valSum, count, probability, color: stage.color, isExcluded: excludedStages.has(stage.name) };
     });
   }, [chartFilteredDeals, localStages, excludedStages]);
 
@@ -1298,7 +1453,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
       if (!res.ok) throw new Error(`${res.status}`);
       setLocalDeals(prev => prev.map(d => d.id === dealId ? { ...d, stage: targetStageName, probability: targetStageObj.probability } : d));
       toast({ title: "Stage updated", description: `"${deal.name}" moved to ${targetStageName}` });
-      refreshCardData();
+      refreshCardData(cardQueryString);
     }).catch(() => {
       toast({ title: "Failed to update stage", variant: "destructive" });
     });
@@ -1322,7 +1477,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
       if (!res.ok) throw new Error(`${res.status}`);
       setLocalDeals(prev => prev.map(d => d.id === dealId ? { ...d, stage: nextStage.name, probability: nextStage.probability } : d));
       toast({ title: "Stage updated", description: `Moved to "${nextStage.name}"` });
-      refreshCardData();
+      refreshCardData(cardQueryString);
     }).catch(() => {
       toast({ title: "Failed to update stage", variant: "destructive" });
     });
@@ -2020,7 +2175,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
             <CardContent className="p-5 flex items-start justify-between">
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Weighted Forecast</span>
-                {kanbanApiData === null ? (
+                {weightedForecastData === null ? (
                   <>
                     <Skeleton className="h-7 w-36 rounded" />
                     <Skeleton className="h-3 w-28 rounded mt-1" />
@@ -2028,7 +2183,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                 ) : (
                   <>
                     <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                      {formatCurrency(metrics.weightedForecast)}
+                      {formatCurrency(weightedForecastData.weightedForecastValue)}
                     </h3>
                     <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
                       <ShieldCheck className="w-3 h-3" />
@@ -2772,6 +2927,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
         {currentView === "kanban" && !dealsLoading && (
           <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-3 pr-4 items-start select-none scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20 scrollbar-track-transparent" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.12) transparent" }}>
             {localStages
+              .filter(stage => !excludedStages.has(stage.name))
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
               .map(stage => {
                 const colDeals = sortedDeals.filter(d => d.stage === stage.name);
@@ -2830,7 +2986,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                             {/* Pill flagging a deal owned by another team member */}
                             {isManager && deal.representative && deal.ownerUserId && deal.ownerUserId !== currentUserId && (
                               <div className="mb-1.5">
-                                <span className="inline-flex items-center text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
+                                <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full border border-border/60 text-gray-700 bg-white">
                                   {deal.representative}
                                 </span>
                               </div>
@@ -2881,7 +3037,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
 
                             {/* Card Footer Actions */}
                             <div className="flex items-center justify-between border-t border-white/[0.04] pt-2 mt-2 text-[9px] text-muted-foreground/70">
-                              <span>📅 {formatDateShort(deal.closeDate)}</span>
+                              <span className={isDateOlderThan30Days(deal.closeDate) ? "bg-red-500/20 text-red-400 rounded px-1.5 py-0.5" : ""}>📅 {formatDateShort(deal.closeDate)}</span>
                               <div className="flex gap-0.5">
                                 <button onClick={() => openDealModal(deal.id)} className="p-1 hover:text-white rounded hover:bg-white/5" title="Edit Opportunity">
                                   <Edit3 className="w-3 h-3" />
