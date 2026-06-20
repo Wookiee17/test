@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { MeetingMediaData, MeetingMediaStatus, MeetingSummaryData } from "@/types/index";
 import { MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
+import { useMediaDelivery } from "./useMediaDelivery";
 
 interface MeetingSummaryResponse {
   success: boolean;
@@ -39,6 +40,11 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
   const [summaryStatus, setSummaryStatus] = useState<MeetingMediaStatus>("processing");
   const [summaryLoading, setSummaryLoading] = useState(false);
 
+  // SAL-708: bump to re-run the full fetch (after a "transcript" or "audio_upload"
+  // WS event); needsTranscriptDelivery gates the transcript delivery subscription.
+  const [attempt, setAttempt] = useState(0);
+  const [needsTranscriptDelivery, setNeedsTranscriptDelivery] = useState(false);
+
   useEffect(() => {
     if (!meetingId) return;
     const authToken = localStorage.getItem("authToken");
@@ -55,6 +61,7 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
     setSummaryData(null);
     setSummaryStatus("processing");
     setSummaryLoading(false);
+    setNeedsTranscriptDelivery(false);
 
     async function run() {
       // Step 1: Fetch transcript SRT and media URLs in parallel (independent of each other)
@@ -79,6 +86,14 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
       setMediaLoading(false);
 
       // Process transcript
+      // SAL-708: 202 = transcript still generating — wait for the "transcript" WS
+      // event (handled below) before re-fetching. Stay in "processing".
+      if (transcriptRes.status === 202) {
+        setTranscriptStatus("processing");
+        setNeedsTranscriptDelivery(true);
+        setTranscriptLoading(false);
+        return;
+      }
       if (!transcriptRes.ok) {
         setTranscriptStatus("unavailable");
         setTranscriptLoading(false);
@@ -134,7 +149,29 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
     });
 
     return () => controller.abort();
-  }, [meetingId]);
+  }, [meetingId, attempt]);
+
+  // SAL-708: transcript still generating → re-fetch on the "transcript" WS push.
+  const { deliveryState: transcriptDelivery } = useMediaDelivery(
+    needsTranscriptDelivery ? meetingId : undefined,
+    "transcript"
+  );
+  useEffect(() => {
+    if (transcriptDelivery === "ready") {
+      setNeedsTranscriptDelivery(false);
+      setAttempt((n) => n + 1);
+    } else if (transcriptDelivery === "error") {
+      setNeedsTranscriptDelivery(false);
+      setTranscriptStatus("unavailable");
+      setTranscriptLoading(false);
+    }
+  }, [transcriptDelivery]);
+
+  // SAL-708: audio_upload (recording uploaded) → re-fetch transcript + media + summary.
+  const { deliveryState: audioUploadDelivery } = useMediaDelivery(meetingId, "audio_upload");
+  useEffect(() => {
+    if (audioUploadDelivery === "ready") setAttempt((n) => n + 1);
+  }, [audioUploadDelivery]);
 
   return {
     transcriptStatus,
