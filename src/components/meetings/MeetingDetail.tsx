@@ -2209,9 +2209,11 @@ export function MeetingDetail({
   );
   useEffect(() => {
     if (highlightsDelivery === "ready") {
+      console.debug(`[SAL-708][MeetingDetail] highlights WS ready — re-fetching meetingId=${meetingId}`);
       setHighlightsNeedsDelivery(false);
       void fetchHighlights();
     } else if (highlightsDelivery === "error") {
+      console.debug(`[SAL-708][MeetingDetail] highlights WS error — giving up meetingId=${meetingId}`);
       setHighlightsNeedsDelivery(false);
       setApiAgendaLoading(false);
     }
@@ -2227,6 +2229,7 @@ export function MeetingDetail({
   );
   useEffect(() => {
     if (audioUploadDelivery !== "ready") return;
+    console.debug(`[SAL-708][MeetingDetail] audio_upload WS ready — forcing completed + full re-fetch meetingId=${meetingId}`);
     setRecordingCompleted(true);
     void fetchHighlights();
     refreshSummary();

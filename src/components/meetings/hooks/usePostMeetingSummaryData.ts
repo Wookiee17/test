@@ -158,9 +158,11 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
   );
   useEffect(() => {
     if (transcriptDelivery === "ready") {
+      console.debug(`[SAL-708][usePostMeetingSummaryData] transcript WS ready — re-fetching meetingId=${meetingId}`);
       setNeedsTranscriptDelivery(false);
       setAttempt((n) => n + 1);
     } else if (transcriptDelivery === "error") {
+      console.debug(`[SAL-708][usePostMeetingSummaryData] transcript WS error — marking unavailable meetingId=${meetingId}`);
       setNeedsTranscriptDelivery(false);
       setTranscriptStatus("unavailable");
       setTranscriptLoading(false);
@@ -170,7 +172,10 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
   // SAL-708: audio_upload (recording uploaded) → re-fetch transcript + media + summary.
   const { deliveryState: audioUploadDelivery } = useMediaDelivery(meetingId, "audio_upload");
   useEffect(() => {
-    if (audioUploadDelivery === "ready") setAttempt((n) => n + 1);
+    if (audioUploadDelivery === "ready") {
+      console.debug(`[SAL-708][usePostMeetingSummaryData] audio_upload WS ready — triggering full re-fetch meetingId=${meetingId}`);
+      setAttempt((n) => n + 1);
+    }
   }, [audioUploadDelivery]);
 
   return {

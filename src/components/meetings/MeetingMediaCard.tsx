@@ -1100,9 +1100,11 @@ export function MeetingMediaCard({
   );
   useEffect(() => {
     if (transcriptDelivery === "ready") {
+      console.debug(`[SAL-708][MeetingMediaCard] transcript WS ready — re-fetching meetingId=${meetingId}`);
       setTranscriptNeedsDelivery(false);
       void fetchTranscript();
     } else if (transcriptDelivery === "error") {
+      console.debug(`[SAL-708][MeetingMediaCard] transcript WS error — giving up meetingId=${meetingId}`);
       setTranscriptNeedsDelivery(false);
       setTranscriptLoading(false);
     }

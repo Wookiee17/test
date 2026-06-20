@@ -48,14 +48,17 @@ export function useMediaDelivery(
     doneRef.current = false
     setDeliveryState("processing")
     setErrorMessage(null)
+    console.debug(`[SAL-708][useMediaDelivery] subscribing callId=${callId} type=${type}`)
 
     const onDelivery = (state: SummaryDeliveryState) => {
       if (doneRef.current) return
       doneRef.current = true
 
       if (state.status === "completed_payload_pending" || state.status === "completed") {
+        console.debug(`[SAL-708][useMediaDelivery] WS push received — ready callId=${callId} type=${type}`)
         setDeliveryState("ready")
       } else {
+        console.debug(`[SAL-708][useMediaDelivery] WS push error callId=${callId} type=${type} error=${state.error}`)
         setErrorMessage(state.error ?? "Failed to generate")
         setDeliveryState("error")
       }
@@ -66,6 +69,7 @@ export function useMediaDelivery(
     const timeout = setTimeout(() => {
       if (doneRef.current) return
       doneRef.current = true
+      console.debug(`[SAL-708][useMediaDelivery] timeout callId=${callId} type=${type}`)
       setErrorMessage("Timed out — please retry")
       setDeliveryState("error")
     }, DELIVERY_TIMEOUT_MS)
