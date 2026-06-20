@@ -364,7 +364,10 @@ const CustomBarTooltip = ({ active, payload }: any) => {
       <div className="bg-popover border border-border p-3 rounded-lg shadow-xl text-xs backdrop-blur-md">
         <div className="font-bold text-foreground mb-1">{data.name}</div>
         <div className="text-foreground/80">
-          Pipeline: <span className="font-semibold text-emerald-400">{formatCurrency(data.value)}</span>
+          Weighted Forecast: <span className="font-semibold text-emerald-400">{formatCurrency(data.value)}</span>
+        </div>
+        <div className="text-foreground/80">
+          Pipeline: <span className="font-semibold text-foreground/90">{formatCurrency(data.pipeline ?? data.value)}</span>
         </div>
         <div className="text-foreground/80">
           Total Deals: <span className="font-semibold text-sky-400">{data.count ?? 0}</span>
@@ -1368,10 +1371,18 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   // search / owner / Created / Close Date filters change.
   const barChartData = useMemo(() => {
     return localStages.map(stage => {
-      let valSum = 0;
+      let pipeline = 0;
+      let weighted = 0;
       let count = 0;
-      chartFilteredDeals.forEach(deal => { if (deal.stage === stage.name) { valSum += deal.amount; count++; } });
-      return { name: stage.name, value: valSum, count, color: stage.color, isExcluded: excludedStages.has(stage.name) };
+      chartFilteredDeals.forEach(deal => {
+        if (deal.stage === stage.name) {
+          pipeline += deal.amount;
+          weighted += deal.amount * deal.probability;
+          count++;
+        }
+      });
+      // Bar height = probability-weighted forecast; pipeline kept for the tooltip.
+      return { name: stage.name, value: weighted, pipeline, count, color: stage.color, isExcluded: excludedStages.has(stage.name) };
     });
   }, [chartFilteredDeals, localStages, excludedStages]);
 
