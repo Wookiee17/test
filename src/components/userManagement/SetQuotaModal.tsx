@@ -34,24 +34,50 @@ const PERIOD_TYPES = [
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD'];
 
-function getMonthBounds() {
-  const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  return {
-    from: from.toISOString().split('T')[0],
-    to: to.toISOString().split('T')[0],
-  };
+function toDateInput(d: Date) {
+  return d.toISOString().split('T')[0];
+}
+
+// Compute the Period To date from a start date + period type.
+// 0 = Weekly, 1 = Monthly, 2 = Quarterly, 3 = Yearly
+function computePeriodTo(periodFrom: string, periodType: number): string {
+  if (!periodFrom) return '';
+  const start = new Date(periodFrom + 'T00:00:00');
+  if (isNaN(start.getTime())) return '';
+  const end = new Date(start);
+  switch (periodType) {
+    case 0: // Weekly — 7 day span (inclusive)
+      end.setDate(end.getDate() + 6);
+      break;
+    case 1: // Monthly
+      end.setMonth(end.getMonth() + 1);
+      end.setDate(end.getDate() - 1);
+      break;
+    case 2: // Quarterly
+      end.setMonth(end.getMonth() + 3);
+      end.setDate(end.getDate() - 1);
+      break;
+    case 3: // Yearly
+      end.setFullYear(end.getFullYear() + 1);
+      end.setDate(end.getDate() - 1);
+      break;
+    default:
+      end.setMonth(end.getMonth() + 1);
+      end.setDate(end.getDate() - 1);
+  }
+  return toDateInput(end);
 }
 
 export default function SetQuotaModal({ userId, userName, initialData, onSubmit, onClose, isLoading = false }: SetQuotaModalProps) {
-  const { from, to } = getMonthBounds();
+  const defaultFrom = toDateInput(new Date());
+  const initialFrom = initialData?.periodFrom ?? defaultFrom;
+  const initialType = initialData?.periodType ?? 1;
   const [formData, setFormData] = useState({
     quotaTarget: initialData ? String(initialData.quotaTarget) : '',
     currency: initialData?.currency ?? 'USD',
-    periodType: initialData?.periodType ?? 1,
-    periodFrom: initialData?.periodFrom ?? from,
-    periodTo: initialData?.periodTo ?? to,
+    periodType: initialType,
+    periodFrom: initialFrom,
+    periodTo: computePeriodTo(initialFrom, initialType),
   });
   const [error, setError] = useState('');
 
@@ -121,7 +147,14 @@ export default function SetQuotaModal({ userId, userName, initialData, onSubmit,
             <label className="block text-sm font-medium mb-1 text-foreground">Period Type</label>
             <select
               value={formData.periodType}
-              onChange={(e) => setFormData(prev => ({ ...prev, periodType: parseInt(e.target.value) }))}
+              onChange={(e) => {
+                const periodType = parseInt(e.target.value);
+                setFormData(prev => ({
+                  ...prev,
+                  periodType,
+                  periodTo: computePeriodTo(prev.periodFrom, periodType),
+                }));
+              }}
               className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
               disabled={isLoading}
             >
@@ -130,11 +163,32 @@ export default function SetQuotaModal({ userId, userName, initialData, onSubmit,
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-1 text-foreground">Period From</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-sm font-medium text-foreground">Period From</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const today = toDateInput(new Date());
+                    setFormData(prev => ({
+                      ...prev,
+                      periodFrom: today,
+                      periodTo: computePeriodTo(today, prev.periodType),
+                    }));
+                  }}
+                  disabled={isLoading}
+                  className="px-2 py-0.5 rounded-full text-xs bg-teams-hover text-foreground hover:bg-teams-icon-hover hover:text-white teams-transition disabled:opacity-50"
+                >
+                  Today
+                </button>
+              </div>
               <input
                 type="date"
                 value={formData.periodFrom}
-                onChange={(e) => setFormData(prev => ({ ...prev, periodFrom: e.target.value }))}
+                onChange={(e) => setFormData(prev => ({
+                  ...prev,
+                  periodFrom: e.target.value,
+                  periodTo: computePeriodTo(e.target.value, prev.periodType),
+                }))}
                 className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
                 required
                 disabled={isLoading}
@@ -145,10 +199,10 @@ export default function SetQuotaModal({ userId, userName, initialData, onSubmit,
               <input
                 type="date"
                 value={formData.periodTo}
-                onChange={(e) => setFormData(prev => ({ ...prev, periodTo: e.target.value }))}
-                className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring"
-                required
-                disabled={isLoading}
+                readOnly
+                disabled
+                title="Auto-calculated from Period Type and Period From"
+                className="w-full h-9 px-3 rounded-md bg-teams-input text-foreground text-sm border border-input focus:outline-none focus:ring-1 focus:ring-ring opacity-70 cursor-not-allowed"
               />
             </div>
           </div>
