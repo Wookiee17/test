@@ -9,7 +9,7 @@ export type ConsumerCallback = (state: SummaryDeliveryState) => void
 
 const WS_URL = config.apis.meetingsData.replace(/^https?/, 'wss').replace(/\/$/, '') + '/api/v1/ws/summary'
 const RECONNECT_DELAYS = [1000, 2000, 4000, 8000]
-const API_BASE = config.apis.main.replace(/\/$/, '')
+const API_BASE = config.apis.meetingsData.replace(/\/$/, '')
 
 let _ws: WebSocket | null = null
 let _wsStatus: 'idle' | 'connecting' | 'open' | 'unavailable' = 'idle'
