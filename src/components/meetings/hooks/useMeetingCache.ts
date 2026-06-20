@@ -667,6 +667,8 @@ export function useMeetingCache(
               meetingLink: data.meetingLink || eventData.onlinemeetinglink || undefined,
               notes: eventData.notes || undefined,
               companies: data.companies || [],
+              isRecordingInProgress: data.isRecordingInProgress ?? false,
+              isRecordingCompleted: data.isRecordingCompleted ?? false,
             };
 
             // Persist LinkedIn URLs
