@@ -407,7 +407,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   // B3F9A1C7 average deal size
   const [avgDealData, setAvgDealData] = useState<{ avgDealSize: number; activeDealCount: number; currency: string; noData: boolean } | null>(null);
   // 2F4B8E1A quota attainment
-  const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number; periodFrom?: string; periodTo?: string } | null>(null);
+  const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number; periodType?: number; periodFrom?: string; periodTo?: string } | null>(null);
 
   const refreshCardData = useCallback(() => {
     const authToken = localStorage.getItem("authToken") ?? "";
@@ -2079,11 +2079,14 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                   {(() => {
                     const gap = quotaAttainmentData.quotaTarget - quotaAttainmentData.closedWonAmount;
                     const gapLabel = gap > 0 ? `Gap: ${formatCurrency(gap)}` : `Surplus: ${formatCurrency(Math.abs(gap))}`;
+                    const periodLabels: Record<number, string> = { 0: "Weekly", 1: "Monthly", 2: "Quarterly", 3: "Yearly" };
+                    const periodLabel = quotaAttainmentData.periodType != null ? periodLabels[quotaAttainmentData.periodType] : undefined;
                     if (quotaAttainmentData.periodFrom && quotaAttainmentData.periodTo) {
                       const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
                       return (
                         <>
                           <div className="text-[9px] text-muted-foreground mt-0.5">{gapLabel}</div>
+                          {periodLabel && <div className="text-[9px] text-muted-foreground mt-0.5">{periodLabel}</div>}
                           <div className="text-[9px] text-muted-foreground mt-0.5">{fmt(quotaAttainmentData.periodFrom)} – {fmt(quotaAttainmentData.periodTo)}</div>
                         </>
                       );
