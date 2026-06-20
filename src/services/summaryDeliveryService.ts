@@ -9,7 +9,7 @@ export type ConsumerCallback = (state: SummaryDeliveryState) => void
 
 const WS_URL = config.apis.meetingsData.replace(/^https?/, 'wss').replace(/\/$/, '') + '/api/v1/ws/summary'
 const RECONNECT_DELAYS = [1000, 2000, 4000, 8000]
-const API_BASE = config.apis.main.replace(/\/$/, '')
+const API_BASE = config.apis.meetingsData.replace(/\/$/, '')
 
 let _ws: WebSocket | null = null
 let _wsStatus: 'idle' | 'connecting' | 'open' | 'unavailable' = 'idle'
@@ -31,11 +31,17 @@ const _consumers = new Map<string, Set<ConsumerCallback>>()
 // --- WS lifecycle ---
 
 function _ensureWsOpen(): void {
-  if (_ws && (_ws.readyState === WebSocket.OPEN || _ws.readyState === WebSocket.CONNECTING)) return
-  if (_wsStatus === 'unavailable') return
+  if (_ws && (_ws.readyState === WebSocket.OPEN || _ws.readyState === WebSocket.CONNECTING)) {
+    console.debug(`[SummaryDelivery] WS already open/connecting (readyState=${_ws.readyState}), skipping open`)
+    return
+  }
+  if (_wsStatus === 'unavailable') {
+    console.debug('[SummaryDelivery] WS unavailable, skipping open')
+    return
+  }
 
   _wsStatus = 'connecting'
-  console.debug('[SummaryDelivery] Opening WS connection')
+  console.debug(`[SummaryDelivery] Opening WS connection → ${WS_URL}`)
 
   try {
     _ws = new WebSocket(WS_URL)
@@ -53,9 +59,13 @@ function _ensureWsOpen(): void {
 }
 
 function _sendSubscribe(call_id: string): void {
-  if (!_ws || _ws.readyState !== WebSocket.OPEN) return
-  _ws.send(JSON.stringify({ action: 'subscribe', call_id }))
-  console.debug(`[SummaryDelivery] Subscribed for call_id=${call_id}`)
+  if (!_ws || _ws.readyState !== WebSocket.OPEN) {
+    console.debug(`[SummaryDelivery] [subscribe] SKIPPED — WS not open (readyState=${_ws?.readyState ?? 'null'}) call_id=${call_id}`)
+    return
+  }
+  const payload = { action: 'subscribe', call_id }
+  console.debug(`[SummaryDelivery] [subscribe] SENT → ${JSON.stringify(payload)}`)
+  _ws.send(JSON.stringify(payload))
 }
 
 // SAL-436 reconnect: re-poll REST for each active delivery; re-subscribe if still 202
@@ -66,27 +76,33 @@ async function _handleWsOpen(): Promise<void> {
   console.debug(`[SummaryDelivery] WS open (reconnect=${isReconnect})`)
 
   if (isReconnect && _activeDeliveries.size > 0) {
+    console.debug(`[SummaryDelivery] [subscribe] Reconnect — re-polling ${_activeDeliveries.size} active deliveries`)
     const resubscribeCalls = new Set<string>()
     for (const [consumerKey, delivery] of _activeDeliveries) {
       if (!_activeDeliveries.has(consumerKey)) continue // may have been resolved by a race push
       // Passive types have no REST trigger — skip re-poll and just re-subscribe
       if (delivery.passive) {
+        console.debug(`[SummaryDelivery] [subscribe] Passive delivery ${consumerKey} — queuing re-subscribe`)
         resubscribeCalls.add(delivery.call_id)
         continue
       }
+      console.debug(`[SummaryDelivery] [subscribe] Active delivery ${consumerKey} — re-polling REST`)
       const httpStatus = await _fireTrigger(delivery.call_id, delivery.type, new AbortController().signal)
       if (httpStatus === 200) {
-        console.debug(`[SummaryDelivery] Reconnect REST 200 for ${consumerKey} — completed during disconnect`)
+        console.debug(`[SummaryDelivery] [subscribe] Reconnect REST 200 for ${consumerKey} — completed during disconnect`)
         _emitAnalytics('summary_delivery_completed_reconnect_poll', delivery)
         _dispatchToConsumers(consumerKey, { status: 'completed_payload_pending' })
         _finishDelivery(consumerKey)
       } else {
+        console.debug(`[SummaryDelivery] [subscribe] Reconnect REST ${httpStatus} for ${consumerKey} — queuing re-subscribe`)
         resubscribeCalls.add(delivery.call_id)
       }
     }
+    console.debug(`[SummaryDelivery] [subscribe] Re-subscribing ${resubscribeCalls.size} call_ids after reconnect`)
     resubscribeCalls.forEach((cid) => _sendSubscribe(cid))
   } else {
     // First open — flush pending subscriptions
+    console.debug(`[SummaryDelivery] [subscribe] First open — flushing ${_subscribedCallIds.size} pending call_ids`)
     _subscribedCallIds.forEach((cid) => _sendSubscribe(cid))
   }
 }
@@ -322,7 +338,10 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
     _ensureWsOpen()
     // If WS already open, subscribe immediately; otherwise _handleWsOpen will flush _subscribedCallIds
     if (_ws && _ws.readyState === WebSocket.OPEN) {
+      console.debug(`[SummaryDelivery] [subscribe] WS already open — sending subscribe immediately for ${consumerKey}`)
       _sendSubscribe(call_id)
+    } else {
+      console.debug(`[SummaryDelivery] [subscribe] WS not open (status=${_wsStatus}) — ${consumerKey} queued, will subscribe on open`)
     }
     return
   }
@@ -365,9 +384,11 @@ export function subscribePassive(
   _subscribedCallIds.add(call_id)
   _ensureWsOpen()
   if (_ws && _ws.readyState === WebSocket.OPEN) {
+    console.debug(`[SummaryDelivery] [subscribe] WS already open — sending subscribe immediately for ${consumerKey}`)
     _sendSubscribe(call_id)
+  } else {
+    console.debug(`[SummaryDelivery] [subscribe] WS not open (status=${_wsStatus}) — ${consumerKey} queued, will subscribe on open`)
   }
-  // If WS not yet open, _handleWsOpen will flush _subscribedCallIds on connect
 
   return () => {
     unregister()
