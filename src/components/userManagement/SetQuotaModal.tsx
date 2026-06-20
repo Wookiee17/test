@@ -50,8 +50,8 @@ export default function SetQuotaModal({ userId, userName, initialData, onSubmit,
     quotaTarget: initialData ? String(initialData.quotaTarget) : '',
     currency: initialData?.currency ?? 'USD',
     periodType: initialData?.periodType ?? 1,
-    periodFrom: initialData?.periodFrom ?? from,
-    periodTo: initialData?.periodTo ?? to,
+    periodFrom: (initialData?.periodFrom && !initialData.periodFrom.startsWith('0001')) ? initialData.periodFrom.split('T')[0] : from,
+    periodTo: (initialData?.periodTo && !initialData.periodTo.startsWith('0001')) ? initialData.periodTo.split('T')[0] : to,
   });
   const [error, setError] = useState('');
 
