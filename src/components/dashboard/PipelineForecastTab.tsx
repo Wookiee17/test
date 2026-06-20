@@ -346,6 +346,17 @@ const formatDateShort = (dateStr: string) => {
   }
 };
 
+const isDateOlderThan30Days = (dateStr: string): boolean => {
+  if (!dateStr) return false;
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return false;
+    return (Date.now() - d.getTime()) > 30 * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+};
+
 const CustomBarTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
@@ -2879,7 +2890,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
 
                             {/* Card Footer Actions */}
                             <div className="flex items-center justify-between border-t border-white/[0.04] pt-2 mt-2 text-[9px] text-muted-foreground/70">
-                              <span>📅 {formatDateShort(deal.closeDate)}</span>
+                              <span className={isDateOlderThan30Days(deal.closeDate) ? "bg-red-500/20 text-red-400 rounded px-1.5 py-0.5" : ""}>📅 {formatDateShort(deal.closeDate)}</span>
                               <div className="flex gap-0.5">
                                 <button onClick={() => openDealModal(deal.id)} className="p-1 hover:text-white rounded hover:bg-white/5" title="Edit Opportunity">
                                   <Edit3 className="w-3 h-3" />
