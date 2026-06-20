@@ -419,12 +419,20 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
   const [avgDealData, setAvgDealData] = useState<{ avgDealSize: number; activeDealCount: number; currency: string; noData: boolean } | null>(null);
   // 2F4B8E1A quota attainment
   const [quotaAttainmentData, setQuotaAttainmentData] = useState<{ attainmentPercentage: number; closedWonAmount: number; quotaTarget: number; periodFrom?: string; periodTo?: string } | null>(null);
+  // F6C3D1A9 weighted forecast
+  const [weightedForecastData, setWeightedForecastData] = useState<{ weightedForecastValue: number; closedWonValue: number; currency: string; dealCount: number; noData: boolean } | null>(null);
 
   // Fetches all four metric cards. `qs` is the filter query string built from the
   // toolbar filters (see cardQueryString memo) so the cards stay in sync with the board.
   const refreshCardData = useCallback((qs: string = "") => {
     const authToken = localStorage.getItem("authToken") ?? "";
     const suffix = qs ? `?${qs}` : "";
+    // Reset to null so every card shows its loading skeleton while the data refreshes.
+    setPipelineSummary(null);
+    setWinRateData(null);
+    setAvgDealData(null);
+    setQuotaAttainmentData(null);
+    setWeightedForecastData(null);
     fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_PIPELINE_SUMMARY}${suffix}`, { headers: { authToken, accept: "application/json" } })
       .then(r => r.ok ? r.json() : Promise.reject()).then(data => setPipelineSummary(data)).catch(() => {});
     fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WIN_RATE}${suffix}`, { headers: { authToken, accept: "application/json" } })
@@ -433,6 +441,8 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
       .then(r => r.ok ? r.json() : Promise.reject()).then(data => setAvgDealData(data)).catch(() => {});
     fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_QUOTA_ATTAINMENT}${suffix}`, { headers: { authToken, accept: "application/json" } })
       .then(r => r.ok ? r.json() : Promise.reject()).then(data => setQuotaAttainmentData(data)).catch(() => {});
+    fetch(`${API_BASE_URL}/${API_ENDPOINTS.DEAL_WEIGHTED_FORECAST}${suffix}`, { headers: { authToken, accept: "application/json" } })
+      .then(r => r.ok ? r.json() : Promise.reject()).then(data => setWeightedForecastData(data)).catch(() => {});
   }, []);
 
   // Fetch deals from kanban API and map directly to localDeals — bypasses bootstrapData's
@@ -2152,7 +2162,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
             <CardContent className="p-5 flex items-start justify-between">
               <div className="space-y-2">
                 <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Weighted Forecast</span>
-                {kanbanApiData === null ? (
+                {weightedForecastData === null ? (
                   <>
                     <Skeleton className="h-7 w-36 rounded" />
                     <Skeleton className="h-3 w-28 rounded mt-1" />
@@ -2160,7 +2170,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
                 ) : (
                   <>
                     <h3 className="text-xl font-extrabold tracking-tight font-display text-foreground">
-                      {formatCurrency(metrics.weightedForecast)}
+                      {formatCurrency(weightedForecastData.weightedForecastValue)}
                     </h3>
                     <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-semibold mt-1">
                       <ShieldCheck className="w-3 h-3" />

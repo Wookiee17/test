@@ -220,6 +220,7 @@ export const API_ENDPOINTS = {
   DEAL_WIN_RATE:          "118CE1D4",   // GET    — winRatePercentage, wonDealCount, lostDealCount
   DEAL_AVG_SIZE:          "B3F9A1C7",   // GET    — avgDealSize, activeDealCount
   DEAL_QUOTA_ATTAINMENT:  "2F4B8E1A",   // GET    — attainmentPercentage, closedWonAmount, quotaTarget
+  DEAL_WEIGHTED_FORECAST: "F6C3D1A9",   // GET    — weightedForecastValue, closedWonValue, stageBreakdown
 } as const;
 
 export const DEAL_STAGE_OPTIONS = [
