@@ -2838,11 +2838,8 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
 
                             {/* Pill flagging a deal owned by another team member */}
                             {isManager && deal.representative && deal.ownerUserId && deal.ownerUserId !== currentUserId && (
-                              <div className="mb-1.5 flex items-center gap-1.5">
-                                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0 ${getAvatarColor(deal.representative)}`}>
-                                  {getInitials(deal.representative)}
-                                </div>
-                                <span className="text-[9px] font-semibold text-foreground/80 truncate">
+                              <div className="mb-1.5">
+                                <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full border border-border/60 text-foreground/70 bg-transparent">
                                   {deal.representative}
                                 </span>
                               </div>
