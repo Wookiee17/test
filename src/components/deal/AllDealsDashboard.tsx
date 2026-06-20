@@ -51,6 +51,7 @@ interface Deal {
   lastInteractionType: string | null;
   lastInteractionSummary: string | null;
   expectedClose: string;
+  closedDateRaw: string | null;
   stage: string;
   risk?: "at-risk" | "stalled" | "accelerating" | "highly-engaged";
   nextAction: string;
@@ -98,6 +99,17 @@ function formatClosedDate(raw: string): string {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   } catch {
     return "--";
+  }
+}
+
+function isDateOlderThan30Days(raw: string | null): boolean {
+  if (!raw) return false;
+  try {
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return false;
+    return (Date.now() - d.getTime()) > 30 * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
   }
 }
 
@@ -214,7 +226,12 @@ function DealCard({ deal }: { deal: Deal }) {
             </>
           )}
         </div>
-        <div className="flex items-center gap-1.5 font-medium">
+        <div className={cn(
+          "flex items-center gap-1.5 font-medium rounded px-1.5 py-0.5",
+          isDateOlderThan30Days(deal.closedDateRaw)
+            ? "bg-red-500/20 text-red-400"
+            : ""
+        )}>
           <Calendar className="w-3 h-3" />
           {deal.expectedClose}
         </div>
@@ -298,6 +315,7 @@ export default function AllDealsDashboard({ deals }: AllDealsDashboardProps) {
             lastInteractionType: d.lastInteractionType ?? null,
             lastInteractionSummary: d.lastInteractionSummary ?? null,
             expectedClose: d.closedDate ? formatClosedDate(d.closedDate) : "--",
+            closedDateRaw: d.closedDate ?? null,
             stage: canonStage,
             risk: undefined,
             nextAction: "--",
