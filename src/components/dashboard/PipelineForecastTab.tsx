@@ -2769,6 +2769,7 @@ export default function PipelineForecastTab({ onAddDeal, isTeamManager }: Pipeli
         {currentView === "kanban" && !dealsLoading && (
           <div className="flex gap-3 overflow-x-auto w-full min-w-0 pb-3 pr-4 items-start select-none scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20 scrollbar-track-transparent" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.12) transparent" }}>
             {localStages
+              .filter(stage => !excludedStages.has(stage.name))
               .filter(stage => activeTab === "all" || getStageState(stage.name) === activeTab)
               .map(stage => {
                 const colDeals = sortedDeals.filter(d => d.stage === stage.name);
