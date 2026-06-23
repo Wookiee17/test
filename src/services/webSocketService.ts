@@ -169,6 +169,29 @@ function handleSignalRMessage(msg: string) {
 
       summaryPushCallbacks.forEach((cb) => cb(msg));
     }
+
+    // Backend sends "Signal" (not "SummaryUpdate") with camelCase callId — translate to SummaryPushMessage
+    if (data.type === 1 && data.target === 'Signal') {
+      const raw = data.arguments?.[0];
+
+      if (!raw || !raw.type || !raw.callId) {
+        console.warn('[WebSocket] Signal event missing required fields, discarding');
+        return;
+      }
+
+      console.log(
+        `[WebSocket] Signal received — type: ${raw.type}, callId: ${raw.callId}`
+      );
+
+      const msg: SummaryPushMessage = {
+        type: raw.type,
+        call_id: raw.callId,
+        status: 'completed',
+        error: null,
+      };
+
+      summaryPushCallbacks.forEach((cb) => cb(msg));
+    }
   } catch (err) {
     console.warn('[WebSocket] Failed to parse message:', msg, err);
   }

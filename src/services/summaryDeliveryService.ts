@@ -198,9 +198,9 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
       return
     }
     if (!ready) {
-      console.debug(`[SummaryDelivery] Transcript not ready — deferring trigger for ${consumerKey}`)
+      console.debug(`[SummaryDelivery] Transcript not ready — waiting for WS push for ${consumerKey}`)
       _dispatchToConsumers(consumerKey, { status: 'processing' })
-      _activeDeliveries.delete(consumerKey)
+      // Keep the active delivery registered so the Signal WS push can be received when backend finishes
       return
     }
   }
