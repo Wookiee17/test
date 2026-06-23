@@ -2338,7 +2338,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
                     isMatching={true}
                     handleCreateContact={handleCreateContact}
                     onAIPillClick={setAiConfirmPerson}
-                    onSyncToCrm={syncContactToCrm}
+                    onSyncToCrm={orgView !== 'default' ? syncContactToCrm : undefined}
                   />
                 ))}
             </div>
@@ -2778,7 +2778,7 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
         onDeleteFromMyOrgChart={orgView === 'my' ? handleDeleteFromMyOrgChart : undefined}
         onAddToBuyingCommittee={orgView === 'buying' ? undefined : handleAddToBuyingCommittee}
         onDeleteFromBuyingCommittee={orgView === 'buying' ? handleDeleteFromBuyingCommittee : undefined}
-        onSyncToCrm={syncContactToCrm}
+        onSyncToCrm={orgView !== 'default' ? syncContactToCrm : undefined}
       />
 
       {/* AI Confirmation Dialog */}

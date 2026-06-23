@@ -98,6 +98,7 @@ interface OrgNodeProps {
   ) => Promise<void>;
   onDragOverNode?: (nodeId: string) => void;
   onAIPillClick?: (person: OrgChartPosition) => void;
+  orgView?: 'default' | 'my' | 'buying';
 }
 
 interface MiniMapProps {
@@ -437,6 +438,7 @@ function OrgNode({
   handleCreateContact,
   onDragOverNode,
   onAIPillClick,
+  orgView,
 }: OrgNodeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [isNavigating, setIsNavigating] = useState(false);
@@ -627,7 +629,7 @@ function OrgNode({
                 .join("")
                 .slice(0, 2)}
             </div>
-            {node.crm_synced !== undefined && (
+            {node.crm_synced !== undefined && orgView !== 'default' && (
               <div
                 className="absolute -top-1 -right-1"
                 title={node.crm_synced ? 'Synced to CRM' : 'Not synced to CRM'}
@@ -1897,6 +1899,7 @@ export function VisualOrgChart({
               handleCreateContact={handleCreateContact}
               onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
               onAIPillClick={onAIPillClick}
+              orgView={orgView}
             />
           ))}
 
@@ -1922,6 +1925,7 @@ export function VisualOrgChart({
               handleCreateContact={handleCreateContact}
               onDragOverNode={(nodeId) => { draggedOverNodeIdRef.current = nodeId; dragOverCardFlagRef.current = true; }}
               onAIPillClick={onAIPillClick}
+              orgView={orgView}
             />
           ))}
         </div>
