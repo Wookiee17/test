@@ -1270,9 +1270,23 @@ export function OrgChart({ domain = '', className = '', isFullScreen = true, onC
       },
     });
 
-    if (syncRes.ok) {
-      await fetchOrgChartData();
+    if (!syncRes.ok) {
+      let errMsg = 'CRM sync failed. Please try again.';
+      try {
+        const errData = await syncRes.json();
+        if (errData?.message) errMsg = errData.message;
+      } catch { /* ignore */ }
+      toast({ title: 'Sync Failed', description: errMsg, variant: 'destructive' });
+      return;
     }
+
+    const syncData = await syncRes.json();
+    if (syncData?.outcome === 'Skipped' && syncData?.message) {
+      toast({ title: 'Sync Skipped', description: syncData.message });
+      return;
+    }
+
+    await fetchOrgChartData();
   }, [fetchOrgChartData]);
 
   const handlePersonaIdentify = useCallback((person: OrgChartPosition, persona: PersonaType) => {
