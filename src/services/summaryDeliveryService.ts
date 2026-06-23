@@ -2,19 +2,14 @@ import { config } from '@/config/env'
 import { API_ENDPOINTS } from '@/lib/utils'
 import { SummaryType, SummaryDeliveryState, SummaryPushMessage } from '@/types'
 import { hasReadyTranscript } from './transcriptService'
+import * as wsService from './webSocketService'
 
 // SAL-436: REST-first delivery — 200=done, 202=open WS; no job_id/payload in WS push; route by call_id+type
+// WS delivery is now routed through the shared SignalR connection (webSocketService.ts)
 
 export type ConsumerCallback = (state: SummaryDeliveryState) => void
 
-const WS_URL = config.apis.meetingsData.replace(/^https?/, 'wss').replace(/\/$/, '') + '/api/v1/ws/summary'
-const RECONNECT_DELAYS = [1000, 2000, 4000, 8000]
 const API_BASE = config.apis.meetingsData.replace(/\/$/, '')
-
-let _ws: WebSocket | null = null
-let _wsStatus: 'idle' | 'connecting' | 'open' | 'unavailable' = 'idle'
-let _reconnectAttempt = 0
-let _reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
 interface ActiveDelivery {
   call_id: string
@@ -28,59 +23,41 @@ const _activeDeliveries = new Map<string, ActiveDelivery>()
 const _subscribedCallIds = new Set<string>()
 const _consumers = new Map<string, Set<ConsumerCallback>>()
 
-// --- WS lifecycle ---
+// Track whether the SignalR connection has ever been 'connected' (to distinguish first open from reconnect)
+let _wsWasConnected = false
+let _initialized = false
 
-function _ensureWsOpen(): void {
-  if (_ws && (_ws.readyState === WebSocket.OPEN || _ws.readyState === WebSocket.CONNECTING)) {
-    console.debug(`[SummaryDelivery] WS already open/connecting (readyState=${_ws.readyState}), skipping open`)
-    return
-  }
-  if (_wsStatus === 'unavailable') {
-    console.debug('[SummaryDelivery] WS unavailable, skipping open')
-    return
-  }
+// --- SignalR integration ---
 
-  _wsStatus = 'connecting'
-  console.debug(`[SummaryDelivery] Opening WS connection → ${WS_URL}`)
-
-  try {
-    _ws = new WebSocket(WS_URL)
-  } catch (err) {
-    console.debug('[SummaryDelivery] WS construction failed — marking unavailable', err)
-    _wsStatus = 'unavailable'
-    _ws = null
-    return
-  }
-
-  _ws.onopen = _handleWsOpen
-  _ws.onmessage = _handleWsMessage
-  _ws.onerror = _handleWsError
-  _ws.onclose = _handleWsClose
+function _ensureInitialized(): void {
+  if (_initialized) return
+  _initialized = true
+  wsService.onSummaryPush(_onSummaryPush)
+  wsService.onStatusChange(_onSignalRStatusChange)
 }
 
-function _sendSubscribe(call_id: string): void {
-  if (!_ws || _ws.readyState !== WebSocket.OPEN) {
-    console.debug(`[SummaryDelivery] [subscribe] SKIPPED — WS not open (readyState=${_ws?.readyState ?? 'null'}) call_id=${call_id}`)
-    return
+function _onSignalRStatusChange(newStatus: string): void {
+  if (newStatus === 'connected') {
+    const isReconnect = _wsWasConnected
+    _wsWasConnected = true
+    void _handleWsConnected(isReconnect)
+  } else if (newStatus === 'disconnected' && _wsWasConnected && _activeDeliveries.size > 0) {
+    // SignalR exhausted all reconnect attempts
+    console.debug('[SummaryDelivery] SignalR permanently disconnected — reporting error for all pending')
+    _activeDeliveries.forEach((_, consumerKey) => {
+      _dispatchToConsumers(consumerKey, { status: 'error', error: 'WebSocket disconnected' })
+    })
+    _activeDeliveries.clear()
   }
-  const payload = { action: 'subscribe', call_id }
-  console.debug(`[SummaryDelivery] [subscribe] SENT → ${JSON.stringify(payload)}`)
-  _ws.send(JSON.stringify(payload))
 }
 
 // SAL-436 reconnect: re-poll REST for each active delivery; re-subscribe if still 202
-async function _handleWsOpen(): Promise<void> {
-  const isReconnect = _reconnectAttempt > 0
-  _wsStatus = 'open'
-  _reconnectAttempt = 0
-  console.debug(`[SummaryDelivery] WS open (reconnect=${isReconnect})`)
-
+async function _handleWsConnected(isReconnect: boolean): Promise<void> {
   if (isReconnect && _activeDeliveries.size > 0) {
-    console.debug(`[SummaryDelivery] [subscribe] Reconnect — re-polling ${_activeDeliveries.size} active deliveries`)
+    console.debug(`[SummaryDelivery] Reconnect — re-polling ${_activeDeliveries.size} active deliveries`)
     const resubscribeCalls = new Set<string>()
     for (const [consumerKey, delivery] of _activeDeliveries) {
-      if (!_activeDeliveries.has(consumerKey)) continue // may have been resolved by a race push
-      // Passive types have no REST trigger — skip re-poll and just re-subscribe
+      if (!_activeDeliveries.has(consumerKey)) continue
       if (delivery.passive) {
         console.debug(`[SummaryDelivery] [subscribe] Passive delivery ${consumerKey} — queuing re-subscribe`)
         resubscribeCalls.add(delivery.call_id)
@@ -99,23 +76,15 @@ async function _handleWsOpen(): Promise<void> {
       }
     }
     console.debug(`[SummaryDelivery] [subscribe] Re-subscribing ${resubscribeCalls.size} call_ids after reconnect`)
-    resubscribeCalls.forEach((cid) => _sendSubscribe(cid))
+    resubscribeCalls.forEach((cid) => wsService.subscribeSummary(cid))
   } else {
     // First open — flush pending subscriptions
     console.debug(`[SummaryDelivery] [subscribe] First open — flushing ${_subscribedCallIds.size} pending call_ids`)
-    _subscribedCallIds.forEach((cid) => _sendSubscribe(cid))
+    _subscribedCallIds.forEach((cid) => wsService.subscribeSummary(cid))
   }
 }
 
-function _handleWsMessage(event: MessageEvent): void {
-  let msg: SummaryPushMessage
-  try {
-    msg = JSON.parse(event.data as string) as SummaryPushMessage
-  } catch {
-    console.debug('[SummaryDelivery] WS parse error, discarding')
-    return
-  }
-
+function _onSummaryPush(msg: SummaryPushMessage): void {
   const consumerKey = `${msg.call_id}:${msg.type}`
   const delivery = _activeDeliveries.get(consumerKey)
   if (!delivery) {
@@ -137,49 +106,12 @@ function _handleWsMessage(event: MessageEvent): void {
   _finishDelivery(consumerKey)
 }
 
-// Pre-open error → WS unavailable; dispatch error to all waiting consumers
-function _handleWsError(event: Event): void {
-  if (_wsStatus !== 'open') {
-    console.debug('[SummaryDelivery] WS error before open — marking unavailable', event)
-    _wsStatus = 'unavailable'
-    _ws = null
-    _emitAnalyticsWsUnavailable()
-    _activeDeliveries.forEach((_, consumerKey) => {
-      _dispatchToConsumers(consumerKey, { status: 'error', error: 'WebSocket unavailable' })
-    })
-    _activeDeliveries.clear()
-  } else {
-    console.debug('[SummaryDelivery] WS error (post-open):', event)
+function _ensureSubscribed(call_id: string): void {
+  _subscribedCallIds.add(call_id)
+  if (wsService.getConnectionStatus() === 'connected') {
+    wsService.subscribeSummary(call_id)
   }
-}
-
-function _handleWsClose(event: CloseEvent): void {
-  console.debug(`[SummaryDelivery] WS closed — code=${event.code}`)
-  _ws = null
-  if (_wsStatus === 'unavailable') return
-  _wsStatus = 'idle'
-  if (_activeDeliveries.size > 0) {
-    _scheduleReconnect()
-  }
-}
-
-function _scheduleReconnect(): void {
-  if (_reconnectAttempt >= RECONNECT_DELAYS.length) {
-    console.debug('[SummaryDelivery] Reconnect attempts exhausted — reporting error for all pending')
-    _reconnectAttempt = 0
-    _activeDeliveries.forEach((_, consumerKey) => {
-      _dispatchToConsumers(consumerKey, { status: 'error', error: 'WebSocket disconnected' })
-    })
-    _activeDeliveries.clear()
-    return
-  }
-
-  const delay = RECONNECT_DELAYS[_reconnectAttempt]
-  console.debug(`[SummaryDelivery] Reconnect in ${delay}ms (attempt ${_reconnectAttempt + 1}/${RECONNECT_DELAYS.length})`)
-  _reconnectTimer = setTimeout(() => {
-    _reconnectAttempt++
-    _ensureWsOpen()
-  }, delay)
+  // If not yet connected, _handleWsConnected will flush _subscribedCallIds on open
 }
 
 // --- REST trigger --- returns HTTP status (200/202), or 0 on abort/error
@@ -249,19 +181,10 @@ function _emitAnalytics(event: string, delivery: ActiveDelivery, errorKind?: str
   }
 }
 
-function _emitAnalyticsWsUnavailable(): void {
-  try {
-    import('@/utils/tracking').then(({ trackEvent }) => {
-      trackEvent({ page: 'summary_delivery', element: 'service', pageAction: 'summary_ws_unavailable_fallback' })
-    }).catch(() => { /* analytics optional */ })
-  } catch {
-    // analytics must never throw
-  }
-}
-
 // --- Public API ---
 
 export function registerConsumer(consumerKey: string, cb: ConsumerCallback): () => void {
+  _ensureInitialized()
   if (!_consumers.has(consumerKey)) _consumers.set(consumerKey, new Set())
   _consumers.get(consumerKey)!.add(cb)
 
@@ -275,6 +198,7 @@ export function registerConsumer(consumerKey: string, cb: ConsumerCallback): () 
 }
 
 export async function triggerDelivery(call_id: string, type: SummaryType, signal: AbortSignal): Promise<void> {
+  _ensureInitialized()
   const consumerKey = `${call_id}:${type}`
 
   // Fan-out: if delivery already active for this consumer key, new consumer silently joins
@@ -323,26 +247,9 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
   }
 
   if (httpStatus === 202) {
-    // Job in flight — open WS and subscribe
-    console.debug(`[SummaryDelivery] REST 202 — opening WS for ${consumerKey}`)
-    _subscribedCallIds.add(call_id)
-
-    if (_wsStatus === 'unavailable') {
-      console.debug(`[SummaryDelivery] WS unavailable after 202 — error for ${consumerKey}`)
-      _emitAnalyticsWsUnavailable()
-      _dispatchToConsumers(consumerKey, { status: 'error', error: 'WebSocket unavailable' })
-      _finishDelivery(consumerKey)
-      return
-    }
-
-    _ensureWsOpen()
-    // If WS already open, subscribe immediately; otherwise _handleWsOpen will flush _subscribedCallIds
-    if (_ws && _ws.readyState === WebSocket.OPEN) {
-      console.debug(`[SummaryDelivery] [subscribe] WS already open — sending subscribe immediately for ${consumerKey}`)
-      _sendSubscribe(call_id)
-    } else {
-      console.debug(`[SummaryDelivery] [subscribe] WS not open (status=${_wsStatus}) — ${consumerKey} queued, will subscribe on open`)
-    }
+    // Job in flight — subscribe via SignalR
+    console.debug(`[SummaryDelivery] REST 202 — subscribing via SignalR for ${consumerKey}`)
+    _ensureSubscribed(call_id)
     return
   }
 
@@ -357,8 +264,8 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
  * Used for event types (e.g. "unhandled_events") that are generated as a backend
  * side-effect and only need a WS signal, not an explicit client trigger.
  *
- * Inserts directly into _activeDeliveries so _handleWsMessage can dispatch to consumers,
- * then ensures the WS is open and the call_id is subscribed.
+ * Inserts directly into _activeDeliveries so _onSummaryPush can dispatch to consumers,
+ * then subscribes via the shared SignalR connection.
  *
  * Returns an unsubscribe function that removes the consumer and active delivery.
  */
@@ -367,12 +274,13 @@ export function subscribePassive(
   type: SummaryType,
   cb: ConsumerCallback
 ): () => void {
+  _ensureInitialized()
   const consumerKey = `${call_id}:${type}`
 
   // Register consumer callback
   const unregister = registerConsumer(consumerKey, cb)
 
-  // Insert into active deliveries so _handleWsMessage can route the push
+  // Insert into active deliveries so _onSummaryPush can route the push
   if (!_activeDeliveries.has(consumerKey)) {
     _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now(), passive: true })
     console.debug(`[SummaryDelivery] subscribePassive: registered ${consumerKey}`)
@@ -380,15 +288,8 @@ export function subscribePassive(
     console.debug(`[SummaryDelivery] subscribePassive: fan-out join for ${consumerKey}`)
   }
 
-  // Ensure WS open and subscribed
-  _subscribedCallIds.add(call_id)
-  _ensureWsOpen()
-  if (_ws && _ws.readyState === WebSocket.OPEN) {
-    console.debug(`[SummaryDelivery] [subscribe] WS already open — sending subscribe immediately for ${consumerKey}`)
-    _sendSubscribe(call_id)
-  } else {
-    console.debug(`[SummaryDelivery] [subscribe] WS not open (status=${_wsStatus}) — ${consumerKey} queued, will subscribe on open`)
-  }
+  // Subscribe via SignalR
+  _ensureSubscribed(call_id)
 
   return () => {
     unregister()
