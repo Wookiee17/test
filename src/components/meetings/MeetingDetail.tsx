@@ -2157,6 +2157,14 @@ export function MeetingDetail({
       ? new Date(meeting.starttime) < new Date()
       : false);
 
+  // Action buttons (Join with Recording / Listen / Join) are shown as long as the
+  // meeting's scheduled end time hasn't passed — even if a recording was completed early.
+  const isEndTimePast = meeting?.endtime
+    ? new Date(meeting.endtime) < new Date()
+    : meeting?.starttime
+    ? new Date(meeting.starttime) < new Date()
+    : false;
+
   // Trigger summary delivery when a past meeting has no summary yet.
   // Only fires after the initial cache/API load finishes (loading=false).
   const summaryLoadDone = !meetingSummaryState.loading;
@@ -2834,9 +2842,8 @@ export function MeetingDetail({
                             );
                           })()}
                         </div>
-                        {/* Right: 3 action buttons — always visible for upcoming/in-progress meetings.
-                            Join is disabled when there is no meeting link; Listen is always enabled. */}
-                        {!isPastMeeting && (() => {
+                        {/* Right: 3 action buttons — visible until the scheduled end time passes. */}
+                        {!isEndTimePast && (() => {
                           const playbooksReady = !isPlaybooksLoading && !localPlaybooksLoading;
                           // "Join with Recording" waits for playbooks to load and needs a meeting link.
                           const recordingActionDisabled = !playbooksReady || !meetingJoinUrl;
@@ -2892,7 +2899,7 @@ export function MeetingDetail({
                           );
                         })()}
                         {/* Copy link button (preserved) */}
-                        {!isPastMeeting && meetingJoinUrl && (
+                        {!isEndTimePast && meetingJoinUrl && (
                           <button
                             onClick={() => {
                               navigator.clipboard.writeText(meetingJoinUrl);
@@ -3129,7 +3136,7 @@ export function MeetingDetail({
                       attendees={enrichedAttendees}
                       summaryData={meetingSummaryData}
                       summaryLoading={summaryLoading}
-                      onListenClick={meetingJoinUrl && !isPastMeeting ? handleJoinMeetingAndListen : undefined}
+                      onListenClick={meetingJoinUrl && !isEndTimePast ? handleJoinMeetingAndListen : undefined}
                       onSummaryUpdate={setSummaryData}
                       highlights={apiHighlights}
                       highlightsLoading={apiAgendaLoading}
