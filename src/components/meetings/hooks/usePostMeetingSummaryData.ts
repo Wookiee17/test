@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { MeetingMediaData, MeetingMediaStatus, MeetingSummaryData } from "@/types/index";
 import { MEETINGS_DATA_API_BASE_URL } from "@/lib/utils";
 import { useMediaDelivery } from "./useMediaDelivery";
@@ -40,10 +40,12 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
   const [summaryStatus, setSummaryStatus] = useState<MeetingMediaStatus>("processing");
   const [summaryLoading, setSummaryLoading] = useState(false);
 
-  // SAL-708: bump to re-run the full fetch (after a "transcript" or "audio_upload"
-  // WS event); needsTranscriptDelivery gates the transcript delivery subscription.
+  // SAL-708: bump to re-run the full fetch (after a "transcript" or "audio_upload" WS event).
   const [attempt, setAttempt] = useState(0);
-  const [needsTranscriptDelivery, setNeedsTranscriptDelivery] = useState(false);
+
+  // Read transcriptStatus in WS effect handlers without adding it to deps (avoids re-fire loops).
+  const transcriptStatusRef = useRef(transcriptStatus);
+  transcriptStatusRef.current = transcriptStatus;
 
   useEffect(() => {
     if (!meetingId) return;
@@ -61,7 +63,6 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
     setSummaryData(null);
     setSummaryStatus("processing");
     setSummaryLoading(false);
-    setNeedsTranscriptDelivery(false);
 
     async function run() {
       // Step 1: Fetch transcript SRT and media URLs in parallel (independent of each other)
@@ -90,7 +91,6 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
       // event (handled below) before re-fetching. Stay in "processing".
       if (transcriptRes.status === 202) {
         setTranscriptStatus("processing");
-        setNeedsTranscriptDelivery(true);
         setTranscriptLoading(false);
         return;
       }
@@ -151,22 +151,21 @@ export function usePostMeetingSummaryData(meetingId: string | undefined): PostMe
     return () => controller.abort();
   }, [meetingId, attempt]);
 
-  // SAL-708: transcript still generating → re-fetch on the "transcript" WS push.
-  const { deliveryState: transcriptDelivery } = useMediaDelivery(
-    needsTranscriptDelivery ? meetingId : undefined,
-    "transcript"
-  );
+  // SAL-708: transcript WS push — subscribe from mount so the signal isn't missed in
+  // the race between audio_upload completing and the 202 response setting up a gated
+  // subscription. Guard via transcriptStatusRef so the 60s timeout never overwrites
+  // a transcript that was already loaded successfully via REST.
+  const { deliveryState: transcriptDelivery } = useMediaDelivery(meetingId, "transcript");
   useEffect(() => {
-    if (transcriptDelivery === "ready") {
+    if (transcriptDelivery === "ready" && transcriptStatusRef.current === "processing") {
       console.debug(`[SAL-708][usePostMeetingSummaryData] transcript WS ready — re-fetching meetingId=${meetingId}`);
-      setNeedsTranscriptDelivery(false);
       setAttempt((n) => n + 1);
-    } else if (transcriptDelivery === "error") {
+    } else if (transcriptDelivery === "error" && transcriptStatusRef.current === "processing") {
       console.debug(`[SAL-708][usePostMeetingSummaryData] transcript WS error — marking unavailable meetingId=${meetingId}`);
-      setNeedsTranscriptDelivery(false);
       setTranscriptStatus("unavailable");
       setTranscriptLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transcriptDelivery]);
 
   // SAL-708: audio_upload (recording uploaded) → re-fetch transcript + media + summary.

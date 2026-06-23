@@ -926,6 +926,9 @@ export function MeetingDetail({
   // effectively done — force the status badge to "completed" regardless of the
   // time-derived status.
   const [recordingCompleted, setRecordingCompleted] = useState(false);
+  // One-shot guard — prevents the audio_upload effect from re-firing when unstable
+  // function refs (refreshAll, fetchHighlights, refreshSummary) change on re-renders.
+  const audioUploadHandledRef = useRef(false);
 
   // Close the inline agenda input when the user clicks outside it
   useEffect(() => {
@@ -2250,12 +2253,19 @@ export function MeetingDetail({
   // refresh key, and summary).
   // Subscribe from mount (meetingId from URL) — no REST trigger exists for this type,
   // so gating on isPastMeeting caused a race when the event fired before meeting data loaded.
+  // Reset one-shot guard when the user navigates to a different meeting.
+  useEffect(() => {
+    audioUploadHandledRef.current = false;
+  }, [meetingId]);
+
   const { deliveryState: audioUploadDelivery } = useMediaDelivery(
     meetingId,
     "audio_upload"
   );
   useEffect(() => {
     if (audioUploadDelivery !== "ready") return;
+    if (audioUploadHandledRef.current) return;
+    audioUploadHandledRef.current = true;
     console.debug(`[SAL-708][MeetingDetail] audio_upload WS ready — forcing completed + full re-fetch meetingId=${meetingId}`);
     setRecordingCompleted(true);
     void refreshAll();
