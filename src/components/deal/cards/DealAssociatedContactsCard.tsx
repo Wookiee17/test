@@ -26,14 +26,8 @@ interface ContactRowProps {
   ) => void;
 }
 
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
-}
+const DEFAULT_AVATAR =
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2NjYyI+PHBhdGggZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyczQuNDggMTAgMTAgMTAgMTAtNC40OCAxMC0xMFMxNy41MiAyIDEyIDJ6bTAgM2MyLjY3IDAgNC44NCAyLjE3IDQuODQgNC44NHYyLjMyQzE2Ljg0IDE0LjgzIDE0LjY3IDE3IDEyIDE3cy00Ljg0LTIuMTctNC44NC00Ljg0VjkuODRDNy4xNiA3LjE3IDkuMzMgNSAxMiA1eiIvPjwvc3ZnPg==";
 
 function ContactRow({ contact, onClick }: ContactRowProps) {
   const interactive = !!contact.contactId && !!onClick;
@@ -60,8 +54,12 @@ function ContactRow({ contact, onClick }: ContactRowProps) {
       }}
     >
       <div className="flex items-start">
-        <div className="w-10 h-10 flex-shrink-0 rounded-full bg-teams-hover flex items-center justify-center text-xs font-semibold text-teams-foreground">
-          {getInitials(contact.name) || <User className="w-4 h-4" />}
+        <div className="relative w-10 h-10 flex-shrink-0">
+          <img
+            src={DEFAULT_AVATAR}
+            alt={contact.name || "contact"}
+            className="rounded-full object-cover w-full h-full bg-teams-hover"
+          />
         </div>
         <div className="ml-3 min-w-0 flex-1">
           <h3 className="text-xs font-medium text-teams-foreground truncate">
