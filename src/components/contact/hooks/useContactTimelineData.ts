@@ -394,13 +394,33 @@ export function useContactTimelineData(
       .then((timelineRaw) => {
         if (!mountedRef.current) return;
 
-        const timelineEntries = deduplicateMeetingEventPairs(normalizeTimelineEntries(timelineRaw));
+        // Handle both legacy flat-array and new { linkedinUrl, activities } shapes
+        const apiLinkedinUrl =
+          timelineRaw && typeof timelineRaw === "object" && !Array.isArray(timelineRaw) &&
+          typeof timelineRaw.linkedinUrl === "string"
+            ? timelineRaw.linkedinUrl.trim()
+            : "";
+        const rawEntries = Array.isArray(timelineRaw)
+          ? timelineRaw
+          : (timelineRaw?.activities ?? []);
+
+        const timelineEntries = deduplicateMeetingEventPairs(normalizeTimelineEntries(rawEntries));
 
         const items: TimelineActivityItem[] = [];
 
         timelineEntries.forEach((entry, idx) => {
           const ts = entry.timestamp || new Date().toISOString();
           const { activityId, isManual, activity } = deriveMutability(entry, ts);
+
+          const entryRaw = entry as unknown as Record<string, unknown>;
+          const isDm = ["dm", "directmessage", "message"].includes(
+            (entry.activityType || "").toLowerCase().replace(/\s+/g, "")
+          );
+          const rawWithLinkedin =
+            apiLinkedinUrl && isDm && !entryRaw.linkedinUrl
+              ? { ...entryRaw, linkedinUrl: apiLinkedinUrl }
+              : entryRaw;
+
           items.push({
             id: `timeline-${entry.id || idx}-${ts}`,
             type: "interaction",
@@ -416,7 +436,7 @@ export function useContactTimelineData(
               activityId,
               isManual,
               activity,
-              raw: entry as unknown as Record<string, unknown>,
+              raw: rawWithLinkedin,
             } as InteractionPayload,
           });
         });
