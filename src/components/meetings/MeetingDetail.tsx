@@ -766,11 +766,12 @@ export function MeetingDetail({
     }
     localStorage.removeItem('callId');
 
+    void refreshAll();
     toast({
       title: 'Recording stopped',
       description: 'Recording was stopped automatically.',
     });
-  }, [isRecording, selectedMeeting, meetingId]);
+  }, [isRecording, selectedMeeting, meetingId, refreshAll]);
 
   useWebSocket({ onRecordingStatusUpdate: handleRecordingStatusUpdate });
 
@@ -2249,10 +2250,11 @@ export function MeetingDetail({
     if (audioUploadDelivery !== "ready") return;
     console.debug(`[SAL-708][MeetingDetail] audio_upload WS ready — forcing completed + full re-fetch meetingId=${meetingId}`);
     setRecordingCompleted(true);
+    void refreshAll();
     void fetchHighlights();
     refreshSummary();
     setTranscriptRefreshKey((k) => k + 1);
-  }, [audioUploadDelivery, fetchHighlights, refreshSummary]);
+  }, [audioUploadDelivery, fetchHighlights, refreshSummary, refreshAll]);
 
   // Fetch AI Meeting Preparation summary for upcoming/in-progress meetings.
   // GET {CORE}/B2E4C812?deal_id={selectedDealId}
