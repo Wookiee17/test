@@ -1,11 +1,12 @@
 import { config } from '@/config/env';
-import { Contact, WebhookUpdatePayload, RecordingStatusUpdatePayload } from '@/types';
+import { Contact, WebhookUpdatePayload, RecordingStatusUpdatePayload, SummaryPushMessage } from '@/types';
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 type ContactUpdatedCallback = (contact: Contact) => void;
 type WebhookUpdateCallback = (payload: WebhookUpdatePayload) => void;
 type StatusChangeCallback = (status: ConnectionStatus) => void;
 type RecordingStatusUpdateCallback = (payload: RecordingStatusUpdatePayload) => void;
+type SummaryPushCallback = (msg: SummaryPushMessage) => void;
 
 let socket: WebSocket | null = null;
 let currentUserId: string | null = null;
@@ -23,6 +24,7 @@ const contactUpdatedCallbacks = new Set<ContactUpdatedCallback>();
 const webhookUpdateCallbacks = new Set<WebhookUpdateCallback>();
 const statusChangeCallbacks = new Set<StatusChangeCallback>();
 const recordingStatusUpdateCallbacks = new Set<RecordingStatusUpdateCallback>();
+const summaryPushCallbacks = new Set<SummaryPushCallback>();
 
 // Debounce map for rapid successive events per contact ID
 const debounceMap = new Map<string, ReturnType<typeof setTimeout>>();
@@ -63,6 +65,7 @@ function handleSignalRMessage(msg: string) {
         return;
       }
       handshakeComplete = true;
+      setStatus('connected');
       console.log('[WebSocket] SignalR handshake complete');
       return;
     }
@@ -151,6 +154,21 @@ function handleSignalRMessage(msg: string) {
 
       recordingStatusUpdateCallbacks.forEach((cb) => cb(payload));
     }
+
+    if (data.type === 1 && data.target === 'SummaryUpdate') {
+      const msg: SummaryPushMessage = data.arguments?.[0];
+
+      if (!msg || !msg.call_id || !msg.type) {
+        console.warn('[WebSocket] SummaryUpdate event missing required fields, discarding');
+        return;
+      }
+
+      console.log(
+        `[WebSocket] SummaryUpdate received — type: ${msg.type}, call_id: ${msg.call_id}, status: ${msg.status}`
+      );
+
+      summaryPushCallbacks.forEach((cb) => cb(msg));
+    }
   } catch (err) {
     console.warn('[WebSocket] Failed to parse message:', msg, err);
   }
@@ -200,9 +218,8 @@ function connect(userId: string) {
     socket.onopen = () => {
       console.log('[WebSocket] Connected to outreach hub');
       reconnectAttempt = 0;
-      // Send SignalR handshake before marking as fully connected
       sendHandshake();
-      setStatus('connected');
+      // Status set to 'connected' after handshake response arrives in handleSignalRMessage
     };
 
     socket.onmessage = handleMessage;
@@ -308,4 +325,22 @@ export function offStatusChange(callback: StatusChangeCallback): void {
 
 export function getConnectionStatus(): ConnectionStatus {
   return status;
+}
+
+export function subscribeSummary(callId: string): void {
+  if (!socket || socket.readyState !== WebSocket.OPEN || !handshakeComplete) {
+    console.warn('[WebSocket] Cannot subscribeSummary: socket not ready');
+    return;
+  }
+  const msg = JSON.stringify({ type: 1, target: 'SubscribeSummary', arguments: [callId] }) + RECORD_SEPARATOR;
+  socket.send(msg);
+  console.log(`[WebSocket] Sent SubscribeSummary — call_id: ${callId}`);
+}
+
+export function onSummaryPush(callback: SummaryPushCallback): void {
+  summaryPushCallbacks.add(callback);
+}
+
+export function offSummaryPush(callback: SummaryPushCallback): void {
+  summaryPushCallbacks.delete(callback);
 }
