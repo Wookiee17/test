@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Users } from "lucide-react";
+import { Users2, User, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import CardActions from "@/components/ui/CardActions";
@@ -26,6 +26,9 @@ interface ContactRowProps {
   ) => void;
 }
 
+const DEFAULT_AVATAR =
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2NjYyI+PHBhdGggZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyczQuNDggMTAgMTAgMTAgMTAtNC40OCAxMC0xMFMxNy41MiAyIDEyIDJ6bTAgM2MyLjY3IDAgNC44NCAyLjE3IDQuODQgNC44NHYyLjMyQzE2Ljg0IDE0LjgzIDE0LjY3IDE3IDEyIDE3cy00Ljg0LTIuMTctNC44NC00Ljg0VjkuODRDNy4xNiA3LjE3IDkuMzMgNSAxMiA1eiIvPjwvc3ZnPg==";
+
 function ContactRow({ contact, onClick }: ContactRowProps) {
   const interactive = !!contact.contactId && !!onClick;
 
@@ -39,8 +42,8 @@ function ContactRow({ contact, onClick }: ContactRowProps) {
       role="listitem"
       tabIndex={interactive ? 0 : undefined}
       className={cn(
-        "p-3 bg-teams-card transition-colors rounded-md border border-teams-divider",
-        interactive ? "hover:bg-teams-card-hover cursor-pointer" : "opacity-90"
+        "p-2 rounded-md transition-colors",
+        interactive ? "hover:bg-teams-hover cursor-pointer" : "opacity-90"
       )}
       onClick={open}
       onKeyDown={(e) => {
@@ -50,19 +53,30 @@ function ContactRow({ contact, onClick }: ContactRowProps) {
         }
       }}
     >
-      <div className="flex items-start justify-between gap-2 min-w-0">
-        <p className="font-medium text-teams-foreground text-sm line-clamp-1">
-          {contact.name}
-        </p>
+      <div className="flex items-start">
+        <div className="relative w-10 h-10 flex-shrink-0">
+          <img
+            src={DEFAULT_AVATAR}
+            alt={contact.name || "contact"}
+            className="rounded-full object-cover w-full h-full bg-teams-hover"
+          />
+        </div>
+        <div className="ml-3 min-w-0 flex-1">
+          <h3 className="text-xs font-medium text-teams-foreground truncate">
+            {contact.name || "no name"}
+          </h3>
+          {contact.jobTitle && (
+            <p className="text-xs text-muted-foreground truncate">
+              {contact.jobTitle}
+            </p>
+          )}
+          {contact.email && (
+            <p className="text-xs text-muted-foreground truncate">
+              {contact.email}
+            </p>
+          )}
+        </div>
       </div>
-      {contact.email && (
-        <p className="text-xs text-teams-foreground-muted mt-0.5 line-clamp-1">
-          {contact.email}
-        </p>
-      )}
-      <p className="text-xs text-teams-foreground-muted mt-1">
-        {contact.jobTitle || "—"}
-      </p>
     </div>
   );
 }
@@ -84,8 +98,6 @@ export function DealAssociatedContactsCard({
     loadMore,
   } = useDealAssociatedContacts(dealId);
 
-  // IntersectionObserver scoped to the scroll container so pagination
-  // triggers when the sentinel becomes visible inside the card, not the viewport.
   useEffect(() => {
     const sentinel = sentinelRef.current;
     const root = scrollContainerRef.current;
@@ -104,44 +116,41 @@ export function DealAssociatedContactsCard({
   }, [hasNextPage, loadMore]);
 
   return (
-    <div className="bg-teams rounded-lg shadow-md p-4 border border-teams-divider">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xs font-semibold flex items-center">
-          <Users className="w-5 h-5 mr-2 text-teams-primary" />
-          Associated Contacts
-          {!isLoading && totalCount > 0 ? ` (${totalCount})` : ""}
-        </h2>
-      </div>
+    <div className="bg-teams-secondary p-3 rounded-lg border border-teams-border shadow-md mb-3">
+      <h2 className="text-xs font-semibold mb-2 flex items-center text-teams-foreground">
+        <Users2 className="w-4 h-4 mr-2 text-teams-accent" />
+        Associated Contacts
+        {!isLoading && totalCount > 0 ? ` (${totalCount})` : ""}
+      </h2>
 
-      {/* Loading skeleton */}
       {isLoading && (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-16 w-full rounded-md" />
-          ))}
+        <div className="flex flex-col space-y-2">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       )}
 
-      {/* Error state */}
       {!isLoading && error && (
-        <p className="text-xs text-red-500 text-center py-4">{error}</p>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground p-2">
+          <XCircle className="w-4 h-4 flex-shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
 
-      {/* Empty state */}
       {!isLoading && !error && contacts.length === 0 && (
-        <p className="text-xs text-teams-foreground-muted text-center py-4">
-          No contacts associated with this deal.
-        </p>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground p-2">
+          <User className="w-4 h-4 flex-shrink-0" />
+          <span>No contacts associated with this deal.</span>
+        </div>
       )}
 
-      {/* Contact list — fixed height shows ~3 rows, scrolls internally */}
       {!isLoading && !error && contacts.length > 0 && (
         <div
           ref={scrollContainerRef}
           role="list"
           aria-label="Associated contacts"
-          className="space-y-2 max-h-[240px] overflow-y-auto pr-1"
+          className="flex flex-col space-y-2 max-h-[240px] overflow-y-auto pr-1"
         >
           {contacts.map((contact) => (
             <ContactRow
@@ -151,12 +160,10 @@ export function DealAssociatedContactsCard({
             />
           ))}
 
-          {/* Infinite scroll sentinel — observed within scroll container */}
           {hasNextPage && (
             <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           )}
 
-          {/* Fetching more indicator */}
           {isFetchingMore && (
             <div className="flex justify-center py-2">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-teams-primary" />
