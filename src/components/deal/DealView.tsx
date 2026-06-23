@@ -651,6 +651,13 @@ const DealView = ({
               onClose={() => setIsDealIntelligenceOpen(false)}
             />
             <DealNarrative dealId={dealId} />
+            {/* Associated Contacts — below Deal Summary */}
+            {dealCards.some((card) => card.name === "Associated contacts") && (
+              <DealAssociatedContactsCard
+                dealId={dealId}
+                onContactClick={onContactClick}
+              />
+            )}
           </div>
 
           {/* Inner col 2: People You Know + People You Should Know (stacks independently) */}
@@ -982,16 +989,6 @@ const DealView = ({
                   }
                 }}
                 enabled={peopleYouKnow.length > 0 && !showPastActivitiesModal}
-              />
-            </div>
-          )}
-
-          {/* Associated Contacts */}
-          {dealCards.some((card) => card.name === "Associated contacts") && (
-            <div className="w-full">
-              <DealAssociatedContactsCard
-                dealId={dealId}
-                onContactClick={onContactClick}
               />
             </div>
           )}
