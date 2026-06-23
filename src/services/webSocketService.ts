@@ -327,16 +327,6 @@ export function getConnectionStatus(): ConnectionStatus {
   return status;
 }
 
-export function subscribeSummary(callId: string): void {
-  if (!socket || socket.readyState !== WebSocket.OPEN || !handshakeComplete) {
-    console.warn('[WebSocket] Cannot subscribeSummary: socket not ready');
-    return;
-  }
-  const msg = JSON.stringify({ type: 1, target: 'SubscribeSummary', arguments: [callId] }) + RECORD_SEPARATOR;
-  socket.send(msg);
-  console.log(`[WebSocket] Sent SubscribeSummary — call_id: ${callId}`);
-}
-
 export function onSummaryPush(callback: SummaryPushCallback): void {
   summaryPushCallbacks.add(callback);
 }

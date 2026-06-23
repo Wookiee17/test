@@ -5,7 +5,9 @@ import { hasReadyTranscript } from './transcriptService'
 import * as wsService from './webSocketService'
 
 // SAL-436: REST-first delivery — 200=done, 202=open WS; no job_id/payload in WS push; route by call_id+type
-// WS delivery is now routed through the shared SignalR connection (webSocketService.ts)
+// WS delivery is routed through the shared SignalR connection (webSocketService.ts).
+// Subscription is userId-based — the hub knows the user from the connection URL;
+// no explicit per-call subscribe message is sent.
 
 export type ConsumerCallback = (state: SummaryDeliveryState) => void
 
@@ -20,7 +22,6 @@ interface ActiveDelivery {
 
 // consumerKey = "${call_id}:${type}"
 const _activeDeliveries = new Map<string, ActiveDelivery>()
-const _subscribedCallIds = new Set<string>()
 const _consumers = new Map<string, Set<ConsumerCallback>>()
 
 // Track whether the SignalR connection has ever been 'connected' (to distinguish first open from reconnect)
@@ -40,7 +41,7 @@ function _onSignalRStatusChange(newStatus: string): void {
   if (newStatus === 'connected') {
     const isReconnect = _wsWasConnected
     _wsWasConnected = true
-    void _handleWsConnected(isReconnect)
+    if (isReconnect) void _handleReconnect()
   } else if (newStatus === 'disconnected' && _wsWasConnected && _activeDeliveries.size > 0) {
     // SignalR exhausted all reconnect attempts
     console.debug('[SummaryDelivery] SignalR permanently disconnected — reporting error for all pending')
@@ -51,36 +52,22 @@ function _onSignalRStatusChange(newStatus: string): void {
   }
 }
 
-// SAL-436 reconnect: re-poll REST for each active delivery; re-subscribe if still 202
-async function _handleWsConnected(isReconnect: boolean): Promise<void> {
-  if (isReconnect && _activeDeliveries.size > 0) {
-    console.debug(`[SummaryDelivery] Reconnect — re-polling ${_activeDeliveries.size} active deliveries`)
-    const resubscribeCalls = new Set<string>()
-    for (const [consumerKey, delivery] of _activeDeliveries) {
-      if (!_activeDeliveries.has(consumerKey)) continue
-      if (delivery.passive) {
-        console.debug(`[SummaryDelivery] [subscribe] Passive delivery ${consumerKey} — queuing re-subscribe`)
-        resubscribeCalls.add(delivery.call_id)
-        continue
-      }
-      console.debug(`[SummaryDelivery] [subscribe] Active delivery ${consumerKey} — re-polling REST`)
-      const httpStatus = await _fireTrigger(delivery.call_id, delivery.type, new AbortController().signal)
-      if (httpStatus === 200) {
-        console.debug(`[SummaryDelivery] [subscribe] Reconnect REST 200 for ${consumerKey} — completed during disconnect`)
-        _emitAnalytics('summary_delivery_completed_reconnect_poll', delivery)
-        _dispatchToConsumers(consumerKey, { status: 'completed_payload_pending' })
-        _finishDelivery(consumerKey)
-      } else {
-        console.debug(`[SummaryDelivery] [subscribe] Reconnect REST ${httpStatus} for ${consumerKey} — queuing re-subscribe`)
-        resubscribeCalls.add(delivery.call_id)
-      }
+// On reconnect: re-poll REST for active (non-passive) deliveries to check if they completed during disconnect
+async function _handleReconnect(): Promise<void> {
+  if (_activeDeliveries.size === 0) return
+  console.debug(`[SummaryDelivery] Reconnect — re-polling ${_activeDeliveries.size} active deliveries`)
+  for (const [consumerKey, delivery] of _activeDeliveries) {
+    if (!_activeDeliveries.has(consumerKey)) continue
+    if (delivery.passive) continue
+    console.debug(`[SummaryDelivery] [reconnect] Re-polling REST for ${consumerKey}`)
+    const httpStatus = await _fireTrigger(delivery.call_id, delivery.type, new AbortController().signal)
+    if (httpStatus === 200) {
+      console.debug(`[SummaryDelivery] [reconnect] REST 200 for ${consumerKey} — completed during disconnect`)
+      _emitAnalytics('summary_delivery_completed_reconnect_poll', delivery)
+      _dispatchToConsumers(consumerKey, { status: 'completed_payload_pending' })
+      _finishDelivery(consumerKey)
     }
-    console.debug(`[SummaryDelivery] [subscribe] Re-subscribing ${resubscribeCalls.size} call_ids after reconnect`)
-    resubscribeCalls.forEach((cid) => wsService.subscribeSummary(cid))
-  } else {
-    // First open — flush pending subscriptions
-    console.debug(`[SummaryDelivery] [subscribe] First open — flushing ${_subscribedCallIds.size} pending call_ids`)
-    _subscribedCallIds.forEach((cid) => wsService.subscribeSummary(cid))
+    // 202 = still in flight; backend will push SummaryUpdate when ready (userId-based, no re-subscribe needed)
   }
 }
 
@@ -104,14 +91,6 @@ function _onSummaryPush(msg: SummaryPushMessage): void {
   }
 
   _finishDelivery(consumerKey)
-}
-
-function _ensureSubscribed(call_id: string): void {
-  _subscribedCallIds.add(call_id)
-  if (wsService.getConnectionStatus() === 'connected') {
-    wsService.subscribeSummary(call_id)
-  }
-  // If not yet connected, _handleWsConnected will flush _subscribedCallIds on open
 }
 
 // --- REST trigger --- returns HTTP status (200/202), or 0 on abort/error
@@ -219,8 +198,6 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
       return
     }
     if (!ready) {
-      // Transcript not ready — stay in "processing"; remove the active delivery so a
-      // later remount / retry() re-checks. No WS opened, no trigger fired.
       console.debug(`[SummaryDelivery] Transcript not ready — deferring trigger for ${consumerKey}`)
       _dispatchToConsumers(consumerKey, { status: 'processing' })
       _activeDeliveries.delete(consumerKey)
@@ -237,7 +214,6 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
   }
 
   if (httpStatus === 200) {
-    // Data already available — trigger re-fetch via existing data layer
     console.debug(`[SummaryDelivery] REST 200 — data ready for ${consumerKey}`)
     const delivery = _activeDeliveries.get(consumerKey)
     if (delivery) _emitAnalytics('summary_delivery_completed_rest200', delivery)
@@ -247,9 +223,8 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
   }
 
   if (httpStatus === 202) {
-    // Job in flight — subscribe via SignalR
-    console.debug(`[SummaryDelivery] REST 202 — subscribing via SignalR for ${consumerKey}`)
-    _ensureSubscribed(call_id)
+    // Job in flight — delivery is registered; backend will push SummaryUpdate via userId-based hub subscription
+    console.debug(`[SummaryDelivery] REST 202 — awaiting SummaryUpdate push for ${consumerKey}`)
     return
   }
 
@@ -264,8 +239,8 @@ export async function triggerDelivery(call_id: string, type: SummaryType, signal
  * Used for event types (e.g. "unhandled_events") that are generated as a backend
  * side-effect and only need a WS signal, not an explicit client trigger.
  *
- * Inserts directly into _activeDeliveries so _onSummaryPush can dispatch to consumers,
- * then subscribes via the shared SignalR connection.
+ * Inserts directly into _activeDeliveries so _onSummaryPush can dispatch to consumers.
+ * No subscribe message is sent — the hub pushes based on userId.
  *
  * Returns an unsubscribe function that removes the consumer and active delivery.
  */
@@ -277,10 +252,8 @@ export function subscribePassive(
   _ensureInitialized()
   const consumerKey = `${call_id}:${type}`
 
-  // Register consumer callback
   const unregister = registerConsumer(consumerKey, cb)
 
-  // Insert into active deliveries so _onSummaryPush can route the push
   if (!_activeDeliveries.has(consumerKey)) {
     _activeDeliveries.set(consumerKey, { call_id, type, triggeredAt: Date.now(), passive: true })
     console.debug(`[SummaryDelivery] subscribePassive: registered ${consumerKey}`)
@@ -288,12 +261,8 @@ export function subscribePassive(
     console.debug(`[SummaryDelivery] subscribePassive: fan-out join for ${consumerKey}`)
   }
 
-  // Subscribe via SignalR
-  _ensureSubscribed(call_id)
-
   return () => {
     unregister()
-    // Only delete the active delivery if no other consumers remain
     const remaining = _consumers.get(consumerKey)
     if (!remaining || remaining.size === 0) {
       _activeDeliveries.delete(consumerKey)
