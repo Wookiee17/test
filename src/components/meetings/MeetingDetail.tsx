@@ -2144,12 +2144,17 @@ export function MeetingDetail({
   // Use meetingData if selectedMeeting is not available
   const meeting = selectedMeeting || meetingData;
 
-  // Determine if this is a past meeting (hide Join Meeting + Playbook cards)
-  const isPastMeeting = meeting?.endtime
-    ? new Date(meeting.endtime) < new Date()
-    : meeting?.starttime
-    ? new Date(meeting.starttime) < new Date()
-    : false;
+  // Determine if this is a past meeting (hide Join Meeting + Playbook cards).
+  // Also true when the API flags isRecordingCompleted or the audio_upload WS event
+  // fires — both mean the meeting has effectively ended regardless of wall-clock time.
+  const isPastMeeting =
+    isRecordingCompleted ||
+    recordingCompleted ||
+    (meeting?.endtime
+      ? new Date(meeting.endtime) < new Date()
+      : meeting?.starttime
+      ? new Date(meeting.starttime) < new Date()
+      : false);
 
   // Trigger summary delivery when a past meeting has no summary yet.
   // Only fires after the initial cache/API load finishes (loading=false).
@@ -2292,10 +2297,9 @@ export function MeetingDetail({
   const joinable = isWithin15MinWindow(meeting?.starttime, meeting?.endtime);
   const joinTooltip = joinable ? undefined : getJoinAvailableTooltip(meeting?.starttime);
 
-  // Meeting status badge (computed once at page load)
-  // SAL-708: audio_upload WS event forces "completed" (recording uploaded), else
-  // fall back to the time-derived status.
-  const meetingStatus: MeetingStatus = recordingCompleted
+  // Meeting status badge — "completed" when API flags isRecordingCompleted, the
+  // audio_upload WS event fires, or the time-derived status resolves to completed.
+  const meetingStatus: MeetingStatus = (isRecordingCompleted || recordingCompleted)
     ? "completed"
     : getMeetingStatus(meeting?.starttime, meeting?.endtime);
   const statusBadgeClass: Record<MeetingStatus, string> = {
