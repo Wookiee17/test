@@ -1052,7 +1052,7 @@ export function AskVivi() {
         "4105eac7-99f6-4133-8a98-4bdb9ac6e150"; // Default token as fallback
 
       // Make the API call
-      const response = await fetch(`${API_BASE_URL}/2EAE28A9`, {
+      const response = await fetch(`${API_BASE_URL}/C4D8F1A3`, {
         method: "GET",
         headers: {
           authToken: authToken,

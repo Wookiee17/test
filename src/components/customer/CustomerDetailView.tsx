@@ -292,7 +292,7 @@ export default function CustomerDetailView({
       setCustomerFeatures(Array.isArray(featuresData) ? featuresData : []);
 
       // Fetch view types
-      const viewTypesResponse = await fetch(`${API_BASE_URL}/436CB6AE?customerId=${customer.id}`, {
+      const viewTypesResponse = await fetch(`${API_BASE_URL}/A3B7E2F9?customerId=${customer.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -421,7 +421,7 @@ export default function CustomerDetailView({
       const token = localStorage.getItem("authToken");
 
       // Send the card data to the API
-      const response = await fetch(`${API_BASE_URL}/A9A4076E`, {
+      const response = await fetch(`${API_BASE_URL}/D9E4B1C6`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -493,7 +493,7 @@ export default function CustomerDetailView({
       }));
 
       // Send the data to the API
-      const response = await fetch(`${API_BASE_URL}/DE5BC846?customerId=${customer.id}`, {
+      const response = await fetch(`${API_BASE_URL}/F7C4E9A2?customerId=${customer.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -38,7 +38,7 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
       setIsLoading(true);
       try {
         const token = localStorage.getItem("authToken") || "";
-        const res = await fetch(`${API_BASE_URL}/AF846519?uId=${encodeURIComponent(userId)}`, {
+        const res = await fetch(`${API_BASE_URL}/E7B2A9F4?uId=${encodeURIComponent(userId)}`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -144,7 +144,7 @@ export default function CustomerAnalyticsCardsManagerModal({ customerId, custome
       } as const;
 
       const token = localStorage.getItem("authToken") || "";
-      const res = await fetch(`${API_BASE_URL}/8E0C1F4B`, {
+      const res = await fetch(`${API_BASE_URL}/C2E9F4A1`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

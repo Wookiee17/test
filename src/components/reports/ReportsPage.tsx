@@ -162,7 +162,7 @@ const ReportsPage: React.FC = () => {
       try {
         const token = localStorage.getItem("authToken") || "";
         // We can pass the same range preset to align with reports period
-        const res = await fetch(`${API_BASE_URL}/2EAE28A9?range=${encodeURIComponent(preset)}`, {
+        const res = await fetch(`${API_BASE_URL}/C4D8F1A3?range=${encodeURIComponent(preset)}`, {
           method: "GET",
           headers: { "Content-Type": "application/json", authToken: token },
         });

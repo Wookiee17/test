@@ -302,7 +302,7 @@ export async function fetchCardConfig(dateRange: DateRange): Promise<CardConfigR
     params.start = dateRange.startUtc;
     params.end = dateRange.endUtc;
   }
-  return apiGet<CardConfigResponse>("2EAE28A9", params);
+  return apiGet<CardConfigResponse>("C4D8F1A3", params);
 }
 
 export type TotalDMsKpiResponse = {
