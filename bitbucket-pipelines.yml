@@ -1,0 +1,151 @@
+image: mcr.microsoft.com/playwright:v1.52.0-jammy
+
+definitions:
+  caches:
+    node: node_modules
+
+pipelines:
+  # ─────────────────────────────────────────────────────────────────────────────
+  # PULL REQUESTS — Build preview + E2E gate
+  # Steps run in order: build → deploy preview → playwright tests
+  # ─────────────────────────────────────────────────────────────────────────────
+  pull-requests:
+    '**':
+      - step:
+          name: Build
+          caches:
+            - node
+          script:
+            - npm ci
+            - npm run build
+          artifacts:
+            - dist/**
+
+      - step:
+          name: Netlify Deploy Preview
+          caches:
+            - node
+          script:
+            - npm install -g netlify-cli
+            # Deploy to Netlify as a draft (preview URL, not production)
+            - DEPLOY_URL=$(netlify deploy
+                --dir=dist
+                --auth=$NETLIFY_AUTH_TOKEN
+                --site=$NETLIFY_SITE_ID
+                --json
+                | python3 -c "import sys,json; print(json.load(sys.stdin)['deploy_url'])")
+            - echo "Preview URL $DEPLOY_URL"
+            # Store preview URL so the Playwright step can test against it
+            - echo "DEPLOY_PREVIEW_URL=$DEPLOY_URL" >> deploy.env
+          artifacts:
+            - deploy.env
+
+      - step:
+          name: Playwright E2E — PR Gate
+          caches:
+            - node
+          script:
+            - npm ci
+            - npx playwright install --with-deps chromium
+            # Use Netlify preview URL if available, otherwise fall back to TEST_BASE_URL
+            - source deploy.env 2>/dev/null || true
+            - export BASE=${DEPLOY_PREVIEW_URL:-$TEST_BASE_URL}
+            - echo "Running E2E against $BASE"
+            - TEST_BASE_URL=$BASE
+              TEST_ADMIN_EMAIL=$TEST_ADMIN_EMAIL
+              TEST_ADMIN_OTP=$TEST_ADMIN_OTP
+              TEST_USER_EMAIL=$TEST_USER_EMAIL
+              TEST_USER_OTP=$TEST_USER_OTP
+              TEST_CUSTOMER_ADMIN_EMAIL=$TEST_CUSTOMER_ADMIN_EMAIL
+              TEST_CUSTOMER_ADMIN_OTP=$TEST_CUSTOMER_ADMIN_OTP
+              npx playwright test --reporter=html,json
+          artifacts:
+            - playwright-report/**
+            - test-results/**
+            - tests/bugs/**
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # BRANCHES — main and develop get a production deploy + E2E verification
+  # ─────────────────────────────────────────────────────────────────────────────
+  branches:
+    main:
+      - step:
+          name: Build
+          caches:
+            - node
+          script:
+            - npm ci
+            - npm run build
+          artifacts:
+            - dist/**
+
+      - step:
+          name: Netlify Production Deploy
+          script:
+            - npm install -g netlify-cli
+            - netlify deploy
+                --dir=dist
+                --prod
+                --auth=$NETLIFY_AUTH_TOKEN
+                --site=$NETLIFY_SITE_ID
+
+      - step:
+          name: Playwright E2E — Post-Deploy Smoke Test
+          caches:
+            - node
+          script:
+            - npm ci
+            - npx playwright install --with-deps chromium
+            - TEST_BASE_URL=$TEST_BASE_URL
+              TEST_ADMIN_EMAIL=$TEST_ADMIN_EMAIL
+              TEST_ADMIN_OTP=$TEST_ADMIN_OTP
+              TEST_USER_EMAIL=$TEST_USER_EMAIL
+              TEST_USER_OTP=$TEST_USER_OTP
+              TEST_CUSTOMER_ADMIN_EMAIL=$TEST_CUSTOMER_ADMIN_EMAIL
+              TEST_CUSTOMER_ADMIN_OTP=$TEST_CUSTOMER_ADMIN_OTP
+              npx playwright test --reporter=html,json
+          artifacts:
+            - playwright-report/**
+            - test-results/**
+            - tests/bugs/**
+
+    develop:
+      - step:
+          name: Build
+          caches:
+            - node
+          script:
+            - npm ci
+            - npm run build
+          artifacts:
+            - dist/**
+
+      - step:
+          name: Netlify Staging Deploy
+          script:
+            - npm install -g netlify-cli
+            - netlify deploy
+                --dir=dist
+                --auth=$NETLIFY_AUTH_TOKEN
+                --site=$NETLIFY_SITE_ID
+                --alias=staging
+
+      - step:
+          name: Playwright E2E — Develop Branch
+          caches:
+            - node
+          script:
+            - npm ci
+            - npx playwright install --with-deps chromium
+            - TEST_BASE_URL=$TEST_BASE_URL
+              TEST_ADMIN_EMAIL=$TEST_ADMIN_EMAIL
+              TEST_ADMIN_OTP=$TEST_ADMIN_OTP
+              TEST_USER_EMAIL=$TEST_USER_EMAIL
+              TEST_USER_OTP=$TEST_USER_OTP
+              TEST_CUSTOMER_ADMIN_EMAIL=$TEST_CUSTOMER_ADMIN_EMAIL
+              TEST_CUSTOMER_ADMIN_OTP=$TEST_CUSTOMER_ADMIN_OTP
+              npx playwright test --reporter=html,json
+          artifacts:
+            - playwright-report/**
+            - test-results/**
+            - tests/bugs/**
